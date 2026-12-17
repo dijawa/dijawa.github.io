@@ -18,6 +18,13 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 - Siklus **siang–malam**: posisi matahari, jendela menyala, lampu jalan, lampu kendaraan; **hujan** (lalu lintas melambat)
 - Skala tinggi gedung 1–3×, label landmark yang bisa diklik untuk terbang ke lokasi, mode **Hemat**
 
+## Shader & tekstur (prosedural, tanpa file gambar)
+- **Fasad gedung**: 4 gaya — jendela kotak (rumah/ruko), jendela berderet, curtain wall kaca, rangka beton — dengan garis lantai, parapet, etalase di lantai dasar, AO di kaki gedung, dan anti-aliasing pola jendela dari jauh
+- **Kaca** memantulkan warna langit (fresnel) dan kilau matahari; malam hari jendela/lantai kantor menyala acak
+- **Air** beriak dengan pantulan langit; **jalan** bertekstur aspal dengan marka (garis tengah kuning, lajur putus-putus, garis tepi); **rel** dengan bantalan & batang besi
+- **Tanah & rumput** bernoise; **atap** beton/genteng bertekstur
+- **Langit**: kubah gradasi dengan matahari dan bintang; tone mapping ACES; bloom hanya saat malam (mati di mode Hemat)
+
 ## Kenapa ringan
 | | |
 |---|---|
@@ -30,7 +37,7 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ## Struktur
 - `index.html` — halaman & UI
-- `src/main.js` — kode sumber (build: `npm install && npm run build` → `app.js`)
+- `src/main.js`, `src/shaders.js` — kode sumber (build: `npm install && npm run build` → `app.js`)
 - `data/jakpus.bin.gz` — data peta hasil olahan
 - `tools/fetch_overture.py` — mengunduh potongan data Overture (S3, publik) untuk area Jakarta Pusat
 - `tools/build_data.py` — memproyeksikan, memotong ke batas Jakarta Pusat, menyederhanakan, dan mengemas data

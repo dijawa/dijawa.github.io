@@ -3,6 +3,11 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome } from './shaders.js';
 
 // ------------------------------------------------------------------ konstanta peta
 const LON0 = 106.83514670871315, LAT0 = -6.181184035345233, KX = 110672.82753326274, KY = 110540;
@@ -84,22 +89,29 @@ function flatGeometry(polys, y) {
 function ribbonGeometry(lines, y) {
   let segs = 0;
   for (const l of lines) segs += l.pts.length / 2 - 1;
-  const pos = new Float32Array(segs * 12), idx = new Uint32Array(segs * 6);
+  const pos = new Float32Array(segs * 12), rd = new Float32Array(segs * 12), idx = new Uint32Array(segs * 6);
   let v = 0, t = 0;
   for (const { pts, w } of lines) {
     const hw = w / 2;
+    let along = 0;
     for (let i = 0; i < pts.length / 2 - 1; i++) {
       let ax = pts[i * 2], ay = pts[i * 2 + 1], bx = pts[i * 2 + 2], by = pts[i * 2 + 3];
       const L = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / L, dy = (by - ay) / L, px = -dy * hw, py = dx * hw;
-      ax -= dx * hw * .9; ay -= dy * hw * .9; bx += dx * hw * .9; by += dy * hw * .9;
+      const ext = Math.min(hw * .9, 6);
+      ax -= dx * ext; ay -= dy * ext; bx += dx * ext; by += dy * ext;
       const q = [ax - px, ay - py, bx - px, by - py, bx + px, by + py, ax + px, ay + py];
-      for (let k = 0; k < 4; k++) { pos[v * 3 + k * 3] = q[k * 2]; pos[v * 3 + k * 3 + 1] = y; pos[v * 3 + k * 3 + 2] = -q[k * 2 + 1]; }
+      const al = [along - ext, along + L + ext, along + L + ext, along - ext], ac = [-hw, -hw, hw, hw];
+      for (let k = 0; k < 4; k++) {
+        pos[v * 3 + k * 3] = q[k * 2]; pos[v * 3 + k * 3 + 1] = y; pos[v * 3 + k * 3 + 2] = -q[k * 2 + 1];
+        rd[v * 3 + k * 3] = al[k]; rd[v * 3 + k * 3 + 1] = ac[k]; rd[v * 3 + k * 3 + 2] = hw;
+      }
       idx.set([v, v + 1, v + 2, v, v + 2, v + 3], t);
-      v += 4; t += 6;
+      v += 4; t += 6; along += L;
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aRd', new THREE.BufferAttribute(rd, 3));
   const nrm = new Float32Array(pos.length); for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -117,18 +129,23 @@ const PAL = [
 function buildingGeometry(B) {
   let nv = 0, ni = 0;
   for (const b of B) for (const r of b.rings) { const n = r.length / 2; nv += n * 5; ni += n * 6 + n * 3; }
-  const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 3), col = new Uint8Array(nv * 3), gl = new Uint8Array(nv);
+  const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 3), col = new Uint8Array(nv * 3), info = new Uint8Array(nv * 4), uu = new Float32Array(nv);
   const idx = new Uint32Array(ni);
   let v = 0, t = 0;
   const c = new THREE.Color();
   B.forEach((b, bi) => {
     const P = PAL[b.kind], r1 = hash(bi), r2 = hash(bi + 7777);
     const wc = hex(P.wall[(r1 * P.wall.length) | 0]), rc = hex(P.roof[(r2 * P.roof.length) | 0]);
-    const glass = Math.round(P.glass * 255), h = b.h;
+    const glass = Math.round(P.glass * 255), h = b.h, r3 = hash(bi + 31337);
+    // gaya fasad: 0 jendela kotak, 1 jendela berderet, 2 curtain wall kaca, 3 rangka beton
+    const style = b.kind === 0 ? 0 : b.kind === 2 ? (r3 < .7 ? 2 : r3 < .85 ? 1 : 3) : b.kind === 1 ? (h < 12 ? 0 : r3 < .5 ? 1 : r3 < .8 ? 3 : 2) : b.kind === 4 ? 3 : 0;
+    const hh = Math.min(255, Math.round(h / 2)), sd = (r3 * 9973 * 255) & 255;
+    let u = 0;
     const put = (x, y, z, nx, ny, nz, cc) => {
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
       nrm[v * 3] = nx * 127; nrm[v * 3 + 1] = ny * 127; nrm[v * 3 + 2] = nz * 127;
-      col[v * 3] = cc.r * 255; col[v * 3 + 1] = cc.g * 255; col[v * 3 + 2] = cc.b * 255; gl[v] = glass;
+      col[v * 3] = cc.r * 255; col[v * 3 + 1] = cc.g * 255; col[v * 3 + 2] = cc.b * 255;
+      info[v * 4] = glass; info[v * 4 + 1] = style; info[v * 4 + 2] = hh; info[v * 4 + 3] = sd; uu[v] = u;
       return v++;
     };
     // dinding
@@ -137,13 +154,14 @@ function buildingGeometry(B) {
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, ax = r[i * 2], ay = r[i * 2 + 1], bx = r[j * 2], by = r[j * 2 + 1];
         const L = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / L, nz = (bx - ax) / L;
-        const a0 = put(ax, 0, -ay, nx, 0, nz, wc), b0 = put(bx, 0, -by, nx, 0, nz, wc);
-        const b1 = put(bx, h, -by, nx, 0, nz, wc), a1 = put(ax, h, -ay, nx, 0, nz, wc);
+        const a0 = put(ax, 0, -ay, nx, 0, nz, wc); u += L; const b0 = put(bx, 0, -by, nx, 0, nz, wc);
+        const b1 = put(bx, h, -by, nx, 0, nz, wc); u -= L; const a1 = put(ax, h, -ay, nx, 0, nz, wc); u += L;
         idx[t++] = a0; idx[t++] = b0; idx[t++] = b1; idx[t++] = a0; idx[t++] = b1; idx[t++] = a1;
       }
     }
     // atap
     const { flat, idx: tri } = triangulate(b.rings), base = v;
+    u = 0;
     c.copy(rc);
     for (let i = 0; i < flat.length / 2; i++) put(flat[i * 2], h, -flat[i * 2 + 1], 0, 1, 0, c);
     for (let k = 0; k < tri.length; k += 3) {
@@ -157,40 +175,13 @@ function buildingGeometry(B) {
   g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nrm.subarray(0, v * 3), 3, true));
   g.setAttribute('color', new THREE.BufferAttribute(col.subarray(0, v * 3), 3, true));
-  g.setAttribute('aGlass', new THREE.BufferAttribute(gl.subarray(0, v), 1, true));
+  g.setAttribute('aInfo', new THREE.BufferAttribute(info.subarray(0, v * 4), 4));
+  g.setAttribute('aU', new THREE.BufferAttribute(uu.subarray(0, v), 1));
   g.setIndex(new THREE.BufferAttribute(idx.subarray(0, t), 1));
   g.computeBoundingSphere();
   return g;
 }
-// jendela prosedural di shader: tanpa tekstur & tanpa UV
-const U = { uNight: { value: 0 }, uHScale: { value: 1 } };
-function buildingMaterial() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute float aGlass;\nvarying float vGlass;\nvarying vec3 vWPos;\nvarying vec3 vONrm;\n' + s.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\nvGlass = aGlass; vONrm = normal; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = 'uniform float uNight;\nuniform float uHScale;\nvarying float vGlass;\nvarying vec3 vWPos;\nvarying vec3 vONrm;\n' +
-      'float h21(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' +
-      s.fragmentShader
-        .replace('#include <color_fragment>', `#include <color_fragment>
-  float wall = 1.0 - step(0.5, abs(vONrm.y));
-  float fy = vWPos.y / uHScale / 3.6;
-  float hx = abs(vONrm.x) > abs(vONrm.z) ? vWPos.z : vWPos.x;
-  vec2 cell = floor(vec2(hx / 3.4, fy));
-  vec2 f = fract(vec2(hx / 3.4, fy));
-  float win = wall * step(0.2, f.x) * step(f.x, 0.8) * step(0.3, f.y) * step(f.y, 0.82);
-  vec3 glassCol = vec3(0.27, 0.36, 0.45);
-  diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, wall * vGlass * 0.45);
-  diffuseColor.rgb = mix(diffuseColor.rgb, glassCol * 0.8, win * (0.35 + 0.5 * vGlass));
-  float rnd = h21(cell + floor(vWPos.xz / 37.0) * 13.1);`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  float lit = win * step(rnd, 0.42 + 0.2 * (1.0 - vGlass)) * uNight;
-  vec3 lc = mix(vec3(1.0, 0.74, 0.4), vec3(0.8, 0.9, 1.0), step(0.75, fract(rnd * 7.3)));
-  totalEmissiveRadiance += lc * lit * 1.6;`);
-  };
-  return m;
-}
+const U = G;
 
 // ------------------------------------------------------------------ tekstur kecil
 function glowTexture() {
@@ -203,7 +194,9 @@ function glowTexture() {
 
 // ------------------------------------------------------------------ renderer, kamera
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 let eco = false;
 const setPR = () => renderer.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio || 1, 1.5));
 setPR();
@@ -223,8 +216,17 @@ controls.maxDistance = 24000;
 controls.zoomToCursor = true;
 const HOME = { pos: new THREE.Vector3(2600, 10200, 11800), tgt: new THREE.Vector3(-300, 0, 300) };
 camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
+const sky = skyDome();
+scene.add(sky);
+// bloom hanya dipakai saat malam (lampu jendela, jalan, Monas)
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .4, .35, .92);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const sizeAll = () => { renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); };
 addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight, false);
+  sizeAll();
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 });
 
@@ -265,7 +267,7 @@ async function build() {
   const top = hex('#7a5a3c'), bot = hex('#3b2a1d'), tc = new THREE.Color();
   for (let i = 0; i < sp.count; i++) { tc.copy(bot).lerp(top, clamp((sp.getY(i) + SLAB) / SLAB, 0, 1)); scol.set([tc.r, tc.g, tc.b], i * 3); }
   slabG.setAttribute('color', new THREE.BufferAttribute(scol, 3));
-  mats.land = lam('#e2dccd');
+  mats.land = groundMaterial('#e4ddcb', { amt: .07, scale: .05, big: .05 });
   mats.soil = new THREE.MeshLambertMaterial({ vertexColors: true });
   const slab = new THREE.Mesh(slabG, [mats.land, mats.soil]);
   slab.receiveShadow = true;
@@ -287,8 +289,8 @@ async function build() {
   const GREENC = ['#a3c77f', '#8fbf6a', '#9ccf7a', '#b5c49a', '#6f9f55', '#d8d2c2'];
   const byCls = {};
   for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
-  for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), lam(GREENC[k], 1)); m.receiveShadow = true; world.add(m); }
-  mats.water = lam('#5ba6d4', 2, { emissive: 0x0b2236 });
+  for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), groundMaterial(GREENC[k], { amt: .16, scale: .12, big: .08, layer: 1, grass: k != 5 })); m.receiveShadow = true; world.add(m); }
+  mats.water = waterMaterial(2);
   const wp = new THREE.Mesh(flatGeometry(D.waterPolys, .6), mats.water); wp.receiveShadow = true; world.add(wp);
   const WW = [16, 10, 3.5];
   const wl = new THREE.Mesh(ribbonGeometry(D.waterLines.map(l => ({ pts: l.pts, w: WW[l.cls] })), .65), mats.water); wl.receiveShadow = true; world.add(wl);
@@ -296,14 +298,13 @@ async function build() {
   const RW = [22, 20, 16, 12, 9, 6, 4.5];
   const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
   const major = D.roads.filter(r => r.cls < 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
-  mats.minor = lam('#a8a69f', 3); mats.major = lam('#5d6168', 4);
+  mats.minor = roadMaterial('#a9a7a0', 'minor', 3); mats.major = roadMaterial('#55595f', 'major', 4);
   for (const [lst, m, y] of [[minor, mats.minor, .9], [major, mats.major, 1.1]]) {
     const r = new THREE.Mesh(ribbonGeometry(lst, y), m); r.receiveShadow = true; world.add(r);
   }
-  const rl = new THREE.Mesh(ribbonGeometry(D.rails.map(r => ({ pts: r.pts, w: 7 })), 1.3), lam('#7b6a5b', 5));
-  const rl2 = new THREE.Mesh(ribbonGeometry(D.rails.map(r => ({ pts: r.pts, w: 2.2 })), 1.5), lam('#4d4842', 6));
-  rl.receiveShadow = rl2.receiveShadow = true;
-  world.add(rl, rl2);
+  const rl = new THREE.Mesh(ribbonGeometry(D.rails.map(r => ({ pts: r.pts, w: 4.2 })), 1.3), roadMaterial('#8a7c6d', 'rail', 5));
+  rl.receiveShadow = true;
+  world.add(rl);
   await raf();
 
   // gedung
@@ -675,7 +676,7 @@ function applyTime() {
   if (Math.abs(minutes - lastSky) > .5) {
     lastSky = minutes;
     const [top, bot] = skyAt(h);
-    document.body.style.background = `linear-gradient(#${top}, #${bot.getHexString()})`;
+    G.uZenith.value.set('#' + top); G.uHorizon.value.copy(bot);
     scene.fog.color.copy(bot);
   }
   // matahari: terbit di timur (06:00) terbenam di barat (18:00); bulan di malam hari
@@ -686,11 +687,14 @@ function applyTime() {
   sun.target.position.copy(controls.target);
   const warm = clamp(1 - el * 2.2, 0, 1);
   sun.color.setRGB(1, 1 - warm * .25, 1 - warm * .5);
-  sun.intensity = sunUp ? 0.4 + 2.2 * clamp(el * 1.6, 0, 1) : .35;
+  sun.intensity = sunUp ? 0.4 + 2.2 * clamp(el * 1.6, 0, 1) : .22;
   if (!sunUp) sun.color.setRGB(.6, .7, 1);
-  hemi.intensity = .75 + .75 * day;
+  hemi.intensity = .32 + 1.18 * day;
   hemi.color.setRGB(.55 + .4 * day, .62 + .28 * day, 1);
-  if (raining) { sun.intensity *= .35; hemi.intensity *= .8; }
+  G.uSunDir.value.copy(dir);
+  G.uSunCol.value.copy(sun.color);
+  G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (raining ? .1 : 1) : 0;
+  if (raining) { sun.intensity *= .35; hemi.intensity *= .8; G.uZenith.value.lerp(new THREE.Color('#7d8b99'), .6); G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'), .5); lastSky = -99; }
   mats.street.opacity = night * .9;
   mats.major.emissive.setRGB(.2 * night, .12 * night, .05 * night);
   mats.minor.emissive.setRGB(.07 * night, .05 * night, .03 * night);
@@ -698,7 +702,6 @@ function applyTime() {
   mats.gold.emissive.setRGB(.48 * night + .1, .33 * night + .06, 0);
   mats.monas.emissive.setRGB(.35 * night, .33 * night, .3 * night);
   mats.field.emissive?.setRGB(.15 * night, .3 * night, .12 * night);
-  mats.water.emissive.setRGB(.04, .13 + .05 * night, .21 + .1 * night);
 }
 
 // ------------------------------------------------------------------ label
@@ -746,7 +749,7 @@ function ui() {
   $('rain').onclick = e => { raining = !raining; rain.visible = raining; rainSlow = raining ? .55 : 1; e.currentTarget.classList.toggle('on', raining); };
   $('labels').onclick = e => { showLabels = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => o.material && (o.material.needsUpdate = true)); e.currentTarget.classList.toggle('on', shadows); };
-  $('eco').onclick = e => { eco = !eco; setPR(); renderer.setSize(innerWidth, innerHeight, false); e.currentTarget.classList.toggle('on', eco); };
+  $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); e.currentTarget.classList.toggle('on', eco); };
   $('collapse').onclick = () => { $('ui').classList.toggle('min'); $('collapse').textContent = $('ui').classList.contains('min') ? '+' : '–'; };
   $('home').onclick = () => { fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: HOME.tgt.clone(), p1: HOME.pos.clone() }; };
   canvas.addEventListener('dblclick', () => $('home').onclick());
@@ -787,7 +790,11 @@ function loop(now) {
   updateTrains(dt);
   if (raining) updateRain(now / 1000);
   shadowCam();
-  renderer.render(scene, camera);
+  G.uTime.value = now / 1000;
+  sky.position.copy(camera.position); sky.scale.setScalar(camera.far * .9);
+  const nt = G.uNight.value;
+  if (nt > .05 && !eco) { bloom.strength = .5 * nt; composer.render(); }
+  else renderer.render(scene, camera);
   updateLabels();
   const m = Math.floor(minutes);
   $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
