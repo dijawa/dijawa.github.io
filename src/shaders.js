@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 // uniform bersama, diperbarui tiap frame dari main.js
 export const G = {
+  uWind: { value: 1 },
   uTime: { value: 0 },
   uNight: { value: 0 },
   uHScale: { value: 1 },
@@ -19,7 +20,7 @@ float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ return vnoise(p) * .5 + vnoise(p * 2.03 + 17.0) * .3 + vnoise(p * 4.01 + 31.0) * .2; }
 `;
-const UNI = `uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
+const UNI = `uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt;\n`;
 // pantulan langit + kilau matahari untuk permukaan mengilap (kaca, air)
 const REFLECT = /* glsl */`
@@ -38,7 +39,7 @@ function patch(mat, { vHead = '', vBegin = '', vBody = '', fHead = '', color = '
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, uniforms);
     s.vertexShader = 'varying vec3 vWPos;\n' + UNI + vHead + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vBegin).replace('#include <project_vertex>',
-      '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n' + vBody);
+      '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvWPos = (modelMatrix * wp).xyz;\n' + vBody);
     s.fragmentShader = 'varying vec3 vWPos;\n' + UNI + NOISE + REFLECT + fHead + s.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + color)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissive);
@@ -50,7 +51,6 @@ function patch(mat, { vHead = '', vBegin = '', vBody = '', fHead = '', color = '
 }
 
 // ------------------------------------------------------------------ tekstur genteng
-// Diadaptasi dari JakSim (MIT): 256² genteng gelombang 10×8 per ulangan, kanal = (tinggi, mikro, AO, kekasaran)
 function tileTexture(N = 256) {
   const ph = (ix, iy, p) => { const x = ((ix % p) + p) % p, y = ((iy % p) + p) % p; const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
   const pvn = (u, v, p) => { const fx = u * p, fy = v * p, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty);
@@ -118,9 +118,12 @@ export function buildingMaterial() {
   vec3 base = diffuseColor.rgb * (0.93 + 0.1 * vnoise(vec2(vU, y) * 0.9));
   base *= 1.0 - 0.1 * smoothstep(0.55, 0.9, vnoise(vec2(vU * 0.35, y * 0.05 + gSeed * 9.0))) * isWall;
   float slab = isWall * step(0.5, style) * (1.0 - plain) * step(fract(yy / floorH), 0.07) * parapet * step(gh, y);
-  base *= 1.0 - 0.14 * slab;
+  base *= 1.0 - 0.32 * slab;
+  float ledge = isWall * step(0.5, style) * (1.0 - plain) * step(.88, f.y) * aa;
+  base += vec3(.21, .23, .26) * ledge;
+  base *= 1.0 - .17 * isWall * smoothstep(H - 2.2, H, y);
   // kaca: gelap kebiruan, gedung tinggi lebih biru-hijau
-  vec3 glassTint = mix(vec3(0.05, 0.065, 0.08), vec3(0.07, 0.13, 0.18), gGlass);
+  vec3 glassTint = mix(vec3(0.025, 0.035, 0.053), vec3(0.029, 0.065, 0.122), gGlass);
   glassTint *= 0.85 + 0.3 * h21(gCell + gSeed * 17.0);
   diffuseColor.rgb = mix(base, glassTint, gWin);
   // gedung kaca: spandrel ikut berwarna kaca, mullion terang
@@ -174,7 +177,7 @@ export function buildingMaterial() {
     vec3 N = normalize(vONrm);
     float fres;
     vec3 refl = skyReflect(N, fres);
-    float k = gWin * (0.1 + 0.55 * fres) * (0.3 + 0.7 * gGlass);
+    float k = gWin * (0.045 + 0.27 * fres) * (0.3 + 0.7 * gGlass);
     totalEmissiveRadiance += refl * k * (1.0 - 0.85 * uNight);
     // lampu jendela di malam hari
     float r = h21(gCell + vec2(gSeed * 91.0, gSeed * 37.0));
@@ -190,8 +193,38 @@ export function buildingMaterial() {
   });
 }
 
+// Warna instance adalah warna atap. Ukuran panel fasad dalam meter.
+export function districtMaterial() {
+  return patch(new THREE.MeshLambertMaterial(), {
+    vHead: 'varying vec3 vBlock;\n',
+    fHead: 'varying vec3 vBlock;\n',
+    vBegin: `
+    float h = instanceMatrix[1].y;
+    float width = length(instanceMatrix[0].xyz);
+    float depth = length(instanceMatrix[2].xyz);
+    if (position.y > 1.0) transformed.y = h > 11.0 ? 1.0 : 1.0 + min(.36, depth * .22 / h);
+    vBlock = vec3((abs(normal.x) > .5 ? position.z * depth : position.x * width),position.y * h, normal.y);
+    `,
+    color: `
+    if (vBlock.z < .25) {
+      vec2 uv = vBlock.xy / vec2(3.1, 3.65);
+      vec2 f = fract(uv);
+      float aa = 1.0 - smoothstep(.22,.75,max(fwidth(uv.x),fwidth(uv.y)));
+      float win = mix(.39, step(.15,f.x)*step(f.x,.85)*step(.23,f.y)*step(f.y,.8),aa);
+      diffuseColor.rgb = mix(vec3(.69,.68,.63),vec3(.035,.069,.12),win) * mix(.53,1.0,smoothstep(0.,5.,vBlock.y));
+    } else {
+      diffuseColor.rgb *= .8 + .35 * vnoise(vWPos.xz * .39);
+    }
+    `,
+    emissive: `
+    if (vBlock.z < .25) totalEmissiveRadiance += vec3(.9,.65,.3) * uNight *
+      step(.77,h21(floor(vBlock.xy / vec2(3.1,3.65)))) * step(.2,fract(vBlock.y/3.65)) * step(fract(vBlock.y/3.65),.8);
+    `,
+  });
+}
+
 // ------------------------------------------------------------------ tanah, rumput
-export function groundMaterial(color, { amt = .12, scale = .08, big = .06, layer = 0, grass = false } = {}) {
+export function groundMaterial(color, { amt = .12, scale = .08, big = .06, layer = 0, grass = false, plaza = false } = {}) {
   const m = new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
   return patch(m, {
     color: /* glsl */`
@@ -199,6 +232,15 @@ export function groundMaterial(color, { amt = .12, scale = .08, big = .06, layer
     vec2 p = vWPos.xz;
     float n = fbm(p * ${scale.toFixed(4)});
     float b = fbm(p * 0.0025);
+    ${plaza ? `
+    vec2 local = abs(p - vec2(-885.,-640.));
+    if (max(local.x, local.y) < 182. && min(local.x,local.y) > 24.) {
+      float grass = smoothstep(48.,51.,max(local.x,local.y));
+      vec3 turf = mix(vec3(.064,.128,.025),vec3(.19,.29,.067),fbm(p * .06));
+      diffuseColor.rgb = mix(diffuseColor.rgb,turf,grass);
+    }
+    ` : ''}
+
     diffuseColor.rgb *= (1.0 - ${amt.toFixed(3)}) + ${(amt * 2).toFixed(3)} * n;
     diffuseColor.rgb *= (1.0 - ${big.toFixed(3)}) + ${(big * 2).toFixed(3)} * b;
     ${grass ? 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.12, 0.9), smoothstep(.55, .7, fbm(p * 0.03)));' : ''}
@@ -214,13 +256,14 @@ export function waterMaterial(layer, color = '#2a5d6e', reflK = 1) {
     emissive: /* glsl */`
   {
     vec2 p = vWPos.xz; float t = uTime;
+    float detail = 1.0 - smoothstep(1., 8., max(fwidth(p.x),fwidth(p.y)));
     vec2 g = vec2(sin(p.x * .35 + t * 1.3) + sin(p.x * .13 + p.y * .21 + t * .7), cos(p.y * .31 - t * 1.1) + sin(p.y * .17 - p.x * .09 + t * .9)) * .05;
     g += (vec2(vnoise(p * .45 + t * .4), vnoise(p * .45 - t * .37 + 9.0)) - .5) * .3;
-    vec3 N = normalize(vec3(g.x, 1.0, g.y));
+    vec3 N = normalize(vec3(g.x * detail, 1.0, g.y * detail));
     float fres;
     vec3 refl = skyReflect(N, fres);
-    totalEmissiveRadiance += refl * (0.12 + 0.75 * fres) * (1.0 - 0.6 * uNight) * ${reflK.toFixed(2)};
-    totalEmissiveRadiance += vec3(0.02, 0.06, 0.09) * (1.0 - uNight);
+    totalEmissiveRadiance += refl * (0.043 + 0.42 * fres) * (1.0 - 0.6 * uNight) * ${reflK.toFixed(2)};
+    totalEmissiveRadiance += vec3(0.003, 0.009, 0.022) * (1.0 - uNight);
   }
 `,
   });
@@ -233,7 +276,9 @@ export function roadMaterial(color, kind, layer) {
   const body = {
     minor: /* glsl */`diffuseColor.rgb *= 0.9 + 0.2 * fbm(vWPos.xz * 0.5);`,
     major: /* glsl */`
-  diffuseColor.rgb *= 0.88 + 0.24 * fbm(vWPos.xz * 0.6);
+  diffuseColor.rgb *= 0.78 + 0.36 * fbm(vWPos.xz * 0.6);
+  float curb = smoothstep(vRd.z - .75, vRd.z - .32, abs(vRd.y));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.35,.36), .75 * curb);
   {
     float a = vRd.x, ac = abs(vRd.y), hw = vRd.z, mark = 0.0;
     float edge = step(hw - 1.1, ac) * step(ac, hw - 0.7);
@@ -253,7 +298,7 @@ export function roadMaterial(color, kind, layer) {
     diffuseColor.rgb *= 0.8 + 0.4 * h21(floor(vWPos.xz * 3.0));
     float sleeper = step(fract(a / 0.65), 0.4) * step(ac, 1.35);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .26, .2), sleeper);
-    float rails = step(abs(ac - .72), .07);
+    float rails = step(abs(ac - .72), .16);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .8, .83), rails);
   }`,
   }[kind];
@@ -300,7 +345,6 @@ vec3 gtex(vec2 p, float layer){
   return textureGrad(uGround, uv, vec2(dx.x, dx.y * .25), vec2(dy.x, dy.y * .25)).rgb;
 }
 `;
-// Material tanah ala JakSim: 5 zona (rumput, tanah, kerikil, beton, aspal) dipilih dari peta permukaan
 // (jarak jalan, kepadatan gedung, tajuk pohon, rel) lalu dicampur "height-lerp"; tekstur CC0 dipakai
 // sebagai rasio detail (warna desain × tekstur / rata-rata tekstur) sehingga dari jauh warnanya stabil.
 export const SURF = { uSurf: { value: null }, uSurfXf: { value: new THREE.Vector4(0, 0, 1, 1) }, uSurfOn: { value: 0 }, uGAvg: { value: [1, 2, 3, 4].map(() => new THREE.Vector3(.3, .3, .3)) } };
@@ -324,6 +368,14 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
   {
     vec2 P = vWPos.xz;
     vec4 sf = uSurfOn > 0.5 ? texture2D(uSurf, (vec2(P.x, -P.y) - uSurfXf.xy) / uSurfXf.zw) : vec4(0.3, 0.3, 0.1, 0.0);
+    vec2 mapUV = (vec2(P.x, -P.y) - uSurfXf.xy) / uSurfXf.zw;
+    // Area di luar peta kepadatan pusat tetap memiliki pekarangan dan lahan hijau.
+    float outside = smoothstep(.0, .15, max(abs(mapUV.x-.5),abs(mapUV.y-.5)) - .35);
+    float coverage = smoothstep(.0,.32,dot(sf.rgb,vec3(1.)));
+    float zone = vnoise(P * .008);
+    vec4 district = vec4(.13, .13 + .43 * zone, .22 + .24 * (1.0 - zone), .0);
+    if (P.y < -12000.0) district = vec4(.03,.05,.7,0.);
+    sf = mix(district, sf, coverage * (1.0 - outside));
     float road = sf.r, bld = sf.g, tree = sf.b, rail = sf.a;
     float nZoneA = vnoise(P * 0.068 + 4.3), nZoneB = vnoise(P * 0.082 + 17.8), nBroad = vnoise(P * 0.019 + 2.7), nP35 = vnoise(P * 0.35);
     float nMed = nZoneA * 0.38 + nP35 * 0.62;
@@ -362,6 +414,8 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     c *= mix(vec3(1.0), vec3(0.84, 0.87, 0.92), smoothstep(0.62, 0.8, nZoneA) * 0.55 * (1.0 - wGrass));
     // gelap di sela gedung (AO kepadatan)
     c *= 1.0 - 0.22 * smoothstep(0.35, 0.9, bld);
+    c *= mix(.68,1.0,coverage * (1.0 - outside));
+    if (P.y < -12000.0) c = mix(sLawn * 1.24,vec3(.35,.30,.20), smoothstep(.52,.83,nBroad));
     diffuseColor.rgb = c;
   }` : /* glsl */`
   {
@@ -381,15 +435,17 @@ export function treeMaterial() {
   {
     vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
     float sw = sin(uTime * 1.3 + ip.x * .05 + ip.z * .07) * .22 + sin(uTime * 2.9 + ip.x * .13 - ip.z * .05) * .07;
-    float k = max(position.y - 3.0, 0.0) * .1;
+    float k = max(position.y - 3.0, 0.0) * .1 * uWind;
     transformed.x += sw * k; transformed.z += sw * .6 * k;
   }
 #endif`,
     color: /* glsl */`
   {
     float leaf = vnoise(vWPos.xz * 1.4 + vWPos.y * 1.1) * .6 + vnoise(vWPos.xz * 3.7 - vWPos.y * 2.3) * .4;
-    diffuseColor.rgb *= .62 + .62 * leaf;
-    diffuseColor.rgb *= mix(.55, 1.12, smoothstep(2.0, 9.0, vWPos.y / uHScale));
+    float bunch = vnoise(vWPos.xz * .62 + vWPos.y * .72);
+    diffuseColor.rgb *= .52 + .82 * smoothstep(.24, .76, leaf * .52 + bunch * .48);
+    diffuseColor.rgb = mix(vec3(.072, .042, .024), diffuseColor.rgb, smoothstep(2.0, 4.5, vWPos.y / uHScale));
+    diffuseColor.rgb *= mix(.38, 1.25, smoothstep(3.0, 11.0, vWPos.y / uHScale));
   }`,
   });
 }
@@ -398,7 +454,7 @@ export function treeMaterial() {
 export const TiltShiftShader = {
   uniforms: {
     tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) },
-    uFocus: { value: .48 }, uBand: { value: .145 }, uMaxPx: { value: 13 }, uTopH: { value: .16 }, uAmt: { value: 1 },
+    uFocus: { value: .51 }, uBand: { value: .18 }, uMaxPx: { value: 10.5 }, uTopH: { value: .17 }, uAmt: { value: 1 },
   },
   vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */`
@@ -406,7 +462,7 @@ uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uMax
 varying vec2 vUv;
 void main(){
   float scrim = smoothstep(1.0 - uTopH * 1.35, 1.0, vUv.y);
-  float coc = max(smoothstep(uBand, uBand + .34, abs(vUv.y - uFocus)), scrim) * uAmt;
+  float coc = max(smoothstep(uBand, uBand + .30, abs(vUv.y - uFocus)), scrim) * uAmt;
   vec3 col = texture2D(tDiffuse, vUv).rgb;
   if (coc > .02) {
     float r = coc * uMaxPx * uRes.y / 1000.0;
@@ -421,11 +477,15 @@ void main(){
     }
     col = acc / wsum;
   }
-  col *= 1.0 - .42 * scrim * scrim * uAmt;
+  col *= 1.0 - .81 * scrim * scrim * uAmt;
   vec2 q = vUv - .5;
-  col *= 1.0 - .16 * smoothstep(.38, .9, length(q * vec2(uRes.x / uRes.y, 1.0) * .9));
+  col *= 1.0 - .27 * smoothstep(.38, .9, length(q * vec2(uRes.x / uRes.y, 1.0) * .9));
   float l = dot(col, vec3(.2126, .7152, .0722));
-  col = max(mix(vec3(l), col, 1.14), 0.0);
+  // Bayangan kebiruan dan butiran halus di luar bidang fokus.
+  float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))) - .5;
+  col *= vec3(.86,.87,.94);
+  col += vec3(.002,.004,.011) * (1.0 - smoothstep(.01,.35,l));
+  col = max(mix(vec3(l), col, 1.09) * (1.0 + grain * (.035 + .17 * coc)), 0.0);
   gl_FragColor = vec4(col, 1.0);
 }`,
 };

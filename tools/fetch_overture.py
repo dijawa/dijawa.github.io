@@ -1,7 +1,7 @@
 import io, sys, re, json, requests, pyarrow.parquet as pq, pyarrow as pa
 B="https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com"
 REL="release/2026-12-16.0"
-S=requests.Session(); S.verify="/root/.ccr/ca-bundle.crt"
+S=requests.Session()
 class HF(io.RawIOBase):
     def __init__(s,url,size): s.url=url; s.size=size; s.pos=0
     def seekable(s): return True

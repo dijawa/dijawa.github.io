@@ -1,5 +1,8 @@
-// Diorama Jakarta Pusat — versi ringan
+// Diorama DKI Jakarta — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
+import { loadRegion, addDistricts } from './dki.js';
+import { navigation, setupPanel } from './hud.js';
+import { cityDetails } from './details.js';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -87,6 +90,11 @@ function flatGeometry(polys, y) {
   return g;
 }
 // pita (jalan/sungai/rel) dari polyline
+// Viaduk lintas Gambir mengikuti jalur peta, dengan ramp di kedua ujung.
+function trackHeight(x, north) {
+  const ramp = Math.min(THREE.MathUtils.smoothstep(north, 280, 480), 1 - THREE.MathUtils.smoothstep(north, 1840, 2120));
+  return 1.3 + (x > -790 && x < -410 ? 10 * ramp : 0);
+}
 function ribbonGeometry(lines, y) {
   let segs = 0;
   for (const l of lines) segs += l.pts.length / 2 - 1;
@@ -103,7 +111,7 @@ function ribbonGeometry(lines, y) {
       const q = [ax - px, ay - py, bx - px, by - py, bx + px, by + py, ax + px, ay + py];
       const al = [along - ext, along + L + ext, along + L + ext, along - ext], ac = [-hw, -hw, hw, hw];
       for (let k = 0; k < 4; k++) {
-        pos[v * 3 + k * 3] = q[k * 2]; pos[v * 3 + k * 3 + 1] = y; pos[v * 3 + k * 3 + 2] = -q[k * 2 + 1];
+        pos[v * 3 + k * 3] = q[k * 2]; pos[v * 3 + k * 3 + 1] = typeof y === "function" ? y(q[k*2],q[k*2+1]) : y; pos[v * 3 + k * 3 + 2] = -q[k * 2 + 1];
         rd[v * 3 + k * 3] = al[k]; rd[v * 3 + k * 3 + 1] = ac[k]; rd[v * 3 + k * 3 + 2] = hw;
       }
       idx.set([v, v + 1, v + 2, v, v + 2, v + 3], t);
@@ -120,7 +128,6 @@ function ribbonGeometry(lines, y) {
 }
 
 // ------------------------------------------------------------------ gedung (satu mesh)
-// Palet ala JakSim: rumah plester krem/putih dengan genteng tanah liat atau metal abu,
 // gedung menengah putih/abu dengan pita jendela gelap, menara kaca biru-abu.
 const PAL = [
   { wall: ['#f1ece2', '#e8dcc4', '#efe9df', '#d9d4ca', '#e3c9b8', '#c9d6c8', '#d4d0c6', '#e9e4d8'], roof: ['#b5583a', '#a24a2f', '#c0643f', '#8d3f2b', '#565d66', '#6a7178', '#4c535b', '#b06240', '#9b4b33'], glass: .12 },
@@ -162,7 +169,6 @@ function inPoly(r, x, y) {
   return c;
 }
 
-// Material atap (mengikuti palet JakSim): 5 genteng tanah liat, 6 genteng beton/keramik modern,
 // 7 seng/spandek, 8 genteng tua kampung. Warna sRGB, ditulis ke warna verteks.
 const srgbSet = (c, r, g, b) => c.setRGB(r, g, b, THREE.SRGBColorSpace);
 const mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -313,6 +319,11 @@ function buildingGeometry(B) {
   const c = new THREE.Color(), wcC = new THREE.Color(), rcC = new THREE.Color(), pcC = new THREE.Color();
   let nHip = 0, nPod = 0;
   B.forEach((b, bi) => {
+    // Tapak kompleks di Bundaran HI diberi podium dan menara terpisah.
+    if (b.kind === 2 && b.h > 100) {
+      const site = obb(b.rings[0]);
+      if (site && [[-1537,-1500],[-1410,-1718],[-1420,-1410],[-1511,-1300],[-1397,-1348]].some(([x,y]) => Math.hypot(site.cx-x,site.cy-y) < 24)) return;
+    }
     const P = PAL[b.kind], r1 = hash(bi), r2 = hash(bi + 7777), r3 = hash(bi + 31337), r4 = hash(bi + 4242), r5 = hash(bi + 999);
     wcC.set(P.wall[(r1 * P.wall.length) | 0]); rcC.set(P.roof[(r2 * P.roof.length) | 0]);
     const h = b.h, outer = b.rings[0], n = outer.length / 2;
@@ -398,9 +409,9 @@ function glowTexture() {
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.26;
 let eco = false;
-const setPR = () => renderer.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio || 1, 1.5));
+const setPR = () => renderer.setPixelRatio(eco ? 1 : clamp(devicePixelRatio, 1.25, 1.75));
 setPR();
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
@@ -408,21 +419,51 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfd9ee, 8000, 30000);
-const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 5, 80000);
+// Telefoto untuk mempertahankan skala maket saat kamera diputar.
+const fov = 9;
+let reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+const camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 5, 160000);
+function syncZoom() {
+  fly = null;
+  const prev = reach;
+  reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  camera.position.sub(controls.target).multiplyScalar(reach / prev).add(controls.target);
+  controls.minDistance = 170 * reach;
+  controls.maxDistance = 235000 * reach;
+}
+const viewDistance = () => camera.position.distanceTo(controls.target) / reach;
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = .08;
 controls.maxPolarAngle = 1.38;
-controls.minDistance = 120;
-controls.maxDistance = 24000;
+controls.minDistance = 170 * reach;
+controls.maxDistance = 235000 * reach;
 controls.zoomToCursor = true;
-const HOME = { pos: new THREE.Vector3(2600, 10200, 11800), tgt: new THREE.Vector3(-300, 0, 300) };
+function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
+  const tgt = new THREE.Vector3(x, y, z);
+  const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * (fitWidth ? Math.max(1, 1.35 / camera.aspect) : 1);
+  const pos = new THREE.Vector3().setFromSphericalCoords(distance, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(bearing)).add(tgt);
+  return { pos, tgt };
+}
+const gambir = () => vista(-540, -940, 840, 48, 35);
+const thamrin = () => vista(-1370, 1480, 755, 37, 32, 72);
+const overview = () => vista(-630, 4900, 34800, 0, 64);
+const areas = {
+  pusat: [106.83008,-6.17212,880], barat:[106.7902,-6.1772,2400],
+  utara:[106.851,-6.127,2850], timur:[106.8992,-6.2238,2100],
+  selatan:[106.8034,-6.2446,2100], seribu:[106.614,-5.746,1350],
+  tidung:[106.502,-5.799,2100], pari:[106.619,-5.858,1800],
+  sebira:[106.46094,-5.20471,1250]
+};
+const HOME = gambir();
 camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
 const sky = skyDome();
 scene.add(sky);
 // bloom hanya dipakai saat malam (lampu jendela, jalan, Monas)
 const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
+const ortho = new THREE.OrthographicCamera();
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .4, .35, .92);
 composer.addPass(bloom);
 // tilt-shift ala maket: blur di atas & bawah layar, bayangan atas, vignette, saturasi
@@ -445,9 +486,9 @@ const hemi = new THREE.HemisphereLight(0xcfe2f5, 0x6b604c, 1.3);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.radius = 2;
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 1.5;
+sun.shadow.radius = 1.1;
+sun.shadow.bias = -0.000055;
+sun.shadow.normalBias = .55;
 scene.add(hemi, sun, sun.target);
 
 // ------------------------------------------------------------------ dunia
@@ -456,22 +497,25 @@ scene.add(world); world.add(tall);
 const mats = {};
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let D, graph, railGraph, B_COUNT = 0, groundTex;
+let D, region, districts, graph, railGraph, B_COUNT = 0, groundTex;
 const labels = [];
 const vehicles = [], trains = [];
 const VT = {};
 let headPts, streetPts, rain;
 
 async function build() {
-  status('Mengunduh peta Jakarta Pusat…');
-  [D, groundTex] = await Promise.all([loadData('data/jakpus.bin.gz'), new THREE.TextureLoader().loadAsync('assets/ground.webp')]);
+  status('Memuat peta DKI Jakarta…');
+  [D, region, groundTex] = await Promise.all([loadData('data/jakpus.bin.gz'), loadRegion(), new THREE.TextureLoader().loadAsync('assets/ground.webp')]);
   groundAverages(groundTex.image); groundTex.colorSpace = THREE.SRGBColorSpace; groundTex.wrapS = THREE.RepeatWrapping; groundTex.anisotropy = 4;
   await raf();
 
-  // alas diorama mengikuti batas Jakarta Pusat
+  // Daratan dan pulau memakai proyeksi meter yang sama.
   status('Membangun alas diorama…');
-  const bp = []; for (let i = 0; i < D.boundary.length / 2; i++) bp.push(v2(D.boundary, i));
-  const shape = new THREE.Shape(bp);
+  const shape = region.land.map(ring => {
+    const bp = [];
+    for (let i = 0; i < ring.length / 2; i++) bp.push(v2(ring, i));
+    return new THREE.Shape(bp);
+  });
   const slabG = new THREE.ExtrudeGeometry(shape, { depth: SLAB, bevelEnabled: false, curveSegments: 1 });
   slabG.rotateX(-Math.PI / 2); slabG.translate(0, -SLAB, 0);
   // warna sisi bergradasi tanah
@@ -484,12 +528,9 @@ async function build() {
   const slab = new THREE.Mesh(slabG, [mats.land, mats.soil]);
   slab.receiveShadow = true;
   world.add(slab);
-  const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 14, bevelEnabled: false, curveSegments: 1 }).rotateX(-Math.PI / 2).translate(0, -14.05, 0), [mats.land, lam('#6e8f46')]);
-  world.add(rim);
-  // bayangan lembut di bawah diorama
   // laut di sekeliling diorama
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), waterMaterial(0, '#0e2830', .45));
-  sea.rotation.x = -Math.PI / 2; sea.position.y = -45; sea.receiveShadow = true;
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000), waterMaterial(0, '#0e2830', .45));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
   await raf();
 
@@ -498,7 +539,7 @@ async function build() {
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
   const byCls = {};
   for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
-  for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), (k == 5 ? groundMaterial(GREENC[k], { amt: .1, scale: .1, layer: 1 }) : texGroundMaterial(groundTex, GREENC[k], 'green', 1))); m.receiveShadow = true; world.add(m); }
+  for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), (k == 5 ? groundMaterial('#a5a7a4', { amt: .24, scale: .24, layer: 1, plaza: true }) : texGroundMaterial(groundTex, GREENC[k], 'green', 1))); m.receiveShadow = true; world.add(m); }
   mats.water = waterMaterial(2);
   const wp = new THREE.Mesh(flatGeometry(D.waterPolys, .6), mats.water); wp.receiveShadow = true; world.add(wp);
   const WW = [16, 10, 3.5];
@@ -511,7 +552,13 @@ async function build() {
   for (const [lst, m, y] of [[minor, mats.minor, .9], [major, mats.major, 1.1]]) {
     const r = new THREE.Mesh(ribbonGeometry(lst, y), m); r.receiveShadow = true; world.add(r);
   }
-  const rl = new THREE.Mesh(ribbonGeometry(D.rails.map(r => ({ pts: r.pts, w: 4.2 })), 1.3), roadMaterial('#8a7c6d', 'rail', 5));
+  const tracks = D.rails.map(r => ({ pts:r.pts, w:4.2 }));
+  const viaduct = tracks.filter(r => r.pts.some((x,i,p) => !(i%2) && trackHeight(x,p[i+1]) > 1.3));
+  const deck = new THREE.Mesh(ribbonGeometry(viaduct.map(r => ({pts:r.pts,w:6.2})),
+    (x,n) => trackHeight(x,n) - .18),lam('#b2b5b6',2));
+  deck.castShadow = deck.receiveShadow = true;
+  world.add(deck);
+  const rl = new THREE.Mesh(ribbonGeometry(tracks, trackHeight), roadMaterial('#645a51', 'rail', 5));
   rl.receiveShadow = true;
   world.add(rl);
   await raf();
@@ -528,7 +575,14 @@ async function build() {
   // pohon
   status('Menanam pohon…');
   plantTrees();
-  makeClouds();
+
+  status('Menyusun kawasan DKI Jakarta…');
+  await raf();
+  districts = addDistricts(region, world, tall, mats, ribbonGeometry, flatGeometry,
+    () => roadMaterial('#8a7c6d', 'rail', 5), mats.treesIM, inPoly);
+  B_COUNT += districts.buildings;
+  D.roads.push(...districts.roads);
+  D.rails.push(...districts.rails);
   landmarks();
   streetLights();
   await raf();
@@ -582,7 +636,10 @@ function plantTrees() {
   const take = (x, y) => { occ[cell(x, y)] = 1; };
 
   const pts = [];
-  const add = (x, y, k) => { if (free(x, y) && inside(B, x, y)) { take(x, y); pts.push([x, y, k]); } };
+  const add = (x, y, k) => { if (free(x, y) && inside(B, x, y) &&
+      Math.hypot(x + 1341, y + 1522) > 44 &&
+      !(Math.max(Math.abs(x + 885), Math.abs(y - 640)) < 215 &&
+        (Math.min(Math.abs(x + 885), Math.abs(y - 640)) < 29 || Math.hypot(x + 885, y - 640) < 155))) { take(x, y); pts.push([x, y, k]); } };
   // 1. pohon dari peta
   for (let i = 0; i < D.trees.length / 2; i++) add(D.trees[i * 2], D.trees[i * 2 + 1], 1.1);
   // 2. taman, hutan kota, makam: kanopi rapat
@@ -619,18 +676,19 @@ function plantTrees() {
   for (let i = pts.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
   const geo = mergeGeometries([
     new THREE.CylinderGeometry(.3, .45, 4, 4, 1, true).translate(0, 2, 0),
-    new THREE.IcosahedronGeometry(3.3, 0).translate(0, 6.2, 0),
-    new THREE.IcosahedronGeometry(2.4, 0).rotateY(.7).translate(1.4, 8.0, .8),
+    new THREE.IcosahedronGeometry(3.6, 0).scale(1.15, .8, 1).translate(-.65, 6.4, 0),
+    new THREE.IcosahedronGeometry(2.85, 0).rotateY(.7).translate(1.7, 7.7, .9),
+    new THREE.DodecahedronGeometry(2.2).scale(1.15,.78,1).translate(-.7, 9, -1.1),
   ].map(g => g.index ? g.toNonIndexed() : g));
   const im = new THREE.InstancedMesh(geo, treeMaterial(), pts.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
-  const GR = ['#2f5a24', '#3a6b2a', '#28501f', '#4a7a30', '#355f26', '#43702c', '#2c5a2e', '#557f34'];
+  const GR = ['#486625', '#678836', '#38571e', '#7c9739', '#597531', '#567d24', '#35603c', '#88a84a'];
   pts.forEach(([x, y, k0], i) => {
     const k = k0 * (.75 + rnd() * .8);
     q.setFromAxisAngle(Y, rnd() * 6.28);
     m.compose(p.set(x, 0, -y), q, s.set(k, k * (.85 + rnd() * .45), k));
     im.setMatrixAt(i, m);
-    im.setColorAt(i, c.set(GR[(rnd() * GR.length) | 0]).multiplyScalar(.85 + rnd() * .3));
+    im.setColorAt(i, c.set(GR[(rnd() * GR.length) | 0]).multiplyScalar(.55 + rnd() * .33));
   });
   im.castShadow = true; im.receiveShadow = true;
   im.userData.full = pts.length;
@@ -693,82 +751,15 @@ function groundAverages(img) {
   for (let L = 0; L < 4; L++) { c.setRGB(d[L * 4] / 255, d[L * 4 + 1] / 255, d[L * 4 + 2] / 255, THREE.SRGBColorSpace); SURF.uGAvg.value[L].set(c.r, c.g, c.b); }
 }
 
-// ------------------------------------------------------------------ awan kecil
-const clouds = [];
-let cloudIM;
-function makeClouds() {
-  const N = 16, PER = 8;
-  cloudIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#56606a' }), N * PER);
-  cloudIM.frustumCulled = false;
-  for (let k = 0; k < N; k++) {
-    const c = { x: (rnd() - .5) * 12000, z: (rnd() - .5) * 12000, y: 650 + rnd() * 350, v: 4 + rnd() * 5, parts: [] };
-    const S = 50 + rnd() * 70;
-    for (let i = 0; i < PER; i++) c.parts.push([(rnd() - .5) * S * 1.8, (rnd() - .2) * S * .45, (rnd() - .5) * S, S * (.45 + rnd() * .45)]);
-    clouds.push(c);
-  }
-  scene.add(cloudIM);
-}
-const CM = new THREE.Matrix4(), CQ = new THREE.Quaternion(), CS3 = new THREE.Vector3(), CP = new THREE.Vector3();
-function updateClouds(dt) {
-  if (!cloudIM) return;
-  let i = 0;
-  for (const c of clouds) {
-    c.x += c.v * dt * 6; if (c.x > 7000) c.x = -7000;
-    for (const [dx, dy, dz, r] of c.parts) { CM.compose(CP.set(c.x + dx, c.y + dy, c.z + dz), CQ, CS3.set(r, r * .72, r)); cloudIM.setMatrixAt(i++, CM); }
-  }
-  cloudIM.instanceMatrix.needsUpdate = true;
-  cloudIM.visible = !raining || true;
-}
-
 // ------------------------------------------------------------------ landmark
 function at(lon, lat) { const [e, n] = ll(lon, lat); return new THREE.Vector3(e, 0, -n); }
 function landmarks() {
-  const stone = lam('#efeae0'), stone2 = lam('#d9d2c3');
   mats.gold = new THREE.MeshLambertMaterial({ color: '#e6b422', emissive: '#7a5200' });
   mats.monas = new THREE.MeshLambertMaterial({ color: '#f4f1ea', emissive: '#000000' });
-  // Monas
-  const monas = new THREE.Group();
-  monas.position.copy(at(106.82715, -6.17539));
-  const sq = (rt, rb, h, y, mat) => { const g = new THREE.CylinderGeometry(rt, rb, h, 4, 1); g.rotateY(Math.PI / 4); const me = new THREE.Mesh(g, mat); me.position.y = y + h / 2; me.castShadow = me.receiveShadow = true; monas.add(me); return me; };
-  sq(70, 74, 2, 0, stone2);
-  sq(30, 40, 15, 2, mats.monas);
-  sq(45, 32, 3, 17, mats.monas);
-  sq(3.4, 6, 96, 20, mats.monas);
-  sq(7, 5, 3, 116, mats.monas);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(4.2, 14, 10), mats.gold);
-  flame.position.y = 126; monas.add(flame);
-  tall.add(monas);
-  labels.push(['Monas', monas.position.clone().setY(140), 1400]);
-
-  // Masjid Istiqlal: kubah di atas tapak gedung dari data
-  const ist = D.buildings.find(b => b.kind === 4);
-  if (ist) {
-    const r = ist.rings[0]; let cx = 0, cy = 0; for (let i = 0; i < r.length; i += 2) { cx += r[i]; cy += r[i + 1]; } cx /= r.length / 2; cy /= r.length / 2;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(23, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lam('#f7f7f4'));
-    dome.position.set(cx, ist.h, -cy); dome.castShadow = true;
-    const spire = new THREE.Mesh(new THREE.CylinderGeometry(.3, .8, 9, 6), mats.gold); spire.position.set(cx, ist.h + 27, -cy);
-    const minaret = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3, 90, 12), lam('#f3f3ee')); minaret.position.set(cx + 70, 45, -cy + 55); minaret.castShadow = true;
-    const mt = new THREE.Mesh(new THREE.ConeGeometry(2.6, 10, 12), mats.gold); mt.position.set(cx + 70, 95, -cy + 55);
-    tall.add(dome, spire, minaret, mt);
-    labels.push(['Masjid Istiqlal', new THREE.Vector3(cx, 70, -cy), 1400]);
-  }
-
-  // Bundaran HI
-  const hi = new THREE.Group(); hi.position.copy(at(106.82303, -6.19495));
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 1.4, 40), stone); ring.position.y = .7;
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(38, 38, 1.6, 40), mats.water); pool.position.y = .9;
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.6, 18, 12), stone); ped.position.y = 9;
-  const fig = new THREE.Mesh(new THREE.BoxGeometry(2.4, 7, 1.6), lam('#8a7350')); fig.position.y = 21.5;
-  const arms = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1, .8), lam('#8a7350')); arms.position.y = 25;
-  hi.add(ring, pool, ped, fig, arms);
-  mats.jet = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false });
-  for (let k = 0; k < 8; k++) {
-    const a = k / 8 * Math.PI * 2, j = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 8, 1, true), mats.jet);
-    j.position.set(Math.cos(a) * 24, 6, Math.sin(a) * 24); hi.add(j);
-  }
-  hi.children.forEach(c => c.castShadow = true);
-  tall.add(hi);
-  labels.push(['Bundaran HI', hi.position.clone().setY(40), 900]);
+  cityDetails(tall, mats);
+  labels.push(['Monas', at(106.82715, -6.17539).setY(140), 1200],
+    ['Masjid Istiqlal', new THREE.Vector3(-467, 70, -1260), 1250],
+    ['Bundaran HI', at(106.82303, -6.19495).setY(40), 1150]);
 
   // Stadion Utama GBK
   const gbk = new THREE.Group(); gbk.position.copy(at(106.80186, -6.21848));
@@ -786,6 +777,12 @@ function landmarks() {
   labels.push(['Gelora Bung Karno', gbk.position.clone().setY(60), 1600]);
 
   const L = [
+    ['Tanjung Duren',106.7902,-6.1772,2100],
+    ['Kota Tua', 106.8133,-6.1352,1600], ['Ancol',106.842,-6.124,2400],
+    ['Blok M',106.8034,-6.2446,1850], ['Jatinegara',106.8992,-6.2238,2000],
+    ['Taman Mini',106.894,-6.302,2700], ['Ragunan',106.82,-6.311,2900],
+    ['Pulau Pramuka',106.614,-5.746,1800], ['Pulau Tidung',106.502,-5.799,2300],
+    ['Pulau Pari',106.619,-5.858,2100], ['Pulau Sebira',106.46094,-5.20471,1600],
     ['Stasiun Gambir', 106.83066, -6.17656, 1200], ['Katedral Jakarta', 106.83326, -6.16926, 900],
     ['Pasar Tanah Abang', 106.81343, -6.18596, 1500], ['Jl. M.H. Thamrin', 106.82290, -6.18660, 1700],
     ['Pasar Senen', 106.84183, -6.17432, 1500], ['Taman Suropati · Menteng', 106.83248, -6.19953, 1500],
@@ -866,6 +863,7 @@ const VTYPES = {
   angkot: { geo: () => box(1.7, 1.8, 4.2, .3), n: 160, speed: [9, 12], colors: ['#2a9fd6', '#e8c21c', '#d8452f', '#3aa55b'] },
   bus: { geo: () => mergeGeometries([box(2.6, 2.7, 12, .4), box(2.62, .9, 11.6, 1.9)]), n: 90, speed: [9, 12], colors: ['#2d6cb5', '#1f5aa6', '#e9762b'], major: true },
 };
+const state = { day:'work', weather:'auto', clock:'paused', speed:4, wind:true, sound:true, ortho:false, pointer:false };
 let density = .6;
 function makeVehicles() {
   const edges = graph.edges;
@@ -896,7 +894,7 @@ function makeVehicles() {
   applyDensity();
 }
 function applyDensity() {
-  for (const [name, T] of Object.entries(VTYPES)) VT[name].count = Math.round(T.n * density);
+  for (const [name, T] of Object.entries(VTYPES)) VT[name].count = Math.round(T.n * density * (state.day === "cfd" ? .55 : state.day === "friday" ? .83 : 1));
 }
 const tmp = [0, 0, 0, 0], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3(1, 1, 1), PV = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);
 let rainSlow = 1;
@@ -919,6 +917,10 @@ function updateVehicles(dt) {
     const off = e.w * (v.type === 'moto' ? .38 : .25);  // lajur kiri
     const x = tmp[0] - hy * off, y = tmp[1] + hx * off;
     Q.setFromAxisAngle(YA, Math.atan2(hy, hx));
+    if (state.day === 'cfd' && Math.abs(x + 1340) < 75 && y < 250 && y > -3300) {
+      v.im.setMatrixAt(v.i, M.makeScale(0, 0, 0));
+      continue;
+    }
     M.compose(PV.set(x, 0, -y), Q, S1);
     v.im.setMatrixAt(v.i, M);
     if (v.type !== 'moto' || (v.i & 1)) {
@@ -983,7 +985,7 @@ function updateTrains(dt) {
     for (let k = 0; k < CARS; k++) {
       trainPos(t, t.S - k * CAR_L - CAR_L / 2, tmp);
       Q.setFromAxisAngle(YA, Math.atan2(tmp[3], tmp[2]));
-      M.compose(PV.set(tmp[0], 1.2, -tmp[1]), Q, S1);
+      M.compose(PV.set(tmp[0], trackHeight(tmp[0],tmp[1]), -tmp[1]), Q, S1);
       t.im.setMatrixAt(t.k * CARS + k, M);
     }
   }
@@ -1001,11 +1003,11 @@ function makeRain() {
   scene.add(rain);
 }
 function updateRain(t) {
-  const dist = camera.position.distanceTo(controls.target), R = clamp(dist * .7, 150, 5000), H = R * 1.2, len = R * .035;
+  const dist = viewDistance(), R = clamp(dist * .7, 150, 5000), H = R * 1.2, len = R * .035;
   const p = rain.geometry.attributes.position.array, c = controls.target;
   rain.userData.d.forEach(([a, b, s], i) => {
     const x = c.x + (a - .5) * 2 * R, z = c.z + (b - .5) * 2 * R, y = H - ((t * (H * .9) * (.8 + s * .4) + s * H) % H);
-    p.set([x, y, z, x - len * .15, y - len, z], i * 6);
+    p.set([x, y, z, x - len * .15 * G.uWind.value, y - len, z], i * 6);
   });
   rain.geometry.attributes.position.needsUpdate = true;
 }
@@ -1026,7 +1028,7 @@ const nightAt = h => h < 5 ? 1 : h < 6.4 ? 1 - (h - 5) / 1.4 : h < 17.6 ? 0 : h 
 const PHASES = [[4, 'Dini hari'], [5.5, 'Subuh'], [10, 'Pagi'], [15, 'Siang'], [18, 'Sore'], [24, 'Malam']];
 const phaseAt = h => PHASES.find(([e]) => h < e)[1];
 
-let minutes = 7 * 60 + 30, speed = 4, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
+let minutes = 7 * 60 + 41, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
 function applyTime() {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
   U.uNight.value = night;
@@ -1039,15 +1041,16 @@ function applyTime() {
   // matahari: terbit di timur (06:00) terbenam di barat (18:00); bulan di malam hari
   const a = (h - 6) / 12 * Math.PI, el = Math.sin(a);
   const sunUp = el > -.05;
-  const dir = sunUp ? new THREE.Vector3(Math.cos(a), Math.max(.12, el), -.45) : new THREE.Vector3(-.4, .8, .5);
+  const dir = sunUp ? new THREE.Vector3(Math.cos(a), Math.max(.12, el * 1.25), -.26) : new THREE.Vector3(-.4, .8, .5);
   sun.position.copy(controls.target).addScaledVector(dir.normalize(), 6000);
   sun.target.position.copy(controls.target);
-  const warm = clamp(1 - el * 2.2, 0, 1);
+  const warm = clamp(1 - el * 1.45, 0, 1);
   sun.color.setRGB(1, 1 - warm * .25, 1 - warm * .5);
-  sun.intensity = sunUp ? 0.8 + 3.4 * clamp(el * 1.8, 0, 1) : .22;
+  sun.intensity = sunUp ? 0.8 + 4.1 * clamp(el * 2.4, 0, 1) : .22;
   if (!sunUp) sun.color.setRGB(.6, .7, 1);
-  hemi.intensity = .12 + .26 * day;
-  hemi.color.setRGB(.55 + .4 * day, .62 + .28 * day, 1);
+  hemi.intensity = .12 + .57 * day;
+  hemi.color.setRGB(.46, .64, 1);
+  hemi.groundColor.setRGB(.22, .29, .48);
   G.uSunDir.value.copy(dir);
   G.uSunCol.value.copy(sun.color);
   G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (raining ? .1 : 1) : 0;
@@ -1074,12 +1077,14 @@ function makeLabels() {
   }
 }
 const PV2 = new THREE.Vector3();
-function updateLabels() {
+function updateLabels(camera) {
   const hs = U.uHScale.value, placed = [];
   for (const [el, p] of labelEls) {
     PV2.set(p.x, p.y * hs, p.z).project(camera);
     let vis = showLabels && PV2.z < 1 && Math.abs(PV2.x) < 1.1 && Math.abs(PV2.y) < 1.1;
     const x = (PV2.x + 1) / 2 * innerWidth, y = (1 - PV2.y) / 2 * innerHeight, w = el.textContent.length * 7 + 20;
+    if (x < w / 2 || x > innerWidth - w / 2 || y < 36 ||
+        (y < 80 && (x < 330 || x > innerWidth - 225))) vis = false;
     // label penting didahulukan; label yang bertumpuk disembunyikan
     if (vis && placed.some(r => Math.abs(r[0] - x) < (r[2] + w) / 2 && Math.abs(r[1] - y) < 24)) vis = false;
     if (vis) placed.push([x, y, w]);
@@ -1090,35 +1095,68 @@ function updateLabels() {
 let fly = null;
 function flyTo(tgt, dist) {
   const dir = camera.position.clone().sub(controls.target).normalize();
-  fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: tgt.clone().addScaledVector(dir, dist) };
+  fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: tgt.clone().addScaledVector(dir, dist * reach) };
 }
 
 // ------------------------------------------------------------------ UI
+let updateAudio, updateMap;
 function ui() {
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
-  $('speeds').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    speed = +b.dataset.speed;
-    [...$('speeds').children].forEach(x => x.classList.toggle('on', x === b));
-  });
+  updateAudio = setupPanel(state);
+  $('days').addEventListener('click', applyDensity);
+  $('real').onclick = () => {
+    const real = $('real').classList.toggle('on');
+    tiltOn = !real;
+    $('tilt').classList.toggle('on', tiltOn);
+    camera.fov = real ? 29 : fov;
+    syncZoom();
+  };
+  for (const [id,angle,zoom] of [['left',-.32,1], ['right',.32,1], ['plus',0,.72], ['minus',0,1.39]]) {
+    $(id).onclick = () => {
+      fly = null;
+      const offset = camera.position.clone().sub(controls.target);
+      camera.position.copy(controls.target).add(offset.applyAxisAngle(YA, angle).multiplyScalar(zoom));
+    };
+  }
   $('density').addEventListener('input', e => { density = e.target.value / 100; applyDensity(); });
   $('hscale').addEventListener('input', e => { U.uHScale.value = +e.target.value; tall.scale.y = +e.target.value; $('hval').textContent = (+e.target.value).toFixed(1) + '×'; lastShadow = null; });
-  $('rain').onclick = e => { raining = !raining; rain.visible = raining; rainSlow = raining ? .55 : 1; e.currentTarget.classList.toggle('on', raining); };
   $('labels').onclick = e => { showLabels = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => o.material && (o.material.needsUpdate = true)); e.currentTarget.classList.toggle('on', shadows); };
   $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); mats.treesIM.count = eco ? Math.min(15000, mats.treesIM.userData.full) : mats.treesIM.userData.full; e.currentTarget.classList.toggle('on', eco); };
   $('tilt').onclick = e => { tiltOn = !tiltOn; e.currentTarget.classList.toggle('on', tiltOn); };
-  $('collapse').onclick = () => { $('ui').classList.toggle('min'); $('collapse').textContent = $('ui').classList.contains('min') ? '+' : '–'; };
-  $('home').onclick = () => { fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: HOME.tgt.clone(), p1: HOME.pos.clone() }; };
+  function move({pos, tgt}) {
+    fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
+  }
+  $('home').onclick = () => move(gambir());
+  $('hi').onclick = () => move(thamrin());
+  $('overview').onclick = () => move(overview());
+  $('region').onchange = e => {
+    const id = e.target.value;
+    if (!id) return;
+    if (id === 'all') move(vista(-18900,-43500,144000,0,78,0,false));
+    else if (id === 'main') move(overview());
+    else if (id === 'hi') move(thamrin());
+    else if (id === 'pusat') move(gambir());
+    else {
+      const [lon,lat,size] = areas[id];
+      const p = at(lon,lat);
+      move(vista(p.x,p.z,size,31,41));
+    }
+    e.target.value = '';
+  };
+  controls.addEventListener('start', () => { fly = null; });
+  updateMap = navigation({ land:region.land, roads:D.roads }, labels, controls, state,
+    p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',
+    p => flyTo(p, Math.min(2400, viewDistance())));
   canvas.addEventListener('dblclick', () => $('home').onclick());
 }
 
 // ------------------------------------------------------------------ loop
 const fpsEl = $('fps');
-let last = performance.now(), fN = 0, fT = 0, ecoSkip = 0;
+let last = performance.now(), fN = 0, fT = 0;
 function shadowCam() {
   // kotak bayangan mengikuti area yang sedang dilihat; peta hanya dirender ulang bila perlu
-  const dist = camera.position.distanceTo(controls.target), R = clamp(dist * .9, 400, 7000);
+  const dist = viewDistance(), R = clamp(dist * .56 * Math.max(1, camera.aspect / 1.55), 260, 7000);
   const key = [Math.round(controls.target.x / (R * .1)), Math.round(controls.target.z / (R * .1)), Math.round(Math.log(R) * 8), Math.round(minutes / 4), sun.castShadow, tall.scale.y].join();
   if (key === lastShadow) return;
   lastShadow = key;
@@ -1133,7 +1171,16 @@ function loop(now) {
   if (eco && ms < 31) return;
   last = now;
   const dt = Math.min(ms / 1000, .1);
-  minutes = (minutes + speed * dt) % 1440;
+  if (state.clock === 'live') minutes = (Date.now() / 60000 + 420) % 1440;
+  if (state.clock === 'play') minutes = (minutes + state.speed * dt) % 1440;
+  const weather = state.weather === 'auto' ? (minutes >= 840 && minutes < 970 ? 'rain' : 'sun') : state.weather;
+  updateAudio(weather);
+  const storm = weather === 'storm';
+  if (raining !== (weather !== 'sun')) lastSky = -99;
+  raining = rain.visible = weather !== 'sun';
+  rainSlow = storm ? .32 : raining ? .55 : 1;
+  rain.geometry.setDrawRange(0, storm ? RN * 2 : RN);
+  G.uWind.value = state.wind ? (storm ? 3 : 1) : 0;
   if (fly) {
     fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t * fly.t * (3 - 2 * fly.t);
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
@@ -1141,34 +1188,48 @@ function loop(now) {
   }
   controls.update();
   const dist = camera.position.distanceTo(controls.target);
-  camera.near = clamp(dist * .02, 2, 300); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
+  camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
   scene.fog.near = dist * 1.4 + 2000; scene.fog.far = dist * 4 + 16000;
   applyTime();
+  if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
   updateVehicles(dt);
   updateTrains(dt);
-  if (raining) updateRain(now / 1000);
+  if (raining) updateRain(now / (storm ? 580 : 1000));
   shadowCam();
   G.uTime.value = now / 1000;
   sky.position.copy(camera.position); sky.scale.setScalar(camera.far * .9);
+  const height = dist * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const active = state.ortho ? ortho : camera;
+  if (state.ortho) {
+    ortho.position.copy(camera.position);
+    ortho.quaternion.copy(camera.quaternion);
+    ortho.top = height / 2; ortho.bottom = -ortho.top;
+    ortho.right = ortho.top * camera.aspect; ortho.left = -ortho.right;
+    ortho.far = camera.far; ortho.updateProjectionMatrix();
+  }
+  districts.update(controls.target, height, eco);
+  renderPass.camera = active;
   const nt = G.uNight.value;
   if (!eco && (tiltOn || nt > .05)) {
     bloom.enabled = nt > .05; bloom.strength = .5 * nt;
-    tilt.uniforms.uAmt.value = tiltOn ? 1 : 0;
+    tilt.uniforms.uAmt.value = tiltOn ? 1 - THREE.MathUtils.smoothstep(height, 4000, 32000) : 0;
     composer.render();
-  } else renderer.render(scene, camera);
-  updateClouds(dt);
-  updateLabels();
+  } else renderer.render(scene, active);
+  updateMap(active, height);
+  updateLabels(active);
   const m = Math.floor(minutes);
   $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  $('phase').textContent = phaseAt(minutes / 60) + (raining ? ' · hujan' : '');
-  if (document.activeElement !== $('time')) $('time').value = m;
+  $('phase').textContent = storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
+  if (state.clock !== 'paused' || +$('time').value !== m) $('time').value = m;
   fN++; fT += ms;
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }
 
 build().then(() => {
   makeLabels(); ui();
-  $('stats').textContent = `${B_COUNT.toLocaleString('id-ID')} gedung · ${D.roads.length.toLocaleString('id-ID')} ruas jalan · ${vehicles.length.toLocaleString('id-ID')} kendaraan`;
+  const roadCount = D.roads.length - districts.roads.length +
+    region.tiles.reduce((n, tile) => n + tile.roads.filter(([cls]) => cls < 7).length, 0);
+  $('stats').textContent = `${B_COUNT.toLocaleString('id-ID')} gedung · ${roadCount.toLocaleString('id-ID')} ruas jalan · ${vehicles.length.toLocaleString('id-ID')} kendaraan`;
   $('loading').classList.add('done');
   requestAnimationFrame(loop);
 }).catch(e => { console.error(e); status('Gagal: ' + e.message); });

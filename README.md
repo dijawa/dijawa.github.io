@@ -1,8 +1,8 @@
-# Diorama Jakarta Pusat — Versi Ringan
+# Diorama DKI Jakarta
 
-Diorama 3D **Jakarta Pusat** yang bentuk dan isinya diambil dari **data peta asli**: batas wilayah, 68 ribu gedung (dengan tinggi asli untuk gedung pencakar langit seperti Menara BCA, Autograph Tower, Wisma 46), 15 ribu ruas jalan, rel KRL, Ciliwung dan kanal, taman, serta pohon.
+Diorama 3D interaktif lima kota administrasi Jakarta dan Kepulauan Seribu. Klik nama kawasan di kiri atas untuk berpindah lokasi, termasuk Monas, Bundaran HI, Blok M, Jatinegara, Ancol, Tanjung Duren dan beberapa pulau. Pilih **DKI Jakarta & Kepulauan Seribu** untuk melihat seluruh wilayah pada skala geografisnya.
 
-Data peta © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), melalui [Overture Maps Foundation](https://overturemaps.org).
+Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
 ## Menjalankan
 Butuh server statis (karena `fetch` data), misalnya:
@@ -11,43 +11,46 @@ python3 -m http.server 8080   # lalu buka http://localhost:8080
 ```
 Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` sudah dibuild).
 
-## Fitur
-- Alas diorama mengikuti **bentuk batas Jakarta Pusat**, dengan lapisan tanah
-- Landmark khusus: **Monas** (lidah api emas), **Masjid Istiqlal** (kubah & menara), **Bundaran HI** (kolam, air mancur, patung), **Stadion Utama GBK**
-- Lalu lintas di graf jalan asli: mobil, motor/ojol, bajaj, angkot, bus TransJakarta, dan **KRL** di rel asli, lewat lajur kiri
-- Siklus **siang–malam**: posisi matahari, jendela menyala, lampu jalan, lampu kendaraan; **hujan** (lalu lintas melambat)
-- Skala tinggi gedung 1–3×, label landmark yang bisa diklik untuk terbang ke lokasi, mode **Hemat**
+## Kontrol
 
-## Shader & tekstur (prosedural, tanpa file gambar)
-- **Bentuk gedung** (ala JakSim, dibuat otomatis dari denah): atap perisai/pelana genteng untuk rumah & bangunan rendah, dak beton berparapet, kotak mesin/tangga di atap, podium + menara untuk gedung tinggi berdenah kotak
-- **Atap ala JakSim**: genteng tanah liat, genteng beton/keramik modern, seng/spandek berkarat, genteng tua berlumut (tekstur genteng PBR prosedural), dak beton berpanel 4,2 m dengan noda
-- **Tanah ala JakSim**: peta permukaan 6 m (jalan, kepadatan gedung, tajuk pohon, rel) menentukan campuran aspal, beton, rumput, tanah, dan kerikil; tekstur CC0 ambientCG dipakai sebagai rasio detail
+- Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke Gambir.
+- Aplikasi dimulai pada pukul 07.41. Tombol putar menjalankan jam simulasi. LIVE mengikuti jam Jakarta. Auto memakai jadwal cuaca simulasi, termasuk hujan sore.
+- Kerja, Jumat dan CFD mengatur kepadatan kendaraan simulasi. CFD mengosongkan sebagian koridor Thamrin–Sudirman. Kondisi lalu lintas dan cuaca tidak diambil dari layanan langsung.
+- Ortho memakai kamera ortografis. Realism memperlebar perspektif dan mematikan tilt-shift. Tombol lapisan membuka pengaturan tinggi gedung, lalu lintas, kecepatan jam, bayangan dan mode Hemat.
+- Ikon tag mengatur label lokasi. Ikon penunjuk menampilkan koordinat kursor. Ikon angin mengatur gerak pohon dan arah hujan. Suara latar sintetis mulai setelah interaksi pengguna.
+
+## Shader & tekstur
+- **Bentuk gedung** (dibuat otomatis dari denah): atap perisai/pelana genteng untuk rumah & bangunan rendah, dak beton berparapet, kotak mesin/tangga di atap, podium + menara untuk gedung tinggi berdenah kotak
+- **Atap**: genteng tanah liat, genteng beton/keramik modern, seng/spandek berkarat, genteng tua berlumut (tekstur genteng PBR prosedural), dak beton berpanel 4,2 m dengan noda
+- **Tanah**: peta permukaan 6 m (jalan, kepadatan gedung, tajuk pohon, rel) menentukan campuran aspal, beton, rumput, tanah, dan kerikil; tekstur CC0 ambientCG dipakai sebagai rasio detail
 - **Fasad gedung**: 4 gaya — jendela kotak (rumah/ruko), jendela berderet, curtain wall kaca, rangka beton — dengan garis lantai, parapet, etalase di lantai dasar, AO di kaki gedung, dan anti-aliasing pola jendela dari jauh
 - **Kaca** memantulkan warna langit (fresnel) dan kilau matahari; malam hari jendela/lantai kantor menyala acak
 - **Air** beriak dengan pantulan langit; **jalan** bertekstur aspal dengan marka (garis tengah kuning, lajur putus-putus, garis tepi); **rel** dengan bantalan & batang besi
 - **Tanah & rumput** bernoise; **atap** beton/genteng bertekstur
-- **Langit**: kubah gradasi dengan matahari dan bintang; tone mapping ACES; bloom hanya saat malam (mati di mode Hemat)
+- **Langit**: kubah gradasi dengan matahari dan bintang; tone mapping AgX; bloom hanya saat malam (mati di mode Hemat)
 
-## Kenapa ringan
-| | |
-|---|---|
-| Data peta | 1 file biner `data/jakpus.bin.gz` **~820 KB** (varint + delta, dibuka dengan `DecompressionStream`) |
-| Kode | `app.js` ~165 KB gzip (Three.js ter-tree-shake) |
-| Gedung | **1 draw call** untuk 68 ribu gedung; jendela digambar prosedural di shader (tanpa tekstur/UV) |
-| Kendaraan & pohon | `InstancedMesh`, beberapa draw call saja |
-| Bayangan | peta bayangan hanya dirender ulang saat kamera/matahari berubah |
-| Gedung < 70 m² | dibuang (atur di `tools/build_data.py`) |
+## Cakupan dan struktur
 
-## Struktur
-- `index.html` — halaman & UI
-- `src/main.js`, `src/shaders.js` — kode sumber (build: `npm install && npm run build` → `app.js`)
-- `data/jakpus.bin.gz` — data peta hasil olahan
-- `tools/fetch_overture.py` — mengunduh potongan data Overture (S3, publik) untuk area Jakarta Pusat
-- `tools/build_data.py` — memproyeksikan, memotong ke batas Jakarta Pusat, menyederhanakan, dan mengemas data
-- `v1-canvas.html` — versi pertama (kanvas 2D isometrik, peta fiktif)
+- `index.html` dan `src/hud.js` mengatur panel, pilihan kawasan, koordinat, kompas, skala dan peta navigasi.
+- `src/main.js`, `src/shaders.js` dan `src/details.js` mengatur dunia 3D, material, simulasi dan model khusus. Jalankan `npm ci` lalu `npm run build` untuk memperbarui `app.js`.
+- `data/jakpus.bin.gz` memuat 68.268 tapak di Jakarta Pusat dari Overture, termasuk detail bentuk atap dan podium.
+- `data/dki.bin.gz` menambah 725.596 model bangunan dalam 219 petak. `src/dki.js` memakai instancing dan membatasi detail jauh. Tapak di luar pusat disederhanakan ke persegi panjang berorientasi dan tinggi yang kosong diestimasi. Poligon pulau berasal dari garis pantai yang disaring berdasarkan lokasi dan luas. Hasilnya untuk visualisasi dan bisa berbeda dari batas administrasi resmi.
+- `v1-canvas.html` menyimpan versi isometrik awal.
 
-Membuat ulang data:
+## Membuat ulang data
+
+Kedua berkas data tersedia di repositori. Agar browser dapat membacanya, sajikan berkas .gz sebagai data biner tanpa header HTTP Content-Encoding tambahan.
+
+Untuk memperbarui wilayah luar pusat saja, gunakan Python 3.12 dari direktori proyek. Skrip mengambil petak OpenFreeMap, menyimpan cache di `raw/dki/`, lalu memotong wilayah Jakarta Pusat berdasarkan `data/jakpus.bin.gz` yang sudah ada. Untuk rilis peta baru gunakan cache kosong.
+
 ```bash
+pip install numpy shapely mercantile mapbox-vector-tile requests
+python tools/build_dki.py
+```
+
+Untuk membangun ulang Jakarta Pusat dari Overture, jalankan perintah berikut dahulu, lalu buat ulang lapisan DKI.
+```bash
+mkdir -p raw
 pip install pyarrow shapely requests numpy
 python3 tools/fetch_overture.py divisions division_area raw/div.parquet geometry,subtype,class,names
 python3 tools/fetch_overture.py buildings building raw/bld.parquet geometry,height,num_floors,class,names

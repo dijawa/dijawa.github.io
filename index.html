@@ -3,77 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Diorama Jakarta Pusat — Versi Ringan</title>
+<title>Diorama DKI Jakarta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141c19'/%3E%3Cpath fill='%23d9f54c' d='M16 3l3 6-3 2-3-2zM15 12h2l1 11h5v3H9v-3h5z'/%3E%3C/svg%3E">
 <meta name="description" content="Diorama 3D ringan Jakarta Pusat dari data peta asli (OpenStreetMap/Overture): gedung, jalan, sungai, KRL, lalu lintas, siang-malam, dan hujan.">
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef2f7;background:linear-gradient(#6aaee6,#d4ecfa)}
-  canvas{display:block;width:100vw;height:100vh;touch-action:none}
-  #ui{position:fixed;left:12px;top:12px;background:rgba(14,20,34,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;width:236px;font-size:13px;user-select:none;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:3}
-  #ui .head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-  #ui h1{font-size:15px;margin:0 0 2px}
-  .sub{opacity:.6;font-size:11px}
-  #clock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:10px;line-height:1}
-  #phase{margin:2px 0 6px}
-  .lbl{margin:10px 0 0;font-size:12px;opacity:.85;display:flex;justify-content:space-between}
-  input[type=range]{width:100%;accent-color:#f5b83d;margin:4px 0}
-  .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-  button{background:#1f2a42;color:#eef2f7;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;font-family:inherit}
-  button:hover{border-color:rgba(255,255,255,.3)}
-  button.on{background:#f5b83d;color:#1a1300;border-color:#f5b83d}
-  #collapse{padding:2px 8px}
-  #ui.min #body{display:none}
-  .hint{margin-top:10px;font-size:11px;opacity:.55;line-height:1.45}
-  #fps{position:fixed;right:10px;bottom:8px;font-size:11px;opacity:.6;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 2px #0008}
-  #attr{position:fixed;left:12px;bottom:8px;font-size:10.5px;opacity:.8;color:#fff;text-shadow:0 1px 2px #0008}
-  #attr a{color:inherit}
+  *{box-sizing:border-box}
+  :root{--lime:#d6ef57;--glass:rgba(13,17,15,.83);--line:#ffffff29}
+  html,body{margin:0;height:100%;overflow:hidden;font:12px system-ui,sans-serif;color:#f8f9f4;background:#1b272b}
+  #c{display:block;width:100vw;height:100dvh;touch-action:none}
+  header,#scale,#attr,#fps{position:fixed;text-shadow:0 1px 4px #000,0 0 14px #111;pointer-events:none}
+  header{display:flex;align-items:center;gap:15px;top:19px;left:21px}
+  h1{margin:0;font-size:24px;letter-spacing:-1.35px;font-weight:850}
+  h1 span,#area{color:var(--lime)}
+  header div{border-left:1px solid #fff5;padding-left:14px;font:11px/1.65 monospace}
+  #area{display:block;font-weight:bold}
+  #jump{display:block;position:relative;pointer-events:auto}
+  #area:after{content:' ⌄';color:white}
+  #jump:focus-within{outline:1px solid var(--lime)}
+  #region{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  #region option,#region optgroup{color:#111;background:white}
+  header,#scale{z-index:3}
+  #scale{right:23px;top:20px;display:flex;gap:18px;align-items:center;font:11px monospace;text-align:right}
+  #bar{border:solid white;border-width:0 1px 1px;display:block;height:6px;margin-top:5px}
+  #compass{width:42px;height:42px;border:1px solid #fffa;border-radius:50%;background:#181c2180;display:grid;place-items:center}
+  #needle{width:10px;height:33px;background:linear-gradient(var(--lime) 50%,white 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  #ui,#mapbox{position:fixed;bottom:28px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);border-radius:13px;box-shadow:0 5px 20px #0004;padding:10px;z-index:3}
+  #ui{left:19px;width:min(348px,calc(100vw - 22px));background:none;border:none;padding:0;backdrop-filter:none;box-shadow:none;font:12px "Segoe UI",system-ui,sans-serif}
+  #mapbox{right:20px;padding:6px;font:10px monospace;color:#fffc;letter-spacing:1px}
+  #map{width:113px;height:151px;display:block;cursor:crosshair;border-radius:8px;margin-bottom:5px}
+  #mapbox span{float:right}
+  .head,#body,#collapse,#options{background:linear-gradient(105deg,#11150ff2,#101214ed);backdrop-filter:blur(10px);border:1px solid #ffffff2b}
+  .head,.btns,.lbl,.pair,.strip,button{display:flex;align-items:center;gap:5px}
+  .head{width:calc(100% - 38px);height:48px;padding:7px 12px;gap:10px;border-radius:14px 14px 0 0;border-bottom:0}
+  #clock{font:15px monospace;font-variant-numeric:tabular-nums}
+  .sub{font-size:9px;color:#d8d6b8;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap}
+  #phase:before{content:'☀';color:#ebc98a;margin-right:4px}
+  input[type=range]{width:100%;min-width:0;accent-color:#e7edc8;height:12px;margin:5px 0;cursor:pointer}
+  #time{appearance:none;flex:1;height:4px;background:linear-gradient(90deg,#191d2b,#db9963 24%,#faf9e8 50%,#dba16a 74%,#191d2b);margin:0 2px}
+  #time::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:#fafaf1;border:3px solid #181913;box-shadow:0 0 0 1px #fff5}
+  #body{border-radius:0 13px 14px 14px;padding:0 11px 10px;display:grid;gap:7px;border-top:0}
+  #body:before{content:"";height:1px;background:#fff2;margin:1px 0}
+  .strip,.pair button,#options button,#play{border:1px solid #ffffff1c;background:#ffffff0e;border-radius:9px}
+  .strip{padding:3px;gap:2px}
+  .pair{gap:7px}
+  button{justify-content:center;border:0;font:inherit;flex:1;white-space:nowrap;cursor:pointer;color:#ebede5c9;border-radius:7px;background:none;padding:0 4px;height:26px}
+  button:hover,.pair button:hover,#options button:hover,#play:hover,#collapse:hover{background-color:#ffffff22;color:white}
+  button.on,#options button.on,.pair button.on{background:#f7f8f1;color:#11150f;font-weight:500}
+  button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  #play{flex:none;border-radius:50%;width:28px;height:28px}
+  #live{font:600 12px monospace;flex:none;letter-spacing:.6px;padding:0 7px}
+  #live.on{background:none;color:var(--lime)}
+  .pair button{height:31px;color:white;font-size:13px;gap:8px}
+  .tools{margin-top:1px;padding:4px}
+  .tools button{height:29px;padding:0}
+  .tools button.on{background:#d9f54c;color:#151909}
+  .tools svg,.pair svg{width:16px;height:16px}
+  .tools i{height:17px;border-left:1px solid #fff2;margin:0 4px}
+  #collapse{position:absolute;right:0;top:1px;width:34px;height:34px;border-radius:8px 13px 8px 8px}
+  #closeOptions{max-width:28px}
+  #ui.min #body,#ui.min #options,[hidden]{display:none!important}
+  #ui.min .head{border-radius:13px;border-bottom:1px solid #fff2}
+  #ui.min #collapse svg{transform:rotate(180deg)}
+  #options{position:absolute;bottom:calc(100% + 7px);width:100%;border-radius:13px;padding:10px 12px;max-height:calc(100dvh - 263px);overflow:auto}
+  .lbl{margin-top:7px;justify-content:space-between;font-size:11px}
+  .btns{margin:4px 0}
+  .hint{margin-top:7px;font-size:10px;color:#fff9}
+  #fps,#attr{bottom:7px;font:10px monospace;color:#fffd}
+  #fps{left:21px}
+  #attr{right:21px;pointer-events:auto}
+  a{color:inherit}
   #labels-layer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-  .tag{position:absolute;left:0;top:0;pointer-events:auto;background:rgba(12,18,32,.78);border:0;border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap;color:#fff;will-change:transform}
-  .tag:hover{background:#f5b83d;color:#1a1300}
+  .tag{position:absolute;left:0;top:0;pointer-events:auto;height:20px;font-size:10px;background:#10150f99;border-radius:999px;padding:2px 7px;will-change:transform}
+  .tag:hover{background:var(--lime);color:black}
   #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0d1320;z-index:5;transition:opacity .6s}
   #loading.done{opacity:0;pointer-events:none}
   #loading .t{font-size:18px;font-weight:600}
   .spin{width:34px;height:34px;border:3px solid rgba(255,255,255,.15);border-top-color:#f5b83d;border-radius:50%;animation:s 1s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
-  @media (max-width:600px){#ui{width:200px;font-size:12px}#clock{font-size:24px}}
+  @media(max-width:375px){header div{max-width:143px}#area{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#coords{font-size:9px}#ui .head{gap:5px}}
+  @media(max-height:490px){#options{bottom:0;z-index:4;max-height:calc(100dvh - 45px)}}
+  @media(max-width:570px),(max-height:480px){
+    #mapbox,#bar,#metres,#fps{display:none}
+    #ui{left:10px;bottom:25px;font-size:11px}
+    header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px}
+    h1{font-size:20px}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
+  }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="labels-layer"></div>
+<header><h1>JAKA<span>RTA</span></h1><div><label id="jump"><span id="area">Gambir</span><select id="region" aria-label="Pilih kawasan">
+    <option value="">Pilih kawasan…</option>
+    <option value="all">DKI Jakarta &amp; Kepulauan Seribu</option>
+    <option value="main">Daratan Jakarta</option>
+    <option value="pusat">Jakarta Pusat · Monas</option><option value="hi">Bundaran HI</option>
+    <option value="barat">Jakarta Barat · Tanjung Duren</option><option value="utara">Jakarta Utara · Ancol</option>
+    <option value="timur">Jakarta Timur · Jatinegara</option><option value="selatan">Jakarta Selatan · Blok M</option>
+    <optgroup label="Kepulauan Seribu"><option value="seribu">Pulau Pramuka</option>
+    <option value="tidung">Pulau Tidung</option><option value="pari">Pulau Pari</option><option value="sebira">Pulau Sebira</option></optgroup>
+    </select></label><span id="coords"></span></div></header>
+<div id="scale"><div><span id="metres"></span><i id="bar"></i></div><div id="compass" title="Arah utara"><i id="needle"></i></div></div>
+<div id="mapbox"><canvas id="map" width="484" height="612" aria-label="Peta navigasi Jakarta Pusat"></canvas>NAVIGASI <span>U ↑</span></div>
 <div id="ui">
   <div class="head">
-    <div><h1>Diorama Jakarta Pusat</h1><div class="sub">versi ringan · data peta asli</div></div>
-    <button id="collapse" title="Ciutkan">–</button>
+    <div><div id="clock">07:41</div><div id="phase" class="sub">Pagi</div></div>
+    <input id="time" type="range" min="0" max="1439" step="1" value="461" aria-label="Jam">
+    <button id="play" data-icon="play" title="Jalankan waktu"></button>
+    <button id="live" title="Waktu Jakarta saat ini">LIVE</button>
   </div>
+  <button id="collapse" data-icon="down" title="Ciutkan atau buka panel" aria-expanded="true"></button>
   <div id="body">
-    <div id="clock">07:30</div>
-    <div id="phase" class="sub">Pagi</div>
-    <input id="time" type="range" min="0" max="1439" step="1" aria-label="Jam">
-    <div class="btns" id="speeds">
-      <button data-speed="0" title="Jeda">⏸</button>
-      <button data-speed="4" class="on">1×</button>
-      <button data-speed="24">6×</button>
-      <button data-speed="120">30×</button>
+    <div class="strip" id="weather">
+      <button data-icon="auto" class="on" data-mode="auto" title="Siklus cuaca simulasi">Auto</button>
+      <button data-icon="sun" data-mode="sun">Cerah</button>
+      <button data-icon="rain" data-mode="rain">Hujan</button>
+      <button data-icon="storm" data-mode="storm">Badai</button>
     </div>
+    <div class="strip" id="days">
+      <button class="on" data-mode="work">Kerja</button><button data-mode="friday">Jumat</button><button data-mode="cfd">CFD</button>
+    </div>
+    <div class="pair">
+      <button id="ortho" data-icon="cube">Ortho</button>
+      <button id="real" data-icon="spark" title="Tampilan realistis tanpa efek maket">Realism</button>
+    </div>
+    <div class="strip tools">
+      <button id="left" data-icon="left" title="Putar kiri"></button><button id="right" data-icon="right" title="Putar kanan"></button>
+      <button id="plus" data-icon="plus" title="Perbesar"></button><button id="minus" data-icon="minus" title="Perkecil"></button><i></i>
+      <button id="layers" data-icon="layers" title="Lapisan dan pengaturan" aria-expanded="false"></button>
+      <button id="labels" data-icon="tag" title="Label lokasi" class="on"></button>
+      <button id="pointer" data-icon="pointer" title="Koordinat kursor"></button>
+      <button id="wind" data-icon="wind" title="Angin" class="on"></button>
+      <button id="sound" data-icon="sound" title="Suara kota" class="on"></button>
+    </div>
+  </div>
+  <div id="options" hidden>
+    <div class="btns"><button id="home">Monas</button><button id="hi">Bundaran HI</button><button id="overview">Daratan</button><button id="closeOptions" title="Tutup">×</button></div>
+    <div class="btns" id="speeds"><button data-speed="4" class="on">1×</button><button data-speed="24">6×</button><button data-speed="120">30×</button></div>
+    <div class="btns"><button id="shadow" class="on">Bayangan</button><button id="tilt" class="on">Tilt-shift</button><button id="eco">Hemat</button></div>
     <div class="lbl"><span>Kepadatan lalu lintas</span></div>
     <input id="density" type="range" min="0" max="100" value="60" aria-label="Kepadatan lalu lintas">
     <div class="lbl"><span>Skala tinggi gedung</span><span id="hval">1.0×</span></div>
     <input id="hscale" type="range" min="1" max="3" step="0.1" value="1" aria-label="Skala tinggi">
-    <div class="btns">
-      <button id="rain">🌧 Hujan</button>
-      <button id="labels" class="on">🏷 Label</button>
-      <button id="shadow" class="on">◐ Bayangan</button>
-      <button id="tilt" class="on" title="Efek maket (tilt-shift)">◎ Tilt-shift</button>
-      <button id="eco" title="Resolusi 1× & 30 fps">🔋 Hemat</button>
-      <button id="home" title="Kembali ke tampilan awal">⌂</button>
-    </div>
     <div class="hint">Kiri-seret: geser · kanan-seret / dua jari: putar · scroll / cubit: zoom · klik label untuk terbang ke sana</div>
     <div class="hint" id="stats"></div>
-    <div class="hint">Gaya visual terinspirasi <a href="https://github.com/alexandephilia/jaksim" target="_blank" rel="noopener" style="color:inherit">JakSim</a> (MIT)</div>
+
   </div>
 </div>
-<div id="loading"><div class="spin"></div><div class="t">Diorama Jakarta Pusat</div><div class="sub" id="loadtxt">Memuat…</div></div>
-<div id="attr">Data peta © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a></div>
+<div id="loading"><div class="spin"></div><div class="t">Diorama DKI Jakarta</div><div class="sub" id="loadtxt">Memuat…</div></div>
+<div id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></div>
 <div id="fps"></div>
 <script type="module" src="app.js"></script>
 </body>
