@@ -106,8 +106,11 @@ function architectureMaterial(vHead, vBody, fHead, color, vBegin = '') {
   });
 }
 
+// Jangan interpolasi ID, tinggi, atau kode material. Selisih kecil karena
+// perspektif dapat mengubah hasil hash warna per piksel saat kamera bergerak.
+// Koordinat tekstur tetap diinterpolasi untuk posisi jendela dan filter fwidth.
 export function buildingMaterial() {
-  const vary = 'varying vec4 vInfo; varying float vU; varying vec3 vFacadeN;\n';
+  const vary = 'flat varying vec4 vInfo; varying float vU; varying vec3 vFacadeN;\n';
   return architectureMaterial(
     'attribute vec4 aInfo; attribute float aU; ' + vary,
     'vInfo = aInfo; vU = aU; vFacadeN = normal;', vary, /* glsl */ `
@@ -122,7 +125,7 @@ export function buildingMaterial() {
 }
 
 export function parcelMaterial() {
-  const vary = 'varying vec3 vFacadeN; varying vec4 vParcel; varying float vU;\n';
+  const vary = 'varying vec3 vFacadeN; flat varying vec4 vParcel; varying float vU;\n';
   return architectureMaterial(
     'attribute vec4 aParcel; attribute float aU; ' + vary,
     'vFacadeN=normal; vParcel=aParcel; vU=aU/32.;',vary,`
@@ -134,21 +137,21 @@ export function parcelMaterial() {
 }
 
 export function districtMaterial() {
-  const vary = 'varying vec3 vFacadeN; varying vec4 vBlock;\n';
+  const vary = 'varying vec3 vFacadeN; varying vec2 vWall; flat varying vec2 vBlock;\n';
   return architectureMaterial(vary,`
     float width = length(instanceMatrix[0].xyz);
     float depth = length(instanceMatrix[2].xyz);
     float h = instanceMatrix[1].y;
-    vBlock = vec4(abs(normal.x) > .5 ? position.z * depth : position.x * width,
-                  position.y * h, h, instanceMatrix[3].x*.213 + instanceMatrix[3].z*.171);
+    vWall = vec2(abs(normal.x) > .5 ? position.z * depth : position.x * width, position.y * h);
+    vBlock = vec2(h, instanceMatrix[3].x*.213 + instanceMatrix[3].z*.171);
     vFacadeN = normalize(mat3(instanceMatrix) * (normal / vec3(width,h,depth)));
     if (normal.y > .1 && h > 11.) vFacadeN = vec3(0.,1.,0.);
     `,vary,`
-    float id = 1. + fract(abs(vBlock.w)) * 49.;
-    float H = vBlock.z;
+    float id = 1. + fract(abs(vBlock.y)) * 49.;
+    float H = vBlock.x;
     float roof = vFacadeN.y > .1 ? (H <= 11. ? 2. : 1.) : 0.;
     float style = H <= 11. ? roofType(hash11(id)) : H > 38. && hash11(id*2.) > .38 ? 2. : 5.;
-    diffuseColor.rgb = facade(id,H,0.,vBlock.xy,vFacadeN,roof,style);`, `
+    diffuseColor.rgb = facade(id,H,0.,vWall,vFacadeN,roof,style);`, `
     if (position.y > 1.) {
       float hRoof = instanceMatrix[1].y;
       transformed.y = hRoof > 11. ? 1. : 1. + min(.36, length(instanceMatrix[2].xyz)*.22/hRoof);
@@ -223,6 +226,7 @@ export function roadMaterial(color, kind, layer) {
     minor: /* glsl */`diffuseColor.rgb *= 0.9 + 0.2 * fbm(vWPos.xz * 0.5);`,
     major: /* glsl */`
   diffuseColor.rgb *= 0.78 + 0.36 * fbm(vWPos.xz * 0.6);
+  vec3 asphalt = diffuseColor.rgb;
   float curb = smoothstep(vRd.z - .75, vRd.z - .32, abs(vRd.y));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.35,.36), .75 * curb);
   {
@@ -237,6 +241,7 @@ export function roadMaterial(color, kind, layer) {
       mark = max(edge, step(ac, .13) * step(fract(a / 10.0), .5));
     }
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86), mark * .55);
+    diffuseColor.rgb = mix(asphalt, diffuseColor.rgb, vPaint);
   }`,
     rail: /* glsl */`
   {
@@ -248,9 +253,13 @@ export function roadMaterial(color, kind, layer) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .8, .83), rails);
   }`,
   }[kind];
+  if(kind==='minor') return patch(m,{color:body});
+  const major=kind==='major';
+  const vary='varying vec3 vRd;'+(major?'varying float vPaint;':'');
   return patch(m, {
-    vHead: 'attribute vec3 aRd;\nvarying vec3 vRd;\n', vBody: 'vRd = aRd;',
-    fHead: 'varying vec3 vRd;\n', color: body,
+    vHead:'attribute vec3 aRd;'+(major?'attribute float aPaint;':'')+vary,
+    vBody:'vRd = aRd;'+(major?'vPaint = aPaint;':''),
+    fHead:vary, color:body,
   });
 }
 

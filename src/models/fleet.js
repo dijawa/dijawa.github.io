@@ -1,3 +1,4 @@
+import { commitInstances } from '../viewport.js';
 import * as THREE from 'three';
 import { buildVehicleGeometries } from './traffic-models.js';
 import { buildTrains } from './trains.js';
@@ -20,8 +21,7 @@ export function createFleet(parent) {
       '#include <color_vertex>', 'vColor.rgb = color * mix(vec3(1.),instanceColor,aPaint);');
   };
   const meshes = new Map();
-  const color = new THREE.Color();
-  const hide = new THREE.Matrix4().makeScale(0,0,0);
+  for(const key of Object.keys(models))if(key.startsWith('_'))delete models[key];
   return {
     reset() { for(const m of meshes.values()) m.count=0; },
     draw(v,matrix) {
@@ -37,17 +37,12 @@ export function createFleet(parent) {
         meshes.set(id,mesh);
       }
       if(mesh.count>=mesh.instanceMatrix.count)return false;
-      v.im.getColorAt(v.i,color);
-      mesh.setColorAt(mesh.count,color);
+      mesh.setColorAt(mesh.count,v.color);
       mesh.setMatrixAt(mesh.count++,matrix);
-      v.im.setMatrixAt(v.i,hide);
       return true;
     },
     commit() {
-      for(const mesh of meshes.values()) {
-        mesh.visible=mesh.count>0;
-        if(mesh.visible)mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true;
-      }
+      for(const mesh of meshes.values())commitInstances(mesh);
     }
   };
 }
@@ -75,7 +70,6 @@ export function createRailFleet(parent) {
       parent.add(mesh);
       cache.set(name,mesh);
     }
-    const mesh=cache.get(name);
-    return {mesh,index:mesh.count++};
+    return cache.get(name);
   };
 }

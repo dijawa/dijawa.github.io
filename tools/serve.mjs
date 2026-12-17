@@ -1,0 +1,43 @@
+import { createReadStream } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname } from 'node:path';
+
+const root = new URL('../', import.meta.url);
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.gz': 'application/gzip'
+};
+
+// Hanya berkas publik diorama. Jangan sajikan raw, kode sumber, atau metadata Git.
+const pages = new Set(['index.html', 'app.js', 'v1-canvas.html', 'THIRD_PARTY_NOTICES.txt']);
+const asset = /^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:svg|webp|png|json|txt|bin\.gz)$/;
+const dataset = /^data\/[\w-]+\.bin\.gz$/;
+
+createServer((req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+  }
+  const path = req.url.split('?')[0];
+  const file = path === '/' ? 'index.html' : path.slice(1);
+  if (!pages.has(file) && !asset.test(file) && !dataset.test(file)) {
+    return res.writeHead(404).end();
+  }
+  const stream = createReadStream(new URL(file, root));
+  stream.on('error', () => {
+    if (res.headersSent) res.destroy();
+    else res.writeHead(404).end();
+  });
+  res.on('close', () => stream.destroy());
+  stream.on('open', () => {
+    // Aplikasi mendekompresi berkas .bin.gz sendiri.
+    res.writeHead(200, { 'Content-Type': types[extname(file)], 'Cache-Control': 'no-cache' });
+    if (req.method === 'HEAD') res.end();
+    else stream.pipe(res);
+  });
+}).listen(8080, '127.0.0.1', () => console.log('Diorama Jakarta http://127.0.0.1:8080/'));

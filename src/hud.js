@@ -2,6 +2,14 @@ import * as THREE from 'three';
 
 const $ = id => document.getElementById(id);
 const icons = {
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4m-9 7h1m4 0h1m4 0h.1M7 17h1m4 0h1',
+  sliders:'M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 0-6 0 3 3 0 1 0 6 0M18 17a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+  expand:'M14 3h7v7m0-7-7 7M3 14v7h7m-7 0 7-7',
+  shrink:'M14 3v7h7m-7 0 7-7M3 14h7v7m0-7-7 7',
+  close:'M6 6l12 12M6 18 18 6',
+  mute:'M3 9h4l6-5v16l-6-5H3zM17 10l5 5m-5 0 5-5',
+  focus:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M2 12h20',
+  leaf:'M5 19C-2 6 13 6 20 3c2 12-3 21-15 16zm-2 3 12-12',
   down:'M6 9l6 6 6-6', play:'M7 4l12 8-12 8z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   auto:'M5 13a4 4 0 1 1 7-5M3 5l1 1m4-5v2M1 10h2m11-6-1 1M7 20a4 4 0 0 1 0-8 5 5 0 0 1 10 1 3.5 3.5 0 0 1 0 7z',
@@ -26,19 +34,84 @@ function icon(button, name) {
 
 export function setupPanel(state) {
   document.querySelectorAll('[data-icon]').forEach(b => icon(b, b.dataset.icon));
-  function options(open) {
-    $('options').hidden = !open;
-    $('layers').classList.toggle('on', open);
-    $('layers').setAttribute('aria-expanded', open);
+  const ui=$('ui'), atlas=$('mapbox');
+  let active=null;
+  function sheet(trigger) {
+    if(active){
+      $(active.getAttribute('aria-controls')).hidden=true;
+      active.setAttribute('aria-expanded','false');
+    }
+    active=trigger;
+    document.body.classList.toggle('sheet-open',!!trigger);
+    if(trigger){
+      trigger.setAttribute('aria-expanded','true');
+      $(trigger.getAttribute('aria-controls')).hidden=false;
+    }
   }
-  $('layers').onclick = () => options($('options').hidden);
-  $('closeOptions').onclick = () => options(false);
-  $('c').addEventListener('pointerdown', () => options(false));
-  for (const id of ['home','hi','overview']) $(id).addEventListener('click', () => options(false));
-  $('collapse').onclick = () => {
-    options(false);
-    $('collapse').setAttribute('aria-expanded', !$('ui').classList.toggle('min'));
+  function mapSize(expanded){
+    atlas.classList.toggle('expanded',expanded);
+    $('mapLinks').hidden=!expanded;
+    const toggle=$('mapToggle');
+    toggle.title=expanded?'Perkecil peta':'Perbesar peta';
+    toggle.setAttribute('aria-expanded',expanded);
+    icon(toggle,expanded?'shrink':'expand');
+  }
+  $('mapToggle').onclick=()=>{
+    sheet(null);
+    mapSize(!atlas.classList.contains('expanded'));
   };
+  atlas.addEventListener('click',e=>{
+    if($('mapToggle').contains(e.target)) return;
+    sheet(null);
+    if(atlas.classList.contains('expanded')) mapSize(false);
+  });
+  for(const trigger of ui.querySelectorAll('#body [aria-controls]')){
+    const panel=$(trigger.getAttribute('aria-controls'));
+    const close=document.createElement('button');
+    close.className='dismiss';
+    close.title='Tutup '+trigger.textContent.toLowerCase();
+    icon(close,'close');
+    panel.prepend(close);
+    close.onclick=()=>{ sheet(null); trigger.focus(); };
+    trigger.onclick=e=>{
+      mapSize(false);
+      sheet(active===trigger?null:trigger);
+      if(active && e.detail===0) panel.querySelector('button:not(.dismiss)').focus();
+    };
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(active && !ui.contains(e.target)) sheet(null);
+    if(atlas.classList.contains('expanded') && !atlas.contains(e.target)) mapSize(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    if(active){
+      const trigger=active;
+      sheet(null);
+      trigger.focus();
+    } else if(atlas.classList.contains('expanded')){
+      mapSize(false);
+      $('mapToggle').focus();
+    }
+  });
+  $('collapse').onclick = () => {
+    sheet(null);
+    const compact=ui.classList.toggle('min');
+    document.body.classList.toggle('compact',compact);
+    $('collapse').setAttribute('aria-expanded',!compact);
+    $('collapse').title=compact?'Buka panel':'Ringkas panel';
+    $('collapse').setAttribute('aria-label',$('collapse').title);
+  };
+  // Sinkronkan status tombol yang juga dapat diubah dari pengaturan kamera.
+  const syncPressed=button=>button.setAttribute('aria-pressed',button.classList.contains('on'));
+  const observer=new MutationObserver(changes=>{
+    for(const change of changes) syncPressed(change.target);
+  });
+  for(const button of ui.querySelectorAll('.choices button,.switch,#live,#sound')){
+    syncPressed(button);
+    observer.observe(button,{attributes:true,attributeFilter:['class']});
+  }
+  $('density').addEventListener('input',e=>{ $('dval').value=e.target.value+'%'; });
   function group(id, select) {
     $(id).onclick = e => {
       const btn = e.target.closest('button');
@@ -57,10 +130,16 @@ export function setupPanel(state) {
   $('live').onclick = () => clock(state.clock === 'live' ? 'paused' : 'live');
   $('time').addEventListener('input', () => clock('paused'));
   group('speeds', ({speed}) => { state.speed = +speed; clock('play'); });
-  group('weather', ({mode}) => { state.weather = mode; });
+  group('weather', ({mode}) => {
+    state.weather=mode;
+    icon($('climate'),mode);
+  });
   group('days', ({mode}) => { state.day = mode; });
   for (const id of ['wind','pointer','ortho','sound']) {
-    $(id).onclick = () => { state[id] = $(id).classList.toggle('on'); };
+    $(id).onclick = () => {
+      state[id] = $(id).classList.toggle('on');
+      if(id==='sound') icon($(id),state.sound?'sound':'mute');
+    };
   }
 
   // Aktifkan derau suasana setelah interaksi pertama.
@@ -100,25 +179,46 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   }
   function redraw(north) {
     islands = north;
-    scale = north ? H / 106000 : W / 34800;
+    scale = north ? H / 117000 : W / 45000;
     cx = north ? -22300 : -640;
     cz = north ? -59400 : 4900;
     ctx.resetTransform();
-    ctx.fillStyle = '#1d2d33';
+    ctx.fillStyle = '#102f35';
     ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#81c2c322';
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for(let i=0;i<W;i+=W/10){
+      ctx.moveTo(i,0);ctx.lineTo(i,H);
+      ctx.moveTo(0,i);ctx.lineTo(W,i);
+    }
+    ctx.stroke();
     transform(ctx);
     for (const poly of data.land) {
       ctx.beginPath();
       for (let i = 0; i < poly.length; i += 2) ctx.lineTo(poly[i], poly[i + 1]);
-      ctx.closePath(); ctx.fillStyle = '#3d4c38'; ctx.fill();
-      ctx.strokeStyle = '#acbf8d'; ctx.lineWidth = (north ? 5 : 1) / scale; ctx.stroke();
+      ctx.closePath(); ctx.fillStyle = '#306059'; ctx.fill();
+      ctx.strokeStyle = '#9cc2af'; ctx.lineWidth = (north ? 7 : 2.4) / scale; ctx.stroke();
     }
     if (!north) for (const r of data.roads) {
       if (r.cls > 4) continue;
       ctx.beginPath();
       for (let i = 0; i < r.pts.length; i += 2) ctx.lineTo(r.pts[i], r.pts[i + 1]);
-      ctx.strokeStyle = r.cls < 3 ? '#dbd3af' : '#a7a58b';
-      ctx.lineWidth = r.cls < 3 ? 130 : 54; ctx.stroke();
+      ctx.strokeStyle = r.cls < 3 ? '#e6eac9' : '#8bb3a5';
+      ctx.lineWidth = r.cls < 3 ? 165 : 78; ctx.stroke();
+    }
+    ctx.resetTransform();
+    ctx.translate(W/2,H/2);
+    ctx.strokeStyle='#effad5a8';
+    for(let i=0;i<60;i++){
+      if(i!==0) {
+        ctx.lineWidth=i%5?2:4;
+        ctx.beginPath();
+        ctx.moveTo(0,-H/2+10);
+        ctx.lineTo(0,-H/2+(i%5?17:26));
+        ctx.stroke();
+      }
+      ctx.rotate(Math.PI/30);
     }
   }
   map.onclick = e => go(new THREE.Vector3((e.offsetX / map.clientWidth - .5) * W / scale + cx, 0,
@@ -136,8 +236,16 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     if (islands !== (z < -12000)) redraw(z < -12000);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
     transform(out); out.translate(x,-z); out.rotate(angle);
-    out.fillStyle = '#deff5744'; out.strokeStyle = '#deff57'; out.lineWidth = 6 / scale;
-    out.fillRect(-width/2,-depth/2,width,depth); out.strokeRect(-width/2,-depth/2,width,depth);
+    out.fillStyle = '#d6ef573b'; out.strokeStyle = '#e3ff67'; out.lineWidth = 3 / scale;
+    out.fillRect(-width/2,-depth/2,width,depth);
+    out.strokeRect(-width/2,-depth/2,width,depth);
+    // Penanda arah kamera tetap terbaca saat area pandang lebih kecil dari satu blok.
+    out.scale(1/scale,-1/scale);
+    out.beginPath(); out.arc(0,0,34,0,2*Math.PI);
+    out.fillStyle='#d6ef573d'; out.fill();
+    out.beginPath(); out.moveTo(0,-31); out.lineTo(20,19); out.lineTo(0,12); out.lineTo(-20,19); out.closePath();
+    out.fillStyle='#e1ff55'; out.strokeStyle='#102f35'; out.lineWidth=5;
+    out.lineJoin='round'; out.stroke(); out.fill();
     $('needle').style.transform = 'rotate('+angle+'rad)';
     const unit = height * 105 / innerHeight;
     const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000].find(n => n >= unit * .66) || 10000;

@@ -1,0 +1,115 @@
+import * as THREE from 'three';
+
+// Sumbu peta adalah timur dan utara. Pada scene, utara mengarah ke -Z.
+export function mapBounds(points, height, margin = 0) {
+  const box = new THREE.Box3();
+  for (let i=0; i<points.length; i+=2) {
+    const x=points[i], z=-points[i+1];
+    box.min.x=Math.min(box.min.x,x);
+    box.max.x=Math.max(box.max.x,x);
+    box.min.z=Math.min(box.min.z,z);
+    box.max.z=Math.max(box.max.z,z);
+  }
+  box.min.y=0;
+  box.max.y=height;
+  return box.expandByScalar(margin);
+}
+
+export function release(object) {
+  object.removeFromParent();
+  object.traverse(o => {
+    // Geometri instans dan material dipakai bersama antarpetak.
+    if (o.isInstancedMesh) o.dispose();
+    else o.geometry?.dispose();
+  });
+}
+
+export class Viewport {
+  world = new THREE.Frustum();
+  tall = new THREE.Frustum();
+  matrix = new THREE.Matrix4();
+  previous = new THREE.Matrix4();
+  stretch = new THREE.Vector3();
+  sphere = new THREE.Sphere();
+  layers = [];
+
+  // Perbarui sebelum simulasi dan render, juga saat beralih kamera ortografis.
+  sync(camera, scale, height, eco, lights) {
+    camera.updateMatrixWorld();
+    this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    if (this.previous.equals(this.matrix) && this.scale===scale && this.height===height &&
+        this.eco===eco && this.lights===lights) return false;
+    this.previous.copy(this.matrix);
+    this.world.setFromProjectionMatrix(this.matrix);
+    this.matrix.scale(this.stretch.set(1,scale,1));
+    this.tall.setFromProjectionMatrix(this.matrix);
+    Object.assign(this,{scale,height,eco,lights});
+    return true;
+  }
+
+  contains(box) {
+    for(const p of this.tall.planes){
+      const n=p.normal;
+      if(n.x*(n.x>0?box.min.x:box.max.x)+n.y*(n.y>0?box.min.y:box.max.y)+
+         n.z*(n.z>0?box.min.z:box.max.z)+p.constant<0)return false;
+    }
+    return true;
+  }
+
+  visible(x,y,z,radius,scaled=true) {
+    this.sphere.center.set(x,y,z);
+    this.sphere.radius=radius;
+    return (scaled ? this.tall : this.world).intersectsSphere(this.sphere);
+  }
+
+  add(parent, bounds, create, {scaled=false, level=()=>1, update}={}) {
+    this.layers.push({parent,bounds,create,scaled,level,update,object:null,mode:0});
+  }
+
+  // Kelompokkan berdasarkan pusat, tetapi uji seluruh tapak, termasuk objek lintas batas.
+  batch(parent, rows, boundsOf, create, options, size=600) {
+    const cells=new Map();
+    for(const row of rows) {
+      const box=boundsOf(row);
+      if(box.isEmpty())continue;
+      const key=Math.floor((box.min.x+box.max.x)/(2*size))+','+Math.floor((box.min.z+box.max.z)/(2*size));
+      if(!cells.has(key))cells.set(key,{bounds:new THREE.Box3(),items:[]});
+      const cell=cells.get(key);
+      cell.bounds.union(box);
+      cell.items.push(row);
+    }
+    for(const {bounds,items} of cells.values()) {
+      this.add(parent,bounds,mode=>create(items,mode),options);
+    }
+  }
+
+  update() {
+    let changed=false;
+    for(const layer of this.layers) {
+      const frustum=layer.scaled ? this.tall : this.world;
+      const mode=frustum.intersectsBox(layer.bounds) ? layer.level(this) : 0;
+      if(layer.mode!==mode) {
+        if(layer.object)release(layer.object);
+        layer.object=mode ? layer.create(mode) : null;
+        if(layer.object)layer.parent.add(layer.object);
+        layer.mode=mode;
+        changed=true;
+      }
+      if(layer.object)layer.update?.(layer.object,this);
+    }
+    return changed;
+  }
+}
+
+// Matriks diisi berurutan untuk instans yang lolos uji kamera saja.
+export function commitInstances(mesh) {
+  mesh.visible=mesh.count>0;
+  if(!mesh.visible)return;
+  mesh.frustumCulled=false;
+  for(const attribute of [mesh.instanceMatrix,mesh.instanceColor]){
+    if(!attribute)continue;
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0,mesh.count*attribute.itemSize);
+    attribute.needsUpdate=true;
+  }
+}

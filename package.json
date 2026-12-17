@@ -5,6 +5,7 @@
   "description": "Diorama 3D DKI Jakarta dan Kepulauan Seribu",
   "type": "module",
   "scripts": {
+    "start": "node tools/serve.mjs",
     "check:models": "node tools/check-models.mjs",
     "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=app.js",
     "dev": "esbuild src/main.js --bundle --format=esm --outfile=app.js --servedir=. --serve=8080"

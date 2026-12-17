@@ -6,11 +6,11 @@ import { landmarkMaterial, parcelMaterial } from './shaders.js';
 const BASE = 'assets/landmarks/';
 const SIZE = 768;
 const resident = new THREE.DataTexture(new Uint8Array(32*32),32,32,THREE.RedFormat);
-const occupancy = new THREE.DataTexture(null,4096,4096,THREE.RedFormat);
+const occupancy = new THREE.DataTexture(null,512,4096,THREE.RedFormat);
 const origin = new THREE.Vector2();
 
-async function binary(name) {
-  const response = await fetch(BASE + name + '.bin.gz');
+async function binary(name,signal) {
+  const response = await fetch(BASE + name + '.bin.gz',{signal});
   if (!response.ok) throw Error('Gagal memuat petak ' + name);
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
@@ -35,12 +35,84 @@ export function fallbackMaterial(mat) {
         vec2 footprint = aCenter;
       #endif
       vec2 cell = (footprint-uOrigin)/768. + 16.5;
-      if (texture2D(uResident,cell/32.).r > .5 && texture2D(uCoverage,cell/32.).r > .5) transformed = vec3(0.);
+      if (texture2D(uResident,cell/32.).r > .5) {
+        ivec2 pixel = ivec2(floor(cell*128.));
+        int bits = int(texelFetch(uCoverage,ivec2(pixel.x>>3,pixel.y),0).r*255.+.5);
+        if ((bits & (1 << (pixel.x & 7))) != 0) transformed = vec3(0.);
+      }
     `);
   };
   return mat;
 }
 export const fallbackDepth = fallbackMaterial(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}));
+
+// Pertahankan koordinat 16-bit asli. Skala mesh mengubahnya ke meter.
+// Koreksi sumbu Y pada normal karena satuan vertikal berbeda.
+export const tileScale = new THREE.Vector3(1/48,1/64,1/48);
+function tileMaterial(mat) {
+  const compile=mat.onBeforeCompile;
+  mat.onBeforeCompile=(shader,renderer)=>{
+    compile.call(mat,shader,renderer);
+    shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>',
+      'objectNormal.y *= .75;\n#include <defaultnormal_vertex>');
+  };
+  return [mat];
+}
+
+// Urutkan segitiga sekali per petak. Setiap blok menyimpan rentang indeks,
+// tanpa menduplikasi verteks atau mengunggah ulang buffer saat kamera bergerak.
+export function partitionTile(geometry,center) {
+  const index=geometry.index.array, pos=geometry.attributes.position.array;
+  const parts=Array.from({length:16},()=>({box:new THREE.Box3(),start:0,count:0}));
+  const bins=new Uint8Array(index.length/3);
+  const point=new THREE.Vector3();
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3;
+    const col=Math.max(0,Math.min(3,Math.floor(pos[a]/9216+2)));
+    const row=Math.max(0,Math.min(3,Math.floor(pos[a+2]/9216+2)));
+    const key=row*4+col;
+    bins[i/3]=key;
+    const part=parts[key];
+    part.count+=3;
+    part.box.expandByPoint(point.fromArray(pos,a));
+    part.box.expandByPoint(point.fromArray(pos,b));
+    part.box.expandByPoint(point.fromArray(pos,c));
+  }
+  const offsets=new Uint32Array(parts.length);
+  let total=0;
+  for(let i=0;i<parts.length;i++){
+    const part=parts[i];
+    part.start=offsets[i]=total;
+    total+=part.count;
+    part.box.min.multiply(tileScale);
+    part.box.max.multiply(tileScale);
+    part.box.translate(center);
+  }
+  const ordered=new index.constructor(index.length);
+  for(let i=0;i<index.length;i+=3){
+    const key=bins[i/3],j=offsets[key];
+    ordered[j]=index[i]; ordered[j+1]=index[i+1]; ordered[j+2]=index[i+2];
+    offsets[key]+=3;
+  }
+  geometry.index.array=ordered;
+  geometry.userData.parts=parts.filter(p=>p.count);
+}
+
+export function selectParts(mesh,frustum) {
+  const geo=mesh.geometry;
+  geo.clearGroups();
+  let last;
+  for(const part of geo.userData.parts){
+    if(!frustum.intersectsBox(part.box))continue;
+    if(last && last.start+last.count===part.start)last.count+=part.count;
+    else{
+      geo.addGroup(part.start,part.count,0);
+      last=geo.groups[geo.groups.length-1];
+    }
+  }
+  mesh.visible=geo.groups.length>0;
+}
+
 
 export function decodeTile(buffer, parcel) {
   const header = new DataView(buffer);
@@ -53,16 +125,16 @@ export function decodeTile(buffer, parcel) {
   MeshoptDecoder.decodeIndexBuffer(new Uint8Array(index.buffer),size,index.BYTES_PER_ELEMENT,new Uint8Array(buffer,16+vb,ib));
   const shorts = new Int16Array(bytes.buffer);
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(count*3), nrm = new Int8Array(count*3);
+  const pos = new Int16Array(count*3), nrm = new Int8Array(count*3);
   const colors = parcel ? null : new Uint8Array(count*3);
   const role = parcel ? null : new Uint8Array(count);
   const info = parcel ? new Uint16Array(count*4) : null;
   const u = parcel ? new Int16Array(count) : null;
   for(let i=0;i<count;i++){
     const k=i*8, j=i*3;
-    pos[j]=shorts[k]/48;
-    pos[j+1]=shorts[k+1]/64;
-    pos[j+2]=shorts[k+2]/48;
+    pos[j]=shorts[k];
+    pos[j+1]=shorts[k+1];
+    pos[j+2]=shorts[k+2];
     for(let t=0;t<3;t++) nrm[j+t]=bytes[k*2+6+t];
     if(parcel){
       for(let t=0;t<3;t++) info[i*4+t]=bytes[k*2+9+t];
@@ -92,71 +164,97 @@ export async function cityDetails(parent, at, refresh) {
     fetch(BASE+'tiles.json').then(r=>r.json()),binary('coverage'),MeshoptDecoder.ready
   ]);
   if(mask.byteLength!==4096*4096)throw Error('Ukuran peta tapak salah');
-  occupancy.image.data=new Uint8Array(mask);
+  // Satu bit per sel, tanpa mengubah resolusi tapak 6 meter.
+  const cells=new Uint8Array(mask);
+  const packed=new Uint8Array(cells.length/8);
+  for(let i=0;i<cells.length;i++)if(cells[i])packed[i>>3]|=1<<(i&7);
+  occupancy.image.data=packed;
   occupancy.needsUpdate=resident.needsUpdate=true;
   const start = at(106.82752125,-6.1836195);
   origin.set(start.x,start.z);
-  const materials={m:landmarkMaterial(),b:parcelMaterial()};
+  const materials={m:tileMaterial(landmarkMaterial()),b:tileMaterial(parcelMaterial())};
   materials.d=materials.m;
-  const tiles=manifest.map(([x,z,layers])=>({
-    x,z,layers, center:new THREE.Vector3(start.x+x*SIZE,0,start.z+z*SIZE),
-    key:(z+16)*32+x+16, meshes:{}, pending:false, retry:0
-  }));
+  const tiles=manifest.map(([x,z,layers,bounds])=>{
+    const center=new THREE.Vector3(start.x+x*SIZE,0,start.z+z*SIZE);
+    const parts=[...layers].map(k=>{
+      const b=bounds[k];
+      const box=new THREE.Box3(new THREE.Vector3().fromArray(b),new THREE.Vector3().fromArray(b,3));
+      return {k,box:box.translate(center),mesh:null,request:null,retry:0};
+    });
+    return {x,z,center,key:(z+16)*32+x+16,parts};
+  });
   let pending=0;
-  function remove(t,k){
-    const mesh=t.meshes[k];
-    if(!mesh)return;
-    parent.remove(mesh);
-    mesh.geometry.dispose();
-    delete t.meshes[k];
-    if(k!=='d')resident.image.data[t.key]=0;
+  function syncMask(tile){
+    // Jangan sembunyikan bangunan dasar jika salah satu lapisan utama belum tersedia.
+    const visible=tile.parts.filter(p=>p.k!=='d'&&p.visible);
+    const value=visible.length&&visible.every(p=>p.mesh) ? 255 : 0;
+    if(resident.image.data[tile.key]===value)return;
+    resident.image.data[tile.key]=value;
     resident.needsUpdate=true;
-    refresh();
   }
-  async function load(t,keys){
-    t.pending=true;
+  async function load(tile,part,view){
+    const request=part.request=new AbortController();
     pending++;
     try {
-      const data=await Promise.all([...keys].map(k=>binary(k+t.x+'_'+t.z)));
-      if(!t.wanted || (keys==='d'&&!t.near))return;
-      const meshes=data.map((buf,i)=>new THREE.Mesh(decodeTile(buf,keys[i]==='b'),materials[keys[i]]));
-      meshes.forEach((mesh,i)=>{
-        const k=keys[i];
-        mesh.position.copy(t.center);
-        mesh.castShadow=k!=='d';
-        mesh.receiveShadow=true;
-        mesh.name='jakarta/'+k+'/'+t.x+'/'+t.z;
-        t.meshes[k]=mesh;
-        parent.add(mesh);
-      });
-      if(keys!=='d')resident.image.data[t.key]=255;
-      resident.needsUpdate=true;
+      const name=part.k+tile.x+'_'+tile.z;
+      const buffer=await binary(name,request.signal);
+      if(request.signal.aborted||!part.visible)return;
+      const mesh=new THREE.Mesh(decodeTile(buffer,part.k==='b'),materials[part.k]);
+      mesh.position.copy(tile.center);
+      mesh.scale.copy(tileScale);
+      partitionTile(mesh.geometry,tile.center);
+      selectParts(mesh,view.tall);
+      mesh.castShadow=part.k!=='d';
+      mesh.receiveShadow=true;
+      mesh.name='jakarta/'+name;
+      part.mesh=mesh;
+      parent.add(mesh);
+      syncMask(tile);
       refresh();
     } catch(e){
-      t.retry=performance.now()+30000;
-      console.warn('Petak belum tersedia',t.x,t.z,e);
-    } finally {pending--;t.pending=false;}
+      if(request.signal.aborted)return;
+      part.retry=performance.now()+30000;
+      console.warn('Petak belum tersedia',tile.x,tile.z,e);
+    } finally {
+      pending--;
+      part.request=null;
+    }
   }
   fountain(parent,at);
-  return (target,height,eco)=>{
-    const queue=[];
-    const reach=Math.min(2400,height*Math.max(1.25,innerWidth/innerHeight*.75)+500);
-    for(const t of tiles){
-      const d=t.center.distanceTo(target);
-      t.wanted=height<3400 && d<reach && !eco;
-      t.near=t.wanted && height<910 && d<height+520;
-      if(!t.wanted && (eco||height>=3500||d>reach+160)){
-        for(const k of Object.keys(t.meshes))remove(t,k);
-      }else if(!t.near)remove(t,'d');
-      if(!t.wanted||t.pending||t.retry>performance.now())continue;
-      const base=t.layers.replace('d','');
-      if(base&&!t.meshes[base[0]])queue.push({t,keys:base,d});
-      else if(t.near&&t.layers.includes('d')&&!t.meshes.d)queue.push({t,keys:'d',d:d+500});
+  const queue=[];
+  return (target,view,changed)=>{
+    if(changed){
+      queue.length=0;
+      for(const tile of tiles){
+        const distance=tile.center.distanceTo(target);
+        for(const part of tile.parts){
+          const detail=part.k==='d';
+          part.visible=!view.eco && view.height<(detail?910:3400) && view.tall.intersectsBox(part.box);
+          if(!part.visible){
+            part.request?.abort();
+            if(part.mesh){
+              part.mesh.removeFromParent();
+              part.mesh.geometry.dispose();
+              part.mesh=null;
+              refresh();
+            }
+          }else if(part.mesh){
+            selectParts(part.mesh,view.tall);
+          }else{
+            queue.push({tile,part,priority:distance+(detail?500:0)});
+          }
+        }
+        syncMask(tile);
+      }
+      queue.sort((a,b)=>a.priority-b.priority);
     }
-    queue.sort((a,b)=>a.d-b.d);
-    for(const {t,keys} of queue){
-      if(pending>=3)break;
-      load(t,keys);
+    for(let i=0;i<queue.length && pending<4;){
+      const {tile,part}=queue[i];
+      if(part.mesh)queue.splice(i,1);
+      else{
+        if(!part.request && performance.now()>=part.retry)load(tile,part,view);
+        i++;
+      }
     }
   };
 }

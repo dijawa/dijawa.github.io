@@ -5,10 +5,8 @@ Diorama 3D interaktif lima kota administrasi Jakarta dan Kepulauan Seribu. Klik 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
 ## Menjalankan
-Butuh server statis (karena `fetch` data), misalnya:
-```bash
-python3 -m http.server 8080   # lalu buka http://localhost:8080
-```
+Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Server lokal ini menyajikan halaman, bundel, data, dan gambar di dalam `assets/`, termasuk ilustrasi Monas, latar peta, dan logo PGN. Setelah mengubah JavaScript di `src/`, jalankan `npm run build` untuk memperbarui bundel.
+
 Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` sudah dibuild).
 
 ## Kontrol
@@ -28,6 +26,14 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 - `src/models/` memuat pembuat geometri kendaraan, kereta, pejalan kaki, dan pesawat. Simulasi menggunakan sebagian kendaraan dan kereta. Model udara dan pejalan kaki tersedia sebagai modul terpisah.
 - `src/materials/` memuat pembuat 16 jenis pohon, bahan fasad dan atap, serta shader air dan tanah. Tekstur rumput dan tanah ada di `assets/terrain/`.
 - Jalankan `npm run check:models` setelah `npm ci` untuk mendekode semua petak dan memeriksa geometri. Lihat [kredit sumber](assets/CREDITS.txt) dan [lisensi komponen](THIRD_PARTY_NOTICES.txt).
+
+## Memori dan viewport
+
+Kamera menentukan petak yang dimuat melalui `src/viewport.js`. Geometri bangunan, jalan, taman, dan vegetasi dibuat ketika petak memasuki bidang pandang. Aplikasi membatalkan unduhan detail yang keluar layar dan melepas buffer yang tidak terpakai. Data peta dasar, graf transportasi, dan material bersama tetap tersedia agar perpindahan kawasan dan simulasi berjalan lancar.
+
+Setiap lapisan model rinci memiliki batas tiga dimensi di `assets/landmarks/tiles.json`. Di dalam petak, indeks segitiga dikelompokkan dalam blok 192 m. Blok yang memotong tepi layar tetap digambar untuk menjaga bangunan utuh. Tampilan jauh memakai geometri yang lebih sederhana.
+
+Jalankan `node --test tools/viewport.test.mjs` untuk menguji kamera dan pelepasan buffer. Setelah mengubah berkas model, jalankan `npm run check:models -- --bounds` untuk menghitung ulang batas lapisan.
 
 ## Shader & tekstur
 - **Bentuk gedung** (dibuat otomatis dari denah): atap perisai/pelana genteng untuk rumah & bangunan rendah, dak beton berparapet, kotak mesin/tangga di atap, podium + menara untuk gedung tinggi berdenah kotak

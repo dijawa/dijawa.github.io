@@ -1,3 +1,5 @@
+import { addPgn, replacePgnBlocks } from './models/pgn.js';
+import { commitInstances } from './viewport.js';
 import * as THREE from 'three';
 import { fallbackMaterial, fallbackDepth } from './details.js';
 import { districtMaterial } from './shaders.js';
@@ -13,6 +15,7 @@ export async function loadRegion() {
   for (const tile of region.tiles) {
     tile.blocks = new Int16Array(buf, offset, tile.count * 6);
     offset += tile.blocks.byteLength;
+    replacePgnBlocks(tile);
   }
   if (offset !== buf.byteLength) throw Error('Ukuran data DKI tidak sesuai');
   return region;
@@ -65,83 +68,104 @@ function vegetation(region, tile, trees, inside) {
   }
 }
 
-export function addDistricts(region, world, tall, mats, ribbon, flat, makeRail, treeMaterial, inside) {
+export function addDistricts(region, viewport, world, tall, mats, surfaces, makeRail, inside, {minor,major,rivers}) {
+  addPgn(viewport, tall);
   const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
   const rail = makeRail();
   const roads = [], rails = [];
   let buildings = 0;
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
   const widths = [22,20,16,12,9,6,4.5,4.2,9];
-  const layers = [];
+  const lines = [major,minor,[],rivers], green=[], water=[];
   for (const tile of region.tiles) {
     const { blocks, count, x, y } = tile;
-    const group = new THREE.Group();
-    group.position.set(x,0,-y);
-    world.add(group);
-    const add = (geometry, mat) => {
-      const mesh = new THREE.Mesh(geometry.translate(-x,0,y), mat);
-      mesh.receiveShadow = true;
-      group.add(mesh);
-    };
-    const lines = [[],[],[],[]], trees = [];
+    buildings += count;
     for (const [cls,pts] of tile.roads) {
       const layer = cls <= 4 ? 0 : cls <= 6 ? 1 : cls - 5;
       lines[layer].push({pts,w:widths[cls]});
       if (cls < 5) roads.push({pts,cls});
       if (cls === 7) rails.push({pts,cls:0});
-      if (cls > 0 && cls < 5) {
-        for (let j = 2; j < pts.length; j += 2) {
-          const dx = pts[j]-pts[j-2], dy = pts[j+1]-pts[j-1], len = Math.hypot(dx,dy);
-          const off = widths[cls] / 2 + 3;
-          for (let k = 10; k < len; k += 31) {
-            trees.push([pts[j-2]+(k*dx-off*dy)/len,pts[j-1]+(k*dy+off*dx)/len]);
-          }
+    }
+    for(const p of tile.green)green.push([p]);
+    for(const p of tile.water)water.push([p]);
+
+    const [x0,y0,x1,y1]=tile.bounds;
+    const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
+    const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
+    viewport.add(world,forestBox,()=>{
+      const trees=[];
+      for(const [cls,pts] of tile.roads) {
+        if(cls<1||cls>4)continue;
+        for(let j=2;j<pts.length;j+=2) {
+          const dx=pts[j]-pts[j-2],dy=pts[j+1]-pts[j-1],len=Math.hypot(dx,dy);
+          const off=widths[cls]/2+3;
+          for(let k=10;k<len;k+=31) trees.push([pts[j-2]+(k*dx-off*dy)/len,pts[j-1]+(k*dy+off*dx)/len]);
         }
       }
-    }
-    const materials = [mats.major,mats.minor,rail,mats.river];
-    lines.forEach((rows,i) => {
-      if (rows.length) add(ribbon(rows,[1.1,.9,1.3,.65][i]),materials[i]);
-    });
-    if (tile.green.length) add(flat(tile.green.map(p=>[p]),.3),mats.park);
-    if (tile.water.length) add(flat(tile.water.map(p=>[p]),.6),mats.water);
-    vegetation(region, tile, trees, inside);
-    const forest = new THREE.InstancedMesh(mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4], treeMaterial, trees.length);
-    trees.forEach(([e,n],i) => {
-      const s = .8 + (i%7)*.08;
-      forest.setMatrixAt(i,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
-
-    });
-    group.add(forest);
-    const mesh = new THREE.InstancedMesh(geo,material,count);
-    mesh.position.copy(group.position);
-    mesh.customDepthMaterial=fallbackDepth;
-    mesh.receiveShadow = forest.receiveShadow = true;
-    // Gedung terbesar ditaruh di depan buffer untuk tampilan jarak jauh.
-    let front = 0, back = count;
-    for (let j = 0; j < blocks.length; j += 6) {
-      let w = blocks[j+2]/4, d = blocks[j+3]/4, angle = blocks[j+4]/1000;
-      if (d > w) { [w,d] = [d,w]; angle += Math.PI/2; }
-      const h = blocks[j+5]/10, i = h > 14 || w*d > 480 || j%24 === 0 ? front++ : --back;
-      matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(blocks[j]/2,0,-blocks[j+1]/2);
-      mesh.setMatrixAt(i,matrix);
-    }
-    mesh.computeBoundingSphere();
-    buildings += count;
-    tall.add(mesh);
-    layers.push({mesh,group,forest,front,count});
-  }
-  return {
-    buildings, roads, rails,
-    update(target, height, eco) {
-      for (const {mesh,group,forest,front,count} of layers) {
-        const dist = target.distanceTo(mesh.position);
-        const close = dist < 3200 + height;
-        mesh.visible = group.visible = dist < 3800 + height * Math.max(3.4, innerWidth/innerHeight);
-        mesh.count = height > 11500 || eco ? front : count;
-        forest.visible = close && height < 6200 && !eco;
-        mesh.castShadow = forest.castShadow = close && height < 6000;
+      vegetation(region,tile,trees,inside);
+      const mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length);
+      mesh.userData.trees=trees;
+      mesh.position.set(x,0,-y);
+      mesh.receiveShadow=true;
+      return mesh;
+    },{
+      level:view=>!view.eco && view.height<6200 ? 1 : 0,
+      update(mesh,view){
+        mesh.castShadow=view.height<6000;
+        mesh.count=0;
+        const trees=mesh.userData.trees;
+        for(let i=0;i<trees.length;i++){
+          const [e,n]=trees[i];
+          if(!view.visible(e,10,-n,24,false))continue;
+          const s=.8+(i%7)*.08;
+          mesh.setMatrixAt(mesh.count++,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
+        }
+        commitInstances(mesh);
       }
+    });
+
+    if (!count)continue;
+    // Batas mencakup sudut bangunan yang menjorok melewati petak dan puncak atap.
+    const box=new THREE.Box3();
+    const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;
+    let farCount=0;
+    for(let j=0;j<blocks.length;j+=6){
+      const e=x+blocks[j]/2,z=-y-blocks[j+1]/2;
+      const radius=Math.hypot(blocks[j+2],blocks[j+3])/8;
+      box.expandByPoint(size.set(e-radius,0,z-radius));
+      box.expandByPoint(size.set(e+radius,blocks[j+5]/10+4,z+radius));
+      if(farBlock(j))farCount++;
     }
-  };
+    viewport.add(tall,box,mode=>{
+      const mesh=new THREE.InstancedMesh(geo,material,mode===2 ? farCount : count);
+      mesh.position.set(x,0,-y);
+      mesh.customDepthMaterial=fallbackDepth;
+      mesh.receiveShadow=true;
+      mesh.userData.coarse=mode===2;
+      return mesh;
+    },{
+      scaled:true, level:view=>view.height>11500||view.eco ? 2 : 1,
+      update(mesh,view){
+        mesh.castShadow=view.height<6000;
+        const full=view.contains(box);
+        if(mesh.userData.full && full)return;
+        mesh.userData.full=full;
+        mesh.count=0;
+        for(let j=0;j<blocks.length;j+=6){
+          if(mesh.userData.coarse&&!farBlock(j))continue;
+          const e=blocks[j]/2,z=-blocks[j+1]/2,h=blocks[j+5]/10;
+          let w=blocks[j+2]/4, d=blocks[j+3]/4, angle=blocks[j+4]/1000;
+          if(!full&&!view.visible(x+e,h/2,z-y,.5*Math.sqrt(w*w+d*d+h*h)+4))continue;
+          if(d>w){[w,d]=[d,w];angle+=Math.PI/2;}
+          matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(e,0,z);
+          mesh.setMatrixAt(mesh.count++,matrix);
+        }
+        commitInstances(mesh);
+      }
+    });
+  }
+  surfaces.lines(lines[2],1.3,rail);
+  surfaces.flat(green,.3,mats.park);
+  surfaces.flat(water,.6,mats.water);
+  return {buildings,roads,rails};
 }

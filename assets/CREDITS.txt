@@ -2,3 +2,4 @@ Terrain textures from ambientCG.com (CC0 1.0). See terrain/CREDITS.txt.
 Buildings, landmarks, streetscape, vegetation, vehicles, pedestrians, aircraft and materials adapted from code by 0xNihilist, revision e3e5eb0e6d75af84b184a03358a0d48c7505b781.
 MIT license and copyright notice in ../THIRD_PARTY_NOTICES.txt.
 Map data © OpenStreetMap contributors, ODbL. See README.md for sources.
+Pertamina Gas Negara logo on the PGN headquarters and entrance sign, from https://pgn.co.id/images/header/pertamina.svg (embedded PNG). All brand rights belong to their respective owners.
