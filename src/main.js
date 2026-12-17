@@ -8,7 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, TiltShiftShader } from './shaders.js';
+import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, TiltShiftShader, SURF } from './shaders.js';
 
 // ------------------------------------------------------------------ konstanta peta
 const LON0 = 106.83514670871315, LAT0 = -6.181184035345233, KX = 110672.82753326274, KY = 110540;
@@ -162,6 +162,34 @@ function inPoly(r, x, y) {
   return c;
 }
 
+// Material atap (mengikuti palet JakSim): 5 genteng tanah liat, 6 genteng beton/keramik modern,
+// 7 seng/spandek, 8 genteng tua kampung. Warna sRGB, ditulis ke warna verteks.
+const srgbSet = (c, r, g, b) => c.setRGB(r, g, b, THREE.SRGBColorSpace);
+const mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+function roofMat(kind, A, a, k, c) {
+  if (kind === 3) { // tempat ibadah: atap metal hijau/biru tua
+    srgbSet(c, ...(a < .5 ? mixc([.25, .35, .31], [.32, .42, .36], k) : mixc([.21, .33, .39], [.28, .39, .46], k))); return 7;
+  }
+  const small = kind === 0 && A < 90;
+  if (small ? a < .38 : a < .08) { // seng: galvanis, pudar, atau biru-hijau
+    srgbSet(c, ...(k < .5 ? mixc([.56, .58, .61], [.41, .43, .46], k * 2) : k < .82 ? mixc([.47, .47, .46], [.39, .40, .41], k) : mixc([.24, .38, .46], [.26, .41, .33], k))); return 7;
+  }
+  if (small ? a < .72 : a < .2) { // genteng tua: terakota gelap / coklat-abu
+    srgbSet(c, ...(k < .62 ? mixc([.52, .26, .16], [.37, .21, .14], k) : mixc([.31, .28, .26], [.38, .33, .29], k))); return 8;
+  }
+  if (a < .72) { // genteng tanah liat
+    srgbSet(c, ...(k < .74 ? mixc([.71, .35, .20], [.56, .27, .16], k / .74) : k < .88 ? mixc([.32, .22, .17], [.42, .28, .20], k) : mixc([.22, .24, .27], [.34, .35, .37], k))); return 5;
+  }
+  if (a < .92) { // genteng beton modern: charcoal, abu slate, coklat espresso
+    srgbSet(c, ...(k < .4 ? mixc([.18, .19, .22], [.28, .29, .32], k) : k < .75 ? mixc([.42, .45, .49], [.55, .57, .60], k) : mixc([.28, .20, .16], [.41, .28, .20], k))); return 6;
+  }
+  srgbSet(c, ...mixc([.18, .20, .23], [.27, .29, .33], k)); return 7; // spandek grafit
+}
+function flatRoofColor(c, glass, r, k) {
+  if (glass) return srgbSet(c, ...mixc([.17, .20, .25], [.23, .26, .31], k));
+  srgbSet(c, ...(r < .45 ? mixc([.31, .32, .31], [.43, .42, .40], k) : r < .72 ? mixc([.24, .27, .31], [.35, .38, .42], k) : r < .88 ? mixc([.38, .35, .30], [.48, .44, .38], k) : mixc([.22, .23, .25], [.30, .31, .34], k)));
+}
+
 function buildingGeometry(B) {
   // penampung yang bisa tumbuh
   let cap = 1 << 20, icap = 1 << 21;
@@ -242,7 +270,9 @@ function buildingGeometry(B) {
   // segi banyak miring (semua titik dalam koordinat peta [x, y, z=utara])
   const face = (pts, cc) => {
     const [nx, ny, nz] = N3(...pts[0], ...pts[1], ...pts[2]);
-    const s = v; for (const p of pts) put(p[0], p[1], p[2], nx, ny, nz, cc);
+    // u = jarak sepanjang lisplang (sisi pertama), untuk baris genteng / rusuk seng
+    let ex = pts[1][0] - pts[0][0], ez = pts[1][2] - pts[0][2]; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el;
+    const s = v; for (const p of pts) { u = (p[0] - pts[0][0]) * ex + (p[2] - pts[0][2]) * ez; put(p[0], p[1], p[2], nx, ny, nz, cc); }
     // pastikan menghadap ke atas di ruang dunia (z dibalik)
     const ax = pts[1][0] - pts[0][0], az = -(pts[1][2] - pts[0][2]), bx = pts[2][0] - pts[0][0], bz = -(pts[2][2] - pts[0][2]);
     const up = (az * bx - ax * bz) > 0;
@@ -297,6 +327,8 @@ function buildingGeometry(B) {
     const lowish = b.kind === 0 || (b.kind === 1 && h < 10 && A < 900 && r4 < .55) || (b.kind === 3 && A < 1500);
     if (simple && lowish && o.b >= 1.6 && o.b < 14 && r5 > (b.kind === 0 ? .12 : 0)) {
       walls(outer, 0, h, wcC);
+      const rm = roofMat(b.kind, A, hash(bi + 555), hash(bi + 556), rcC);
+      cur.style = rm;
       pitched(o, h, rcC, wcC, b.kind !== 3 && r4 > .62);
       nHip++;
       return;
@@ -325,7 +357,7 @@ function buildingGeometry(B) {
     for (const r of b.rings) walls(r, 0, h + ph, wcC);
     if (b.kind === 4) { flatCap(b.rings, h + ph, rcC); return; }
     // atap beton datar: abu tua dengan sedikit variasi
-    c.set(b.kind === 0 ? '#8a8a86' : P.roof[(r2 * P.roof.length) | 0]).multiplyScalar(0.9 + 0.2 * r4);
+    flatRoofColor(c, b.kind === 2, r2, r4);
     flatRoof(b.rings, h, ph, wcC, c);
     // kotak mesin / tangga di atap
     if (o && h >= 9 && A > 220) {
@@ -366,7 +398,7 @@ function glowTexture() {
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.35;
+renderer.toneMappingExposure = 1.18;
 let eco = false;
 const setPR = () => renderer.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio || 1, 1.5));
 setPR();
@@ -433,7 +465,7 @@ let headPts, streetPts, rain;
 async function build() {
   status('Mengunduh peta Jakarta Pusat…');
   [D, groundTex] = await Promise.all([loadData('data/jakpus.bin.gz'), new THREE.TextureLoader().loadAsync('assets/ground.webp')]);
-  groundTex.colorSpace = THREE.SRGBColorSpace; groundTex.wrapS = THREE.RepeatWrapping; groundTex.anisotropy = 4;
+  groundAverages(groundTex.image); groundTex.colorSpace = THREE.SRGBColorSpace; groundTex.wrapS = THREE.RepeatWrapping; groundTex.anisotropy = 4;
   await raf();
 
   // alas diorama mengikuti batas Jakarta Pusat
@@ -582,6 +614,7 @@ function plantTrees() {
   // 4. pekarangan kampung: pohon acak di lahan kosong
   for (let k = 0; k < 90000; k++) add(X0 + rnd() * (X1 - X0), Y0 + rnd() * (Y1 - Y0), .8);
 
+  surfaceMap(X0, Y0, X1, Y1, pts, RW, inside);
   // acak urutan agar mode Hemat bisa memotong jumlah instance secara merata
   for (let i = pts.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
   const geo = mergeGeometries([
@@ -603,6 +636,61 @@ function plantTrees() {
   im.userData.full = pts.length;
   mats.treesIM = im;
   tall.add(im);
+}
+
+// ------------------------------------------------------------------ peta permukaan untuk shader tanah
+// grid 6 m: R = jalan (+ bahu 2,4 m), G = tapak gedung, B = tajuk pohon, A = rel; lalu diburamkan
+function surfaceMap(X0, Y0, X1, Y1, trees, RW, inside) {
+  const CS = 6, W = Math.ceil((X1 - X0) / CS) + 2, H = Math.ceil((Y1 - Y0) / CS) + 2, N = W * H;
+  const ch = [0, 1, 2, 3].map(() => new Float32Array(N));
+  const stampDisc = (g, x, y, r) => {
+    const i0 = Math.max(0, Math.floor((x - r - X0) / CS)), i1 = Math.min(W - 1, Math.floor((x + r - X0) / CS)), j0 = Math.max(0, Math.floor((y - r - Y0) / CS)), j1 = Math.min(H - 1, Math.floor((y + r - Y0) / CS));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cx = X0 + (i + .5) * CS, cy = Y0 + (j + .5) * CS, d = Math.hypot(cx - x, cy - y);
+      const v = clamp((r + CS * .5 - d) / CS, 0, 1); if (v > g[j * W + i]) g[j * W + i] = v;
+    }
+  };
+  const stampLine = (g, a, hw) => {
+    for (let i = 0; i < a.length / 2 - 1; i++) {
+      const ax = a[i * 2], ay = a[i * 2 + 1], bx = a[i * 2 + 2], by = a[i * 2 + 3], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 3);
+      for (let k = 0; k <= n; k++) stampDisc(g, ax + (bx - ax) * k / n, ay + (by - ay) * k / n, hw);
+    }
+  };
+  for (const r of D.roads) stampLine(ch[0], r.pts, RW[r.cls] / 2 + 2.4);
+  for (const r of D.rails) stampLine(ch[3], r.pts, 5);
+  for (const t of trees) stampDisc(ch[2], t[0], t[1], 3.2 * t[2]);
+  for (const b of D.buildings) {
+    const r = b.rings[0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    let hit = false;
+    for (let j = Math.floor((y0 - Y0) / CS); j <= Math.floor((y1 - Y0) / CS); j++) for (let i = Math.floor((x0 - X0) / CS); i <= Math.floor((x1 - X0) / CS); i++) {
+      if (i < 0 || j < 0 || i >= W || j >= H) continue;
+      if (inside(r, X0 + (i + .5) * CS, Y0 + (j + .5) * CS)) { ch[1][j * W + i] = 1; hit = true; }
+    }
+    if (!hit) { const i = Math.floor(((x0 + x1) / 2 - X0) / CS), j = Math.floor(((y0 + y1) / 2 - Y0) / CS); if (i >= 0 && j >= 0 && i < W && j < H) ch[1][j * W + i] = Math.max(ch[1][j * W + i], .6); }
+  }
+  // buram kotak 3×3 (dua kali untuk gedung = kepadatan lingkungan)
+  const blur = g => {
+    const t = new Float32Array(N);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let s = 0; for (let d = -1; d <= 1; d++) s += g[j * W + clamp(i + d, 0, W - 1)]; t[j * W + i] = s / 3; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let s = 0; for (let d = -1; d <= 1; d++) s += t[clamp(j + d, 0, H - 1) * W + i]; g[j * W + i] = s / 3; }
+  };
+  blur(ch[0]); blur(ch[1]); blur(ch[1]); blur(ch[2]); blur(ch[3]);
+  const data = new Uint8Array(N * 4);
+  for (let k = 0; k < N; k++) for (let c = 0; c < 4; c++) data[k * 4 + c] = Math.min(255, ch[c][k] * 255);
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  SURF.uSurf.value = tex; SURF.uSurfXf.value.set(X0, Y0, W * CS, H * CS); SURF.uSurfOn.value = 1;
+}
+// rata-rata warna tiap lapis tekstur tanah (untuk rasio detail)
+function groundAverages(img) {
+  const cv = document.createElement('canvas'); cv.width = 1; cv.height = 4;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+  // kecilkan bertahap agar rata-ratanya benar
+  const tmp = document.createElement('canvas'); tmp.width = 16; tmp.height = 64; tmp.getContext('2d').drawImage(img, 0, 0, 16, 64);
+  g.drawImage(tmp, 0, 0, 1, 4);
+  const d = g.getImageData(0, 0, 1, 4).data, c = new THREE.Color();
+  for (let L = 0; L < 4; L++) { c.setRGB(d[L * 4] / 255, d[L * 4 + 1] / 255, d[L * 4 + 2] / 255, THREE.SRGBColorSpace); SURF.uGAvg.value[L].set(c.r, c.g, c.b); }
 }
 
 // ------------------------------------------------------------------ awan kecil

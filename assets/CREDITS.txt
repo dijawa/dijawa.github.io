@@ -1,2 +1,3 @@
 ground.webp — tekstur tanah/rumput dari ambientCG.com (CC0 1.0, domain publik): Grass004, Grass001, Ground037, Ground054.
 Dikemas 4 lapis vertikal (rumput terang, rumput gelap, tanah berumput, tanah) mengikuti JakSim (github.com/alexandephilia/jaksim, MIT), lalu diperkecil ke 256 px.
+Tekstur genteng prosedural & palet atap/tanah diadaptasi dari JakSim (MIT) — github.com/alexandephilia/jaksim

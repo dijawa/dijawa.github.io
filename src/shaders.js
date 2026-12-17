@@ -49,13 +49,39 @@ function patch(mat, { vHead = '', vBegin = '', vBody = '', fHead = '', color = '
   return mat;
 }
 
+// ------------------------------------------------------------------ tekstur genteng
+// Diadaptasi dari JakSim (MIT): 256² genteng gelombang 10×8 per ulangan, kanal = (tinggi, mikro, AO, kekasaran)
+function tileTexture(N = 256) {
+  const ph = (ix, iy, p) => { const x = ((ix % p) + p) % p, y = ((iy % p) + p) % p; const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const pvn = (u, v, p) => { const fx = u * p, fy = v * p, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty);
+    const a = ph(ix, iy, p), b = ph(ix + 1, iy, p), c = ph(ix, iy + 1, p), d = ph(ix + 1, iy + 1, p); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; };
+  const d = new Uint8Array(N * N * 4), q = x => Math.max(0, Math.min(255, Math.round(x * 255)));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, col = Math.floor(u * 10), row = Math.floor(v * 8), fu = (u * 10) % 1, fv = (v * 8) % 1;
+    const wave = 0.5 + 0.5 * Math.sin((fu - 0.15) * Math.PI * 2), lip = Math.pow(fv, 0.65);
+    const gapV = fv < 0.09 ? 1 - fv / 0.09 : 0, gapU = (fu < 0.07 || fu > 0.93) ? 1 : 0;
+    const n = pvn(u, v, 32), jitter = ph(col, row, 10) * 0.16;
+    const o = (y * N + x) * 4;
+    d[o] = q((wave * 0.48 + lip * 0.52) * (1 - gapV * 0.55) * (1 - gapU * 0.25));
+    d[o + 1] = q(pvn(u, v, 64) * 0.6 + n * 0.4);
+    d[o + 2] = q((0.72 + 0.28 * lip) * (1 - gapV * 0.38) * (0.88 + 0.12 * wave) * (0.9 + jitter));
+    d[o + 3] = q(0.52 + 0.34 * (1 - wave * 0.5) + (n - 0.5) * 0.2 + gapV * 0.2);
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+let TILE = null;
+
 // ------------------------------------------------------------------ gedung
 // aInfo = (kaca 0-255, gaya 0-3, tinggi/2 m, seed 0-255) · aU = jarak sepanjang keliling dinding (m)
 export function buildingMaterial() {
   return patch(new THREE.MeshLambertMaterial({ vertexColors: true }), {
     vHead: 'attribute vec4 aInfo;\nattribute float aU;\nvarying vec4 vInfo;\nvarying float vU;\nvarying vec3 vONrm;\n',
     vBody: 'vInfo = aInfo; vU = aU; vONrm = normal;',
-    fHead: 'varying vec4 vInfo;\nvarying float vU;\nvarying vec3 vONrm;\nfloat gWin; float gGlass; vec2 gCell; float gSeed; float aaW;\n',
+    fHead: 'uniform sampler2D uTile;\nvarying vec4 vInfo;\nvarying float vU;\nvarying vec3 vONrm;\nfloat gWin; float gGlass; vec2 gCell; float gSeed; float aaW;\n',
     color: /* glsl */`
   float ny = abs(vONrm.y);
   float isWall = 1.0 - step(0.3, ny);
@@ -102,16 +128,44 @@ export function buildingMaterial() {
   // atap
   float roof = 1.0 - isWall;
   float sloped = roof * (1.0 - step(0.97, ny));
-  // genteng: baris mendatar + variasi per genteng
-  float row = fract(vWPos.y * 3.2);
-  float tile = 0.84 + 0.2 * smoothstep(0.0, 0.85, row) - 0.12 * step(0.88, row);
-  tile *= 0.9 + 0.2 * h21(floor(vec2(vWPos.x + vWPos.z, vWPos.y * 3.2) * vec2(2.5, 1.0)));
-  tile *= 0.88 + 0.24 * fbm(vWPos.xz * 0.35);
-  // dak beton: noda, tambalan, garis sambungan
-  float flatR = roof - sloped;
-  float conc = 0.86 + 0.22 * fbm(vWPos.xz * 0.45) - 0.1 * smoothstep(0.6, 0.8, fbm(vWPos.xz * 0.12 + 3.0));
-  conc -= 0.06 * (step(fract(vWPos.x * 0.25), 0.04) + step(fract(vWPos.z * 0.25), 0.04));
-  diffuseColor.rgb *= 1.0 + sloped * (tile - 1.0) + flatR * (conc - 1.0);
+  if (sloped > 0.5) {
+    // koordinat atap: sepanjang lisplang × sepanjang kemiringan (m)
+    float slp = vWPos.y / max(sqrt(1.0 - ny * ny), 0.3);
+    vec2 tuv = vec2(vU, slp) * 0.24;
+    float fw = max(fwidth(tuv.x), fwidth(tuv.y));
+    float near = 1.0 - smoothstep(0.08, 0.3, fw);
+    vec4 tp = texture2D(uTile, tuv + gSeed * 0.37);
+    vec2 xz = vWPos.xz;
+    float rn = mix(0.96, 0.84 + 0.26 * vnoise(xz * 0.65 + gSeed * 9.0), clamp(1.6 - fw * 3.0, 0.0, 1.0));
+    vec3 c = diffuseColor.rgb;
+    if (style < 5.5) {          // genteng tanah liat
+      c *= (0.80 + 0.2 * tp.b) * (0.86 + 0.24 * tp.r * near + 0.12 * (1.0 - near)) * rn;
+    } else if (style < 6.5) {   // genteng beton modern
+      c *= (0.86 + 0.14 * tp.b) * (0.92 + 0.12 * tp.r * near + 0.06 * (1.0 - near)) * rn;
+    } else if (style < 7.5) {   // seng / spandek: rusuk menurun + sambungan + karat
+      float rib = mix(0.5, 0.5 + 0.5 * sin(vU * 22.0), clamp(1.5 - fwidth(vU * 22.0) * 0.5, 0.0, 1.0));
+      float seam = (1.0 - smoothstep(0.0, 0.05, abs(fract(slp * 0.28) - 0.5))) * near;
+      float rust = smoothstep(0.42, 0.82, vnoise(xz * 0.38 + gSeed * 5.0) * 0.68 + vnoise(xz * 0.82 + gSeed) * 0.32);
+      float galv = step(0.1, c.g) * step(abs(c.r - c.b), 0.05); // hanya seng abu yang berkarat
+      c = mix(c, vec3(0.2, 0.05, 0.016), rust * 0.55 * galv);
+      c *= (0.86 + 0.2 * rib) * (1.0 - 0.2 * seam) * rn;
+    } else {                    // genteng tua kampung berlumut
+      float moss = smoothstep(0.48, 0.84, vnoise(xz * 0.32 + gSeed * 2.1) * 0.68 + vnoise(xz * 0.7 + gSeed) * 0.32);
+      c = mix(c, vec3(0.073, 0.073, 0.05), moss * 0.52);
+      c *= (0.8 + 0.2 * tp.b) * (0.88 + 0.2 * tp.r * near + 0.1 * (1.0 - near)) * rn;
+    }
+    diffuseColor.rgb = c;
+  } else if (roof > 0.5) {
+    // dak beton/membran: panel 4,2 m, variasi pelat, noda drainase
+    vec2 P = vWPos.xz;
+    float n = vnoise(P * 0.15 + gSeed * 7.0) * 0.68 + vnoise(P * 0.31 + gSeed) * 0.32;
+    float stain = smoothstep(0.44, 0.76, vnoise(P * 0.06 + gSeed * 3.0) * 0.68 + vnoise(P * 0.13) * 0.32);
+    vec2 rg = P / 4.2 + gSeed * vec2(0.31, 0.17), rf = abs(fract(rg) - 0.5);
+    float rfw = max(fwidth(rg.x), 1e-4);
+    float seam = max(smoothstep(0.47 - rfw * 1.4, 0.5, rf.x), smoothstep(0.47 - rfw * 1.4, 0.5, rf.y)) * (1.0 - smoothstep(0.16, 0.42, rfw));
+    float tv = mix(0.99, 0.94 + 0.1 * h21(floor(rg) + gSeed), 1.0 - smoothstep(0.2, 0.6, rfw));
+    diffuseColor.rgb *= (0.86 + 0.28 * n) * tv * (1.0 - 0.16 * seam) * (1.0 - 0.26 * stain);
+  }
   // ambient occlusion di kaki gedung dan di bawah atap/parapet
   diffuseColor.rgb *= mix(1.0, mix(0.5, 1.0, smoothstep(0.0, 6.0, y)), isWall);
 `,
@@ -132,6 +186,7 @@ export function buildingMaterial() {
     totalEmissiveRadiance += lc * lit * (0.9 + 0.7 * fract(r * 13.0)) * mix(1.0, 0.45, 1.0 - aaW);
   }
 `,
+    uniforms: { uTile: { value: TILE || (TILE = tileTexture()) } },
   });
 }
 
@@ -245,26 +300,77 @@ vec3 gtex(vec2 p, float layer){
   return textureGrad(uGround, uv, vec2(dx.x, dx.y * .25), vec2(dy.x, dy.y * .25)).rgb;
 }
 `;
+// Material tanah ala JakSim: 5 zona (rumput, tanah, kerikil, beton, aspal) dipilih dari peta permukaan
+// (jarak jalan, kepadatan gedung, tajuk pohon, rel) lalu dicampur "height-lerp"; tekstur CC0 dipakai
+// sebagai rasio detail (warna desain × tekstur / rata-rata tekstur) sehingga dari jauh warnanya stabil.
+export const SURF = { uSurf: { value: null }, uSurfXf: { value: new THREE.Vector4(0, 0, 1, 1) }, uSurfOn: { value: 0 }, uGAvg: { value: [1, 2, 3, 4].map(() => new THREE.Vector3(.3, .3, .3)) } };
+const GND = /* glsl */`
+uniform sampler2D uSurf; uniform vec4 uSurfXf; uniform float uSurfOn; uniform vec3 uGAvg[4];
+vec3 srgbL(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+vec3 gRatio(vec2 p, int L){ return clamp(gtex(p, float(L)) / max(uGAvg[L], vec3(1e-3)), vec3(.35), vec3(2.4)); }
+float wLawn(float w, float h){ return w > 0.002 ? (w + h * 0.42) : 0.0; }
+vec3 lawnCol(vec2 P, out float tuft){
+  float clump = vnoise(P * 0.18 + 3.0) * 0.58 + vnoise(P * 0.44 + 1.7) * 0.42;
+  tuft = vnoise(P * 0.52 + 5.1) * 0.55 + vnoise(P * 0.96 + 11.4) * 0.45;
+  vec3 c = srgbL(mix(vec3(0.22, 0.36, 0.18), vec3(0.36, 0.48, 0.22), clump)) * (0.81 + 0.32 * tuft) * 0.85;
+  c = mix(c, srgbL(vec3(0.38, 0.39, 0.22)), smoothstep(0.66, 0.86, vnoise(P * 0.07 + 7.0) * 0.65 + vnoise(P * 0.35) * 0.35) * 0.34);
+  vec2 tu = P / 2.4;
+  return c * mix(gRatio(tu, 0), gRatio(tu * 0.93 + 0.41, 1), smoothstep(0.3, 0.7, vnoise(P * 0.021 + 11.0)));
+}
+`;
 export function texGroundMaterial(tex, color, mode, layer = 0) {
   const m = new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
   const body = mode === 'land' ? /* glsl */`
   {
-    vec2 w = vWPos.xz;
-    vec2 p = w / 16.0;
-    float n = fbm(w * .0035), n2 = fbm(w * .018 + 5.0);
-    vec3 c = mix(gtex(p, 3.0), gtex(p * 1.31 + .37, 2.0), smoothstep(.38, .66, n));
-    c = mix(c, gtex(p * .87 + .11, 1.0), smoothstep(.62, .82, n2) * .55);
-    diffuseColor.rgb *= c * 1.6;
+    vec2 P = vWPos.xz;
+    vec4 sf = uSurfOn > 0.5 ? texture2D(uSurf, (vec2(P.x, -P.y) - uSurfXf.xy) / uSurfXf.zw) : vec4(0.3, 0.3, 0.1, 0.0);
+    float road = sf.r, bld = sf.g, tree = sf.b, rail = sf.a;
+    float nZoneA = vnoise(P * 0.068 + 4.3), nZoneB = vnoise(P * 0.082 + 17.8), nBroad = vnoise(P * 0.019 + 2.7), nP35 = vnoise(P * 0.35);
+    float nMed = nZoneA * 0.38 + nP35 * 0.62;
+    float lotIdA = smoothstep(0.18, 0.82, nBroad * 0.55 + nZoneB * 0.45), lotIdB = smoothstep(0.18, 0.82, vnoise(P * 0.027 + 31.4) * 0.7 + nZoneA * 0.3);
+    float wCBD = smoothstep(0.45, 0.85, bld);
+    float yardG = (1.0 - smoothstep(0.2, 0.6, bld)) * (1.0 - smoothstep(0.15, 0.55, road)) * (0.72 + 0.28 * smoothstep(0.24, 0.72, nZoneA)) * smoothstep(0.25, 0.65, nZoneB * 0.55 + lotIdA * 0.45 + 0.12);
+    float vergeG = smoothstep(0.12, 0.3, road) * (1.0 - smoothstep(0.42, 0.7, road)) * (1.0 - wCBD * 0.76) * smoothstep(0.26, 0.68, nZoneA * 0.58 + lotIdA * 0.42) * 0.75;
+    float shadeG = smoothstep(0.12, 0.55, tree) * (1.0 - smoothstep(0.45, 0.85, road)) * (1.0 - wCBD * 0.5) * 0.85;
+    float wGrass = clamp(max(yardG, max(vergeG, shadeG)), 0.0, 1.0);
+    float wSoil = clamp(max(wGrass * (1.0 - wGrass) * 1.45, smoothstep(0.35, 0.85, tree) * 0.55) * (1.0 - smoothstep(0.5, 0.9, road)), 0.0, 1.0);
+    float wGravel = clamp(rail * 1.3, 0.0, 1.0);
+    float wAsph = clamp(max(smoothstep(0.45, 0.85, road) * 0.86, smoothstep(0.5, 0.92, lotIdB) * smoothstep(0.15, 0.5, bld) * (1.0 - wGrass * 0.82) * 0.84), 0.0, 1.0);
+    float wHard = clamp(1.0 - max(wGrass, wAsph) * 0.92 - wSoil * 0.48 - wGravel * 0.52, 0.06, 1.0);
+
+    float tuft;
+    vec3 sLawn = lawnCol(P, tuft);
+    vec3 sSoil = srgbL(mix(vec3(0.20, 0.18, 0.14), vec3(0.30, 0.26, 0.20), nMed)) * gRatio(P / 2.3 + 0.2, 3);
+    float grv = vnoise(P * 5.8);
+    vec3 sGravel = srgbL(mix(vec3(0.37, 0.39, 0.41), vec3(0.49, 0.50, 0.52), nMed)) * (0.86 + 0.24 * grv);
+    vec2 Pr = mat2(0.9, -0.4359, 0.4359, 0.9) * P;
+    vec2 qc = fract(Pr / 3.0); float jnc = min(min(qc.x, 1.0 - qc.x), min(qc.y, 1.0 - qc.y));
+    float fwP = max(fwidth(P.x), fwidth(P.y)), detL = 1.0 - smoothstep(0.55, 1.55, fwP);
+    vec3 concCool = mix(vec3(0.47, 0.49, 0.51), vec3(0.59, 0.60, 0.61), nP35 * 0.65 + nBroad * 0.35);
+    vec3 sHard = srgbL(concCool) * (0.91 + 0.16 * lotIdB) * (0.93 + 0.1 * h21(floor(Pr / 3.0)) * detL) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.026 + fwP / 3.0, jnc)) * detL);
+    float mesoA = vnoise(Pr * 0.65 + 2.3) * 0.55 + vnoise(P * 1.35 + 7.1) * 0.45;
+    vec3 sAsph = srgbL(mix(vec3(0.21, 0.22, 0.25), vec3(0.31, 0.32, 0.35), nZoneA * 0.5 + nBroad * 0.3 + mesoA * 0.2)) * (0.86 + 0.24 * mesoA);
+    sAsph *= 1.0 - 0.18 * smoothstep(0.62, 0.86, nMed);
+    // height-lerp: rumput merayap di nat, transisi tidak lurus
+    float k0 = max(wLawn(wGrass, 0.52 + 0.28 * tuft), 0.001), k1 = max(wLawn(wSoil, 0.42 + 0.28 * nMed), 0.001);
+    float k2 = max(wLawn(wGravel, 0.44 + 0.3 * grv), 0.001), k3 = max(wLawn(wHard, 0.45 - 0.24 * (1.0 - smoothstep(0.0, 0.026, jnc))), 0.001);
+    float k4 = max(wLawn(wAsph, 0.46 + 0.18 * mesoA), 0.001);
+    float mx = max(max(k0, k1), max(k2, max(k3, k4))) - 0.38;
+    float e0 = max(k0 - mx, 0.0), e1 = max(k1 - mx, 0.0), e2 = max(k2 - mx, 0.0), e3 = max(k3 - mx, 0.0), e4 = max(k4 - mx, 0.0);
+    vec3 c = (sLawn * e0 + sSoil * e1 + sGravel * e2 + sHard * e3 + sAsph * e4) / max(e0 + e1 + e2 + e3 + e4, 1e-4);
+    c *= 0.94 + 0.12 * nZoneB;
+    c *= mix(vec3(1.0), vec3(0.84, 0.87, 0.92), smoothstep(0.62, 0.8, nZoneA) * 0.55 * (1.0 - wGrass));
+    // gelap di sela gedung (AO kepadatan)
+    c *= 1.0 - 0.22 * smoothstep(0.35, 0.9, bld);
+    diffuseColor.rgb = c;
   }` : /* glsl */`
   {
-    vec2 w = vWPos.xz;
-    vec2 p = w / 12.0;
-    float n = fbm(w * .012);
-    vec3 c = mix(gtex(p, 0.0), gtex(p * 1.17 + .29, 1.0), smoothstep(.35, .7, n));
-    c = mix(c, gtex(p * .9, 2.0), smoothstep(.72, .9, fbm(w * .03 + 9.0)) * .5);
-    diffuseColor.rgb *= c * 2.2;
+    float tuft;
+    vec3 c = lawnCol(vWPos.xz, tuft);
+    // warna kelas (makam, lapangan, hutan) relatif terhadap taman biasa
+    diffuseColor.rgb = c * diffuseColor.rgb / vec3(0.552, 0.630, 0.392);
   }`;
-  return patch(m, { fHead: GTEX, color: body, uniforms: { uGround: { value: tex } } });
+  return patch(m, { fHead: GTEX + GND, color: body, uniforms: { uGround: { value: tex }, ...SURF } });
 }
 
 // ------------------------------------------------------------------ pohon: angin + tekstur daun

@@ -20,6 +20,8 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ## Shader & tekstur (prosedural, tanpa file gambar)
 - **Bentuk gedung** (ala JakSim, dibuat otomatis dari denah): atap perisai/pelana genteng untuk rumah & bangunan rendah, dak beton berparapet, kotak mesin/tangga di atap, podium + menara untuk gedung tinggi berdenah kotak
+- **Atap ala JakSim**: genteng tanah liat, genteng beton/keramik modern, seng/spandek berkarat, genteng tua berlumut (tekstur genteng PBR prosedural), dak beton berpanel 4,2 m dengan noda
+- **Tanah ala JakSim**: peta permukaan 6 m (jalan, kepadatan gedung, tajuk pohon, rel) menentukan campuran aspal, beton, rumput, tanah, dan kerikil; tekstur CC0 ambientCG dipakai sebagai rasio detail
 - **Fasad gedung**: 4 gaya — jendela kotak (rumah/ruko), jendela berderet, curtain wall kaca, rangka beton — dengan garis lantai, parapet, etalase di lantai dasar, AO di kaki gedung, dan anti-aliasing pola jendela dari jauh
 - **Kaca** memantulkan warna langit (fresnel) dan kilau matahari; malam hari jendela/lantai kantor menyala acak
 - **Air** beriak dengan pantulan langit; **jalan** bertekstur aspal dengan marka (garis tengah kuning, lajur putus-putus, garis tepi); **rel** dengan bantalan & batang besi
