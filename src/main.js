@@ -7,7 +7,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome } from './shaders.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, TiltShiftShader } from './shaders.js';
 
 // ------------------------------------------------------------------ konstanta peta
 const LON0 = 106.83514670871315, LAT0 = -6.181184035345233, KX = 110672.82753326274, KY = 110540;
@@ -119,65 +120,234 @@ function ribbonGeometry(lines, y) {
 }
 
 // ------------------------------------------------------------------ gedung (satu mesh)
+// Palet ala JakSim: rumah plester krem/putih dengan genteng tanah liat atau metal abu,
+// gedung menengah putih/abu dengan pita jendela gelap, menara kaca biru-abu.
 const PAL = [
-  { wall: ['#efe6d2', '#f3eadb', '#e8dcc6', '#f2e2cf', '#e6e6e0', '#dfe8ea', '#f0dccb'], roof: ['#c2643c', '#b4532f', '#cf7448', '#a84a2a', '#8e9aa5', '#d08452', '#b9603a'], glass: .12 },
-  { wall: ['#e9e5dc', '#dcd8cf', '#ece7dd', '#d6d2c8', '#e3d9c6', '#cdd5da', '#e8e0d0'], roof: ['#bdb8ae', '#a9a49b', '#c9c4ba', '#b3aea4'], glass: .4 },
-  { wall: ['#9fb3c3', '#b8c6d0', '#8ea4b6', '#c9d2d8', '#a7b8c2', '#7f96a8', '#d8dde0', '#94a9a8'], roof: ['#8d959c', '#a1a8ae', '#7d868e'], glass: .85 },
-  { wall: ['#f4f1ea'], roof: ['#3f8f6a', '#d9b44a', '#2f7d5b'], glass: .05 },
+  { wall: ['#f1ece2', '#e8dcc4', '#efe9df', '#d9d4ca', '#e3c9b8', '#c9d6c8', '#d4d0c6', '#e9e4d8'], roof: ['#b5583a', '#a24a2f', '#c0643f', '#8d3f2b', '#565d66', '#6a7178', '#4c535b', '#b06240', '#9b4b33'], glass: .12 },
+  { wall: ['#f3f1ec', '#e9e4d8', '#e4d6bd', '#d3dbd8', '#efe9df', '#cfd3d6', '#c9764f', '#7d8a96'], roof: ['#6e7276', '#62666a', '#787c80', '#585c60', '#8a8478'], glass: .45 },
+  { wall: ['#4d6a85', '#5f7b94', '#3f5872', '#6b7f8f', '#8a9aa8', '#3f6f74', '#c4ccd3', '#dfe1e2'], roof: ['#5d6166', '#6b7075', '#54585c'], glass: .9 },
+  { wall: ['#f4f1ea', '#ece6d8'], roof: ['#3f8f6a', '#2f7d5b', '#4f6e8a', '#b5583a'], glass: .05 },
   { wall: ['#f6f6f2'], roof: ['#e4e4de'], glass: .1 },
 ];
+const BOXC = ['#d8d8d4', '#c9cbcc', '#b8bbbe', '#e6e4de'];
+
+// kotak pembatas berorientasi minimum (dari arah tiap sisi)
+function obb(r) {
+  const n = r.length / 2;
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n; let dx = r[j * 2] - r[i * 2], dy = r[j * 2 + 1] - r[i * 2 + 1]; const L = Math.hypot(dx, dy);
+    if (L < 0.5) continue; dx /= L; dy /= L;
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (let k = 0; k < n; k++) {
+      const x = r[k * 2], y = r[k * 2 + 1], a = x * dx + y * dy, b = -x * dy + y * dx;
+      if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b;
+    }
+    const ar = (a1 - a0) * (b1 - b0);
+    if (!best || ar < best.ar) best = { ar, dx, dy, a0, a1, b0, b1 };
+  }
+  if (!best) return null;
+  const { dx, dy, a0, a1, b0, b1 } = best, ca = (a0 + a1) / 2, cb = (b0 + b1) / 2;
+  let o = { cx: ca * dx - cb * dy, cy: ca * dy + cb * dx, ux: dx, uy: dy, a: (a1 - a0) / 2, b: (b1 - b0) / 2, ar: best.ar };
+  if (o.b > o.a) o = { ...o, ux: -dy, uy: dx, a: o.b, b: o.a }; // sumbu u = sisi panjang
+  return o;
+}
+function ringArea(r) { let s = 0; const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; s += r[i * 2] * r[j * 2 + 1] - r[j * 2] * r[i * 2 + 1]; } return s / 2; }
+function inPoly(r, x, y) {
+  let c = false; const n = r.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = r[i * 2], yi = r[i * 2 + 1], xj = r[j * 2], yj = r[j * 2 + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
 function buildingGeometry(B) {
-  let nv = 0, ni = 0;
-  for (const b of B) for (const r of b.rings) { const n = r.length / 2; nv += n * 5; ni += n * 6 + n * 3; }
-  const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 3), col = new Uint8Array(nv * 3), info = new Uint8Array(nv * 4), uu = new Float32Array(nv);
-  const idx = new Uint32Array(ni);
+  // penampung yang bisa tumbuh
+  let cap = 1 << 20, icap = 1 << 21;
+  let pos = new Float32Array(cap * 3), nrm = new Int8Array(cap * 3), col = new Uint8Array(cap * 3), info = new Uint8Array(cap * 4), uu = new Float32Array(cap), idx = new Uint32Array(icap);
+  const grow = () => {
+    cap *= 2;
+    const g = (A, k) => { const N = new A.constructor(cap * k); N.set(A); return N; };
+    pos = g(pos, 3); nrm = g(nrm, 3); col = g(col, 3); info = g(info, 4); uu = g(uu, 1);
+  };
   let v = 0, t = 0;
-  const c = new THREE.Color();
-  B.forEach((b, bi) => {
-    const P = PAL[b.kind], r1 = hash(bi), r2 = hash(bi + 7777);
-    const wc = hex(P.wall[(r1 * P.wall.length) | 0]), rc = hex(P.roof[(r2 * P.roof.length) | 0]);
-    const glass = Math.round(P.glass * 255), h = b.h, r3 = hash(bi + 31337);
-    // gaya fasad: 0 jendela kotak, 1 jendela berderet, 2 curtain wall kaca, 3 rangka beton
-    const style = b.kind === 0 ? 0 : b.kind === 2 ? (r3 < .7 ? 2 : r3 < .85 ? 1 : 3) : b.kind === 1 ? (h < 12 ? 0 : r3 < .5 ? 1 : r3 < .8 ? 3 : 2) : b.kind === 4 ? 3 : 0;
-    const hh = Math.min(255, Math.round(h / 2)), sd = (r3 * 9973 * 255) & 255;
-    let u = 0;
-    const put = (x, y, z, nx, ny, nz, cc) => {
-      pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
-      nrm[v * 3] = nx * 127; nrm[v * 3 + 1] = ny * 127; nrm[v * 3 + 2] = nz * 127;
-      col[v * 3] = cc.r * 255; col[v * 3 + 1] = cc.g * 255; col[v * 3 + 2] = cc.b * 255;
-      info[v * 4] = glass; info[v * 4 + 1] = style; info[v * 4 + 2] = hh; info[v * 4 + 3] = sd; uu[v] = u;
-      return v++;
-    };
-    // dinding
-    for (const r of b.rings) {
-      const n = r.length / 2;
-      for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n, ax = r[i * 2], ay = r[i * 2 + 1], bx = r[j * 2], by = r[j * 2 + 1];
-        const L = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / L, nz = (bx - ax) / L;
-        const a0 = put(ax, 0, -ay, nx, 0, nz, wc); u += L; const b0 = put(bx, 0, -by, nx, 0, nz, wc);
-        const b1 = put(bx, h, -by, nx, 0, nz, wc); u -= L; const a1 = put(ax, h, -ay, nx, 0, nz, wc); u += L;
-        idx[t++] = a0; idx[t++] = b0; idx[t++] = b1; idx[t++] = a0; idx[t++] = b1; idx[t++] = a1;
+  const I = (...a) => { if (t + a.length > idx.length) { const N = new Uint32Array(idx.length * 2); N.set(idx); idx = N; } for (const x of a) idx[t++] = x; };
+  let cur = { glass: 0, style: 0, H: 0, sd: 0 }, u = 0;
+  // titik peta (x = timur, y = utara) -> dunia (x, y, -y)
+  const put = (x, y, z, nx, ny, nz, cc) => {
+    if (v >= cap) grow();
+    pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = -z;
+    nrm[v * 3] = nx * 127; nrm[v * 3 + 1] = ny * 127; nrm[v * 3 + 2] = -nz * 127;
+    col[v * 3] = cc.r * 255; col[v * 3 + 1] = cc.g * 255; col[v * 3 + 2] = cc.b * 255;
+    info[v * 4] = cur.glass; info[v * 4 + 1] = cur.style; info[v * 4 + 2] = Math.min(255, Math.round(cur.H / 1.5)); info[v * 4 + 3] = cur.sd; uu[v] = u;
+    return v++;
+  };
+  const quad = (a, b, c, d) => I(a, b, c, a, c, d);
+  // dinding dari ring, y0..y1; nrmSign -1 untuk sisi dalam parapet
+  const walls = (r, y0, y1, cc, sgn = 1) => {
+    const n = r.length / 2;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, ax = r[i * 2], ay = r[i * 2 + 1], bx = r[j * 2], by = r[j * 2 + 1];
+      const L = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / L * sgn, ny = -(bx - ax) / L * sgn;
+      const a0 = put(ax, y0, ay, nx, 0, ny, cc); u += L; const b0 = put(bx, y0, by, nx, 0, ny, cc);
+      const b1 = put(bx, y1, by, nx, 0, ny, cc); u -= L; const a1 = put(ax, y1, ay, nx, 0, ny, cc); u += L;
+      if (sgn > 0) quad(a0, b0, b1, a1); else quad(a0, a1, b1, b0);
+    }
+  };
+  const flatCap = (rings, y, cc) => {
+    const { flat, idx: tri } = triangulate(rings), base = v;
+    for (let i = 0; i < flat.length / 2; i++) put(flat[i * 2], y, flat[i * 2 + 1], 0, 1, 0, cc);
+    for (let k = 0; k < tri.length; k += 3) {
+      const a = tri[k], b = tri[k + 1], c = tri[k + 2];
+      const cr = (flat[b * 2] - flat[a * 2]) * (flat[c * 2 + 1] - flat[a * 2 + 1]) - (flat[b * 2 + 1] - flat[a * 2 + 1]) * (flat[c * 2] - flat[a * 2]);
+      if (cr >= 0) I(base + a, base + b, base + c); else I(base + a, base + c, base + b);
+    }
+  };
+  // ring sisi dalam (inset d meter) untuk parapet
+  const inset = (r, d) => {
+    const n = r.length / 2, out = new Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const p = (i + n - 1) % n, q = (i + 1) % n;
+      const e1x = r[i * 2] - r[p * 2], e1y = r[i * 2 + 1] - r[p * 2 + 1], l1 = Math.hypot(e1x, e1y) || 1;
+      const e2x = r[q * 2] - r[i * 2], e2y = r[q * 2 + 1] - r[i * 2 + 1], l2 = Math.hypot(e2x, e2y) || 1;
+      const n1x = e1y / l1, n1y = -e1x / l1, n2x = e2y / l2, n2y = -e2x / l2;
+      let mx = n1x + n2x, my = n1y + n2y; const k = 1 + n1x * n2x + n1y * n2y;
+      if (k < 0.3) { mx = n2x; my = n2y; } else { mx /= k; my /= k; }
+      out[i * 2] = r[i * 2] - mx * d; out[i * 2 + 1] = r[i * 2 + 1] - my * d;
+    }
+    return out;
+  };
+  // atap datar + parapet
+  const flatRoof = (rings, h, ph, wc, rc) => {
+    if (ph > 0) {
+      const top = h + ph;
+      for (const r of rings) {
+        const ir = inset(r, 0.35);
+        walls(ir, h, top, wc, -1);
+        const n = r.length / 2;
+        const sv = v;
+        for (let i = 0; i < n; i++) { put(r[i * 2], top, r[i * 2 + 1], 0, 1, 0, wc); put(ir[i * 2], top, ir[i * 2 + 1], 0, 1, 0, wc); }
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(sv + i * 2, sv + i * 2 + 1, sv + j * 2 + 1, sv + j * 2); }
       }
     }
-    // atap
-    const { flat, idx: tri } = triangulate(b.rings), base = v;
+    flatCap(rings, h, rc);
+  };
+  const N3 = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    const ux = bx - ax, uy = by - ay, uz = bz - az, wx = cx - ax, wy = cy - ay, wz = cz - az;
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    return [nx / l, ny / l, nz / l];
+  };
+  // segi banyak miring (semua titik dalam koordinat peta [x, y, z=utara])
+  const face = (pts, cc) => {
+    const [nx, ny, nz] = N3(...pts[0], ...pts[1], ...pts[2]);
+    const s = v; for (const p of pts) put(p[0], p[1], p[2], nx, ny, nz, cc);
+    // pastikan menghadap ke atas di ruang dunia (z dibalik)
+    const ax = pts[1][0] - pts[0][0], az = -(pts[1][2] - pts[0][2]), bx = pts[2][0] - pts[0][0], bz = -(pts[2][2] - pts[0][2]);
+    const up = (az * bx - ax * bz) > 0;
+    for (let k = 1; k + 1 < pts.length; k++) up ? I(s, s + k, s + k + 1) : I(s, s + k + 1, s + k);
+  };
+  const vface = (pts, cc) => { // segitiga tegak (ujung pelana), normal dari geometri
+    const [p0, p1, p2] = pts;
+    let nx = (p1[2] - p0[2]), nz = -(p1[0] - p0[0]); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+    const s = v; put(p0[0], p0[1], p0[2], nx, 0, nz, cc); put(p1[0], p1[1], p1[2], nx, 0, nz, cc); put(p2[0], p2[1], p2[2], nx, 0, nz, cc);
+    I(s, s + 1, s + 2, s, s + 2, s + 1); // dua sisi
+  };
+  // atap perisai / pelana di atas OBB
+  const pitched = (o, h, rc, wc, gable) => {
+    const ov = 0.45, A = o.a + ov, Bb = o.b + ov, rise = clamp(o.b * 0.62, 1.1, 4.2);
+    const P = (a, b, y) => [o.cx + o.ux * a - o.uy * b, y, o.cy + o.uy * a + o.ux * b];
+    const ys = h - 0.15, yr = h + rise;
+    if (gable) {
+      const E = o.a + 0.25;
+      face([P(-E, -Bb, ys), P(E, -Bb, ys), P(E, 0, yr), P(-E, 0, yr)], rc);
+      face([P(E, Bb, ys), P(-E, Bb, ys), P(-E, 0, yr), P(E, 0, yr)], rc);
+      cur.style = 4;
+      vface([P(o.a, -o.b, h), P(o.a, o.b, h), P(o.a, 0, h + rise * o.b / Bb)], wc);
+      vface([P(-o.a, o.b, h), P(-o.a, -o.b, h), P(-o.a, 0, h + rise * o.b / Bb)], wc);
+    } else {
+      const R = Math.max(0, A - Bb);
+      face([P(-A, -Bb, ys), P(A, -Bb, ys), P(R, 0, yr), P(-R, 0, yr)], rc);
+      face([P(A, Bb, ys), P(-A, Bb, ys), P(-R, 0, yr), P(R, 0, yr)], rc);
+      face([P(A, -Bb, ys), P(A, Bb, ys), P(R, 0, yr)], rc);
+      face([P(-A, Bb, ys), P(-A, -Bb, ys), P(-R, 0, yr)], rc);
+    }
+  };
+  const box = (x, y, a, b, ux, uy, y0, y1, cc) => {
+    const r = [];
+    for (const [s, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) r.push(x + ux * a * s - uy * b * q, y + uy * a * s + ux * b * q);
+    walls(r, y0, y1, cc || wcC); if (cc) flatCap([r], y1, cc);
+    return r;
+  };
+  const c = new THREE.Color(), wcC = new THREE.Color(), rcC = new THREE.Color(), pcC = new THREE.Color();
+  let nHip = 0, nPod = 0;
+  B.forEach((b, bi) => {
+    const P = PAL[b.kind], r1 = hash(bi), r2 = hash(bi + 7777), r3 = hash(bi + 31337), r4 = hash(bi + 4242), r5 = hash(bi + 999);
+    wcC.set(P.wall[(r1 * P.wall.length) | 0]); rcC.set(P.roof[(r2 * P.roof.length) | 0]);
+    const h = b.h, outer = b.rings[0], n = outer.length / 2;
+    // gaya fasad: 0 jendela kotak, 1 pita jendela, 2 curtain wall, 3 rangka beton, 4 polos
+    const style = b.kind === 0 ? 0 : b.kind === 2 ? (r3 < .6 ? 2 : r3 < .8 ? 1 : 3) : b.kind === 1 ? (h < 12 ? (r3 < .5 ? 0 : 1) : r3 < .55 ? 1 : r3 < .8 ? 3 : 2) : b.kind === 4 ? 3 : 0;
+    cur = { glass: Math.round(P.glass * 255), style, H: h, sd: (r3 * 9973 * 255) & 255 };
     u = 0;
-    c.copy(rc);
-    for (let i = 0; i < flat.length / 2; i++) put(flat[i * 2], h, -flat[i * 2 + 1], 0, 1, 0, c);
-    for (let k = 0; k < tri.length; k += 3) {
-      const a = tri[k], bb = tri[k + 1], cc = tri[k + 2];
-      const cr = (flat[bb * 2] - flat[a * 2]) * (flat[cc * 2 + 1] - flat[a * 2 + 1]) - (flat[bb * 2 + 1] - flat[a * 2 + 1]) * (flat[cc * 2] - flat[a * 2]);
-      if (cr >= 0) { idx[t++] = base + a; idx[t++] = base + bb; idx[t++] = base + cc; }
-      else { idx[t++] = base + a; idx[t++] = base + cc; idx[t++] = base + bb; }
+    const A = Math.abs(ringArea(outer));
+    const o = n <= 80 ? obb(outer) : null, rect = o ? A / (4 * o.a * o.b) : 0;
+    const simple = o && b.rings.length === 1 && rect > 0.72;
+    // atap miring: rumah, bangunan rendah, tempat ibadah kecil
+    const lowish = b.kind === 0 || (b.kind === 1 && h < 10 && A < 900 && r4 < .55) || (b.kind === 3 && A < 1500);
+    if (simple && lowish && o.b >= 1.6 && o.b < 14 && r5 > (b.kind === 0 ? .12 : 0)) {
+      walls(outer, 0, h, wcC);
+      pitched(o, h, rcC, wcC, b.kind !== 3 && r4 > .62);
+      nHip++;
+      return;
+    }
+    // podium + menara untuk gedung tinggi yang denahnya kotak
+    if (simple && b.kind === 2 && A > 900 && h > 45 && o.b > 14) {
+      const fl = 4, pod = clamp(Math.round(h * 0.22 / fl) * fl, 12, 24);
+      pcC.set(PAL[1].wall[(r4 * 6) | 0]);
+      cur.style = 1; cur.H = pod + 1.1; cur.glass = 100;
+      walls(outer, 0, pod + 1.1, pcC);
+      flatRoof(b.rings, pod, 1.1, pcC, c.set('#6f7377'));
+      // menara: sebagian OBB, digeser ke satu sisi
+      const sa = 0.5 + 0.3 * r5, sb = 0.6 + 0.3 * r1, ta = o.a * sa, tb = o.b * sb;
+      const off = (o.a - ta) * (r2 * 2 - 1) * 0.8;
+      cur.style = style; cur.H = h + 1.2; cur.glass = Math.round(P.glass * 255);
+      const tr = box(o.cx + o.ux * off, o.cy + o.uy * off, ta, tb, o.ux, o.uy, pod, h + 1.2, null);
+      flatRoof([tr], h, 1.2, wcC, rcC);
+      cur.style = 4; cur.H = 0;
+      box(o.cx + o.ux * off, o.cy + o.uy * off, ta * 0.45, tb * 0.5, o.ux, o.uy, h, h + 3.5 + 2 * r3, c.set(BOXC[(r4 * 4) | 0]));
+      nPod++;
+      return;
+    }
+    // atap datar dengan parapet
+    const ph = h >= 6 || b.kind !== 0 ? (h > 40 ? 1.3 : 1.0) : 0.6;
+    cur.H = h + ph;
+    for (const r of b.rings) walls(r, 0, h + ph, wcC);
+    if (b.kind === 4) { flatCap(b.rings, h + ph, rcC); return; }
+    // atap beton datar: abu tua dengan sedikit variasi
+    c.set(b.kind === 0 ? '#8a8a86' : P.roof[(r2 * P.roof.length) | 0]).multiplyScalar(0.9 + 0.2 * r4);
+    flatRoof(b.rings, h, ph, wcC, c);
+    // kotak mesin / tangga di atap
+    if (o && h >= 9 && A > 220) {
+      cur.style = 4; cur.H = 0;
+      const k = A > 2500 ? 3 : A > 800 ? 2 : 1;
+      for (let i = 0; i < k; i++) {
+        const fa = hash(bi * 7 + i * 3 + 1) * 2 - 1, fb = hash(bi * 11 + i * 5 + 2) * 2 - 1;
+        const x = o.cx + o.ux * fa * o.a * 0.55 - o.uy * fb * o.b * 0.55, y = o.cy + o.uy * fa * o.a * 0.55 + o.ux * fb * o.b * 0.55;
+        const ba = clamp(o.a * (0.12 + 0.12 * hash(bi + i * 17)), 1.5, 9), bb = clamp(o.b * (0.14 + 0.14 * hash(bi + i * 29)), 1.5, 7);
+        if (!inPoly(outer, x, y) || !inPoly(outer, x + o.ux * ba, y + o.uy * ba) || !inPoly(outer, x - o.ux * ba, y - o.uy * ba)) continue;
+        box(x, y, ba, bb, o.ux, o.uy, h, h + 2.2 + 2 * hash(bi + i * 13), c.set(BOXC[(hash(bi + i) * 4) | 0]));
+      }
     }
   });
+  console.log('gedung: verts', v, 'tris', t / 3, 'atap miring', nHip, 'podium', nPod);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nrm.subarray(0, v * 3), 3, true));
-  g.setAttribute('color', new THREE.BufferAttribute(col.subarray(0, v * 3), 3, true));
-  g.setAttribute('aInfo', new THREE.BufferAttribute(info.subarray(0, v * 4), 4));
-  g.setAttribute('aU', new THREE.BufferAttribute(uu.subarray(0, v), 1));
-  g.setIndex(new THREE.BufferAttribute(idx.subarray(0, t), 1));
+  g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, v * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm.slice(0, v * 3), 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(col.slice(0, v * 3), 3, true));
+  g.setAttribute('aInfo', new THREE.BufferAttribute(info.slice(0, v * 4), 4));
+  g.setAttribute('aU', new THREE.BufferAttribute(uu.slice(0, v), 1));
+  g.setIndex(new THREE.BufferAttribute(idx.slice(0, t), 1));
   g.computeBoundingSphere();
   return g;
 }
@@ -195,8 +365,8 @@ function glowTexture() {
 // ------------------------------------------------------------------ renderer, kamera
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.35;
 let eco = false;
 const setPR = () => renderer.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio || 1, 1.5));
 setPR();
@@ -223,18 +393,27 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .4, .35, .92);
 composer.addPass(bloom);
+// tilt-shift ala maket: blur di atas & bawah layar, bayangan atas, vignette, saturasi
+const tilt = new ShaderPass(TiltShiftShader);
+composer.addPass(tilt);
 composer.addPass(new OutputPass());
-const sizeAll = () => { renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); };
+let tiltOn = true;
+const sizeAll = () => {
+  renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+  tilt.uniforms.uRes.value.set(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+};
+sizeAll();
 addEventListener('resize', () => {
   sizeAll();
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 });
 
 // cahaya
-const hemi = new THREE.HemisphereLight(0xdfefff, 0x8a7d6a, 1.3);
+const hemi = new THREE.HemisphereLight(0xcfe2f5, 0x6b604c, 1.3);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.radius = 2;
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 1.5;
 scene.add(hemi, sun, sun.target);
@@ -245,7 +424,7 @@ scene.add(world); world.add(tall);
 const mats = {};
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let D, graph, railGraph, B_COUNT = 0;
+let D, graph, railGraph, B_COUNT = 0, groundTex;
 const labels = [];
 const vehicles = [], trains = [];
 const VT = {};
@@ -253,7 +432,8 @@ let headPts, streetPts, rain;
 
 async function build() {
   status('Mengunduh peta Jakarta Pusat…');
-  D = await loadData('data/jakpus.bin.gz');
+  [D, groundTex] = await Promise.all([loadData('data/jakpus.bin.gz'), new THREE.TextureLoader().loadAsync('assets/ground.webp')]);
+  groundTex.colorSpace = THREE.SRGBColorSpace; groundTex.wrapS = THREE.RepeatWrapping; groundTex.anisotropy = 4;
   await raf();
 
   // alas diorama mengikuti batas Jakarta Pusat
@@ -267,7 +447,7 @@ async function build() {
   const top = hex('#7a5a3c'), bot = hex('#3b2a1d'), tc = new THREE.Color();
   for (let i = 0; i < sp.count; i++) { tc.copy(bot).lerp(top, clamp((sp.getY(i) + SLAB) / SLAB, 0, 1)); scol.set([tc.r, tc.g, tc.b], i * 3); }
   slabG.setAttribute('color', new THREE.BufferAttribute(scol, 3));
-  mats.land = groundMaterial('#e4ddcb', { amt: .07, scale: .05, big: .05 });
+  mats.land = texGroundMaterial(groundTex, '#8f8a80', 'land');
   mats.soil = new THREE.MeshLambertMaterial({ vertexColors: true });
   const slab = new THREE.Mesh(slabG, [mats.land, mats.soil]);
   slab.receiveShadow = true;
@@ -275,21 +455,18 @@ async function build() {
   const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 14, bevelEnabled: false, curveSegments: 1 }).rotateX(-Math.PI / 2).translate(0, -14.05, 0), [mats.land, lam('#6e8f46')]);
   world.add(rim);
   // bayangan lembut di bawah diorama
-  const sc = document.createElement('canvas'); sc.width = sc.height = 128;
-  const sg = sc.getContext('2d'), sgr = sg.createRadialGradient(64, 64, 10, 64, 64, 64);
-  sgr.addColorStop(0, 'rgba(0,0,0,.45)'); sgr.addColorStop(1, 'rgba(0,0,0,0)');
-  sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(17000, 17000), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
-  under.rotation.x = -Math.PI / 2; under.position.y = -SLAB - 400;
-  world.add(under);
+  // laut di sekeliling diorama
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), waterMaterial(0, '#0e2830', .45));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -45; sea.receiveShadow = true;
+  world.add(sea);
   await raf();
 
   // ruang hijau, air, jalan, rel
   status('Menggambar taman, sungai, dan jalan…');
-  const GREENC = ['#a3c77f', '#8fbf6a', '#9ccf7a', '#b5c49a', '#6f9f55', '#d8d2c2'];
+  const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
   const byCls = {};
   for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
-  for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), groundMaterial(GREENC[k], { amt: .16, scale: .12, big: .08, layer: 1, grass: k != 5 })); m.receiveShadow = true; world.add(m); }
+  for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), (k == 5 ? groundMaterial(GREENC[k], { amt: .1, scale: .1, layer: 1 }) : texGroundMaterial(groundTex, GREENC[k], 'green', 1))); m.receiveShadow = true; world.add(m); }
   mats.water = waterMaterial(2);
   const wp = new THREE.Mesh(flatGeometry(D.waterPolys, .6), mats.water); wp.receiveShadow = true; world.add(wp);
   const WW = [16, 10, 3.5];
@@ -298,7 +475,7 @@ async function build() {
   const RW = [22, 20, 16, 12, 9, 6, 4.5];
   const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
   const major = D.roads.filter(r => r.cls < 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
-  mats.minor = roadMaterial('#a9a7a0', 'minor', 3); mats.major = roadMaterial('#55595f', 'major', 4);
+  mats.minor = roadMaterial('#66686a', 'minor', 3); mats.major = roadMaterial('#45484c', 'major', 4);
   for (const [lst, m, y] of [[minor, mats.minor, .9], [major, mats.major, 1.1]]) {
     const r = new THREE.Mesh(ribbonGeometry(lst, y), m); r.receiveShadow = true; world.add(r);
   }
@@ -319,6 +496,7 @@ async function build() {
   // pohon
   status('Menanam pohon…');
   plantTrees();
+  makeClouds();
   landmarks();
   streetLights();
   await raf();
@@ -333,34 +511,125 @@ async function build() {
 
 // ------------------------------------------------------------------ pohon
 function plantTrees() {
-  const pts = [];
-  for (let i = 0; i < D.trees.length / 2; i++) pts.push([D.trees[i * 2], D.trees[i * 2 + 1]]);
-  // sebar di taman & hutan kota
+  // grid okupansi 4 m: gedung, jalan, rel, dan air ditandai agar pohon tidak tumbuh di atasnya
+  let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+  const B = D.boundary;
+  for (let i = 0; i < B.length; i += 2) { X0 = Math.min(X0, B[i]); X1 = Math.max(X1, B[i]); Y0 = Math.min(Y0, B[i + 1]); Y1 = Math.max(Y1, B[i + 1]); }
   const inside = (r, x, y) => { let c = false; for (let i = 0, j = r.length / 2 - 1; i < r.length / 2; j = i++) { const xi = r[i * 2], yi = r[i * 2 + 1], xj = r[j * 2], yj = r[j * 2 + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const CS = 4, GW = Math.ceil((X1 - X0) / CS) + 1, GH = Math.ceil((Y1 - Y0) / CS) + 1, occ = new Uint8Array(GW * GH);
+  const cell = (x, y) => ((y - Y0) / CS | 0) * GW + ((x - X0) / CS | 0);
+  const fillBox = (x0, y0, x1, y1) => {
+    const i0 = clamp((x0 - X0) / CS | 0, 0, GW - 1), i1 = clamp((x1 - X0) / CS | 0, 0, GW - 1), j0 = clamp((y0 - Y0) / CS | 0, 0, GH - 1), j1 = clamp((y1 - Y0) / CS | 0, 0, GH - 1);
+    for (let j = j0; j <= j1; j++) occ.fill(1, j * GW + i0, j * GW + i1 + 1);
+  };
+  for (const b of D.buildings) {
+    const r = b.rings[0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    fillBox(x0, y0, x1, y1);
+  }
+  const RW = [22, 20, 16, 12, 9, 6, 4.5];
+  const stampLine = (a, hw) => {
+    for (let i = 0; i < a.length / 2 - 1; i++) {
+      const ax = a[i * 2], ay = a[i * 2 + 1], bx = a[i * 2 + 2], by = a[i * 2 + 3], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 3);
+      for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; fillBox(x - hw, y - hw, x + hw, y + hw); }
+    }
+  };
+  for (const r of D.roads) stampLine(r.pts, RW[r.cls] / 2);
+  for (const r of D.rails) stampLine(r.pts, 4);
+  for (const w of D.waterLines) stampLine(w.pts, 8);
+  // plaza, kolam, dan pelataran Monas tetap kosong
+  const fillPoly = rings => {
+    const r = rings[0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    for (let y = y0; y < y1; y += CS) for (let x = x0; x < x1; x += CS) if (inside(r, x, y)) fillBox(x, y, x, y);
+  };
+  for (const g of D.greens) if (g.cls === 5 || g.cls === 1) fillPoly(g.rings);
+  for (const w of D.waterPolys) fillPoly(w);
+  { const [mx, my] = ll(106.82715, -6.17539); fillBox(mx - 75, my - 75, mx + 75, my + 75); }
+  const free = (x, y) => x > X0 && x < X1 && y > Y0 && y < Y1 && !occ[cell(x, y)];
+  const take = (x, y) => { occ[cell(x, y)] = 1; };
+
+  const pts = [];
+  const add = (x, y, k) => { if (free(x, y) && inside(B, x, y)) { take(x, y); pts.push([x, y, k]); } };
+  // 1. pohon dari peta
+  for (let i = 0; i < D.trees.length / 2; i++) add(D.trees[i * 2], D.trees[i * 2 + 1], 1.1);
+  // 2. taman, hutan kota, makam: kanopi rapat
   for (const g of D.greens) {
     if (![0, 2, 3, 4].includes(g.cls)) continue;
     const r = g.rings[0];
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
-    const area = (x1 - x0) * (y1 - y0), n = Math.min(900, area / (g.cls === 4 ? 140 : 420));
-    for (let k = 0; k < n; k++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (inside(r, x, y)) pts.push([x, y]); }
+    const n = Math.min(3000, (x1 - x0) * (y1 - y0) / (g.cls === 4 ? 75 : 150));
+    for (let k = 0; k < n; k++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (inside(r, x, y)) add(x, y, 1.15); }
   }
+  // 3. pohon peneduh di tepi jalan
+  for (const r of D.roads) {
+    if (r.cls > 5) continue;
+    const a = r.pts, off = RW[r.cls] / 2 + 2.2, step = r.cls <= 2 ? 10 : 13;
+    let carry = rnd() * step;
+    for (let i = 0; i < a.length / 2 - 1; i++) {
+      const ax = a[i * 2], ay = a[i * 2 + 1], bx = a[i * 2 + 2], by = a[i * 2 + 3], L = Math.hypot(bx - ax, by - ay);
+      if (!L) continue;
+      const dx = (bx - ax) / L, dy = (by - ay) / L;
+      for (let t = carry; t < L; t += step) {
+        const x = ax + dx * t, y = ay + dy * t;
+        if (rnd() < .8) add(x - dy * off, y + dx * off, .95);
+        if (rnd() < .8) add(x + dy * off, y - dx * off, .95);
+      }
+      carry = ((carry - L) % step + step) % step;
+    }
+  }
+  // 4. pekarangan kampung: pohon acak di lahan kosong
+  for (let k = 0; k < 90000; k++) add(X0 + rnd() * (X1 - X0), Y0 + rnd() * (Y1 - Y0), .8);
+
+  // acak urutan agar mode Hemat bisa memotong jumlah instance secara merata
+  for (let i = pts.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
   const geo = mergeGeometries([
-    new THREE.CylinderGeometry(.35, .5, 4, 5).translate(0, 2, 0),
-    new THREE.IcosahedronGeometry(3.2, 0).translate(0, 6, 0),
+    new THREE.CylinderGeometry(.3, .45, 4, 4, 1, true).translate(0, 2, 0),
+    new THREE.IcosahedronGeometry(3.3, 0).translate(0, 6.2, 0),
+    new THREE.IcosahedronGeometry(2.4, 0).rotateY(.7).translate(1.4, 8.0, .8),
   ].map(g => g.index ? g.toNonIndexed() : g));
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: false }), pts.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
-  const GR = ['#3f8f3a', '#4f9d3f', '#2f7a3a', '#5aa548', '#3b8a4f', '#4c8f2f'];
-  pts.forEach(([x, y], i) => {
-    const k = .8 + rnd() * .9;
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
-    m.compose(p.set(x, 0, -y), q, s.set(k, k * (.9 + rnd() * .4), k));
+  const im = new THREE.InstancedMesh(geo, treeMaterial(), pts.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+  const GR = ['#2f5a24', '#3a6b2a', '#28501f', '#4a7a30', '#355f26', '#43702c', '#2c5a2e', '#557f34'];
+  pts.forEach(([x, y, k0], i) => {
+    const k = k0 * (.75 + rnd() * .8);
+    q.setFromAxisAngle(Y, rnd() * 6.28);
+    m.compose(p.set(x, 0, -y), q, s.set(k, k * (.85 + rnd() * .45), k));
     im.setMatrixAt(i, m);
-    im.setColorAt(i, c.set(GR[(rnd() * GR.length) | 0]));
+    im.setColorAt(i, c.set(GR[(rnd() * GR.length) | 0]).multiplyScalar(.85 + rnd() * .3));
   });
-  im.castShadow = true;
+  im.castShadow = true; im.receiveShadow = true;
+  im.userData.full = pts.length;
+  mats.treesIM = im;
   tall.add(im);
+}
+
+// ------------------------------------------------------------------ awan kecil
+const clouds = [];
+let cloudIM;
+function makeClouds() {
+  const N = 16, PER = 8;
+  cloudIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#56606a' }), N * PER);
+  cloudIM.frustumCulled = false;
+  for (let k = 0; k < N; k++) {
+    const c = { x: (rnd() - .5) * 12000, z: (rnd() - .5) * 12000, y: 650 + rnd() * 350, v: 4 + rnd() * 5, parts: [] };
+    const S = 50 + rnd() * 70;
+    for (let i = 0; i < PER; i++) c.parts.push([(rnd() - .5) * S * 1.8, (rnd() - .2) * S * .45, (rnd() - .5) * S, S * (.45 + rnd() * .45)]);
+    clouds.push(c);
+  }
+  scene.add(cloudIM);
+}
+const CM = new THREE.Matrix4(), CQ = new THREE.Quaternion(), CS3 = new THREE.Vector3(), CP = new THREE.Vector3();
+function updateClouds(dt) {
+  if (!cloudIM) return;
+  let i = 0;
+  for (const c of clouds) {
+    c.x += c.v * dt * 6; if (c.x > 7000) c.x = -7000;
+    for (const [dx, dy, dz, r] of c.parts) { CM.compose(CP.set(c.x + dx, c.y + dy, c.z + dz), CQ, CS3.set(r, r * .72, r)); cloudIM.setMatrixAt(i++, CM); }
+  }
+  cloudIM.instanceMatrix.needsUpdate = true;
+  cloudIM.visible = !raining || true;
 }
 
 // ------------------------------------------------------------------ landmark
@@ -669,7 +938,7 @@ const nightAt = h => h < 5 ? 1 : h < 6.4 ? 1 - (h - 5) / 1.4 : h < 17.6 ? 0 : h 
 const PHASES = [[4, 'Dini hari'], [5.5, 'Subuh'], [10, 'Pagi'], [15, 'Siang'], [18, 'Sore'], [24, 'Malam']];
 const phaseAt = h => PHASES.find(([e]) => h < e)[1];
 
-let minutes = 9 * 60, speed = 4, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
+let minutes = 7 * 60 + 30, speed = 4, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
 function applyTime() {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
   U.uNight.value = night;
@@ -687,9 +956,9 @@ function applyTime() {
   sun.target.position.copy(controls.target);
   const warm = clamp(1 - el * 2.2, 0, 1);
   sun.color.setRGB(1, 1 - warm * .25, 1 - warm * .5);
-  sun.intensity = sunUp ? 0.4 + 2.2 * clamp(el * 1.6, 0, 1) : .22;
+  sun.intensity = sunUp ? 0.8 + 3.4 * clamp(el * 1.8, 0, 1) : .22;
   if (!sunUp) sun.color.setRGB(.6, .7, 1);
-  hemi.intensity = .32 + 1.18 * day;
+  hemi.intensity = .12 + .26 * day;
   hemi.color.setRGB(.55 + .4 * day, .62 + .28 * day, 1);
   G.uSunDir.value.copy(dir);
   G.uSunCol.value.copy(sun.color);
@@ -749,7 +1018,8 @@ function ui() {
   $('rain').onclick = e => { raining = !raining; rain.visible = raining; rainSlow = raining ? .55 : 1; e.currentTarget.classList.toggle('on', raining); };
   $('labels').onclick = e => { showLabels = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => o.material && (o.material.needsUpdate = true)); e.currentTarget.classList.toggle('on', shadows); };
-  $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); e.currentTarget.classList.toggle('on', eco); };
+  $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); mats.treesIM.count = eco ? Math.min(15000, mats.treesIM.userData.full) : mats.treesIM.userData.full; e.currentTarget.classList.toggle('on', eco); };
+  $('tilt').onclick = e => { tiltOn = !tiltOn; e.currentTarget.classList.toggle('on', tiltOn); };
   $('collapse').onclick = () => { $('ui').classList.toggle('min'); $('collapse').textContent = $('ui').classList.contains('min') ? '+' : '–'; };
   $('home').onclick = () => { fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: HOME.tgt.clone(), p1: HOME.pos.clone() }; };
   canvas.addEventListener('dblclick', () => $('home').onclick());
@@ -793,8 +1063,12 @@ function loop(now) {
   G.uTime.value = now / 1000;
   sky.position.copy(camera.position); sky.scale.setScalar(camera.far * .9);
   const nt = G.uNight.value;
-  if (nt > .05 && !eco) { bloom.strength = .5 * nt; composer.render(); }
-  else renderer.render(scene, camera);
+  if (!eco && (tiltOn || nt > .05)) {
+    bloom.enabled = nt > .05; bloom.strength = .5 * nt;
+    tilt.uniforms.uAmt.value = tiltOn ? 1 : 0;
+    composer.render();
+  } else renderer.render(scene, camera);
+  updateClouds(dt);
   updateLabels();
   const m = Math.floor(minutes);
   $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');

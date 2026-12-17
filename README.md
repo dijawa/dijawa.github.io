@@ -19,6 +19,7 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 - Skala tinggi gedung 1–3×, label landmark yang bisa diklik untuk terbang ke lokasi, mode **Hemat**
 
 ## Shader & tekstur (prosedural, tanpa file gambar)
+- **Bentuk gedung** (ala JakSim, dibuat otomatis dari denah): atap perisai/pelana genteng untuk rumah & bangunan rendah, dak beton berparapet, kotak mesin/tangga di atap, podium + menara untuk gedung tinggi berdenah kotak
 - **Fasad gedung**: 4 gaya — jendela kotak (rumah/ruko), jendela berderet, curtain wall kaca, rangka beton — dengan garis lantai, parapet, etalase di lantai dasar, AO di kaki gedung, dan anti-aliasing pola jendela dari jauh
 - **Kaca** memantulkan warna langit (fresnel) dan kilau matahari; malam hari jendela/lantai kantor menyala acak
 - **Air** beriak dengan pantulan langit; **jalan** bertekstur aspal dengan marka (garis tengah kuning, lajur putus-putus, garis tepi); **rel** dengan bantalan & batang besi
