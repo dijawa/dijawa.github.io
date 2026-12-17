@@ -19,6 +19,16 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 - Ortho memakai kamera ortografis. Realism memperlebar perspektif dan mematikan tilt-shift. Tombol lapisan membuka pengaturan tinggi gedung, lalu lintas, kecepatan jam, bayangan dan mode Hemat.
 - Ikon tag mengatur label lokasi. Ikon penunjuk menampilkan koordinat kursor. Ikon angin mengatur gerak pohon dan arah hujan. Suara latar sintetis mulai setelah interaksi pengguna.
 
+## Model dan material
+
+Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Grogol, atau Lapangan Banteng. Perbesar peta untuk melihat halte, perabot jalan, serta detail fasad. Mode Hemat memakai bangunan dasar.
+
+- `assets/landmarks/tiles.json` mencatat 117 petak berukuran 768 m. Awalan `m` menandai model khusus, `b` menandai bangunan dari tapak, dan `d` menandai detail jarak dekat. Geometri terkompresi Meshoptimizer dan gzip berukuran total sekitar 84 MB. Aplikasi hanya mengambil petak di sekitar kamera.
+- `src/details.js` memuat petak dan menggunakan `coverage.bin.gz` untuk menyembunyikan tapak yang tergantikan. Kawasan di luar cakupan model rinci tetap memakai data dasar DKI. Bentuk, ketinggian, dan detail tiap wilayah bisa berbeda dari kondisi sebenarnya.
+- `src/models/` memuat pembuat geometri kendaraan, kereta, pejalan kaki, dan pesawat. Simulasi menggunakan sebagian kendaraan dan kereta. Model udara dan pejalan kaki tersedia sebagai modul terpisah.
+- `src/materials/` memuat pembuat 16 jenis pohon, bahan fasad dan atap, serta shader air dan tanah. Tekstur rumput dan tanah ada di `assets/terrain/`.
+- Jalankan `npm run check:models` setelah `npm ci` untuk mendekode semua petak dan memeriksa geometri. Lihat [kredit sumber](assets/CREDITS.txt) dan [lisensi komponen](THIRD_PARTY_NOTICES.txt).
+
 ## Shader & tekstur
 - **Bentuk gedung** (dibuat otomatis dari denah): atap perisai/pelana genteng untuk rumah & bangunan rendah, dak beton berparapet, kotak mesin/tangga di atap, podium + menara untuk gedung tinggi berdenah kotak
 - **Atap**: genteng tanah liat, genteng beton/keramik modern, seng/spandek berkarat, genteng tua berlumut (tekstur genteng PBR prosedural), dak beton berpanel 4,2 m dengan noda
@@ -39,7 +49,7 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ## Membuat ulang data
 
-Kedua berkas data tersedia di repositori. Agar browser dapat membacanya, sajikan berkas .gz sebagai data biner tanpa header HTTP Content-Encoding tambahan.
+Berkas peta dasar dan petak model tersedia di repositori. Perintah di bawah hanya memperbarui peta dasar. Agar browser dapat membacanya, sajikan berkas .gz sebagai data biner tanpa header HTTP Content-Encoding tambahan.
 
 Untuk memperbarui wilayah luar pusat saja, gunakan Python 3.12 dari direktori proyek. Skrip mengambil petak OpenFreeMap, menyimpan cache di `raw/dki/`, lalu memotong wilayah Jakarta Pusat berdasarkan `data/jakpus.bin.gz` yang sudah ada. Untuk rilis peta baru gunakan cache kosong.
 

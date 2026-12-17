@@ -1,8 +1,12 @@
+/*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
 // Diorama DKI Jakarta — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
+import { createFleet, createRailFleet } from './models/fleet.js';
 import { loadRegion, addDistricts } from './dki.js';
 import { navigation, setupPanel } from './hud.js';
-import { cityDetails } from './details.js';
+import { createBotany } from './materials/botany.js';
+import { masonryTextures } from './materials/architecture.js';
+import { cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -128,16 +132,6 @@ function ribbonGeometry(lines, y) {
 }
 
 // ------------------------------------------------------------------ gedung (satu mesh)
-// gedung menengah putih/abu dengan pita jendela gelap, menara kaca biru-abu.
-const PAL = [
-  { wall: ['#f1ece2', '#e8dcc4', '#efe9df', '#d9d4ca', '#e3c9b8', '#c9d6c8', '#d4d0c6', '#e9e4d8'], roof: ['#b5583a', '#a24a2f', '#c0643f', '#8d3f2b', '#565d66', '#6a7178', '#4c535b', '#b06240', '#9b4b33'], glass: .12 },
-  { wall: ['#f3f1ec', '#e9e4d8', '#e4d6bd', '#d3dbd8', '#efe9df', '#cfd3d6', '#c9764f', '#7d8a96'], roof: ['#6e7276', '#62666a', '#787c80', '#585c60', '#8a8478'], glass: .45 },
-  { wall: ['#4d6a85', '#5f7b94', '#3f5872', '#6b7f8f', '#8a9aa8', '#3f6f74', '#c4ccd3', '#dfe1e2'], roof: ['#5d6166', '#6b7075', '#54585c'], glass: .9 },
-  { wall: ['#f4f1ea', '#ece6d8'], roof: ['#3f8f6a', '#2f7d5b', '#4f6e8a', '#b5583a'], glass: .05 },
-  { wall: ['#f6f6f2'], roof: ['#e4e4de'], glass: .1 },
-];
-const BOXC = ['#d8d8d4', '#c9cbcc', '#b8bbbe', '#e6e4de'];
-
 // kotak pembatas berorientasi minimum (dari arah tiap sisi)
 function obb(r) {
   const n = r.length / 2;
@@ -169,69 +163,50 @@ function inPoly(r, x, y) {
   return c;
 }
 
-// 7 seng/spandek, 8 genteng tua kampung. Warna sRGB, ditulis ke warna verteks.
-const srgbSet = (c, r, g, b) => c.setRGB(r, g, b, THREE.SRGBColorSpace);
-const mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
-function roofMat(kind, A, a, k, c) {
-  if (kind === 3) { // tempat ibadah: atap metal hijau/biru tua
-    srgbSet(c, ...(a < .5 ? mixc([.25, .35, .31], [.32, .42, .36], k) : mixc([.21, .33, .39], [.28, .39, .46], k))); return 7;
-  }
-  const small = kind === 0 && A < 90;
-  if (small ? a < .38 : a < .08) { // seng: galvanis, pudar, atau biru-hijau
-    srgbSet(c, ...(k < .5 ? mixc([.56, .58, .61], [.41, .43, .46], k * 2) : k < .82 ? mixc([.47, .47, .46], [.39, .40, .41], k) : mixc([.24, .38, .46], [.26, .41, .33], k))); return 7;
-  }
-  if (small ? a < .72 : a < .2) { // genteng tua: terakota gelap / coklat-abu
-    srgbSet(c, ...(k < .62 ? mixc([.52, .26, .16], [.37, .21, .14], k) : mixc([.31, .28, .26], [.38, .33, .29], k))); return 8;
-  }
-  if (a < .72) { // genteng tanah liat
-    srgbSet(c, ...(k < .74 ? mixc([.71, .35, .20], [.56, .27, .16], k / .74) : k < .88 ? mixc([.32, .22, .17], [.42, .28, .20], k) : mixc([.22, .24, .27], [.34, .35, .37], k))); return 5;
-  }
-  if (a < .92) { // genteng beton modern: charcoal, abu slate, coklat espresso
-    srgbSet(c, ...(k < .4 ? mixc([.18, .19, .22], [.28, .29, .32], k) : k < .75 ? mixc([.42, .45, .49], [.55, .57, .60], k) : mixc([.28, .20, .16], [.41, .28, .20], k))); return 6;
-  }
-  srgbSet(c, ...mixc([.18, .20, .23], [.27, .29, .33], k)); return 7; // spandek grafit
-}
-function flatRoofColor(c, glass, r, k) {
-  if (glass) return srgbSet(c, ...mixc([.17, .20, .25], [.23, .26, .31], k));
-  srgbSet(c, ...(r < .45 ? mixc([.31, .32, .31], [.43, .42, .40], k) : r < .72 ? mixc([.24, .27, .31], [.35, .38, .42], k) : r < .88 ? mixc([.38, .35, .30], [.48, .44, .38], k) : mixc([.22, .23, .25], [.30, .31, .34], k)));
+// Kode bahan atap diteruskan ke shader melalui atribut gaya.
+function roofMat(kind, area, a) {
+  const small = kind === 0 && area < 90;
+  if (kind === 3 || a < (small ? .38 : .08)) return 7;
+  if (a < (small ? .72 : .2)) return 8;
+  return a < .72 ? 5 : a < .92 ? 6 : 7;
 }
 
 function buildingGeometry(B) {
   // penampung yang bisa tumbuh
   let cap = 1 << 20, icap = 1 << 21;
-  let pos = new Float32Array(cap * 3), nrm = new Int8Array(cap * 3), col = new Uint8Array(cap * 3), info = new Uint8Array(cap * 4), uu = new Float32Array(cap), idx = new Uint32Array(icap);
+  let pos = new Float32Array(cap * 3), nrm = new Int8Array(cap * 3), centers = new Int16Array(cap * 2), info = new Uint8Array(cap * 4), uu = new Float32Array(cap), idx = new Uint32Array(icap);
   const grow = () => {
     cap *= 2;
     const g = (A, k) => { const N = new A.constructor(cap * k); N.set(A); return N; };
-    pos = g(pos, 3); nrm = g(nrm, 3); col = g(col, 3); info = g(info, 4); uu = g(uu, 1);
+    pos = g(pos, 3); nrm = g(nrm, 3); centers = g(centers, 2); info = g(info, 4); uu = g(uu, 1);
   };
   let v = 0, t = 0;
   const I = (...a) => { if (t + a.length > idx.length) { const N = new Uint32Array(idx.length * 2); N.set(idx); idx = N; } for (const x of a) idx[t++] = x; };
-  let cur = { glass: 0, style: 0, H: 0, sd: 0 }, u = 0;
+  let cur = { style: 0, H: 0, sd: 0 }, u = 0;
   // titik peta (x = timur, y = utara) -> dunia (x, y, -y)
-  const put = (x, y, z, nx, ny, nz, cc) => {
+  const put = (x, y, z, nx, ny, nz) => {
     if (v >= cap) grow();
     pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = -z;
     nrm[v * 3] = nx * 127; nrm[v * 3 + 1] = ny * 127; nrm[v * 3 + 2] = -nz * 127;
-    col[v * 3] = cc.r * 255; col[v * 3 + 1] = cc.g * 255; col[v * 3 + 2] = cc.b * 255;
-    info[v * 4] = cur.glass; info[v * 4 + 1] = cur.style; info[v * 4 + 2] = Math.min(255, Math.round(cur.H / 1.5)); info[v * 4 + 3] = cur.sd; uu[v] = u;
+    centers[v*2]=cur.x; centers[v*2+1]=cur.z;
+    info[v * 4 + 1] = cur.style; info[v * 4 + 2] = Math.min(255, Math.round(cur.H / 1.5)); info[v * 4 + 3] = cur.sd; uu[v] = u;
     return v++;
   };
   const quad = (a, b, c, d) => I(a, b, c, a, c, d);
   // dinding dari ring, y0..y1; nrmSign -1 untuk sisi dalam parapet
-  const walls = (r, y0, y1, cc, sgn = 1) => {
+  const walls = (r, y0, y1, sgn = 1) => {
     const n = r.length / 2;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, ax = r[i * 2], ay = r[i * 2 + 1], bx = r[j * 2], by = r[j * 2 + 1];
       const L = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / L * sgn, ny = -(bx - ax) / L * sgn;
-      const a0 = put(ax, y0, ay, nx, 0, ny, cc); u += L; const b0 = put(bx, y0, by, nx, 0, ny, cc);
-      const b1 = put(bx, y1, by, nx, 0, ny, cc); u -= L; const a1 = put(ax, y1, ay, nx, 0, ny, cc); u += L;
+      const a0 = put(ax, y0, ay, nx, 0, ny); u += L; const b0 = put(bx, y0, by, nx, 0, ny);
+      const b1 = put(bx, y1, by, nx, 0, ny); u -= L; const a1 = put(ax, y1, ay, nx, 0, ny); u += L;
       if (sgn > 0) quad(a0, b0, b1, a1); else quad(a0, a1, b1, b0);
     }
   };
-  const flatCap = (rings, y, cc) => {
+  const flatCap = (rings, y) => {
     const { flat, idx: tri } = triangulate(rings), base = v;
-    for (let i = 0; i < flat.length / 2; i++) put(flat[i * 2], y, flat[i * 2 + 1], 0, 1, 0, cc);
+    for (let i = 0; i < flat.length / 2; i++) put(flat[i * 2], y, flat[i * 2 + 1], 0, 1, 0);
     for (let k = 0; k < tri.length; k += 3) {
       const a = tri[k], b = tri[k + 1], c = tri[k + 2];
       const cr = (flat[b * 2] - flat[a * 2]) * (flat[c * 2 + 1] - flat[a * 2 + 1]) - (flat[b * 2 + 1] - flat[a * 2 + 1]) * (flat[c * 2] - flat[a * 2]);
@@ -253,19 +228,19 @@ function buildingGeometry(B) {
     return out;
   };
   // atap datar + parapet
-  const flatRoof = (rings, h, ph, wc, rc) => {
+  const flatRoof = (rings, h, ph) => {
     if (ph > 0) {
       const top = h + ph;
       for (const r of rings) {
         const ir = inset(r, 0.35);
-        walls(ir, h, top, wc, -1);
+        walls(ir, h, top, -1);
         const n = r.length / 2;
         const sv = v;
-        for (let i = 0; i < n; i++) { put(r[i * 2], top, r[i * 2 + 1], 0, 1, 0, wc); put(ir[i * 2], top, ir[i * 2 + 1], 0, 1, 0, wc); }
+        for (let i = 0; i < n; i++) { put(r[i * 2], top, r[i * 2 + 1], 0, 1, 0); put(ir[i * 2], top, ir[i * 2 + 1], 0, 1, 0); }
         for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(sv + i * 2, sv + i * 2 + 1, sv + j * 2 + 1, sv + j * 2); }
       }
     }
-    flatCap(rings, h, rc);
+    flatCap(rings, h);
   };
   const N3 = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
     const ux = bx - ax, uy = by - ay, uz = bz - az, wx = cx - ax, wy = cy - ay, wz = cz - az;
@@ -274,102 +249,95 @@ function buildingGeometry(B) {
     return [nx / l, ny / l, nz / l];
   };
   // segi banyak miring (semua titik dalam koordinat peta [x, y, z=utara])
-  const face = (pts, cc) => {
+  const face = (pts) => {
     const [nx, ny, nz] = N3(...pts[0], ...pts[1], ...pts[2]);
     // u = jarak sepanjang lisplang (sisi pertama), untuk baris genteng / rusuk seng
     let ex = pts[1][0] - pts[0][0], ez = pts[1][2] - pts[0][2]; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el;
-    const s = v; for (const p of pts) { u = (p[0] - pts[0][0]) * ex + (p[2] - pts[0][2]) * ez; put(p[0], p[1], p[2], nx, ny, nz, cc); }
+    const s = v; for (const p of pts) { u = (p[0] - pts[0][0]) * ex + (p[2] - pts[0][2]) * ez; put(p[0], p[1], p[2], nx, ny, nz); }
     // pastikan menghadap ke atas di ruang dunia (z dibalik)
     const ax = pts[1][0] - pts[0][0], az = -(pts[1][2] - pts[0][2]), bx = pts[2][0] - pts[0][0], bz = -(pts[2][2] - pts[0][2]);
     const up = (az * bx - ax * bz) > 0;
     for (let k = 1; k + 1 < pts.length; k++) up ? I(s, s + k, s + k + 1) : I(s, s + k + 1, s + k);
   };
-  const vface = (pts, cc) => { // segitiga tegak (ujung pelana), normal dari geometri
+  const vface = (pts) => { // segitiga tegak (ujung pelana), normal dari geometri
     const [p0, p1, p2] = pts;
     let nx = (p1[2] - p0[2]), nz = -(p1[0] - p0[0]); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
-    const s = v; put(p0[0], p0[1], p0[2], nx, 0, nz, cc); put(p1[0], p1[1], p1[2], nx, 0, nz, cc); put(p2[0], p2[1], p2[2], nx, 0, nz, cc);
+    const s = v; put(p0[0], p0[1], p0[2], nx, 0, nz); put(p1[0], p1[1], p1[2], nx, 0, nz); put(p2[0], p2[1], p2[2], nx, 0, nz);
     I(s, s + 1, s + 2, s, s + 2, s + 1); // dua sisi
   };
   // atap perisai / pelana di atas OBB
-  const pitched = (o, h, rc, wc, gable) => {
+  const pitched = (o, h, gable) => {
     const ov = 0.45, A = o.a + ov, Bb = o.b + ov, rise = clamp(o.b * 0.62, 1.1, 4.2);
     const P = (a, b, y) => [o.cx + o.ux * a - o.uy * b, y, o.cy + o.uy * a + o.ux * b];
     const ys = h - 0.15, yr = h + rise;
     if (gable) {
       const E = o.a + 0.25;
-      face([P(-E, -Bb, ys), P(E, -Bb, ys), P(E, 0, yr), P(-E, 0, yr)], rc);
-      face([P(E, Bb, ys), P(-E, Bb, ys), P(-E, 0, yr), P(E, 0, yr)], rc);
+      face([P(-E, -Bb, ys), P(E, -Bb, ys), P(E, 0, yr), P(-E, 0, yr)]);
+      face([P(E, Bb, ys), P(-E, Bb, ys), P(-E, 0, yr), P(E, 0, yr)]);
       cur.style = 4;
-      vface([P(o.a, -o.b, h), P(o.a, o.b, h), P(o.a, 0, h + rise * o.b / Bb)], wc);
-      vface([P(-o.a, o.b, h), P(-o.a, -o.b, h), P(-o.a, 0, h + rise * o.b / Bb)], wc);
+      vface([P(o.a, -o.b, h), P(o.a, o.b, h), P(o.a, 0, h + rise * o.b / Bb)]);
+      vface([P(-o.a, o.b, h), P(-o.a, -o.b, h), P(-o.a, 0, h + rise * o.b / Bb)]);
     } else {
       const R = Math.max(0, A - Bb);
-      face([P(-A, -Bb, ys), P(A, -Bb, ys), P(R, 0, yr), P(-R, 0, yr)], rc);
-      face([P(A, Bb, ys), P(-A, Bb, ys), P(-R, 0, yr), P(R, 0, yr)], rc);
-      face([P(A, -Bb, ys), P(A, Bb, ys), P(R, 0, yr)], rc);
-      face([P(-A, Bb, ys), P(-A, -Bb, ys), P(-R, 0, yr)], rc);
+      face([P(-A, -Bb, ys), P(A, -Bb, ys), P(R, 0, yr), P(-R, 0, yr)]);
+      face([P(A, Bb, ys), P(-A, Bb, ys), P(-R, 0, yr), P(R, 0, yr)]);
+      face([P(A, -Bb, ys), P(A, Bb, ys), P(R, 0, yr)]);
+      face([P(-A, Bb, ys), P(-A, -Bb, ys), P(-R, 0, yr)]);
     }
   };
-  const box = (x, y, a, b, ux, uy, y0, y1, cc) => {
+  const box = (x, y, a, b, ux, uy, y0, y1, cap) => {
     const r = [];
     for (const [s, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) r.push(x + ux * a * s - uy * b * q, y + uy * a * s + ux * b * q);
-    walls(r, y0, y1, cc || wcC); if (cc) flatCap([r], y1, cc);
+    walls(r, y0, y1); if (cap) flatCap([r], y1);
     return r;
   };
-  const c = new THREE.Color(), wcC = new THREE.Color(), rcC = new THREE.Color(), pcC = new THREE.Color();
   let nHip = 0, nPod = 0;
   B.forEach((b, bi) => {
-    // Tapak kompleks di Bundaran HI diberi podium dan menara terpisah.
-    if (b.kind === 2 && b.h > 100) {
-      const site = obb(b.rings[0]);
-      if (site && [[-1537,-1500],[-1410,-1718],[-1420,-1410],[-1511,-1300],[-1397,-1348]].some(([x,y]) => Math.hypot(site.cx-x,site.cy-y) < 24)) return;
-    }
-    const P = PAL[b.kind], r1 = hash(bi), r2 = hash(bi + 7777), r3 = hash(bi + 31337), r4 = hash(bi + 4242), r5 = hash(bi + 999);
-    wcC.set(P.wall[(r1 * P.wall.length) | 0]); rcC.set(P.roof[(r2 * P.roof.length) | 0]);
+    const r1 = hash(bi), r2 = hash(bi + 7777), r3 = hash(bi + 31337), r4 = hash(bi + 4242), r5 = hash(bi + 999);
     const h = b.h, outer = b.rings[0], n = outer.length / 2;
     // gaya fasad: 0 jendela kotak, 1 pita jendela, 2 curtain wall, 3 rangka beton, 4 polos
     const style = b.kind === 0 ? 0 : b.kind === 2 ? (r3 < .6 ? 2 : r3 < .8 ? 1 : 3) : b.kind === 1 ? (h < 12 ? (r3 < .5 ? 0 : 1) : r3 < .55 ? 1 : r3 < .8 ? 3 : 2) : b.kind === 4 ? 3 : 0;
-    cur = { glass: Math.round(P.glass * 255), style, H: h, sd: (r3 * 9973 * 255) & 255 };
+    cur = { style, H: h, sd: (r3 * 9973 * 255) & 255 };
     u = 0;
     const A = Math.abs(ringArea(outer));
     const o = n <= 80 ? obb(outer) : null, rect = o ? A / (4 * o.a * o.b) : 0;
+    cur.x = Math.round(o?.cx ?? outer[0]);
+    cur.z = -Math.round(o?.cy ?? outer[1]);
     const simple = o && b.rings.length === 1 && rect > 0.72;
     // atap miring: rumah, bangunan rendah, tempat ibadah kecil
     const lowish = b.kind === 0 || (b.kind === 1 && h < 10 && A < 900 && r4 < .55) || (b.kind === 3 && A < 1500);
     if (simple && lowish && o.b >= 1.6 && o.b < 14 && r5 > (b.kind === 0 ? .12 : 0)) {
-      walls(outer, 0, h, wcC);
-      const rm = roofMat(b.kind, A, hash(bi + 555), hash(bi + 556), rcC);
+      walls(outer, 0, h);
+      const rm = roofMat(b.kind, A, hash(bi + 555));
       cur.style = rm;
-      pitched(o, h, rcC, wcC, b.kind !== 3 && r4 > .62);
+      pitched(o, h, b.kind !== 3 && r4 > .62);
       nHip++;
       return;
     }
     // podium + menara untuk gedung tinggi yang denahnya kotak
     if (simple && b.kind === 2 && A > 900 && h > 45 && o.b > 14) {
       const fl = 4, pod = clamp(Math.round(h * 0.22 / fl) * fl, 12, 24);
-      pcC.set(PAL[1].wall[(r4 * 6) | 0]);
-      cur.style = 1; cur.H = pod + 1.1; cur.glass = 100;
-      walls(outer, 0, pod + 1.1, pcC);
-      flatRoof(b.rings, pod, 1.1, pcC, c.set('#6f7377'));
+      cur.style = 1; cur.H = pod + 1.1;
+      walls(outer, 0, pod + 1.1);
+      flatRoof(b.rings, pod, 1.1);
       // menara: sebagian OBB, digeser ke satu sisi
       const sa = 0.5 + 0.3 * r5, sb = 0.6 + 0.3 * r1, ta = o.a * sa, tb = o.b * sb;
       const off = (o.a - ta) * (r2 * 2 - 1) * 0.8;
-      cur.style = style; cur.H = h + 1.2; cur.glass = Math.round(P.glass * 255);
+      cur.style = style; cur.H = h + 1.2;
       const tr = box(o.cx + o.ux * off, o.cy + o.uy * off, ta, tb, o.ux, o.uy, pod, h + 1.2, null);
-      flatRoof([tr], h, 1.2, wcC, rcC);
+      flatRoof([tr], h, 1.2);
       cur.style = 4; cur.H = 0;
-      box(o.cx + o.ux * off, o.cy + o.uy * off, ta * 0.45, tb * 0.5, o.ux, o.uy, h, h + 3.5 + 2 * r3, c.set(BOXC[(r4 * 4) | 0]));
+      box(o.cx + o.ux * off, o.cy + o.uy * off, ta * 0.45, tb * 0.5, o.ux, o.uy, h, h + 3.5 + 2 * r3, true);
       nPod++;
       return;
     }
     // atap datar dengan parapet
     const ph = h >= 6 || b.kind !== 0 ? (h > 40 ? 1.3 : 1.0) : 0.6;
     cur.H = h + ph;
-    for (const r of b.rings) walls(r, 0, h + ph, wcC);
-    if (b.kind === 4) { flatCap(b.rings, h + ph, rcC); return; }
+    for (const r of b.rings) walls(r, 0, h + ph);
+    if (b.kind === 4) { flatCap(b.rings, h + ph); return; }
     // atap beton datar: abu tua dengan sedikit variasi
-    flatRoofColor(c, b.kind === 2, r2, r4);
-    flatRoof(b.rings, h, ph, wcC, c);
+    flatRoof(b.rings, h, ph);
     // kotak mesin / tangga di atap
     if (o && h >= 9 && A > 220) {
       cur.style = 4; cur.H = 0;
@@ -379,7 +347,7 @@ function buildingGeometry(B) {
         const x = o.cx + o.ux * fa * o.a * 0.55 - o.uy * fb * o.b * 0.55, y = o.cy + o.uy * fa * o.a * 0.55 + o.ux * fb * o.b * 0.55;
         const ba = clamp(o.a * (0.12 + 0.12 * hash(bi + i * 17)), 1.5, 9), bb = clamp(o.b * (0.14 + 0.14 * hash(bi + i * 29)), 1.5, 7);
         if (!inPoly(outer, x, y) || !inPoly(outer, x + o.ux * ba, y + o.uy * ba) || !inPoly(outer, x - o.ux * ba, y - o.uy * ba)) continue;
-        box(x, y, ba, bb, o.ux, o.uy, h, h + 2.2 + 2 * hash(bi + i * 13), c.set(BOXC[(hash(bi + i) * 4) | 0]));
+        box(x, y, ba, bb, o.ux, o.uy, h, h + 2.2 + 2 * hash(bi + i * 13), true);
       }
     }
   });
@@ -387,7 +355,7 @@ function buildingGeometry(B) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, v * 3), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nrm.slice(0, v * 3), 3, true));
-  g.setAttribute('color', new THREE.BufferAttribute(col.slice(0, v * 3), 3, true));
+  g.setAttribute('aCenter', new THREE.BufferAttribute(centers.slice(0,v*2),2));
   g.setAttribute('aInfo', new THREE.BufferAttribute(info.slice(0, v * 4), 4));
   g.setAttribute('aU', new THREE.BufferAttribute(uu.slice(0, v), 1));
   g.setIndex(new THREE.BufferAttribute(idx.slice(0, t), 1));
@@ -446,12 +414,15 @@ function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
   return { pos, tgt };
 }
 const gambir = () => vista(-540, -940, 840, 48, 35);
-const thamrin = () => vista(-1370, 1480, 755, 37, 32, 72);
+const thamrin = () => vista(-1370, 1480, 765, 45, 32, 72);
 const overview = () => vista(-630, 4900, 34800, 0, 64);
 const areas = {
+  gbk:[106.8026,-6.2185,865], scbd:[106.8092,-6.22585,950],
+  dukuh:[106.8228,-6.201,850], grogol:[106.79,-6.167,1120],
+  banteng:[106.8352,-6.1701,600], senayan:[106.7991,-6.226,920],
   pusat: [106.83008,-6.17212,880], barat:[106.7902,-6.1772,2400],
   utara:[106.851,-6.127,2850], timur:[106.8992,-6.2238,2100],
-  selatan:[106.8034,-6.2446,2100], seribu:[106.614,-5.746,1350],
+  selatan:[106.8012,-6.2445,990], seribu:[106.614,-5.746,1350],
   tidung:[106.502,-5.799,2100], pari:[106.619,-5.858,1800],
   sebira:[106.46094,-5.20471,1250]
 };
@@ -497,16 +468,18 @@ scene.add(world); world.add(tall);
 const mats = {};
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let D, region, districts, graph, railGraph, B_COUNT = 0, groundTex;
+let D, region, districts, updateDetails, graph, railGraph, B_COUNT = 0, groundTex;
 const labels = [];
 const vehicles = [], trains = [];
 const VT = {};
-let headPts, streetPts, rain;
+let headPts, streetPts, rain, fleet;
 
 async function build() {
   status('Memuat peta DKI Jakarta…');
-  [D, region, groundTex] = await Promise.all([loadData('data/jakpus.bin.gz'), loadRegion(), new THREE.TextureLoader().loadAsync('assets/ground.webp')]);
-  groundAverages(groundTex.image); groundTex.colorSpace = THREE.SRGBColorSpace; groundTex.wrapS = THREE.RepeatWrapping; groundTex.anisotropy = 4;
+  Object.assign(G,masonryTextures(renderer));
+  [D, region, groundTex, updateDetails] = await Promise.all([
+    loadData('data/jakpus.bin.gz'), loadRegion(), loadGround(), cityDetails(tall, at, () => { lastShadow=null; })
+  ]);
   await raf();
 
   // Daratan dan pulau memakai proyeksi meter yang sama.
@@ -537,13 +510,16 @@ async function build() {
   // ruang hijau, air, jalan, rel
   status('Menggambar taman, sungai, dan jalan…');
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
+  mats.park = texGroundMaterial(groundTex,GREENC[0],'green',1);
   const byCls = {};
   for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
   for (const k in byCls) { const m = new THREE.Mesh(flatGeometry(byCls[k], .3 + k * .05), (k == 5 ? groundMaterial('#a5a7a4', { amt: .24, scale: .24, layer: 1, plaza: true }) : texGroundMaterial(groundTex, GREENC[k], 'green', 1))); m.receiveShadow = true; world.add(m); }
-  mats.water = waterMaterial(2);
-  const wp = new THREE.Mesh(flatGeometry(D.waterPolys, .6), mats.water); wp.receiveShadow = true; world.add(wp);
+  mats.water = waterMaterial(2,'#123444',.40,1);
+  mats.river = waterMaterial(2,'#284239',.35,0);
+  mats.pond = waterMaterial(2,'#183828',.32,2);
+  const wp = new THREE.Mesh(flatGeometry(D.waterPolys, .6), mats.pond); wp.receiveShadow = true; world.add(wp);
   const WW = [16, 10, 3.5];
-  const wl = new THREE.Mesh(ribbonGeometry(D.waterLines.map(l => ({ pts: l.pts, w: WW[l.cls] })), .65), mats.water); wl.receiveShadow = true; world.add(wl);
+  const wl = new THREE.Mesh(ribbonGeometry(D.waterLines.map(l => ({ pts: l.pts, w: WW[l.cls] })), .65), mats.river); wl.receiveShadow = true; world.add(wl);
 
   const RW = [22, 20, 16, 12, 9, 6, 4.5];
   const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
@@ -567,7 +543,8 @@ async function build() {
   status(`Membangun ${D.buildings.length.toLocaleString('id-ID')} gedung…`);
   await raf();
   B_COUNT = D.buildings.length;
-  const bm = new THREE.Mesh(buildingGeometry(D.buildings), buildingMaterial());
+  const bm = new THREE.Mesh(buildingGeometry(D.buildings), fallbackMaterial(buildingMaterial()));
+  bm.customDepthMaterial = fallbackDepth;
   bm.castShadow = bm.receiveShadow = true;
   tall.add(bm);
   await raf();
@@ -579,7 +556,7 @@ async function build() {
   status('Menyusun kawasan DKI Jakarta…');
   await raf();
   districts = addDistricts(region, world, tall, mats, ribbonGeometry, flatGeometry,
-    () => roadMaterial('#8a7c6d', 'rail', 5), mats.treesIM, inPoly);
+    () => roadMaterial('#8a7c6d', 'rail', 5), mats.tree, inPoly);
   B_COUNT += districts.buildings;
   D.roads.push(...districts.roads);
   D.rails.push(...districts.rails);
@@ -674,26 +651,39 @@ function plantTrees() {
   surfaceMap(X0, Y0, X1, Y1, pts, RW, inside);
   // acak urutan agar mode Hemat bisa memotong jumlah instance secara merata
   for (let i = pts.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
-  const geo = mergeGeometries([
-    new THREE.CylinderGeometry(.3, .45, 4, 4, 1, true).translate(0, 2, 0),
-    new THREE.IcosahedronGeometry(3.6, 0).scale(1.15, .8, 1).translate(-.65, 6.4, 0),
-    new THREE.IcosahedronGeometry(2.85, 0).rotateY(.7).translate(1.7, 7.7, .9),
-    new THREE.DodecahedronGeometry(2.2).scale(1.15,.78,1).translate(-.7, 9, -1.1),
-  ].map(g => g.index ? g.toNonIndexed() : g));
-  const im = new THREE.InstancedMesh(geo, treeMaterial(), pts.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
-  const GR = ['#486625', '#678836', '#38571e', '#7c9739', '#597531', '#567d24', '#35603c', '#88a84a'];
-  pts.forEach(([x, y, k0], i) => {
-    const k = k0 * (.75 + rnd() * .8);
-    q.setFromAxisAngle(Y, rnd() * 6.28);
-    m.compose(p.set(x, 0, -y), q, s.set(k, k * (.85 + rnd() * .45), k));
-    im.setMatrixAt(i, m);
-    im.setColorAt(i, c.set(GR[(rnd() * GR.length) | 0]).multiplyScalar(.55 + rnd() * .33));
+  const botany = createBotany(renderer);
+  const material = treeMaterial(botany.leafAtlas);
+  const variants = [0,1,7,6,4,5,11,2,8,9,10,12,13,14,15,3].map(id => {
+    const {wood,leaf} = botany.tree(id,2);
+    for (let j=0; j<wood.attributes.uv.count; j++) wood.attributes.uv.setXY(j,-1,0);
+    return leaf ? mergeGeometries([wood,leaf]) : wood;
   });
-  im.castShadow = true; im.receiveShadow = true;
-  im.userData.full = pts.length;
-  mats.treesIM = im;
-  tall.add(im);
+  const treeTiles = new Map();
+  const yAxis = new THREE.Vector3(0,1,0), q = new THREE.Quaternion(), size = new THREE.Vector3();
+  const pos = new THREE.Vector3(), matrix = new THREE.Matrix4();
+  pts.forEach(([x,y,k]) => {
+    const cell = Math.floor(x/1100)*10000 + Math.floor(y/1100);
+    const r = rnd();
+    const type = r<.5 ? 0 : r<.86 ? 1 : r<.97 ? 2+Math.abs(cell)%2 : 4+Math.abs(cell)%12;
+    const id = cell*variants.length+type;
+    if (!treeTiles.has(id)) treeTiles.set(id,[]);
+    treeTiles.get(id).push([x,y,k]);
+  });
+  mats.forests = [];
+  for (const [key,trees] of treeTiles) {
+    const im = new THREE.InstancedMesh(variants[(key%variants.length+variants.length)%variants.length],material,trees.length);
+    trees.forEach(([x,y,k0],i) => {
+      const k = k0 * (.65 + rnd()*.65);
+      q.setFromAxisAngle(yAxis,rnd()*6.28);
+      matrix.compose(pos.set(x,0,-y),q,size.set(k,k*(.85+rnd()*.32),k));
+      im.setMatrixAt(i,matrix);
+    });
+    im.castShadow = im.receiveShadow = true;
+    im.userData.full = trees.length;
+    mats.forests.push(im); tall.add(im);
+  }
+  mats.tree = material;
+  mats.variants = variants;
 }
 
 // ------------------------------------------------------------------ peta permukaan untuk shader tanah
@@ -740,43 +730,38 @@ function surfaceMap(X0, Y0, X1, Y1, trees, RW, inside) {
   tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
   SURF.uSurf.value = tex; SURF.uSurfXf.value.set(X0, Y0, W * CS, H * CS); SURF.uSurfOn.value = 1;
 }
-// rata-rata warna tiap lapis tekstur tanah (untuk rasio detail)
-function groundAverages(img) {
-  const cv = document.createElement('canvas'); cv.width = 1; cv.height = 4;
-  const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
-  // kecilkan bertahap agar rata-ratanya benar
-  const tmp = document.createElement('canvas'); tmp.width = 16; tmp.height = 64; tmp.getContext('2d').drawImage(img, 0, 0, 16, 64);
-  g.drawImage(tmp, 0, 0, 1, 4);
-  const d = g.getImageData(0, 0, 1, 4).data, c = new THREE.Color();
-  for (let L = 0; L < 4; L++) { c.setRGB(d[L * 4] / 255, d[L * 4 + 1] / 255, d[L * 4 + 2] / 255, THREE.SRGBColorSpace); SURF.uGAvg.value[L].set(c.r, c.g, c.b); }
+async function loadGround() {
+  const layer = async (name, color) => {
+    const image = await new THREE.ImageLoader().loadAsync('assets/terrain/ground_'+name+'.webp');
+    const c = document.createElement('canvas');
+    c.width = image.width; c.height = image.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(image,0,0);
+    const t = new THREE.DataArrayTexture(new Uint8Array(ctx.getImageData(0,0,c.width,c.height).data.buffer),
+      c.width,c.height/4,4);
+    if (color) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.anisotropy = 4; t.needsUpdate = true;
+    return {value:t};
+  };
+  const [uGndA,uGndD] = await Promise.all([layer('albedo',true), layer('data',false)]);
+  return {uGndA,uGndD};
 }
 
 // ------------------------------------------------------------------ landmark
 function at(lon, lat) { const [e, n] = ll(lon, lat); return new THREE.Vector3(e, 0, -n); }
 function landmarks() {
-  mats.gold = new THREE.MeshLambertMaterial({ color: '#e6b422', emissive: '#7a5200' });
-  mats.monas = new THREE.MeshLambertMaterial({ color: '#f4f1ea', emissive: '#000000' });
-  cityDetails(tall, mats);
   labels.push(['Monas', at(106.82715, -6.17539).setY(140), 1200],
     ['Masjid Istiqlal', new THREE.Vector3(-467, 70, -1260), 1250],
     ['Bundaran HI', at(106.82303, -6.19495).setY(40), 1150]);
 
-  // Stadion Utama GBK
-  const gbk = new THREE.Group(); gbk.position.copy(at(106.80186, -6.21848));
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(150, 160, 34, 64, 1, true), lam('#e9e7e1', 0, { side: THREE.DoubleSide }));
-  bowl.position.y = 17; bowl.scale.z = .82;
-  const roof = new THREE.Mesh(new THREE.RingGeometry(112, 152, 64), lam('#f5f5f2', 0, { side: THREE.DoubleSide }));
-  roof.rotation.x = -Math.PI / 2; roof.position.y = 34; roof.scale.y = .82;
-  const stands = new THREE.Mesh(new THREE.CylinderGeometry(118, 70, 26, 64, 1, true), lam('#b8353a', 0, { side: THREE.DoubleSide }));
-  stands.position.y = 15; stands.scale.z = .82;
-  const field = new THREE.Mesh(new THREE.CircleGeometry(72, 48), lam('#4f9a4a', 1)); field.rotation.x = -Math.PI / 2; field.position.y = 2.2; field.scale.y = .82;
-  mats.field = field.material;
-  gbk.add(bowl, roof, stands, field);
-  gbk.children.forEach(c => { c.castShadow = true; c.receiveShadow = true; });
-  tall.add(gbk);
-  labels.push(['Gelora Bung Karno', gbk.position.clone().setY(60), 1600]);
-
+  labels.push(['Gelora Bung Karno',at(106.8026,-6.2185).setY(60),1600]);
   const L = [
+    ['SCBD',106.8092,-6.22585,1300],['Dukuh Atas',106.8228,-6.201,950],
+    ['Grogol',106.79,-6.167,1180],['Senayan',106.7991,-6.226,1100],
+    ['Lapangan Banteng',106.8352,-6.1701,800],
     ['Tanjung Duren',106.7902,-6.1772,2100],
     ['Kota Tua', 106.8133,-6.1352,1600], ['Ancol',106.842,-6.124,2400],
     ['Blok M',106.8034,-6.2446,1850], ['Jatinegara',106.8992,-6.2238,2000],
@@ -866,6 +851,7 @@ const VTYPES = {
 const state = { day:'work', weather:'auto', clock:'paused', speed:4, wind:true, sound:true, ortho:false, pointer:false };
 let density = .6;
 function makeVehicles() {
+  fleet=createFleet(tall);
   const edges = graph.edges;
   const pickEdge = major => { for (let k = 0; k < 50; k++) { const e = edges[(rnd() * edges.length) | 0]; if (!major || e.cls <= 4) { if (rnd() < CW[e.cls] / 9) return e; } } return edges[(rnd() * edges.length) | 0]; };
   const c = new THREE.Color();
@@ -899,6 +885,8 @@ function applyDensity() {
 const tmp = [0, 0, 0, 0], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3(1, 1, 1), PV = new THREE.Vector3(), YA = new THREE.Vector3(0, 1, 0);
 let rainSlow = 1;
 function updateVehicles(dt) {
+  const detailed = !eco && viewDistance()<1900;
+  fleet.reset();
   const hp = headPts.geometry.attributes.position.array;
   let hk = 0;
   for (const v of vehicles) {
@@ -921,33 +909,28 @@ function updateVehicles(dt) {
       v.im.setMatrixAt(v.i, M.makeScale(0, 0, 0));
       continue;
     }
-    M.compose(PV.set(x, 0, -y), Q, S1);
-    v.im.setMatrixAt(v.i, M);
+    M.compose(PV.set(x, 1.12, -y), Q, S1);
+    if(!detailed || Math.hypot(x-controls.target.x,y+controls.target.z)>850 || !fleet.draw(v,M))
+      v.im.setMatrixAt(v.i,M);
     if (v.type !== 'moto' || (v.i & 1)) {
       hp[hk++] = x + hx * 4; hp[hk++] = 1.6; hp[hk++] = -(y + hy * 4);
       hp[hk++] = x - hx * 4; hp[hk++] = 1.6; hp[hk++] = -(y - hy * 4);
     }
   }
+  fleet.commit();
   headPts.geometry.setDrawRange(0, hk / 3);
   headPts.geometry.attributes.position.needsUpdate = true;
   for (const im of Object.values(VT)) im.instanceMatrix.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ KRL
-const CAR_L = 20 * 1.2, CARS = 8;
+const CAR_L = 20.25, CARS = 8;
 function makeTrains() {
   if (!railGraph.edges.length) return;
-  const g = mergeGeometries([box(3, 3.2, CAR_L - 1.2, .4), box(3.02, .5, CAR_L - 1.4, 1.2), box(3.02, .9, CAR_L - 1.6, 2.2)].map((x, i) => {
-    const c = new THREE.Color(['#eef0f2', '#d62828', '#24303c'][i]), n = x.attributes.position.count, a = new Float32Array(n * 3);
-    for (let k = 0; k < n; k++) a.set([c.r, c.g, c.b], k * 3);
-    x.setAttribute('color', new THREE.BufferAttribute(a, 3)); return x;
-  }));
-  const n = 10;
-  const im = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }), n * CARS);
-  im.frustumCulled = false; im.castShadow = true;
-  tall.add(im);
-  for (let k = 0; k < n; k++) {
-    const t = { im, k, path: [], cum: [0], S: 0, v: 14 + rnd() * 6 };
+  const coach = createRailFleet(tall);
+  for (let k = 0; k < 10; k++) {
+    const cars=Array.from({length:CARS},(_,i)=>coach(k,i,CARS));
+    const t = { cars, path: [], cum: [0], S: 0, v: 14 + rnd() * 6 };
     resetTrain(t); trains.push(t);
   }
 }
@@ -986,10 +969,12 @@ function updateTrains(dt) {
       trainPos(t, t.S - k * CAR_L - CAR_L / 2, tmp);
       Q.setFromAxisAngle(YA, Math.atan2(tmp[3], tmp[2]));
       M.compose(PV.set(tmp[0], trackHeight(tmp[0],tmp[1]), -tmp[1]), Q, S1);
-      t.im.setMatrixAt(t.k * CARS + k, M);
+      const {mesh,index}=t.cars[k];
+      mesh.setMatrixAt(index, M);
+      mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  if (trains.length) trains[0].im.instanceMatrix.needsUpdate = true;
+
 }
 
 // ------------------------------------------------------------------ hujan
@@ -1032,6 +1017,7 @@ let minutes = 7 * 60 + 41, raining = false, showLabels = true, shadows = true, l
 function applyTime() {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
   U.uNight.value = night;
+  U.uHour.value = h; U.uWet.value = raining ? 1 : 0;
   if (Math.abs(minutes - lastSky) > .5) {
     lastSky = minutes;
     const [top, bot] = skyAt(h);
@@ -1059,9 +1045,7 @@ function applyTime() {
   mats.major.emissive.setRGB(.2 * night, .12 * night, .05 * night);
   mats.minor.emissive.setRGB(.07 * night, .05 * night, .03 * night);
   mats.head.opacity = Math.min(1, night * 1.2 + (raining ? .3 : 0));
-  mats.gold.emissive.setRGB(.48 * night + .1, .33 * night + .06, 0);
-  mats.monas.emissive.setRGB(.35 * night, .33 * night, .3 * night);
-  mats.field.emissive?.setRGB(.15 * night, .3 * night, .12 * night);
+
 }
 
 // ------------------------------------------------------------------ label
@@ -1122,7 +1106,7 @@ function ui() {
   $('hscale').addEventListener('input', e => { U.uHScale.value = +e.target.value; tall.scale.y = +e.target.value; $('hval').textContent = (+e.target.value).toFixed(1) + '×'; lastShadow = null; });
   $('labels').onclick = e => { showLabels = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => o.material && (o.material.needsUpdate = true)); e.currentTarget.classList.toggle('on', shadows); };
-  $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); mats.treesIM.count = eco ? Math.min(15000, mats.treesIM.userData.full) : mats.treesIM.userData.full; e.currentTarget.classList.toggle('on', eco); };
+  $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); for (const im of mats.forests) im.count = Math.ceil(im.userData.full*(eco ? .28 : 1)); e.currentTarget.classList.toggle('on', eco); };
   $('tilt').onclick = e => { tiltOn = !tiltOn; e.currentTarget.classList.toggle('on', tiltOn); };
   function move({pos, tgt}) {
     fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
@@ -1207,6 +1191,7 @@ function loop(now) {
     ortho.right = ortho.top * camera.aspect; ortho.left = -ortho.right;
     ortho.far = camera.far; ortho.updateProjectionMatrix();
   }
+  updateDetails(controls.target, height, eco);
   districts.update(controls.target, height, eco);
   renderPass.camera = active;
   const nt = G.uNight.value;

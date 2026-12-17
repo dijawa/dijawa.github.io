@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { districtMaterial, groundMaterial } from './shaders.js';
+import { fallbackMaterial, fallbackDepth } from './details.js';
+import { districtMaterial } from './shaders.js';
 
 // Lapis regional memakai tapak berorientasi. Detail pusat dipertahankan terpisah.
 export async function loadRegion() {
@@ -64,14 +65,12 @@ function vegetation(region, tile, trees, inside) {
   }
 }
 
-export function addDistricts(region, world, tall, mats, ribbon, flat, makeRail, treeTemplate, inside) {
-  const geo = blockGeometry(), material = districtMaterial();
-  const greens = groundMaterial('#658341', { amt:.32, scale:.14, grass:true, layer:1 });
+export function addDistricts(region, world, tall, mats, ribbon, flat, makeRail, treeMaterial, inside) {
+  const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
   const rail = makeRail();
   const roads = [], rails = [];
   let buildings = 0;
-  const size = new THREE.Vector3(), matrix = new THREE.Matrix4(), color = new THREE.Color();
-  const palette = ['#a45d44','#555b66','#7e4033','#747275','#a9522e','#55545a','#ba684a','#434a53'];
+  const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
   const widths = [22,20,16,12,9,6,4.5,4.2,9];
   const layers = [];
   for (const tile of region.tiles) {
@@ -100,22 +99,23 @@ export function addDistricts(region, world, tall, mats, ribbon, flat, makeRail, 
         }
       }
     }
-    const materials = [mats.major,mats.minor,rail,mats.water];
+    const materials = [mats.major,mats.minor,rail,mats.river];
     lines.forEach((rows,i) => {
       if (rows.length) add(ribbon(rows,[1.1,.9,1.3,.65][i]),materials[i]);
     });
-    if (tile.green.length) add(flat(tile.green.map(p=>[p]),.3),greens);
+    if (tile.green.length) add(flat(tile.green.map(p=>[p]),.3),mats.park);
     if (tile.water.length) add(flat(tile.water.map(p=>[p]),.6),mats.water);
     vegetation(region, tile, trees, inside);
-    const forest = new THREE.InstancedMesh(treeTemplate.geometry, treeTemplate.material, trees.length);
+    const forest = new THREE.InstancedMesh(mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4], treeMaterial, trees.length);
     trees.forEach(([e,n],i) => {
       const s = .8 + (i%7)*.08;
       forest.setMatrixAt(i,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
-      forest.setColorAt(i,color.set(i%2 ? '#50752c' : '#6e8b35'));
+
     });
     group.add(forest);
     const mesh = new THREE.InstancedMesh(geo,material,count);
     mesh.position.copy(group.position);
+    mesh.customDepthMaterial=fallbackDepth;
     mesh.receiveShadow = forest.receiveShadow = true;
     // Gedung terbesar ditaruh di depan buffer untuk tampilan jarak jauh.
     let front = 0, back = count;
@@ -125,7 +125,6 @@ export function addDistricts(region, world, tall, mats, ribbon, flat, makeRail, 
       const h = blocks[j+5]/10, i = h > 14 || w*d > 480 || j%24 === 0 ? front++ : --back;
       matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(blocks[j]/2,0,-blocks[j+1]/2);
       mesh.setMatrixAt(i,matrix);
-      mesh.setColorAt(i,color.set(h > 11 ? '#616976' : palette[(j/6)%palette.length]));
     }
     mesh.computeBoundingSphere();
     buildings += count;

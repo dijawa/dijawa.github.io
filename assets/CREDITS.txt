@@ -1,3 +1,4 @@
-ground.webp — tekstur tanah/rumput dari ambientCG.com (CC0 1.0, domain publik): Grass004, Grass001, Ground037, Ground054.
-Dikemas 4 lapis vertikal (rumput terang, rumput gelap, tanah berumput, tanah) mengikuti JakSim (github.com/alexandephilia/jaksim, MIT), lalu diperkecil ke 256 px.
-Tekstur genteng prosedural & palet atap/tanah diadaptasi dari JakSim (MIT) — github.com/alexandephilia/jaksim
+Terrain textures from ambientCG.com (CC0 1.0). See terrain/CREDITS.txt.
+Buildings, landmarks, streetscape, vegetation, vehicles, pedestrians, aircraft and materials adapted from code by 0xNihilist, revision e3e5eb0e6d75af84b184a03358a0d48c7505b781.
+MIT license and copyright notice in ../THIRD_PARTY_NOTICES.txt.
+Map data © OpenStreetMap contributors, ODbL. See README.md for sources.
