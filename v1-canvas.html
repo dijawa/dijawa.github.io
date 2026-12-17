@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Diorama Jakarta — Versi Ringan</title>
+<meta name="description" content="Diorama isometrik kota Jakarta yang ringan: Monas, Bundaran HI, Sudirman–Thamrin, Istiqlal, GBK, KRL, siang-malam dan hujan. Tanpa library.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0d1320;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef2f7}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+  canvas.drag{cursor:grabbing}
+  #ui{position:fixed;left:12px;top:12px;background:rgba(14,20,34,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;width:232px;font-size:13px;user-select:none;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  #ui .head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  #ui h1{font-size:15px;margin:0 0 2px;letter-spacing:.2px}
+  .sub{opacity:.6;font-size:11px}
+  #clock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:10px;line-height:1}
+  #phase{margin:2px 0 6px}
+  .lbl{margin:10px 0 2px;font-size:12px;opacity:.85}
+  input[type=range]{width:100%;accent-color:#f5b83d;margin:4px 0}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  button{background:#1f2a42;color:#eef2f7;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;font-family:inherit}
+  button:hover{border-color:rgba(255,255,255,.3)}
+  button.on{background:#f5b83d;color:#1a1300;border-color:#f5b83d}
+  #collapse{padding:2px 8px}
+  #ui.min #body{display:none}
+  .hint{margin-top:10px;font-size:11px;opacity:.55;line-height:1.4}
+  #fps{position:fixed;right:10px;bottom:8px;font-size:11px;opacity:.45;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div class="head">
+    <div><h1>Diorama Jakarta</h1><div class="sub">versi ringan · tanpa library</div></div>
+    <button id="collapse" title="Ciutkan">–</button>
+  </div>
+  <div id="body">
+    <div id="clock">06:00</div>
+    <div id="phase" class="sub">Pagi</div>
+    <input id="time" type="range" min="0" max="1439" step="1" aria-label="Jam">
+    <div class="btns" id="speeds">
+      <button data-speed="0" title="Jeda">⏸</button>
+      <button data-speed="4" class="on">1×</button>
+      <button data-speed="24">6×</button>
+      <button data-speed="120">30×</button>
+    </div>
+    <div class="lbl">Kepadatan lalu lintas</div>
+    <input id="density" type="range" min="0" max="100" value="55" aria-label="Kepadatan lalu lintas">
+    <div class="btns">
+      <button id="rain">🌧 Hujan</button>
+      <button id="labels" class="on">🏷 Label</button>
+      <button id="eco" title="Batasi 30 fps">🔋 Hemat</button>
+    </div>
+    <div class="hint">Seret untuk geser · scroll / cubit untuk zoom · klik ganda untuk reset</div>
+  </div>
+</div>
+<div id="fps"></div>
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- dasar
+const TW = 64, TH = 32, HW = TW / 2, HH = TH / 2;
+const N = 28;            // ukuran peta (tile)
+const SL = 34;           // tebal "alas" diorama (px)
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+const SQ2 = Math.SQRT2;
+
+let seed = 1945;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const pick = a => a[(rnd() * a.length) | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// proyeksi isometrik: dunia (x,y,z) -> layar dunia (px)
+const P = (x, y, z = 0) => [(x - y) * HW, (x + y) * HH - z];
+
+// ---------------------------------------------------------------- warna
+const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const NIGHT = [16, 22, 50];
+const ccache = new Map();
+// C(warna, faktor terang, tingkat malam 0..1)
+function C(hex, f = 1, n = 0) {
+  const k = hex + f + '|' + n;
+  let v = ccache.get(k);
+  if (v) return v;
+  let c = hex2rgb(hex).map(x => Math.min(255, x * f));
+  if (n) c = mixc(c, mixc(c.map(x => x * .3), NIGHT, .45), n);
+  v = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  ccache.set(k, v);
+  return v;
+}
+
+// ---------------------------------------------------------------- primitif
+function poly(g, pts, fill) {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+}
+function box(g, x, y, w, d, z0, h, hex, n = 0, topHex) {
+  const z1 = z0 + h;
+  poly(g, [P(x, y + d, z0), P(x + w, y + d, z0), P(x + w, y + d, z1), P(x, y + d, z1)], C(hex, .9, n));
+  poly(g, [P(x + w, y, z0), P(x + w, y + d, z0), P(x + w, y + d, z1), P(x + w, y, z1)], C(hex, .7, n));
+  poly(g, [P(x, y, z1), P(x + w, y, z1), P(x + w, y + d, z1), P(x, y + d, z1)], C(topHex || hex, 1.1, n));
+}
+// jendela di dua sisi yang terlihat
+function windows(g, x, y, w, d, z0, h, fh, n, litP, glass, fill = .6) {
+  const floors = Math.floor(h / fh);
+  const cl = Math.max(1, Math.round(w * 6)), cr = Math.max(1, Math.round(d * 6));
+  const a = (1 - fill) / 2, b = 1 - a;
+  for (let f = 0; f < floors; f++) {
+    const za = z0 + f * fh + fh * .28, zb = z0 + f * fh + fh * .82;
+    for (let c = 0; c < cl; c++) {
+      const xa = x + (c + a) / cl * w, xb = x + (c + b) / cl * w;
+      const lit = n && rnd() < litP;
+      poly(g, [P(xa, y + d, za), P(xb, y + d, za), P(xb, y + d, zb), P(xa, y + d, zb)],
+        lit ? (rnd() < .3 ? '#fff0c4' : '#ffd27a') : C(glass, rnd() < .2 ? 1.12 : .95, n));
+    }
+    for (let c = 0; c < cr; c++) {
+      const ya = y + (c + a) / cr * d, yb = y + (c + b) / cr * d;
+      const lit = n && rnd() < litP;
+      poly(g, [P(x + w, ya, za), P(x + w, yb, za), P(x + w, yb, zb), P(x + w, ya, zb)],
+        lit ? (rnd() < .3 ? '#ffe7a8' : '#f2bd62') : C(glass, rnd() < .2 ? .9 : .75, n));
+    }
+  }
+}
+function band(g, x, y, w, d, za, zb, col) {
+  poly(g, [P(x, y + d, za), P(x + w, y + d, za), P(x + w, y + d, zb), P(x, y + d, zb)], col);
+  poly(g, [P(x + w, y, za), P(x + w, y + d, za), P(x + w, y + d, zb), P(x + w, y, zb)], col);
+}
+function glow(g, x, y, r, col) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+
+// sprite: digambar sekali (siang & malam), dipakai ulang
+function makeSprite(fw, fd, maxH, draw) {
+  const pad = 8;
+  const w = (fw + fd) * HW + pad * 2, h = (fw + fd) * HH + maxH + pad * 2;
+  const ox = fd * HW + pad, oy = maxH + pad;
+  const mk = n => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR);
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR);
+    draw(g, n);
+    return c;
+  };
+  return { day: mk(0), night: mk(1), ox, oy, w: Math.ceil(w * DPR) / DPR, h: Math.ceil(h * DPR) / DPR };
+}
+
+// ---------------------------------------------------------------- peta
+// G rumput · L taman · P plaza · S trotoar/beton · D kampung · R jalan · A protokol · W sungai · B jembatan · K rel · X perlintasan
+const T = Array.from({ length: N }, () => Array(N).fill('G'));
+const inMap = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
+const set = (i, j, t) => { if (inMap(i, j)) T[i][j] = t; };
+const ROWS = [6, 14, 21], COLS = [5, 22], AVE = [13, 14], RAIL = 25;
+const isRoadT = t => 'RABX'.includes(t);
+
+for (let i = 8; i <= 19; i++) for (let j = 0; j <= 5; j++) set(i, j, 'L');      // Medan Merdeka
+for (let i = 8; i <= 19; i++) set(i, 2, 'P');
+for (let j = 0; j <= 5; j++) set(13, j, 'P');
+for (let i = 12; i <= 14; i++) for (let j = 1; j <= 3; j++) set(i, j, 'P');     // pelataran Monas
+for (let i = 20; i <= 21; i++) for (let j = 0; j <= 3; j++) set(i, j, 'P');     // Istiqlal
+for (const j of ROWS) for (let i = 0; i < N; i++) set(i, j, 'R');
+for (const i of COLS) for (let j = 0; j < N; j++) set(i, j, 'R');
+for (let j = 6; j < N; j++) for (const i of AVE) set(i, j, 'A');
+for (let j = 0; j < N; j++) set(RAIL, j, T[RAIL][j] === 'R' ? 'X' : 'K');
+// Ciliwung
+let prevRx = -1;
+const river = [];
+for (let j = 0; j < N; j++) {
+  const rx = 1 + Math.round(1 + Math.sin(j * .42) * 1.15);
+  const put = i => { set(i, j, T[i][j] === 'R' ? 'B' : 'W'); river.push([i, j]); };
+  put(rx);
+  if (prevRx >= 0 && prevRx !== rx) put(prevRx);
+  prevRx = rx;
+}
+// GBK
+for (let i = 16; i <= 20; i++) for (let j = 22; j <= 26; j++) set(i, j, 'L');
+
+// zona untuk tile kosong
+const distAve = i => Math.min(Math.abs(i - 13), Math.abs(i - 14));
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  if (T[i][j] !== 'G') continue;
+  if (j >= 7 && distAve(i) <= 3) T[i][j] = 'S';
+  else if (j <= 7 && i >= 6 && i <= 23) T[i][j] = 'S';
+  else if (i < 5 || i > 22 || (j > 21 && i < 13)) T[i][j] = 'D';
+}
+
+// ---------------------------------------------------------------- varian bangunan
+const GLASS = ['#5f86a8', '#4e7490', '#7fa2bd', '#3f5f78', '#8fb0c4', '#6d8799', '#45708a', '#9db6c6', '#5a8a86'];
+const FRAME = ['#d7dbe0', '#c3c9cf', '#e4e1da', '#9aa4ad', '#b8bec4', '#cfc6b6', '#7d8790'];
+
+const towerV = [];
+for (let k = 0; k < 16; k++) {
+  const v = { h: 78 + k * 10 + rnd() * 18, w: .6 + rnd() * .24, glass: pick(GLASS), frame: pick(FRAME), style: (rnd() * 4) | 0, ant: rnd() < .35 };
+  const x = (1 - v.w) / 2;
+  v.rects = [{ x, y: x, w: v.w, d: v.w, h: v.h }];
+  v.top = v.h + (v.style === 1 ? 14 : 0) + (v.ant ? 22 : 0);
+  v.spr = makeSprite(1, 1, v.top + 10, (g, n) => {
+    let z0 = 0;
+    if (v.style === 2) {
+      box(g, .06, .06, .88, .88, 0, 18, v.frame, n);
+      windows(g, .06, .06, .88, .88, 1, 16, 8, n, .6, '#2f3d48', .7);
+      z0 = 18;
+    }
+    box(g, x, x, v.w, v.w, z0, v.h - z0, v.frame, n);
+    if (v.style === 3) {
+      // garis vertikal
+      const cols = 5;
+      for (let c = 0; c < cols; c++) {
+        const a = x + (c + .25) / cols * v.w, b = x + (c + .75) / cols * v.w;
+        poly(g, [P(a, x + v.w, z0 + 3), P(b, x + v.w, z0 + 3), P(b, x + v.w, v.h - 3), P(a, x + v.w, v.h - 3)], C(v.glass, .95, n));
+        poly(g, [P(x + v.w, a, z0 + 3), P(x + v.w, b, z0 + 3), P(x + v.w, b, v.h - 3), P(x + v.w, a, v.h - 3)], C(v.glass, .75, n));
+      }
+      if (n) windows(g, x, x, v.w, v.w, z0 + 3, v.h - z0 - 6, 6, n, .35, v.glass, .5);
+    } else {
+      windows(g, x, x, v.w, v.w, z0 + 2, v.h - z0 - 4, 6, n, .45, v.glass, v.style === 0 ? .9 : .6);
+    }
+    let top = v.h;
+    if (v.style === 1) {
+      const w2 = v.w * .62, x2 = (1 - w2) / 2;
+      box(g, x2, x2, w2, w2, top, 14, v.glass, n, v.frame);
+      top += 14;
+    }
+    if (v.ant) {
+      const [ax, ay] = P(.5, .5, top);
+      g.strokeStyle = C('#6a7178', 1, n); g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax, ay - 22); g.stroke();
+    }
+  });
+  towerV.push(v);
+}
+
+const MIDC = ['#e8dcc4', '#d9c9a8', '#c9d3d9', '#e6e1d6', '#d4b8a0', '#b8c7b0', '#efe9dd', '#c8b9a6', '#e3cfcf'];
+const midV = [];
+for (let k = 0; k < 10; k++) {
+  const w = .66 + rnd() * .26, d = .66 + rnd() * .26, h = 22 + rnd() * 46;
+  const x = (1 - w) / 2, y = (1 - d) / 2;
+  const v = { col: pick(MIDC), win: pick(['#3c4b5a', '#55687a', '#2f3d48', '#4f6a72']), rects: [{ x, y, w, d, h }], tank: rnd() < .6 };
+  v.spr = makeSprite(1, 1, h + 20, (g, n) => {
+    box(g, x, y, w, d, 0, h, v.col, n);
+    windows(g, x, y, w, d, 2, h - 4, 8, n, .5, v.win, .55);
+    if (v.tank) box(g, x + w * .55, y + d * .2, .14, .14, h, 7, '#4b7fb5', n);
+    if (rnd() < .5) box(g, x + .08, y + d * .55, .16, .12, h, 4, '#9aa0a6', n);
+  });
+  midV.push(v);
+}
+
+const WALL = ['#f2e6cf', '#e9d8b6', '#dce8e0', '#f0d9c8', '#e3e3e3', '#cfe0ee', '#f3e0a6', '#f1c9b0', '#d6ecd2'];
+const ROOF = ['#b5532f', '#a4462a', '#c0643c', '#8f3d26', '#c0643c', '#8d99a3', '#6f7f8c'];
+function house(g, n, s) {
+  const { x, y, w, d, h, wall, roof, ridgeX } = s, r = 7;
+  box(g, x, y, w, d, 0, h, wall, n);
+  // pintu & jendela (muka kiri)
+  const lit = n && s.lit;
+  poly(g, [P(x + w * .18, y + d, 0), P(x + w * .34, y + d, 0), P(x + w * .34, y + d, 6.5), P(x + w * .18, y + d, 6.5)], C('#6b4a2f', 1, n));
+  poly(g, [P(x + w * .5, y + d, 3), P(x + w * .78, y + d, 3), P(x + w * .78, y + d, 7), P(x + w * .5, y + d, 7)], lit ? '#ffd27a' : C('#5b6d7a', 1, n));
+  if (h > 16) poly(g, [P(x + w * .2, y + d, h - 7), P(x + w * .78, y + d, h - 7), P(x + w * .78, y + d, h - 3), P(x + w * .2, y + d, h - 3)], lit && s.lit2 ? '#ffe3a0' : C('#5b6d7a', 1, n));
+  const o = .04, X = x - o, Y = y - o, W = w + o * 2, D = d + o * 2;
+  if (ridgeX) {
+    const ym = Y + D / 2;
+    poly(g, [P(X, Y, h), P(X + W, Y, h), P(X + W, ym, h + r), P(X, ym, h + r)], C(roof, 1.05, n));
+    poly(g, [P(X, ym, h + r), P(X + W, ym, h + r), P(X + W, Y + D, h), P(X, Y + D, h)], C(roof, .88, n));
+    poly(g, [P(x + w, y, h), P(x + w, y + d, h), P(x + w, y + d / 2, h + r - 1)], C(wall, .68, n));
+  } else {
+    const xm = X + W / 2;
+    poly(g, [P(X, Y, h), P(xm, Y, h + r), P(xm, Y + D, h + r), P(X, Y + D, h)], C(roof, 1.05, n));
+    poly(g, [P(xm, Y, h + r), P(X + W, Y, h), P(X + W, Y + D, h), P(xm, Y + D, h + r)], C(roof, .75, n));
+    poly(g, [P(x, y + d, h), P(x + w, y + d, h), P(x + w / 2, y + d, h + r - 1)], C(wall, .86, n));
+  }
+}
+const houseV = [];
+for (let k = 0; k < 14; k++) {
+  const cnt = 1 + ((rnd() * 3) | 0);
+  const cells = cnt === 1 ? [[.12, .12, .76, .76]] :
+    cnt === 2 ? [[.06, .1, .4, .8], [.54, .08, .4, .84]] :
+      [[.06, .06, .4, .4], [.54, .06, .4, .42], [.1, .56, .82, .36]];
+  const list = cells.map(([x, y, w, d]) => ({
+    x, y, w: w * (.85 + rnd() * .15), d: d * (.85 + rnd() * .15),
+    h: rnd() < .25 ? 18 + rnd() * 4 : 9 + rnd() * 4,
+    wall: pick(WALL), roof: pick(ROOF), ridgeX: rnd() < .5, lit: rnd() < .75, lit2: rnd() < .6
+  })).sort((a, b) => (a.x + a.y) - (b.x + b.y));
+  const v = { list, rects: list.map(s => ({ x: s.x, y: s.y, w: s.w, d: s.d, h: s.h + 4 })) };
+  v.spr = makeSprite(1, 1, 34, (g, n) => list.forEach(s => house(g, n, s)));
+  houseV.push(v);
+}
+
+const GREENS = ['#3f8f3a', '#4f9d3f', '#2f7a3a', '#5aa548', '#3b8a4f'];
+const treeV = [];
+for (let k = 0; k < 6; k++) {
+  const palm = k >= 4;
+  const v = { palm };
+  if (!palm) {
+    const r = 6 + rnd() * 5, th = 5 + rnd() * 5, col = pick(GREENS);
+    v.spr = makeSprite(1, 1, 34, (g, n) => {
+      const [x, y] = P(.5, .5);
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + 2, y, r * .9, r * .45, 0, 0, 7); g.fill();
+      g.fillStyle = C('#6b4a2f', 1, n); g.fillRect(x - 1.2, y - th, 2.4, th);
+      const cy = y - th - r * .75;
+      g.fillStyle = C(col, .85, n); g.beginPath(); g.arc(x, cy, r, 0, 7); g.fill();
+      g.fillStyle = C(col, 1.15, n); g.beginPath(); g.arc(x - r * .3, cy - r * .3, r * .62, 0, 7); g.fill();
+    });
+  } else {
+    const th = 22 + rnd() * 8;
+    v.spr = makeSprite(1, 1, 44, (g, n) => {
+      const [x, y] = P(.5, .5);
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(x + 3, y, 6, 3, 0, 0, 7); g.fill();
+      g.strokeStyle = C('#8a6a45', 1, n); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4, y - th / 2, x + 2, y - th); g.stroke();
+      g.strokeStyle = C('#3f8f3a', 1, n); g.lineWidth = 2.2; g.lineCap = 'round';
+      for (let a = 0; a < 7; a++) {
+        const ang = a / 7 * Math.PI * 2, ex = x + 2 + Math.cos(ang) * 10, ey = y - th + Math.sin(ang) * 4 + 4;
+        g.beginPath(); g.moveTo(x + 2, y - th); g.quadraticCurveTo((x + 2 + ex) / 2, y - th - 4, ex, ey); g.stroke();
+      }
+    });
+  }
+  treeV.push(v);
+}
+
+// ---------------------------------------------------------------- landmark
+const monasSpr = makeSprite(1, 1, 180, (g, n) => {
+  box(g, .04, .04, .92, .92, 0, 3, '#d8d2c4', n);
+  box(g, .2, .2, .6, .6, 3, 9, '#cfc8b8', n);
+  box(g, .1, .1, .8, .8, 12, 4, '#e7e1d3', n);
+  const b = .075, t = .045, z0 = 16, z1 = 142, lit = n ? .45 : 0; // obelisk disorot lampu malam
+  poly(g, [P(.5 - b, .5 + b, z0), P(.5 + b, .5 + b, z0), P(.5 + t, .5 + t, z1), P(.5 - t, .5 + t, z1)], C('#f1ede4', .95, n - lit));
+  poly(g, [P(.5 + b, .5 - b, z0), P(.5 + b, .5 + b, z0), P(.5 + t, .5 + t, z1), P(.5 + t, .5 - t, z1)], C('#f1ede4', .74, n - lit));
+  box(g, .44, .44, .12, .12, z1, 5, '#e7e1d3', n);
+  const [fx, fy] = P(.5, .5, z1 + 5);
+  if (n) glow(g, fx, fy - 8, 26, 'rgba(255,210,90,.75)');
+  g.fillStyle = n ? '#ffd24a' : '#e3b02a';
+  g.beginPath(); g.moveTo(fx - 4.5, fy); g.quadraticCurveTo(fx - 5, fy - 9, fx + 1, fy - 17);
+  g.quadraticCurveTo(fx + 5, fy - 8, fx + 4.5, fy); g.closePath(); g.fill();
+});
+const istiqlalSpr = makeSprite(2, 2, 110, (g, n) => {
+  box(g, .1, .1, 1.8, 1.8, 0, 5, '#e2e2dc', n);
+  box(g, .3, .3, 1.4, 1.4, 5, 22, '#f4f4f0', n);
+  windows(g, .3, .3, 1.4, 1.4, 7, 18, 9, n, .7, '#8fa0a8', .5);
+  const [cx, cy] = P(1, 1, 27), rx = .6 * TW / SQ2, ry = rx / 2;
+  const gr = g.createLinearGradient(cx - rx, 0, cx + rx, 0);
+  gr.addColorStop(0, C('#ffffff', 1, n)); gr.addColorStop(1, C('#b9bec2', 1, n));
+  g.fillStyle = gr;
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); g.arc(cx, cy, rx, Math.PI, 0); g.fill();
+  g.fillStyle = C('#c9a54a', 1, n); g.fillRect(cx - 1, cy - rx - 8, 2, 8);
+  // menara
+  box(g, 1.72, .14, .14, .14, 0, 88, '#f0f0ea', n);
+  const [mx, my] = P(1.79, .21, 88);
+  g.fillStyle = C('#c9a54a', 1, n);
+  g.beginPath(); g.moveTo(mx - 5, my + 2); g.lineTo(mx, my - 12); g.lineTo(mx + 5, my + 2); g.fill();
+  if (n) glow(g, cx, cy - rx * .6, 34, 'rgba(180,230,200,.25)');
+});
+const gbkSpr = makeSprite(3, 3, 40, (g, n) => {
+  const [cx, cy] = P(1.5, 1.5), h = 18, rx = 1.35 * TW / SQ2, ry = rx / 2;
+  const gr = g.createLinearGradient(cx - rx, 0, cx + rx, 0);
+  gr.addColorStop(0, C('#e7e5de', 1, n)); gr.addColorStop(1, C('#9ca1a6', 1, n));
+  g.fillStyle = gr;
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); g.lineTo(cx - rx, cy - h);
+  g.ellipse(cx, cy - h, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill();
+  // tiang-tiang fasad
+  g.strokeStyle = C('#7f868c', 1, n); g.lineWidth = .8;
+  for (let a = .15; a < Math.PI; a += .22) {
+    const px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+    g.beginPath(); g.moveTo(px, py); g.lineTo(px, py - h); g.stroke();
+  }
+  g.fillStyle = C('#f2f2ee', 1, n); g.beginPath(); g.ellipse(cx, cy - h, rx, ry, 0, 0, 7); g.fill();
+  g.fillStyle = C('#c1312f', .85, n); g.beginPath(); g.ellipse(cx, cy - h + 2, rx * .82, ry * .82, 0, 0, 7); g.fill();
+  g.fillStyle = n ? '#6fcf5e' : '#4f9a4a'; g.beginPath(); g.ellipse(cx, cy - h + 7, rx * .55, ry * .55, 0, 0, 7); g.fill();
+  g.strokeStyle = n ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.6)'; g.lineWidth = .7;
+  g.beginPath(); g.ellipse(cx, cy - h + 7, rx * .35, ry * .3, 0, 0, 7); g.stroke();
+  if (n) glow(g, cx, cy - h, rx, 'rgba(230,255,220,.22)');
+});
+const hiSpr = makeSprite(1, 1, 60, (g, n) => {
+  const [x, y] = P(.5, .5);
+  // air mancur
+  g.strokeStyle = n ? 'rgba(170,220,255,.9)' : 'rgba(255,255,255,.85)'; g.lineWidth = 1.3;
+  for (let a = 0; a < 10; a++) {
+    const ang = a / 10 * Math.PI * 2, ex = x + Math.cos(ang) * 15, ey = y + Math.sin(ang) * 7.5;
+    g.beginPath(); g.moveTo(x + Math.cos(ang) * 4, y + Math.sin(ang) * 2); g.quadraticCurveTo((x + ex) / 2, y - 14, ex, ey); g.stroke();
+  }
+  box(g, .44, .44, .12, .12, 0, 22, '#d9d4c8', n);
+  const [sx, sy] = P(.5, .5, 22);
+  g.fillStyle = C('#7c6a4f', 1, n);
+  g.fillRect(sx - 3.5, sy - 12, 3, 12); g.fillRect(sx + .5, sy - 11, 3, 11);
+  g.fillRect(sx - 5.5, sy - 22, 1.6, 11); g.fillRect(sx + 3.4, sy - 21, 1.6, 10);
+  g.beginPath(); g.arc(sx - 2, sy - 14, 2, 0, 7); g.arc(sx + 2, sy - 13, 2, 0, 7); g.fill();
+  if (n) glow(g, x, y - 10, 28, 'rgba(140,200,255,.35)');
+});
+
+// ---------------------------------------------------------------- objek
+const objs = [];
+const blinkers = [];
+function addObj(spr, ax, ay, fw, fd, rects) {
+  const [wx, wy] = P(ax, ay);
+  objs.push({ spr, x: wx - spr.ox, y: wy - spr.oy, key: ax + ay + (fw + fd) / 2, ax, ay, rects });
+}
+function addTree(x, y) { addObj(pick(treeV).spr, x - .5, y - .5, 1, 1); }
+
+addObj(monasSpr, 13, 2, 1, 1, [{ x: .2, y: .2, w: .6, d: .6, h: 12 }, { x: .43, y: .43, w: .14, d: .14, h: 150 }]);
+addObj(istiqlalSpr, 20, 1, 2, 2, [{ x: .3, y: .3, w: 1.4, d: 1.4, h: 34 }, { x: 1.72, y: .14, w: .14, d: .14, h: 92 }]);
+addObj(gbkSpr, 17, 23, 3, 3, [{ x: .55, y: .55, w: 1.9, d: 1.9, h: 16 }]);
+addObj(hiSpr, 13.5, 14, 1, 1);
+
+const reserved = new Set(['13,2', '20,1', '21,1', '20,2', '21,2', '20,0', '21,0', '20,3', '21,3']);
+for (let i = 17; i <= 19; i++) for (let j = 23; j <= 25; j++) reserved.add(i + ',' + j);
+
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  const t = T[i][j];
+  if (reserved.has(i + ',' + j)) continue;
+  if (t === 'L') {
+    if (rnd() < .55) addTree(i + .3 + rnd() * .4, j + .3 + rnd() * .4);
+    if (rnd() < .3) addTree(i + .15 + rnd() * .7, j + .15 + rnd() * .7);
+  } else if (t === 'P') {
+    if (j <= 5 && i !== 13 && j !== 2 && rnd() < .25) addTree(i + .5, j + .5);
+  } else if (t === 'S') {
+    const da = distAve(i);
+    if (j >= 7) {
+      if (rnd() < (da === 1 ? .6 : .78)) {
+        const near = da <= 1, frontHI = j > 14 && j < 19 && da <= 2;
+        const lo = frontHI ? 0 : near ? 7 : 0, hi = frontHI ? 7 : near ? 16 : 10;
+        const v = towerV[lo + ((rnd() * (hi - lo)) | 0)];
+        addObj(v.spr, i, j, 1, 1, v.rects, v);
+        if (v.h > 150) blinkers.push(P(i + .5, j + .5, v.top + 2));
+      } else addTree(i + .5, j + .5);
+    } else {
+      const r = rnd();
+      if (r < .6) { const v = pick(midV); addObj(v.spr, i, j, 1, 1, v.rects); }
+      else if (r < .75) { const v = towerV[(rnd() * 6) | 0]; addObj(v.spr, i, j, 1, 1, v.rects); }
+      else addTree(i + .5, j + .5);
+    }
+  } else if (t === 'D') {
+    const nearRiver = river.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) <= 1);
+    const r = rnd();
+    if (nearRiver && r < .45) { addTree(i + .5, j + .5); }
+    else if (r < .8) { const v = pick(houseV); addObj(v.spr, i, j, 1, 1, v.rects); }
+    else if (r < .88) { const v = pick(midV); addObj(v.spr, i, j, 1, 1, v.rects); }
+    else addTree(i + .3 + rnd() * .4, j + .3 + rnd() * .4);
+  } else if (t === 'G') {
+    const r = rnd();
+    if (r < .45) { const v = pick(midV); addObj(v.spr, i, j, 1, 1, v.rects); }
+    else if (r < .75) { const v = pick(houseV); addObj(v.spr, i, j, 1, 1, v.rects); }
+    else addTree(i + .5, j + .5);
+  }
+}
+// pohon di tepi rel & jalan protokol
+for (let j = 7; j < N; j += 2) if (!ROWS.includes(j)) { addTree(12.85, j + .5); addTree(15.15, j + .5); }
+objs.sort((a, b) => a.key - b.key);
+
+// ---------------------------------------------------------------- tanah (cache)
+const TILEC = { G: '#86b25c', L: '#8cc063', P: '#dcd5c3', S: '#cbc6ba', D: '#c9b98f', R: '#4d5157', A: '#4a4e54', W: '#3f86b5', B: '#7a7f86', K: '#8f8574', X: '#5a5d62' };
+const ground = document.createElement('canvas');
+ground.width = Math.ceil(N * TW * DPR); ground.height = Math.ceil((N * TH + SL) * DPR);
+(() => {
+  const g = ground.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, N * HW * DPR, 0);
+  // alas diorama
+  poly(g, [P(0, N), P(N, N), P(N, N, -SL), P(0, N, -SL)], '#7a5a3c');
+  poly(g, [P(N, 0), P(N, N), P(N, N, -SL), P(N, 0, -SL)], '#5c432d');
+  poly(g, [P(0, N), P(N, N), P(N, N, -6), P(0, N, -6)], '#5f7f3f');
+  poly(g, [P(N, 0), P(N, N), P(N, N, -6), P(N, 0, -6)], '#4a6631');
+  g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1;
+  for (const z of [-15, -24]) {
+    g.beginPath(); let a = P(0, N, z), b = P(N, N, z), c = P(N, 0, z);
+    g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.stroke();
+  }
+  // tile
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const t = T[i][j];
+    const v = (t === 'R' || t === 'A' || t === 'W') ? 1 : .97 + ((i * 7 + j * 13) % 5) * .015;
+    const col = C(TILEC[t], v);
+    g.strokeStyle = col; g.lineWidth = .8;
+    poly(g, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], col);
+    g.stroke();
+  }
+  // tepi sungai & jembatan
+  for (const [i, j] of river) {
+    if (T[i][j] === 'B') {
+      g.fillStyle = '#3f86b5';
+      poly(g, [P(i, j - .02), P(i + 1, j - .02), P(i + 1, j + .08), P(i, j + .08)], '#3a7aa5');
+      poly(g, [P(i, j + 1.02), P(i + 1, j + 1.02), P(i + 1, j + .92), P(i, j + .92)], '#9aa0a6');
+    } else {
+      poly(g, [P(i + .15, j + .3), P(i + .45, j + .3), P(i + .45, j + .34), P(i + .15, j + .34)], 'rgba(255,255,255,.25)');
+      poly(g, [P(i + .5, j + .7), P(i + .8, j + .7), P(i + .8, j + .74), P(i + .5, j + .74)], 'rgba(255,255,255,.2)');
+    }
+  }
+  // marka jalan
+  const vertRoad = i => COLS.includes(i) || AVE.includes(i) || i === RAIL;
+  const dash = (pts) => poly(g, pts, 'rgba(255,255,255,.75)');
+  for (const j of ROWS) for (let i = 0; i < N; i++) {
+    if (vertRoad(i)) continue;
+    dash([P(i + .25, j + .48), P(i + .75, j + .48), P(i + .75, j + .52), P(i + .25, j + .52)]);
+  }
+  for (const i of COLS) for (let j = 0; j < N; j++) {
+    if (ROWS.includes(j)) continue;
+    dash([P(i + .48, j + .25), P(i + .52, j + .25), P(i + .52, j + .75), P(i + .48, j + .75)]);
+  }
+  for (let j = 6; j < N; j++) {
+    if (ROWS.includes(j)) {
+      // zebra cross
+      for (let k = 0; k < 6; k++) {
+        const x = 13.1 + k * .32;
+        poly(g, [P(x, j - .02), P(x + .16, j - .02), P(x + .16, j - .2), P(x, j - .2)], 'rgba(255,255,255,.7)');
+      }
+      continue;
+    }
+    poly(g, [P(13.97, j), P(14.03, j), P(14.03, j + 1), P(13.97, j + 1)], '#e8c547');
+    poly(g, [P(13.56, j), P(13.6, j), P(13.6, j + 1), P(13.56, j + 1)], 'rgba(255,255,255,.8)');
+    poly(g, [P(14.4, j), P(14.44, j), P(14.44, j + 1), P(14.4, j + 1)], 'rgba(255,255,255,.8)');
+  }
+  // rel KRL
+  g.strokeStyle = '#4a4036'; g.lineWidth = 1;
+  for (const x of [25.22, 25.38, 25.62, 25.78]) {
+    const a = P(x, 0), b = P(x, N);
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+  for (let y = 0; y < N; y += .25) {
+    poly(g, [P(25.15, y), P(25.85, y), P(25.85, y + .05), P(25.15, y + .05)], 'rgba(60,45,35,.5)');
+  }
+  // bundaran HI
+  const [cx, cy] = P(14, 14.5), rx = .44 * TW / SQ2;
+  g.fillStyle = '#d8d2c4'; g.beginPath(); g.ellipse(cx, cy, rx + 3, (rx + 3) / 2, 0, 0, 7); g.fill();
+  g.fillStyle = '#4fa3d1'; g.beginPath(); g.ellipse(cx, cy, rx, rx / 2, 0, 0, 7); g.fill();
+  // stadion: lahan
+  // bayangan bangunan (dipanggang sekali)
+  const sh = document.createElement('canvas'); sh.width = ground.width; sh.height = ground.height;
+  const s = sh.getContext('2d'); s.setTransform(DPR, 0, 0, DPR, N * HW * DPR, 0); s.fillStyle = '#000';
+  for (const o of objs) {
+    if (!o.rects) continue;
+    for (const r of o.rects) {
+      const k = r.h / 75, dx = .55 * k, dy = -.3 * k;
+      const x = o.ax + r.x, y = o.ay + r.y, A = [x, y], B = [x + r.w, y], Cc = [x + r.w, y + r.d], D = [x, y + r.d];
+      const sh2 = p => P(p[0] + dx, p[1] + dy);
+      // bayangan = alas + alas tergeser + sisi penghubung
+      s.beginPath();
+      s.moveTo(...P(...A)); s.lineTo(...P(...B)); s.lineTo(...P(...Cc)); s.lineTo(...P(...D)); s.closePath();
+      s.moveTo(...sh2(A)); s.lineTo(...sh2(B)); s.lineTo(...sh2(Cc)); s.lineTo(...sh2(D)); s.closePath();
+      s.fill('nonzero');
+      for (const [p, q] of [[A, B], [B, Cc], [Cc, D], [D, A]]) {
+        s.beginPath(); s.moveTo(...P(...p)); s.lineTo(...P(...q)); s.lineTo(...sh2(q)); s.lineTo(...sh2(p)); s.closePath(); s.fill();
+      }
+    }
+  }
+  // potong bayangan agar tidak keluar dari peta
+  s.globalCompositeOperation = 'destination-in';
+  poly(s, [P(0, 0), P(N, 0), P(N, N), P(0, N)], '#000');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = .2; g.drawImage(sh, 0, 0); g.globalAlpha = 1;
+})();
+
+// lampu jalan & sprite cahaya
+const glowSpr = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const g = c.getContext('2d'); g.scale(1, .5);
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,214,140,.9)'); gr.addColorStop(.4, 'rgba(255,190,110,.35)'); gr.addColorStop(1, 'rgba(255,170,90,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return c;
+})();
+const dotSpr = (col) => {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+  gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
+  return c;
+};
+const headSpr = dotSpr('rgba(255,245,200,1)'), tailSpr = dotSpr('rgba(255,60,40,1)'), redSpr = dotSpr('rgba(255,40,40,1)');
+const lamps = [];
+for (const j of ROWS) for (let i = 0; i < N; i++) lamps.push(P(i + .5, j + (i % 2 ? .02 : .98)));
+for (const i of COLS) for (let j = 0; j < N; j++) lamps.push(P(i + (j % 2 ? .02 : .98), j + .5));
+for (let j = 6; j < N; j++) { lamps.push(P(13.02, j + .5)); lamps.push(P(14.98, j + .5)); }
+
+// ---------------------------------------------------------------- lalu lintas
+const lanes = [];
+const addLane = (ax, c, dir, a, b, bus) => lanes.push({ ax, c, dir, a, b, bus, veh: [] });
+for (const j of ROWS) { addLane('x', j + .28, 1, 0, N); addLane('x', j + .72, -1, 0, N); }
+for (const i of COLS) { addLane('y', i + .72, 1, 0, N); addLane('y', i + .28, -1, 0, N); }
+addLane('y', 14.68, 1, 6, N); addLane('y', 13.32, -1, 6, N);
+addLane('y', 14.2, 1, 6, N, true); addLane('y', 13.8, -1, 6, N, true);
+
+const CARC = ['#e9ecef', '#22262b', '#9aa3ab', '#c0392b', '#2e86de', '#f1f2f6', '#7f8c8d', '#1f3a5f', '#d35400', '#3a9ad9'];
+function makeVeh(bus) {
+  if (bus) return { type: 'bus', len: .92, wid: .24, col: '#2d6cb5', vmax: 1.1 };
+  const r = rnd();
+  if (r < .45) return { type: 'motor', len: .17, wid: .07, col: pick(['#c0392b', '#222', '#2e86de', '#ddd', '#e67e22']), rider: pick(['#2fa84f', '#2fa84f', '#1d1d1d', '#e9c46a', '#3a6ea5']), vmax: 1.9 + rnd() * .5 };
+  if (r < .8) return { type: 'car', len: .4, wid: .2, col: pick(CARC), vmax: 1.4 + rnd() * .4 };
+  if (r < .9) return { type: 'bajaj', len: .22, wid: .14, col: pick(['#e67e22', '#2e86de']), vmax: 1.1 };
+  return { type: 'angkot', len: .44, wid: .2, col: pick(['#2a9fd6', '#e8c21c', '#d8452f', '#3aa55b']), vmax: 1.3 };
+}
+function fillLanes(density) {
+  for (const L of lanes) {
+    const len = L.b - L.a;
+    const want = Math.round(len * (L.bus ? .1 : .45) * density);
+    while (L.veh.length > want) L.veh.pop();
+    while (L.veh.length < want) {
+      const v = makeVeh(L.bus);
+      v.s = L.a + rnd() * len; v.v = v.vmax;
+      L.veh.push(v);
+    }
+  }
+}
+
+// KRL
+const trains = [
+  { x: 25.3, dir: 1, s: -3, cars: 6 },
+  { x: 25.7, dir: -1, s: N + 14, cars: 6 },
+];
+const TCAR = .86, TLOOP = N + 26;
+
+// ---------------------------------------------------------------- awan
+const cloudSpr = (() => {
+  const c = document.createElement('canvas'); c.width = 180; c.height = 80;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  for (const [x, y, r] of [[50, 50, 22], [80, 38, 28], [115, 45, 24], [140, 55, 16], [30, 58, 14], [95, 58, 20]]) {
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  return c;
+})();
+const clouds = Array.from({ length: 5 }, () => ({ x: (rnd() - .5) * N * TW, y: rnd() * N * TH - 120, s: .7 + rnd() * .6, v: 5 + rnd() * 8 }));
+
+// ---------------------------------------------------------------- label
+const LABELS = [
+  ['Monas', 13.5, 2.5, 185], ['Masjid Istiqlal', 21, 2, 110], ['Bundaran HI', 14, 14.5, 62],
+  ['Jl. M.H. Thamrin', 14, 10, 6], ['Jl. Jend. Sudirman', 14, 18.5, 6], ['GBK', 18.5, 24.5, 40],
+  ['Sungai Ciliwung', 2.5, 10, 6], ['KRL Commuter Line', 25.5, 27, 8], ['Medan Merdeka', 10, 4.5, 4],
+];
+
+// ---------------------------------------------------------------- kanvas & kamera
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0;
+const cam = { x: 0, y: 0, z: 1 };
+function fit() {
+  cam.x = 0; cam.y = N * HH - 30;
+  cam.z = Math.min(W / (N * TW + 60), H / (N * TH + 260));
+  cam.z = clamp(cam.z, .25, 2.5);
+}
+function resize() {
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  if (!cam.init) { fit(); cam.init = true; }
+}
+addEventListener('resize', resize);
+resize();
+
+// input
+const ptrs = new Map();
+let pinch0 = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.classList.add('drag'); pinch0 = null; });
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId);
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) {
+    cam.x -= (e.clientX - prev[0]) / cam.z; cam.y -= (e.clientY - prev[1]) / cam.z;
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch0) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch0);
+    pinch0 = d;
+  }
+});
+const up = e => { ptrs.delete(e.pointerId); pinch0 = null; if (!ptrs.size) cv.classList.remove('drag'); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+function zoomAt(sx, sy, f) {
+  const wx = cam.x + (sx - W / 2) / cam.z, wy = cam.y + (sy - H / 2) / cam.z;
+  cam.z = clamp(cam.z * f, .25, 2.5);
+  cam.x = wx - (sx - W / 2) / cam.z; cam.y = wy - (sy - H / 2) / cam.z;
+}
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+cv.addEventListener('dblclick', fit);
+
+// ---------------------------------------------------------------- UI
+const $ = id => document.getElementById(id);
+let minutes = 6 * 60 + 30, speed = 4, density = .55, raining = false, showLabels = true, eco = false;
+fillLanes(density);
+$('time').addEventListener('input', e => { minutes = +e.target.value; });
+$('speeds').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  speed = +b.dataset.speed;
+  [...$('speeds').children].forEach(x => x.classList.toggle('on', x === b));
+});
+$('density').addEventListener('input', e => { density = e.target.value / 100; fillLanes(density); });
+$('rain').onclick = e => { raining = !raining; e.currentTarget.classList.toggle('on', raining); };
+$('labels').onclick = e => { showLabels = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
+$('eco').onclick = e => { eco = !eco; e.currentTarget.classList.toggle('on', eco); };
+$('collapse').onclick = () => { $('ui').classList.toggle('min'); $('collapse').textContent = $('ui').classList.contains('min') ? '+' : '–'; };
+
+// ---------------------------------------------------------------- waktu & langit
+const SKY = [ // jam, atas, bawah
+  [0, '#060a1c', '#141a3a'], [4.6, '#070b20', '#1a2046'], [5.4, '#2a2f5e', '#c9826a'], [6.2, '#5f8fc9', '#f6c08a'],
+  [7.5, '#5aa0dc', '#bfe0f5'], [15.5, '#4f97d6', '#c3e2f5'], [17.3, '#5476b0', '#f5b27a'], [18.1, '#3a3d73', '#e0785a'],
+  [18.9, '#141a3e', '#3b3360'], [20, '#060a1c', '#141a3a'], [24, '#060a1c', '#141a3a'],
+];
+function skyAt(h) {
+  let k = 0; while (k < SKY.length - 2 && SKY[k + 1][0] <= h) k++;
+  const [h0, a0, b0] = SKY[k], [h1, a1, b1] = SKY[k + 1], t = (h - h0) / (h1 - h0);
+  const f = (x, y) => { const c = mixc(hex2rgb(x), hex2rgb(y), t); return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; };
+  return [f(a0, a1), f(b0, b1)];
+}
+const nightAt = h => h < 5 ? 1 : h < 6.4 ? 1 - (h - 5) / 1.4 : h < 17.6 ? 0 : h < 19 ? (h - 17.6) / 1.4 : 1;
+const warmAt = h => Math.max(0, 1 - Math.abs(h - 17.9) / .9) + Math.max(0, 1 - Math.abs(h - 5.9) / .7);
+const PHASES = [[4, 'Dini hari'], [5.5, 'Subuh'], [10, 'Pagi'], [15, 'Siang'], [18, 'Sore'], [24, 'Malam']];
+const phaseAt = h => { for (const [e, n] of PHASES) if (h < e) return n; return 'Malam'; };
+
+// ---------------------------------------------------------------- hujan
+const drops = Array.from({ length: 220 }, () => [Math.random(), Math.random(), .6 + Math.random() * .6]);
+
+// ---------------------------------------------------------------- update
+function vehPos(L, v) {
+  let x, y;
+  if (L.ax === 'x') { x = v.s; y = L.c; } else { x = L.c; y = v.s; }
+  // memutari bundaran HI
+  if (L.ax === 'y' && L.a === 6) {
+    const k = Math.max(0, 1 - ((y - 14.5) / 1.1) ** 2);
+    const tgt = L.c < 14 ? Math.min(L.c, 13.48) : Math.max(L.c, 14.52);
+    x = L.c + (tgt - L.c) * k;
+  } else if (L.ax === 'x' && L.c > 14 && L.c < 15) {
+    const k = Math.max(0, 1 - ((x - 14) / 1.1) ** 2);
+    const tgt = L.c < 14.5 ? 14.06 : 14.94;
+    y = L.c + (tgt - L.c) * k;
+  }
+  return [x, y];
+}
+function update(dt) {
+  minutes = (minutes + speed * dt) % 1440;
+  const rainF = raining ? .6 : 1;
+  for (const L of lanes) {
+    const vs = L.veh;
+    vs.sort((a, b) => (b.s - a.s) * L.dir);
+    for (let k = 0; k < vs.length; k++) {
+      const v = vs[k];
+      let target = v.vmax * rainF;
+      if (k > 0) {
+        const p = vs[k - 1];
+        const gap = (p.s - v.s) * L.dir - (p.len + v.len) / 2;
+        if (gap < .5) target = Math.min(target, Math.max(0, p.v * (gap - .08) / .42));
+      }
+      v.v += (target - v.v) * Math.min(1, dt * 3);
+      v.s += v.v * dt * L.dir;
+      if (L.dir > 0 && v.s > L.b + .3) v.s = L.a - .3;
+      if (L.dir < 0 && v.s < L.a - .3) v.s = L.b + .3;
+    }
+  }
+  for (const t of trains) {
+    t.s += t.dir * 3.2 * dt;
+    if (t.dir > 0 && t.s > TLOOP - 6) t.s = -6;
+    if (t.dir < 0 && t.s < N - TLOOP + 6) t.s = N + 6;
+  }
+  for (const c of clouds) { c.x += c.v * dt; if (c.x > N * HW + 200) c.x = -N * HW - 300; }
+}
+
+// ---------------------------------------------------------------- gambar kendaraan
+function drawVeh(g, v, x, y, along, n, night) {
+  const L = v.len, Wd = v.wid;
+  const w = along === 'x' ? L : Wd, d = along === 'x' ? Wd : L;
+  const x0 = x - w / 2, y0 = y - d / 2;
+  switch (v.type) {
+    case 'motor':
+      box(g, x0, y0, w, d, 1, 3, v.col, n);
+      box(g, x - .03, y - .03, .06, .06, 4, 4.5, v.rider, n);
+      break;
+    case 'car': {
+      box(g, x0, y0, w, d, 1, 3.6, v.col, n);
+      const cw = along === 'x' ? w * .55 : w * .9, cd = along === 'x' ? d * .9 : d * .55;
+      box(g, x - cw / 2, y - cd / 2, cw, cd, 4.6, 2.8, '#2b3a4a', n, v.col);
+      break;
+    }
+    case 'angkot':
+      box(g, x0, y0, w, d, 1, 7, v.col, n);
+      band(g, x0, y0, w, d, 4, 6.5, C('#26323d', 1, n));
+      break;
+    case 'bajaj':
+      box(g, x0, y0, w, d, 1, 7.5, v.col, n);
+      band(g, x0, y0, w, d, 4.5, 7, C('#26323d', 1, n));
+      break;
+    case 'bus':
+      box(g, x0, y0, w, d, 1.5, 11, v.col, n, '#e8ecef');
+      band(g, x0, y0, w, d, 6, 10, C('#1f2a35', 1, n));
+      break;
+    case 'train':
+      box(g, x0, y0, w, d, 1.5, 12, '#eef0f2', n, '#d9dde0');
+      band(g, x0, y0, w, d, 3, 5, C('#d62828', 1, n));
+      band(g, x0, y0, w, d, 6.5, 10, C('#24303c', 1, n));
+      break;
+  }
+}
+
+// ---------------------------------------------------------------- render
+const fpsEl = $('fps');
+let last = performance.now(), fAcc = 0, fN = 0, fT = 0;
+const drawList = [];
+function render(now) {
+  const h = minutes / 60, night = nightAt(h), nq = Math.round(night * 10) / 10;
+  const [top, bot] = skyAt(h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const sg = ctx.createLinearGradient(0, 0, 0, cv.height);
+  sg.addColorStop(0, top); sg.addColorStop(1, bot);
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, cv.width, cv.height);
+
+  const z = cam.z;
+  ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cam.x * z), DPR * (H / 2 - cam.y * z));
+  const vx0 = cam.x - W / 2 / z, vx1 = cam.x + W / 2 / z, vy0 = cam.y - H / 2 / z, vy1 = cam.y + H / 2 / z;
+
+  ctx.drawImage(ground, -N * HW, 0, N * TW, N * TH + SL);
+  if (night > 0) {
+    ctx.fillStyle = `rgba(6,10,32,${.6 * night})`;
+    poly(ctx, [P(0, 0), P(N, 0), P(N, 0, -SL), P(N, N, -SL), P(0, N, -SL), P(0, N)], ctx.fillStyle);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = night * .85;
+    for (const [x, y] of lamps) if (x > vx0 - 40 && x < vx1 + 40 && y > vy0 - 20 && y < vy1 + 20) ctx.drawImage(glowSpr, x - 26, y - 13, 52, 26);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // susun objek + kendaraan berdasar kedalaman
+  drawList.length = 0;
+  for (const o of objs) drawList.push(o);
+  for (const L of lanes) for (const v of L.veh) {
+    const [x, y] = vehPos(L, v);
+    const fade = clamp(Math.min(v.s - L.a, L.b - v.s) / .7, 0, 1);
+    if (fade <= 0) continue;
+    drawList.push({ veh: v, x, y, key: x + y, along: L.ax, dir: L.dir, fade });
+  }
+  for (const t of trains) for (let k = 0; k < t.cars; k++) {
+    const s = t.s - t.dir * k * (TCAR + .04);
+    if (s < -1 || s > N + 1) continue;
+    const fade = clamp(Math.min(s + .2, N + .2 - s) / .8, 0, 1);
+    if (fade <= 0) continue;
+    drawList.push({ veh: { type: 'train', len: TCAR, wid: .3 }, x: t.x, y: s, key: t.x + s, along: 'y', dir: t.dir, fade, head: k === 0 });
+  }
+  drawList.sort((a, b) => a.key - b.key);
+
+  for (const it of drawList) {
+    if (it.spr) {
+      const s = it.spr;
+      if (it.x > vx1 || it.x + s.w < vx0 || it.y > vy1 || it.y + s.h < vy0) continue;
+      if (night < .02) ctx.drawImage(s.day, it.x, it.y, s.w, s.h);
+      else if (night > .98) ctx.drawImage(s.night, it.x, it.y, s.w, s.h);
+      else {
+        ctx.drawImage(s.day, it.x, it.y, s.w, s.h);
+        ctx.globalAlpha = night; ctx.drawImage(s.night, it.x, it.y, s.w, s.h); ctx.globalAlpha = 1;
+      }
+    } else {
+      const [sx, sy] = P(it.x, it.y);
+      if (sx < vx0 - 40 || sx > vx1 + 40 || sy < vy0 - 30 || sy > vy1 + 30) continue;
+      if (it.fade < 1) ctx.globalAlpha = it.fade;
+      drawVeh(ctx, it.veh, it.x, it.y, it.along, nq, night);
+      if (night > .3) {
+        const half = it.veh.len / 2;
+        const fx = it.along === 'x' ? it.x + it.dir * half : it.x, fy = it.along === 'y' ? it.y + it.dir * half : it.y;
+        const bx = it.along === 'x' ? it.x - it.dir * half : it.x, by = it.along === 'y' ? it.y - it.dir * half : it.y;
+        const [hx, hy] = P(fx, fy, 3), [tx, ty] = P(bx, by, 3);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = night * it.fade;
+        if (it.veh.type !== 'train' || it.head) ctx.drawImage(headSpr, hx - 6, hy - 6, 12, 12);
+        if (it.veh.type !== 'train') ctx.drawImage(tailSpr, tx - 4, ty - 4, 8, 8);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // lampu merah penanda pesawat di puncak gedung
+  if (night > .3 && (now % 1600) < 800) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y] of blinkers) ctx.drawImage(redSpr, x - 5, y - 5, 10, 10);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // awan
+  ctx.globalAlpha = (raining ? .75 : .5) * (1 - night * .6);
+  for (const c of clouds) ctx.drawImage(cloudSpr, c.x, c.y - 120, 180 * c.s, 80 * c.s);
+  ctx.globalAlpha = 1;
+
+  // layar: tint senja, hujan, label
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const warm = warmAt(h);
+  if (warm > 0) { ctx.fillStyle = `rgba(255,130,60,${.1 * warm})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+  if (raining) {
+    ctx.fillStyle = 'rgba(70,85,100,.22)'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = night > .5 ? 'rgba(180,200,230,.35)' : 'rgba(220,230,245,.5)';
+    ctx.lineWidth = DPR;
+    ctx.beginPath();
+    const tt = now / 1000;
+    for (const d of drops) {
+      const x = ((d[0] * cv.width + tt * 60 * d[2]) % cv.width);
+      const y = ((d[1] * cv.height + tt * 900 * d[2]) % cv.height);
+      ctx.moveTo(x, y); ctx.lineTo(x - 4 * DPR, y + 16 * DPR * d[2]);
+    }
+    ctx.stroke();
+  }
+  if (showLabels) {
+    ctx.font = `${12 * DPR}px system-ui,sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const [t, x, y, zz] of LABELS) {
+      const [wx, wy] = P(x, y, zz);
+      const sx = (W / 2 + (wx - cam.x) * z) * DPR, sy = (H / 2 + (wy - cam.y) * z) * DPR - 10 * DPR;
+      if (sx < -100 || sx > cv.width + 100 || sy < -20 || sy > cv.height + 20) continue;
+      const tw = ctx.measureText(t).width + 14 * DPR;
+      ctx.fillStyle = 'rgba(12,18,32,.72)';
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - tw / 2, sy - 10 * DPR, tw, 20 * DPR, 10 * DPR) : ctx.rect(sx - tw / 2, sy - 10 * DPR, tw, 20 * DPR); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(t, sx, sy + .5 * DPR);
+    }
+  }
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const ms = now - last;
+  if (eco && ms < 31) return;
+  last = now;
+  const dt = Math.min(ms / 1000, .1);
+  update(dt);
+  render(now);
+  // UI
+  const m = Math.floor(minutes);
+  $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  $('phase').textContent = phaseAt(minutes / 60) + (raining ? ' · hujan' : '');
+  if (document.activeElement !== $('time')) $('time').value = m;
+  fN++; fT += ms;
+  if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

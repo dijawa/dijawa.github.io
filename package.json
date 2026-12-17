@@ -1,0 +1,17 @@
+{
+  "name": "diorama-jakarta",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Diorama 3D ringan Jakarta Pusat dari data peta OpenStreetMap/Overture",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=app.js",
+    "dev": "esbuild src/main.js --bundle --format=esm --outfile=app.js --servedir=. --serve=8080"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
