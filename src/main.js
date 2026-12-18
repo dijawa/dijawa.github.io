@@ -14,7 +14,7 @@ import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
 import { createPedestrians } from './pedestrians.js';
-import { navigation, setupPanel, reportWeather } from './hud.js';
+import { navigation, setupPanel, reportWeather, updateDay } from './hud.js';
 import { createLocalWeather } from './weather.js';
 import { createBotany } from './materials/botany.js';
 import { masonryTextures } from './materials/architecture.js';
@@ -1092,7 +1092,8 @@ function loop(now) {
   if (eco && ms < 31) return;
   last = now;
   const dt = Math.min(ms / 1000, .1);
-  if (state.clock === 'live') minutes = (Date.now() / 60000 + 420) % 1440;
+  const time=Date.now();
+  if (state.clock === 'live') minutes = (time / 60000 + 420) % 1440;
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
   const reading = localWeather(state.weather==='realtime',LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live');
   const automatic = minutes >= 840 && minutes < 970 ? 'rain' : 'sun';
@@ -1102,7 +1103,8 @@ function loop(now) {
   rainSlow = storm ? .32 : raining ? .55 : 1;
   const wind = Number.isFinite(reading?.wind) ? clamp(reading.wind/12,0,3) : storm ? 3 : 1;
   G.uWind.value = state.wind ? wind : 0;
-  transit.setClock(minutes,state.day,state.clock==='live');
+  const day=updateDay(state.day,minutes,transit.data.holidays,time);
+  transit.setClock(minutes,state.day,state.clock==='live',time);
   if(transit.state.tracked) {
     const p=transit.locate(transit.state.tracked);
     const target=fly?.t1 ?? controls.target;
@@ -1141,9 +1143,9 @@ function loop(now) {
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed);
   const sound=cityAudio.sample();
-  const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,state.day,rainSlow,transit,sound);
+  const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound);
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
-  updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,state.day,weather,pedestrianDensity);
+  updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops);
   shadowCam();

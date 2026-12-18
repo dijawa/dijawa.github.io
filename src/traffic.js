@@ -14,7 +14,7 @@ const palette = ['#e9ecef','#22262b','#9aa3ab','#c0392b','#2e86de','#f1f2f6','#7
 export function trafficLevel(density, hour, day) {
   const rush = Math.max(0,1-Math.abs(hour-8)/3,1-Math.abs(hour-17.5)/3);
   const time = hour<5 || hour>=23 ? .42 : .78+.22*rush;
-  const factor = day==='cfd' ? .58 : day==='friday' ? .91 : 1;
+  const factor = day==='cfd' ? .58 : day==='weekend' ? .75 : day==='friday' ? .91 : 1;
   // At the maximum setting users can force gridlock even outside rush hour.
   return density*(1-(1-time*factor)*(1-density*density));
 }

@@ -92,6 +92,10 @@
   @media(pointer:coarse){#regionSearch{font-size:16px}#regionOptions [role=option]{padding-block:13px}}
   .choices{gap:5px;margin:0 0 10px}
   .choices button{background:#1733300b;flex:1;height:37px;font-size:12px;font-weight:600;border-radius:11px}
+  #days{flex-wrap:wrap}
+  #days #today{flex:1 0 100%;height:53px;justify-content:flex-start;text-align:left;gap:9px;padding:0 12px}
+  #todayDate{display:block;font-size:11px;font-weight:500;margin-top:2px}
+  #todayMode{margin-left:auto;background:#14352e11;font-size:11px;border-radius:10px;padding:4px 8px}
   #weather{flex-wrap:wrap}
   #weather button{height:66px;flex-direction:column;font-size:11px}
   #weather svg{width:22px;height:22px}
@@ -446,15 +450,18 @@
   <section class="sheet" id="daySheet" aria-labelledby="dayTitle" hidden>
     <h2 id="dayTitle">Hari dan lalu lintas</h2>
     <div class="choices" id="days" role="group" aria-label="Pilih hari">
+      <button id="today" data-icon="calendar" data-mode="today" title="Ikuti tanggal Jakarta dan jam simulasi">
+        <span>Hari ini<small id="todayDate"></small></span><span id="todayMode"></span>
+      </button>
       <button class="on" data-mode="work">Hari kerja</button><button data-mode="friday">Jumat</button><button data-mode="cfd" title="Hari bebas kendaraan">CFD</button>
     </div>
-    <label for="density">Kepadatan mobil &amp; motor<output id="dval" for="density">30%</output></label>
-    <input id="density" type="range" min="0" max="100" value="30">
+    <label for="density">Kepadatan mobil &amp; motor<output id="dval" for="density">10%</output></label>
+    <input id="density" type="range" min="0" max="100" value="10">
     <div class="choices" id="trafficPresets" role="group" aria-label="Kemacetan">
       <button data-level="20">Lancar</button><button data-level="60">Padat</button><button data-level="100">Macet</button>
     </div>
-    <label for="pedestrians">Kepadatan pejalan kaki<output id="pedestrianValue" for="pedestrians">20%</output></label>
-    <input id="pedestrians" type="range" min="0" max="100" value="20">
+    <label for="pedestrians">Kepadatan pejalan kaki<output id="pedestrianValue" for="pedestrians">15%</output></label>
+    <input id="pedestrians" type="range" min="0" max="100" value="15">
   </section>
   <section class="sheet" id="transitSheet" aria-labelledby="transitTitle" hidden>
     <h2 id="transitTitle">Transportasi umum</h2>

@@ -15,14 +15,15 @@ const capacity = 720;
 export function activity(kind, hour, day) {
   const peak = (at, span) => Math.max(0, 1 - Math.abs(hour-at)/span);
   const open = hour >= 5 && hour < 22;
+  const off = day==='cfd' || day==='weekend';
   switch (kind) {
     case 'gbk': return open ? .2+.8*Math.max(peak(7,3.5),peak(17.5,3.2),day==='cfd' ? peak(8,4) : 0) : .015;
-    case 'office': return day==='cfd' ? .09 : .04 + .96*Math.max(peak(8,3),peak(12.5,2)*.82,peak(17,3));
+    case 'office': return off ? .09 : .04 + .96*Math.max(peak(8,3),peak(12.5,2)*.82,peak(17,3));
     case 'station': return (open ? .38 : .09) + .62*Math.max(peak(7.5,3),peak(17.5,3));
     case 'market': return .08 + .92*Math.max(peak(7,5),peak(13,6)*.6);
     case 'mall': return .20 + .80*Math.max(peak(13,5)*.82,peak(19,4));
     case 'hotel': return .34 + .6*Math.max(peak(9,5),peak(15,4),peak(19,4)*.7);
-    case 'campus': return day==='cfd' ? .08 : .04 + .83*peak(12,7);
+    case 'campus': return off ? .08 : .04 + .83*peak(12,7);
     default: return open ? .4 + .6*Math.max(peak(7,4),peak(16,4),day==='cfd' ? peak(9,6) : 0) : .06;
   }
 }

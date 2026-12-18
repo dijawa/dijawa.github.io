@@ -5,12 +5,23 @@ export function clockText(seconds) {
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 }
 
+export function jakartaDate(now,holidays) {
+  const date=new Date(now+7*3600000);
+  const key=date.toISOString().slice(0,10).replaceAll('-','');
+  return {weekday:date.getUTCDay(),holiday:holidays.includes(key)};
+}
+
+export function todayMode({weekday,holiday},minutes) {
+  if(weekday===0 && minutes>=330 && minutes<600)return 'cfd';
+  if(holiday || weekday===0 || weekday===6)return 'weekend';
+  return weekday===5 ? 'friday' : 'work';
+}
+
 export function calendarDays(day,live,holidays,now=Date.now()) {
-  if(!live)return day==='cfd' ? ['weekend','weekend'] : ['weekday','weekday'];
+  if(!live && day!=='today')return day==='cfd' ? ['weekend','weekend'] : ['weekday','weekday'];
   return [0,1].map(back=>{
-    const date=new Date(now+(7-back*24)*3600000);
-    const key=date.toISOString().slice(0,10).replaceAll('-','');
-    return date.getUTCDay()%6===0 || holidays.includes(key) ? 'weekend' : 'weekday';
+    const {weekday,holiday}=jakartaDate(now-back*DAY*1000,holidays);
+    return weekday%6===0 || holiday ? 'weekend' : 'weekday';
   });
 }
 

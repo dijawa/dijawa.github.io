@@ -188,9 +188,8 @@ export function createTransit(world,view,data) {
   }
 
   let now=0,days,calendarKey;
-  function setClock(minutes,day,live) {
-    const date=Date.now();
-    const key=live?Math.floor((date+7*3600000)/86400000):day;
+  function setClock(minutes,day,live,date=Date.now()) {
+    const key=live || day==='today' ? Math.floor((date+7*3600000)/86400000) : day;
     if(key!==calendarKey) {
       calendarKey=key;
       days=calendarDays(day,live,data.holidays,date);

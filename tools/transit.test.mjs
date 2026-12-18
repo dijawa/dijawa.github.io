@@ -6,11 +6,31 @@ import * as THREE from 'three';
 import { createTransit, prepareNetwork, samplePath, simulatedMeters, elevation } from '../src/transit.js';
 import { busLaneIndex, createTraffic, laneSpeed, trafficLevel } from '../src/traffic.js';
 import { Viewport } from '../src/viewport.js';
-import { calendarDays, clockText, timetable, tripPosition } from '../src/timetable.js';
+import { calendarDays, clockText, jakartaDate, timetable, todayMode, tripPosition } from '../src/timetable.js';
 
 const network=prepareNetwork(JSON.parse(gunzipSync(readFileSync(new URL('../data/transit.bin.gz',import.meta.url)))));
 const {routes,stops}=network;
 const get=id=>routes.find(r=>r.id===id);
+
+test('today changes at midnight WIB and only applies CFD during Sunday morning hours',()=>{
+  const mode=(utc,minutes=461)=>todayMode(jakartaDate(Date.parse(utc),[]),minutes);
+  assert.equal(mode('2026-12-17T16:59Z'),'work');
+  assert.equal(mode('2026-12-17T17:00Z'),'friday');
+  assert.equal(mode('2026-12-18T17:00Z'),'weekend');
+  const sunday='2026-12-19T17:00Z';
+  assert.equal(mode(sunday,329),'weekend');
+  assert.equal(mode(sunday,330),'cfd');
+  assert.equal(mode(sunday,599.99),'cfd');
+  assert.equal(mode(sunday,600),'weekend');
+});
+
+test('today observes holidays even with a simulated clock and keeps manual workdays selectable',()=>{
+  const now=Date.parse('2026-12-24T17:00Z');
+  const holidays=['20261225'];
+  assert.equal(todayMode(jakartaDate(now,holidays),461),'weekend');
+  assert.deepEqual(calendarDays('today',false,holidays,now),['weekend','weekday']);
+  assert.deepEqual(calendarDays('work',false,holidays,now),['weekday','weekday']);
+});
 
 test('camera tracks the selected train across a station stop and releases on arrival or filter change',()=>{
   const transit=createTransit(new THREE.Group(),{scale:1,batch(){}},network);

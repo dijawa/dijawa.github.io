@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { setupRegionPicker } from './region-picker.js';
 import { setupCityAudio } from './city-audio.js';
+import { jakartaDate, todayMode } from './timetable.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -40,6 +41,27 @@ function icon(button, name) {
   const fill = ['play','pause'].includes(name) ? 'currentColor' : 'none';
   button.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="'+fill+'" d="'+icons[name]+'"/></svg>');
   if (button.title && !button.textContent.trim()) button.setAttribute('aria-label', button.title);
+}
+
+const dateLabel=new Intl.DateTimeFormat('id-ID',{
+  timeZone:'Asia/Jakarta',weekday:'short',day:'numeric',month:'short',year:'numeric'
+});
+const dayNames={work:'Hari kerja',friday:'Jumat',weekend:'Akhir pekan',cfd:'CFD'};
+let lastDate, today, lastMode;
+export function updateDay(selected,minutes,holidays,now) {
+  const key=Math.floor((now+7*3600000)/86400000);
+  if(key!==lastDate){
+    lastDate=key;
+    today=jakartaDate(now,holidays);
+    $('todayDate').textContent=dateLabel.format(now)+' WIB';
+    lastMode=null;
+  }
+  const mode=todayMode(today,minutes);
+  if(mode!==lastMode){
+    lastMode=mode;
+    $('todayMode').textContent=today.holiday && mode==='weekend' ? 'Hari libur' : dayNames[mode];
+  }
+  return selected==='today' ? mode : selected;
 }
 
 export function setupPanel(state, stopFollowing) {
