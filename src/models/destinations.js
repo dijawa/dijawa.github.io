@@ -53,7 +53,16 @@ function kit(m,detail){
     shape(drum,0xb4ba94,x,.65,z,w+3,.8,d+3);
     m.shape(drum,0x338d9b,x,1,z,w,.3,d,0,true);
   }
-  return {box,beam,shape,building,tree,lake,text,detail,frame:m.frame};
+  function actor(draw,animate){
+    const part=builder(0,0);
+    draw(kit(part,detail));
+    const child=part.finish();
+    m.group.add(child);
+    const tick=t=>animate(child,t);
+    (m.group.userData.ticks??=[]).push(tick);
+    tick(0);
+  }
+  return {box,beam,shape,building,tree,lake,text,detail,frame:m.frame,actor};
 }
 
 function heritage(k,id){

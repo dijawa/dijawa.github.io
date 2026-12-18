@@ -78,9 +78,33 @@ Cari **PIK 1**, **PIK 2**, **Ragunan**, **Taman Mini**, **Scientia Square Park**
 
 Tujuh petak wisata tambahan memuat taman, perairan beserta pulau di dalamnya, jalur dan titik pohon sesuai bidang pandang. Bentuk pesisir PIK, danau, lokasi utama dan jalur berasal dari OpenStreetMap melalui OpenFreeMap. Model arsitektur, kandang, tanaman, hewan, letak wahana di dalam tapak dan sudut kamera merupakan interpretasi diorama. Kabin kereta gantung TMII bersifat statis.
 
-Pencarian **Bandara Soekarno-Hatta** mencakup tampilan kawasan, tiga terminal, dan stasiun bandara. Pesawat di apron dan kompleks stasiun bandara bersifat visual. Sembilan stasiun KRL lainnya menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
+Pencarian **Bandara Soekarno-Hatta** mencakup tampilan kawasan, tiga terminal, dan stasiun bandara. Pesawat di apron dan kompleks stasiun bandara bersifat visual. Delapan belas stasiun KRL menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
 
 Model adalah interpretasi diorama. Detail fasad, atap, wahana, kebun, terminal dan peron bersifat perkiraan. Tujuh mal Jakarta memakai poligon tapak yang disederhanakan dari OpenStreetMap melalui OpenFreeMap. Untuk memperbaruinya dari cache lokal, jalankan `python tools/build_mall_plans.py` setelah menyiapkan dependensi pengolah petak. Model lain memakai tapak regional atau susunan bagian yang dibuat di sekitar lokasi POI.
+
+### Pelabuhan, bandara dan kehidupan sehari-hari
+
+Cari **Pesawat** untuk mengikuti pendaratan di Halim, lepas landas di Soekarno-Hatta atau perjalanan ke Terminal 2. Kamera mengikuti pesawat selama 16 detik. Geser peta atau gunakan kontrol zoom untuk berhenti mengikuti. Pilih kembali pintasan untuk memutar ulang. Gerak pesawat, kapal dan derek berjalan dalam siklus ilustratif, terpisah dari jam dan jadwal KRL.
+
+Coba **Tanjung Priok** untuk melihat derek kontainer dan kapal penumpang, **Sunda Kelapa** untuk pinisi, serta **Pulau Pramuka** untuk dermaga, resor, perahu nelayan dan mercusuar. **Jababeka** dan **Cikarang Dry Port** menampilkan bongkar muat. Cari **Pasar Modern BSD** atau **Ruko** untuk melihat gerobak makanan, pengemudi ojek dan kendaraan parkir.
+
+Pintasan **Kampung**, **Kompleks perumahan** dan **Ruko** masing-masing membuka satu dari enam contoh pada tapak tepi jalan. **Puncak** dan **Persawahan** menampilkan kebun teh berbukit dan petak sawah di Bogor. Titik acuan dan bentuk lintasan Sentul memakai data peta lokal. Susunan rumah, lereng, bangunan, dermaga dan kegiatan di dalam kawasan merupakan interpretasi diorama.
+
+## Infrastruktur jalan dan rel
+
+Cari **Perlintasan KRL**, atur hari kerja dan jalankan jam mulai 07.41 WIB. KRL 1634F melintas sekitar 07.41.49, disusul KRL 1645 dari arah sebaliknya sekitar 07.48.11. Palang mengikuti posisi dan panjang rangkaian, termasuk saat jam digeser. Cari **Depo KRL Depok** untuk melihat jalur parkir dan rangkaian statis. Jalur atas Manggarai juga bersifat visual.
+
+Kelompok **Infrastruktur** menyediakan contoh gerbang tol, penyeberangan, simpang, rest area, SPBU, minimarket, dan SUTET. Palang tol merespons kendaraan di lajur masing-masing. Fase lampu lalu lintas, antrean, tujuan pada rambu hijau, ukuran tapak, jarak antartiang dan bentuk bangunan merupakan perkiraan diorama. Detail kecil hanya muncul dari dekat. Mode hemat memperpendek jarak tampil.
+
+Untuk memperbarui `data/infrastructure.bin.gz`, jalankan `python tools/build_infrastructure.py` dari direktori proyek setelah membuat petak metro, profil ketinggian jalan dan jaringan transit. Skrip membaca cache OpenFreeMap z14 di `raw/dki` dan `raw/metro`, serta tiga respons JSON [OpenStreetMap](https://www.openstreetmap.org/copyright) dari Overpass. Gunakan kotak batas `(-6.75,106.40,-6.0,107.32)` untuk setiap kueri berikut.
+
+| Berkas lokal | Kueri Overpass QL |
+| --- | --- |
+| `raw/power.json` | `[out:json];way[power=line](-6.75,106.40,-6.0,107.32);out geom;` |
+| `raw/highway=traffic_signals.json` | `[out:json];node[highway=traffic_signals](-6.75,106.40,-6.0,107.32);out body;` |
+| `raw/railway=level_crossing.json` | `[out:json];node[railway=level_crossing](-6.75,106.40,-6.0,107.32);out body;` |
+
+Skrip mencocokkan objek dengan ruas yang tergambar, menyaring persilangan bertingkat dan mengurangi kepadatan model yang berdekatan. Cakupan bergantung pada data peta dan jalur yang disimulasikan. Jalankan `node --test tools/infrastructure.test.mjs tools/sites.test.mjs` untuk memeriksa perlintasan, gerbang, sinyal dan model stasiun.
 
 ## Memori dan viewport
 

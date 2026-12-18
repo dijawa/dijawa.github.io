@@ -131,7 +131,7 @@ export function splitLines(rows,span=900) {
 
 // Satu penampang bersama di tiap sambungan. Busur dibatasi oleh ruas terpendek
 // agar tikungan berurutan tidak saling melampaui atau membentuk ujung runcing.
-function sections({pts,offset=0,cutStart,cutEnd},r,kind,emit) {
+export function sections({pts,offset=0,cutStart,cutEnd},r,kind,emit) {
   const points=[];
   let dist=offset;
   for(let i=0;i<pts.length;i+=2){
@@ -193,7 +193,7 @@ function sections({pts,offset=0,cutStart,cutEnd},r,kind,emit) {
 // Place lamp sprites in the same distance coordinates as the asphalt shader.
 // Interpolate the kerb over the rounded bends, including half-segment tile cuts.
 export const lampSpacing=34;
-export function streetLampPositions(lines) {
+export function streetLampPositions(lines,pole) {
   const positions=[];
   for(const line of lines) {
     const r=line.w/2;
@@ -206,7 +206,12 @@ export function streetLampPositions(lines) {
           const side=(i%2 ? -1 : 1)*(r-1)/r;
           const east=prev.x+(x-prev.x)*f+side*(prev.nx+(nx-prev.nx)*f);
           const north=prev.y+(y-prev.y)*f+side*(prev.ny+(ny-prev.ny)*f);
-          positions.push(east,7,-north);
+          if(pole){
+            if(!line.gaps?.some(([a,b])=>(i+.5)*lampSpacing>=a && (i+.5)*lampSpacing<=b)){
+              const d=Math.sign(side)*1.4/r;
+              pole(east,north,d*(prev.nx+(nx-prev.nx)*f),d*(prev.ny+(ny-prev.ny)*f));
+            }
+          }else positions.push(east,7,-north);
         }
       }
       prev={t,x,y,nx,ny};

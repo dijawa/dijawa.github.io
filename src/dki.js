@@ -12,6 +12,36 @@ import { districtMaterial, groundMaterial } from './shaders.js';
 
 const widths = [22,20,16,12,9,6,4.5,4.2,9];
 
+// Replace only the old track bed inside the depot. Through lines and the
+// approaches on both sides of a long segment must remain connected.
+export function clipYard(pts,yard){
+  const c=Math.cos(yard.angle),s=Math.sin(yard.angle),parts=[];
+  let part=[];
+  for(let i=2;i<pts.length;i+=2){
+    const x=pts[i-2],n=pts[i-1],dx=pts[i]-x,dn=pts[i+1]-n;
+    const a=x-yard.x,b=n+yard.z;
+    let lo=0,hi=1;
+    for(const [p,d,r] of [[a*c+b*s,dx*c+dn*s,181],[a*s-b*c,dx*s-dn*c,35]]){
+      if(Math.abs(d)<1e-8){
+        if(Math.abs(p)>r)hi=-1;
+      }else{
+        const t=(-r-p)/d,u=(r-p)/d;
+        lo=Math.max(lo,Math.min(t,u));
+        hi=Math.min(hi,Math.max(t,u));
+      }
+    }
+    if(!part.length)part.push(x,n);
+    if(lo>=hi)part.push(x+dx,n+dn);
+    else{
+      if(lo>0)part.push(x+lo*dx,n+lo*dn);
+      if(part.length>=4)parts.push(part);
+      part=hi<1?[x+hi*dx,n+hi*dn,x+dx,n+dn]:[];
+    }
+  }
+  if(part.length>=4)parts.push(part);
+  return parts;
+}
+
 // Lapis regional memakai tapak berorientasi. Detail pusat dipertahankan terpisah.
 // Atap perisai dan balok berbagi satu mesh. Shader meratakan atap bangunan tinggi.
 function blockGeometry() {
@@ -100,7 +130,8 @@ export function districtTrees(region, tile, inside) {
   return trees;
 }
 
-export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,traffic,addPlaces,addWalks,sites}) {
+export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,traffic,addPlaces,addWalks,sites,inLot}) {
+  const yard=sites.find(s=>s.id==='depoDepok');
   addPgn(root, tall);
   const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
@@ -122,9 +153,11 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     }
     addVenues(tile,slot,viewport,tall);
     const inIcon=addIcons(tile,slot,viewport,tall);
-    const inSite=fitSites(tile,sites,inside);
+    const inSite=fitSites(tile,sites,inside,inLot);
     replacePgnBlocks(tile);
     const roads=[], lines=[[],[],[],[]], decks=[];
+    const hasYard=yard && yard.bounds.intersectsBox(new THREE.Box3(
+      new THREE.Vector3(tile.bounds[0],0,-tile.bounds[3]),new THREE.Vector3(tile.bounds[2],5,-tile.bounds[1])));
     const { blocks, count, x, y } = tile;
     for (const [i,[cls,pts]] of tile.roads.entries()) {
       const profile=slot.entry.grades?.[i];
@@ -133,7 +166,9 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
         continue;
       }
       const layer = cls <= 4 ? 0 : cls <= 6 ? 1 : cls - 5;
-      lines[layer].push({pts,w:widths[cls]});
+      if(cls===7 && hasYard){
+        for(const part of clipYard(pts,yard))lines[layer].push({pts:part,w:widths[cls]});
+      }else lines[layer].push({pts,w:widths[cls]});
       if (cls < 5) roads.push({pts,cls});
     }
     const local={level:()=>slot.tier<3?1:0};

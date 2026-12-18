@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 // Scheme, cladding, trim, illuminated entrance name and approach bearing.
 export const designs = {
+  'Plaza Bintaro Jaya':['arcade',0xf3d6ae,0xa74830,'BINTARO PLAZA',45],
+  'Grand Galaxy Park':['garden',0xe8e3cd,0x568132,'GRAND GALAXY PARK',-85],
   'Pondok Indah Mall 1':['arcade',0xe2c19f,0x915347,'PONDOK INDAH 1',-85],
   'Pondok Indah Mall 2':['barrel',0xd5d8d7,0x26798c,'PONDOK INDAH 2',87],
   'Pondok Indah Mall 3':['ribbons',0xe5e2da,0x88704a,'PONDOK INDAH 3',42],

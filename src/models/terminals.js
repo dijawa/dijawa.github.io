@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 
 const silver=0xd7dddf,white=0xf2f0e6,glass=0x315468,red=0xa34d30;
 const roof=new THREE.ConeGeometry(.7071,1,4).rotateY(Math.PI/4);
@@ -9,6 +9,15 @@ const body=new THREE.SphereGeometry(.5,16,8);
 // The orientation comes from the timetable trace. Leave the central pair of
 // through tracks clear of supports and put the ticket hall on the land side.
 export const stations={
+  'Jurangmangu':['jurangmanguRail',0x338672,152,'bridge',-1],
+  'Pondok Ranji':['ranjiRail',0xb85634,142,'gable',1],
+  'Cisauk':['cisaukRail',0x45869e,168,'bridge',1],
+  'Manggarai':['manggaraiRail',0x355672,192,'hub',1],
+  'Tanah Abang':['abangRail',0x397975,176,'hub',-1],
+  'Jatinegara':['jatinegaraRail',0xa94a2d,180,'vault',1],
+  'Universitas Indonesia':['uiRail',0xbf8325,156,'gable',1],
+  'Pondok Cina':['cinaRail',0x466790,150,'bridge',-1],
+  'Citayam':['citayamRail',0x338477,144,'gable',1],
   'Bogor':['bogorRail',0x556e56,162,'heritage',1],
   'Depok Baru':['depokRail',0x247580,132,'gable',-1],
   'Tangerang':['tangerangRail',0xc07035,142,'heritage',-1],
@@ -22,7 +31,7 @@ export const stations={
 };
 export function station({box,shape,building,text,detail},id){
   const [name,[,accent,length,style,side]]=Object.entries(stations).find(([,p])=>p[0]===id);
-  const classic=style==='heritage',modern=style==='vault'||style==='bridge'||style==='airport';
+  const classic=style==='heritage',modern=['vault','bridge','airport','hub'].includes(style);
   const width=modern?23:16;
   if(style==='airport')for(const s of [-1,1]){
     box(0x807e77,0,.87,s*2.05,185,1.2,3.8);
@@ -38,7 +47,36 @@ export function station({box,shape,building,text,detail},id){
       box(accent,i,2.84,6.5*s,2,.8,.61);
     }
   }
-  if(style==='vault'||style==='airport'){
+  // The two carriageways of the Tanah Abang flyover pass diagonally above
+  // the centre of the platforms. Keep the upper hall entirely to one side.
+  if(id==='abangRail'){
+    building(-19,0,24,21,5.8,white,null,0,8.2);
+    for(const s of [-1,1]){
+      box(accent,-19,13.6,s*10.8,24,.8,.6);
+      for(const x of [-29,-9])box(silver,x,4.4,s*9,1.4,8,1.4);
+    }
+    shape(roof,accent,-19,15.5,0,25,3,23);
+    building(-19,-17,24,11,10,white,null);
+    box(accent,-19,6,-23,24,2.8,1.1);
+    box(white,-19,4.3,-25,22,.46,5);
+    text('STASIUN TANAH ABANG',-19,6,-23.7,19,Math.PI);
+    return;
+  }
+  if(style==='hub'){
+    const span=length*.76;
+    building(0,0,span,22,6,white,null,0,8.3);
+    for(const s of [-1,1]){
+      box(accent,0,13.9,s*11.5,span,.8,.6);
+      for(let x=-60;x<=60;x+=15)box(silver,x,4.4,s*9.6,1.4,8,1.4);
+    }
+    for(const s of [-1,1]){
+      box(0x948c80,0,14.9,s*3,length,.8,4);
+      for(const d of [-.75,.75])box(silver,0,15.4,s*3+d,length,.16,.16);
+      box(white,0,15.25,s*7,length,1.8,4);
+      for(let x=-84;x<=84;x+=14)box(accent,x,18,s*8,.6,5,.6);
+    }
+    shape(barrel,silver,0,20,0,length,5,20);
+  }else if(style==='vault'||style==='airport'){
     shape(barrel,style==='airport'?silver:0x7294ab,0,8,0,length*.94,8,24);
     for(let i=-4;i<=4;i++)box(white,i*length*.095,8,0,.75,1,24);
     box(glass,0,12,0,length*.88,.52,3);
@@ -58,6 +96,20 @@ export function station({box,shape,building,text,detail},id){
   building(0,z,wide,11,modern?10:7,white,classic?red:null);
   box(accent,0,6,z+side*6,wide,2.8,1.1);
   box(white,0,4.3,z+side*8,wide*.72,.46,5);
+  if(style==='bridge' && ['cisaukRail','jurangmanguRail','cinaRail'].includes(id)){
+    const end=id==='cisaukRail'?54:39;
+    box(glass,0,10,-side*end/2,6,3.8,end);
+    box(accent,0,12,-side*end/2,7,.45,end);
+    building(0,-side*end,9,8,12,silver,null);
+    for(let i=15;i<end;i+=7){
+      box(white,0,4.2,-side*i,1,8,1.4);
+      for(const s of [-1,1])box(white,s*3,10,-side*i,.25,4,.25);
+    }
+  }
+  if(id==='uiRail'||id==='ranjiRail'||id==='citayamRail'||id==='jatinegaraRail'){
+    const count=id==='uiRail'?3:id==='ranjiRail'?2:1;
+    for(let i=0;i<count;i++)shape(roof,id==='uiRail'?red:accent,(i-(count-1)/2)*16,modern?13:10,z,18,6,14);
+  }
   if(classic){
     building(0,z+side*2,14,13,11,white,red);
     shape(round,0x554343,0,10,z+side*8.8,3,.5,3,0);
@@ -65,16 +117,59 @@ export function station({box,shape,building,text,detail},id){
   text('STASIUN '+name.toUpperCase(),0,6,z+side*(classic?9:6.7),20,side<0?Math.PI:0);
 }
 
-function jet({box,shape,detail},x,z,i){
+export function depot({box,beam,building,text,detail}){
+  box(0x8c8b80,0,.83,0,362,1.52,70);
+  building(-90,25,57,12,7,white,red);
+  text('DEPO KRL DEPOK',-90,6,31.35,17);
+  for(let i=-3;i<=3;i++){
+    const z=i*5.4;
+    box(0x645d55,0,1.7,z,272,.3,3.8);
+    for(const d of [-.75,.75]){
+      box(silver,0,1.93,z+d,272,.18,.15);
+      for(const s of [-1,1])beam(silver,[136*s,1.93,z+d],[180*s,1.93,d],.1);
+    }
+    if(i===0||i===2)continue;
+    for(let j=0;j<8;j++){
+      const x=-43+j*20.4+(i%2?23:0);
+      box(silver,x,3.72,z,20,3.5,3.1);
+      box(0x596675,x,5.52,z,13,.48,1.96);
+      box(i<0?0xb93529:0x287784,x,2.84,z,20,.48,3.17);
+      box(glass,x,4.15,z,20.06,1.14,3.14);
+      if(detail)for(let k=-8;k<=8;k+=4)box(white,x+k,3.9,z,.45,2.8,3.19);
+      if(j===0||j===7)box(0xc34230,x+(j?10:-10),3,z,.23,1.5,3.15);
+    }
+  }
+  for(let i=-1;i<=1;i++){
+    const z=i*11;
+    for(const s of [-1,1])box(white,-95,5.5,z+5.45*s,77,8.8,.35);
+    box(0x598496,-95,10,z,79,.7,11);
+    box(silver,-95,10.45,z,71,.3,1.8);
+  }
+}
+
+function airfoil(points,depth){
+  const outline=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
+  return new THREE.ExtrudeGeometry(outline,{depth,bevelEnabled:false}).translate(0,0,-depth/2);
+}
+const wings=airfoil([[-19,7],[-19,5],[-2,-4],[2,-4],[19,5],[19,7],[0,4]],.55).rotateX(Math.PI/2);
+const tail=airfoil([[9,5],[16,13],[18,13],[18,5]],.53).rotateY(-Math.PI/2);
+const intake=new THREE.CylinderGeometry(1,1,.25,12).rotateX(Math.PI/2);
+
+export function jet({box,shape,detail},x,z,i){
   const paint=[0x1c7697,0xac4136,0x2a4e87][i%3];
   shape(body,white,x,4.4,z,5.6,5.8,41);
+  shape(wings,silver,x,4,z,1,1,1);
+  shape(wings,silver,x,6,z+14,.42,.62,.51);
+  shape(tail,paint,x,0,z,1,1,1);
   for(const s of [-1,1]){
-    box(silver,x+s*10,4,z+1,21,.68,5,-s*.37);
-    box(silver,x+s*4,6,z+15,10,.5,3,-s*.34);
-    shape(body,paint,x+s*7,2.7,z-3,2.6,2.6,5);
-    if(detail)for(let j=-6;j<=5;j++)box(glass,x+s*2.65,5,z+j*1.35,.24,.54,.55);
+    box(paint,x+s*19,4.64,z+6,.24,1.8,2);
+    shape(body,paint,x+s*7,2.94,z-2,2.9,2.9,5.5);
+    shape(intake,glass,x+s*7,2.94,z-4,1,1,1);
+    if(detail)for(let j=-10;j<=9;j++){
+      const offset=2.8*Math.sqrt(.95-(j/20.5)**2);
+      box(glass,x+s*offset,5,z+j,.24,.54,.49);
+    }
   }
-  box(paint,x,8,z+15,.6,8,6);
   box(glass,x,5.6,z-17,3,.8,1.3);
 }
 

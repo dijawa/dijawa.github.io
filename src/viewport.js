@@ -63,7 +63,9 @@ export class Viewport {
   }
 
   add(parent, bounds, create, {scaled=false, level=()=>1, update}={}) {
-    this.layers.push({parent,bounds,create,scaled,level,update,object:null,mode:0});
+    const layer={parent,bounds,create,scaled,level,update,object:null,mode:0};
+    this.layers.push(layer);
+    return layer;
   }
 
   // Kelompokkan berdasarkan pusat, tetapi uji seluruh tapak, termasuk objek lintas batas.

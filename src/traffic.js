@@ -57,7 +57,10 @@ export function* deckLanes({sections,lanes,twoWay}) {
 
 function roadCells(roads,flyovers) {
   const lines = stitchLines(roads.filter(r=>r.cls<=5).map(r=>({pts:r.pts,w:widths[r.cls]})));
-  for(const row of lines) row.seed=(Math.imul(Math.round(row.pts[0]),73856093)^Math.imul(Math.round(row.pts[1]),19349663))>>>0;
+  for(const row of lines){
+    row.seed=(Math.imul(Math.round(row.pts[0]),73856093)^Math.imul(Math.round(row.pts[1]),19349663))>>>0;
+    row.queue=[];
+  }
   const cells = new Map();
   for (const row of splitLines(lines,320)) {
     const p=row.pts, cls=widths.indexOf(row.w);
@@ -69,8 +72,8 @@ function roadCells(roads,flyovers) {
     // splitLines duplicates its seam segment. Assign it to the earlier piece.
     const start=row.cutStart ? 2 : 0;
     const offset=(row.offset||0)+(start ? Math.hypot(p[2]-p[0],p[3]-p[1]) : 0);
-    const seed=row.seed;
-    cell.rows.push({p,start,cls,w:row.w,offset,seed,box});
+    const {seed,queue}=row;
+    cell.rows.push({p,start,cls,w:row.w,offset,seed,queue,box});
   }
   for(const path of flyovers) {
     for(const {p,heights,seed,dir} of deckLanes(path)) {
@@ -137,7 +140,7 @@ export function busLaneIndex(routes) {
   };
 }
 
-export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
+export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,controls) {
   const reserved=busLaneIndex(routes);
   const cells=roadCells(roads,flyovers), nearby=[];
   const districts=new Map();
@@ -193,7 +196,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
     const close=view.height<(view.eco ? 380 : 1050);
     const detailLimit=view.eco ? 100 : 620;
     const lod=Math.max(1,Math.floor(view.height/(view.eco ? 1050 : 1800)));
-    if(level>0 && view.height<12000) outer: for(const {p,start,cls,w,offset,seed,heights,dir:flow} of nearby) {
+    if(level>0 && view.height<12000) outer: for(const {p,start,cls,w,offset,seed,heights,queue,dir:flow} of nearby) {
       if(view.height>3600 && cls>2) continue;
       const fill=level*weights[cls];
       const lanes=heights ? 1 : cls===0 ? 4 : cls<=2 ? 6 : cls<=4 ? 4 : 2;
@@ -211,7 +214,13 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
           const gap=moto ? 3.25 : 6.9;
           const off=heights ? 0 : dir*w*(lane>=4 ? .087 : moto ? .424 : slow && cls===4 ? .405 : cls<=2 ? .267 : .215);
           const phase=(seed+lane*3)%16;
-          const travel=slow ? slowPhases[phase] : phases[phase]*(moto ? 1.16 : 1);
+          const raw=slow ? slowPhases[phase] : phases[phase]*(moto ? 1.16 : 1);
+          const wait=queue?.[lane];
+          if(wait?.stop){
+            wait.delay=raw-wait.at;
+            if(!wait.stop.stopped)wait.stop=null;
+          }
+          const travel=raw-(wait?.delay??0);
           const shift=travel*dir + seed%67 + lane*1.91;
           const first=Math.ceil((before-shift)/gap/lod)*lod;
           for(let k=first,s=k*gap+shift-before;s<len;k+=lod,s+=gap*lod) {
@@ -222,6 +231,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
             if(!view.visible(x,y+.8,z,4,false))continue;
             if(!heights && (reserved(x,-z,ux,un)||onDeck?.(x,-z,ux,un)))continue;
             if(day==='cfd' && Math.abs(x+1340)<75 && z>-250 && z<3300)continue;
+            if(controls && view.height<1250){
+              const stop=controls.vehicle(x,-z,ux*dir,un*dir,y);
+              if(stop===false)continue;
+              if(stop && queue && !queue[lane]?.stop)queue[lane]={stop,at:travel,delay:raw-travel};
+            }
             // Aggregate audible traffic during visibility testing, without
             // creating an audio node for each vehicle.
             const type=roadModel(id,cls,moto,slow);

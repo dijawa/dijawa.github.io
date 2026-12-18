@@ -11,6 +11,8 @@ import { setupTransitPanel } from './transit-panel.js';
 import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
 import { siteCatalog, mountSites } from './models/sites.js';
+import { streets } from './models/utilities.js';
+import { loadInfrastructure, infrastructure, lotIndex } from './infrastructure.js';
 import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
@@ -520,9 +522,9 @@ const surfaces={
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let D, region, districts, updateDetails, traffic, transit, destinations, B_COUNT = 0, groundTex;
+let D, region, districts, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
-let updateLabels, updatePedestrians, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
+let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
 
 async function build() {
@@ -530,13 +532,13 @@ async function build() {
   let sources = 0;
   status(mapStage, 5);
   Object.assign(G,masonryTextures(renderer));
-  let locations,network,flyovers;
-  [D, region, groundTex, updateDetails, locations, network, flyovers] = await Promise.all([
+  let locations,network,flyovers,props;
+  [D, region, groundTex, updateDetails, locations, network, flyovers, props] = await Promise.all([
     loadData('data/jakpus.bin.gz'), loadRegion(), phone ? null : loadGround(), cityDetails(tall, at, () => { lastShadow=null; }),
-    loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(), loadFlyovers()
+    loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(), loadFlyovers(), loadInfrastructure()
   ].map(async task => {
     const result = await task;
-    status(mapStage, 5 + 5 * ++sources);
+    status(mapStage, 5 + 4 * ++sources);
     return result;
   }));
   await raf();
@@ -616,6 +618,14 @@ async function build() {
   await raf();
 
   status('Menyusun bangunan…', 56);
+  const inLot=lotIndex(props.lots);
+  D.buildings=D.buildings.filter(b=>{
+    if(b.h>12)return true;
+    const p=b.rings[0];
+    let x=0,n=0;
+    for(let i=0;i<p.length;i+=2){x+=p[i];n+=p[i+1];}
+    return !inLot(x*2/p.length,n*2/p.length);
+  });
   B_COUNT=D.buildings.length;
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
@@ -634,7 +644,7 @@ async function build() {
   status('Menanam pepohonan…', 65);
   await raf();
   const onDeck=deckIndex(flyovers);
-  plantTrees(onDeck);
+  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n));
   D.trees=null;
 
   status('Menyatukan kawasan Jabodetabek…', 72);
@@ -648,7 +658,8 @@ async function build() {
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
   destinations=siteCatalog(network);
-  mountSites(destinations,viewport,tall,world,places,$('region'));
+  controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
+  updateSites=mountSites(destinations,viewport,tall,world,places,$('region'));
   transit = createTransit(world,viewport,network);
   // JIS has a higher label supplied by its stadium tile.
   updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
@@ -661,10 +672,10 @@ async function build() {
   await raf();
 
   status('Menyiapkan lalu lintas…', 84);
-  traffic = createTraffic(world,D.roads,glowTex,network.routes,flyovers,onDeck);
+  traffic = createTraffic(world,D.roads,glowTex,network.routes,flyovers,onDeck,controlsRoad);
   mats.head = traffic.head;
   districts = addDistricts(region,viewport,world,tall,mats,{
-    sites:destinations.sites,
+    sites:destinations.sites,inLot,
     surfaces,rail:roadMaterial('#8a7c6d','rail',5),inside:inPoly,onDeck,traffic,
     addPlaces:updateLabels.addPlaces,addWalks:updatePedestrians.addWalks
   });
@@ -902,12 +913,14 @@ function landmarks() {
 const glowTex = glowTexture();
 function streetLights(roads,scope) {
   mats.street ??= new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
-  scope.batch(tall,roads,r=>mapBounds(r.pts,7,20),rows=>{
+  scope.batch(world,roads,r=>mapBounds(r.pts,8,20),streets,
+    {level:v=>v.height<(v.eco?330:810)?1:0},520);
+  scope.batch(world,roads,r=>mapBounds(r.pts,7,20),rows=>{
     const p=streetLampPositions(rows);
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
     return new THREE.Points(g,mats.street);
-  },{scaled:true,level:view=>view.lights && view.height<=15000 ? 1 : 0},1200);
+  },{level:view=>view.lights && view.height<=15000 ? 1 : 0},1200);
 }
 
 const state = { day:'work', weather:'auto', weatherSource:'bmkg', clock:'play', speed:1, wind:true, ortho:false, pointer:false };
@@ -1060,7 +1073,14 @@ function ui() {
   $('region').onchange = e => {
     const id = e.target.value;
     if (!id) return;
-    if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
+    const preset=destinations.jumps.get(id);
+    if (preset?.follow) {
+      updateSites(0,preset);
+      move(vista(...preset.view));
+      fly.follow=preset.follow;
+      fly.elapsed=0;
+    }
+    else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
     else if (id === 'main') move(overview());
     else if (id === 'hi') move(thamrin());
@@ -1151,9 +1171,15 @@ function loop(now) {
     (fly?.p1 ?? camera.position).add(offset);
   }
   if (fly) {
+    if(fly.follow){
+      fly.elapsed+=dt;
+      const delta=fly.follow(fly.elapsed).sub(fly.t1);
+      fly.t1.add(delta);
+      fly.p1.add(delta);
+    }
     fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t * fly.t * (3 - 2 * fly.t);
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
-    if (fly.t >= 1) fly = null;
+    if (fly.t >= 1 && (!fly.follow || fly.elapsed>=16)) fly = null;
   }
   controls.update();
   const dist = camera.position.distanceTo(controls.target);
@@ -1183,7 +1209,10 @@ function loop(now) {
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
+  controlsRoad.begin(minutes*60,transit.running);
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound);
+  controlsRoad.end(dt);
+  updateSites(dt);
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');

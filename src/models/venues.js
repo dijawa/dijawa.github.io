@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../shaders.js';
 import { designs, signature } from './retail.js';
+import { parking } from './neighborhoods.js';
 
 // World X points east, Z south.
 export const venueViews = {
@@ -47,7 +48,8 @@ const cone = new THREE.ConeGeometry(.5,1,12), ball = new THREE.IcosahedronGeomet
 const stone=0xe9dfce, slate=0x52616a, glass=0x31647b, trim=0xf6f4e9;
 const signs = new Map();
 export function signPanel(name, background, width, height) {
-  if(!signs.has(name)) {
+  const key=background+'|'+name;
+  if(!signs.has(key)) {
     const canvas=document.createElement('canvas');
     canvas.width=384;canvas.height=72;
     const ctx=canvas.getContext('2d');
@@ -58,9 +60,9 @@ export function signPanel(name, background, width, height) {
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
     map.anisotropy=4;
-    signs.set(name,new THREE.MeshBasicMaterial({map}));
+    signs.set(key,new THREE.MeshBasicMaterial({map}));
   }
-  return new THREE.Mesh(new THREE.PlaneGeometry(width,height),signs.get(name));
+  return new THREE.Mesh(new THREE.PlaneGeometry(width,height),signs.get(key));
 }
 
 // Batch walls, parapets and small ornaments into one disposable mesh per site.
@@ -192,6 +194,14 @@ export function venueBuilding(row,detail,name) {
     }
   }
   if(design && best)signature(m,design,best,h,r,detail,signPanel);
+  if(name==='Plaza Bintaro Jaya'){
+    const lot=m.frame(-10350-x,10047-z,-.71);
+    parking(lot,0,-6.2,18);
+  }else if(kind==='mall' && best && best.length>58 && (detail || design)){
+    const face=m.frame(best.a,best.b,best.angle);
+    const count=Math.min(12,Math.floor((best.length-52)/5.6));
+    for(const side of [-1,1])parking(face,side*(26+count*1.4),4.9,count);
+  }
   if(detail && best && !design){
     if(margo)margoEntrance(m,best,h);
     else if(best.length>9 && (!aeon||h===24))entrance(m,kind,best,h);

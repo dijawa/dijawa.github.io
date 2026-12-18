@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mapBounds } from './viewport.js';
 import { splitLines, ribbonGeometry } from './ribbons.js';
 import { roadMaterial } from './shaders.js';
+import { catenary } from './models/utilities.js';
 
 const cube=new THREE.BoxGeometry();
 const finish=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -120,7 +121,14 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
         }
       }
       const bounds=row=>mapBounds(row.pts,18,36);
-      view.batch(world,splitLines(physical),bounds,rows=>{
+      const sectionsOfTrack=splitLines(physical);
+      if(route.mode==='krl'){
+        const stops=path.calls.map(([id])=>data.stops[id].anchor);
+        stops.push(...(path.crossings??[]));
+        view.batch(world,sectionsOfTrack,bounds,rows=>catenary(rows,y,stops),
+          {level:v=>v.height<(v.eco?460:1150)?1:0});
+      }
+      view.batch(world,sectionsOfTrack,bounds,rows=>{
         const g=new THREE.Group();
         const base=new THREE.Mesh(ribbonGeometry(rows,(x,n)=>y(x,n)-(bus ? .035 : .48),'rail'),bus?asphalt:deck);
         base.receiveShadow=true;

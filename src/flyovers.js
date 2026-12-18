@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roadMaterial } from './shaders.js';
+import { motorwayEdges } from './models/utilities.js';
 
 export const roadLevel = 1.2;
 
@@ -190,6 +191,9 @@ export function addFlyovers(world,view,paths) {
     box.min.y=Math.min(0,box.min.y);
     return box.expandByScalar(3);
   };
+  const divided=paths.filter(p=>p.outer && !p.twoWay && p.lanes>=3);
+  if(divided.length)view.batch(world,divided,p=>bounds(p).expandByScalar(9),motorwayEdges,
+    {level:v=>v.height<(v.eco?430:1050)?1:0},780);
   view.batch(world,paths,bounds,(rows,mode)=>{
     const mesh=new THREE.Mesh(deckGeometry(rows,Math.abs(mode),mode>0),asphalt);
     mesh.castShadow=mesh.receiveShadow=true;

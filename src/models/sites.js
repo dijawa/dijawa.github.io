@@ -1,11 +1,13 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { venueBuilding } from './venues.js';
 import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
 import { destination, heritage, leisure, campus, hotel } from './destinations.js';
-import { station, stations, terminal, runway } from './terminals.js';
+import { station, stations, terminal, depot } from './terminals.js';
 import { islandBridge, parkSites, parkViews } from './parks.js';
 import { ancolSites, gondola, reserveGarden } from './ancol.js';
+import { regionalSites, onCircuit } from './regional-sites.js';
+import { airportStrip, flightViews, halimStrip } from './flights.js';
 
 // Centre and rotation in scene metres/radians, half extents, maximum height.
 // Keep each site independent of the tile containing the centre of the camera.
@@ -27,11 +29,13 @@ const landmarks=[
   ['terminal1','Bandara Soekarno-Hatta · Terminal 1',-19847,-5530,.378,388,196,36,terminal],
   ['terminal2','Bandara Soekarno-Hatta · Terminal 2',-20191,-6503,.378+Math.PI,388,196,39,terminal],
   ['terminal3','Bandara Soekarno-Hatta · Terminal 3',-18760,-6965,.378+Math.PI,675,196,26,terminal],
-  ['northStrip','',-20060,-7310,.378,1826,640,2,runway],
-  ['southStrip','',-19492,-4952,.378+Math.PI,1826,519,2,runway]
+  ['northStrip','',-20060,-7310,.378,1826,640,2,airportStrip],
+  ['southStrip','',-19492,-4952,.378+Math.PI,1826,519,2,airportStrip]
 ];
 
 const malls=[
+  ['bintaroPlaza','Plaza Bintaro Jaya',-10324,10114,212],
+  ['galaxyPark','Grand Galaxy Park',15170,9905,228],
   ['qbig','QBig',-22020,11415,358],
   ['sms','Summarecon Mall Serpong',-22862,6576,420],
   ['livingWorld','Living World Alam Sutera',-20153,7033,324],
@@ -48,7 +52,7 @@ const malls=[
   ['sheraton','Sheraton Jakarta Soekarno-Hatta Airport',-17305,-6650,244]
 ];
 
-const groups={culture:'Wisata dan museum',mall:'Pusat belanja',hotel:'Hotel dan resor',campus:'Kampus',transit:'Bandara dan stasiun'};
+const groups={culture:'Wisata dan museum',mall:'Pusat belanja',hotel:'Hotel dan resor',campus:'Kampus',transit:'Bandara dan stasiun',park:'Alam dan pertanian',market:'Pasar',landmark:'Permukiman dan industri'};
 export function siteCatalog(network){
   const sites=[], jumps=new Map();
   function jump(id,name,kind,x,z,height,bearing=30,pitch=37,y=9){
@@ -58,10 +62,15 @@ export function siteCatalog(network){
     const cos=Math.cos(angle),sin=Math.sin(angle);
     const ex=w*Math.abs(cos)+d*Math.abs(sin)+5,ez=d*Math.abs(cos)+w*Math.abs(sin)+5;
     const bounds=new THREE.Box3(new THREE.Vector3(x-ex,-1,z-ez),new THREE.Vector3(x+ex,h+3,z+ez));
-    function contains(a,b){
+    function contains(a,b,margin=0){
       const u=(a-x)*cos-(b-z)*sin, v=(a-x)*sin+(b-z)*cos;
-      if(Math.abs(u)>=w || Math.abs(v)>=d)return false;
-      if(draw===runway)return Math.abs(v)<34 || Math.abs(v-146)<18 || (v>0 && Math.abs(u%410)<18);
+      if(Math.abs(u)>=w+margin || Math.abs(v)>=d+margin)return false;
+      if(draw===halimStrip)return Math.abs(v)<25 || (Math.abs(v+146)<15 && Math.abs(u)<1050)
+        || (v<0 && (Math.abs(u+560)<15 || (v>-146 && Math.abs(u-940)<15)));
+      if(id==='sentul')return (Math.abs(u+121)<110 && Math.abs(v-440)<161) || onCircuit(a,b);
+      if(id==='jababeka'||id==='dryPort')return v<3;
+      if(draw===airportStrip)return Math.abs(v)<34 || Math.abs(v-146)<24 ||
+        (v>0 && Math.abs(u-410*Math.round(u/410))<28);
       if(draw===terminal)return v>-56;
       return true;
     }
@@ -78,6 +87,31 @@ export function siteCatalog(network){
     const kind=draw===hotel?'hotel':draw===campus?'campus':id==='breeze'?'mall':draw===terminal?'transit':'culture';
     add(...row,kind);
   }
+  for(const row of regionalSites){
+    const site=add(...row);
+    site.fixed=true;
+    if(['pramuka','priok','kelapa'].includes(site.id))site.bounds.min.y=-9;
+    const preset=jumps.get(site.id);
+    if(!preset)continue;
+    if(site.kind==='transit')preset.group='Pelabuhan, bandara dan terminal';
+    if(site.kind==='landmark' && site.id!=='dryPort' && site.id!=='jababeka')preset.view[2]=74;
+  }
+  for(const s of sites){
+    if(s.draw!==airportStrip && s.draw!==halimStrip)continue;
+    s.fixed=true;
+    s.bounds.expandByPoint(new THREE.Vector3(s.x-4800*Math.cos(s.angle),260,s.z+4800*Math.sin(s.angle)));
+    s.bounds.expandByScalar(28);
+  }
+  flightViews(sites,jumps);
+  jumps.get('sentul').view=[2500,38870,1070,78,60,4];
+  jumps.get('sentul').portrait=[2500,38870,1910,-7,58,4,false];
+  jumps.get('halim').view=[5790,9470,807,39,50,8];
+  jumps.get('pramuka').view=[-24740,-48112,199,-63,37,4];
+  jumps.get('priok').view=[6174,-9020,328,112,40,14];
+  jumps.get('kelapa').view=[-2675,-6766,154,193,35,4];
+  jumps.get('ruko2').view=[-3421,22868,44,368,27,5];
+  jumps.get('sawah').view=[2122,50142,58,24,48,2];
+
   for(const row of parkSites){
     const site=add(...row,'culture');
     if(site.id==='cove')site.bounds.min.y=-6;
@@ -123,15 +157,20 @@ export function siteCatalog(network){
   }
   for(const [id,name,x,z,height] of malls)
     jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);
+  jumps.get('bintaroPlaza').name='Bintaro Plaza · Plaza Bintaro Jaya';
+  add('depoDepok','Depo KRL Depok',-2558,25970,-1.94,182,36,14,depot,'transit');
   for(const [name,[id,,length,style,side]] of Object.entries(stations)){
     const stop=Object.values(network.stops).find(s=>s.name===name && s.routes.some(r=>r.mode==='krl'));
     if(!stop && style!=='airport')continue;
     if(stop)stop.customStation=true;
     const {x,n,dx,dn}=stop?.anchor ?? {x:-20212,n:5959,dx:Math.cos(.38),dn:Math.sin(.38)};
     const angle=Math.atan2(dn,dx);
-    const site=add(id,'Stasiun '+name,x,-n,angle,style==='airport'?94:length/2,28,20,station,'transit');
+    const depth=({cisaukRail:59,jurangmanguRail:44,cinaRail:44})[id]??28;
+    const site=add(id,'Stasiun '+name,x,-n,angle,style==='airport'?94:length/2,depth,23,station,'transit');
     site.stop=stop;
-    jump(id,site.name,'transit',x,-n,143,angle*180/Math.PI+25+(side<0?180:0),35,5);
+    const pitch=({cisaukRail:48,abangRail:46,cinaRail:46})[id]??35;
+    const bearing=angle*180/Math.PI+(id==='abangRail'?0:25)+(side<0?180:0);
+    jump(id,site.name,'transit',x,-n,143,bearing,pitch,5);
   }
   return {sites,jumps};
 }
@@ -153,26 +192,36 @@ export function mountSites(catalog,viewport,tall,world,places,select){
     }
     groups.get(group).append(new Option(name,id));
   }
+  const animated=[];
   for(const s of catalog.sites){
-    const fixed=s.draw===station || s.draw===islandBridge;
-    viewport.add(fixed?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
+    const fixed=s.fixed || s.draw===station || s.draw===islandBridge || s.draw===depot;
+    const layer=viewport.add(fixed?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
       {scaled:!fixed,level:v=>v.height>15000?0:!v.eco && v.height<2400?2:1});
+    if(s.fixed)animated.push({layer,id:s.id,elapsed:0});
     if(!s.name || s.stop)continue;
     const existing=places.find(p=>s.name.includes(p[0]) && Math.hypot(p[1]-s.x,p[2]-s.z)<100);
     const row=[s.name,s.x,s.z,s.kind,s.draw===terminal?0:1,s.h+3];
     if(existing)existing.splice(0,existing.length,...row);
     else places.push(row);
   }
+  return (dt,preset)=>{
+    for(const item of animated){
+      if(item.id===preset?.strip)item.elapsed=preset.start;
+      item.elapsed+=dt;
+      const ticks=item.layer.object?.userData.ticks;
+      if(ticks)for(const tick of ticks)tick(item.elapsed);
+    }
+  };
 }
 
 // Remove only the local stand-ins, after venue/icon indices have been used.
-export function fitSites(tile,sites,inside){
+export function fitSites(tile,sites,inside,inLot){
   const [x0,n0,x1,n1]=tile.bounds;
   const nearby=sites.filter(({bounds:b})=>b.max.x>=x0-160 && b.min.x<=x1+160 && b.max.z>=-n1-160 && b.min.z<=-n0+160);
-  if(!nearby.length)return ()=>false;
-  const blocked=(x,z)=>nearby.some(s=>{
+  if(!nearby.length && !inLot)return ()=>false;
+  const blocked=(x,z)=>inLot?.(x,-z)||nearby.some(s=>{
     if(s.plan)return inside(s.plan[4][0],x,-z);
-    if(!s.contains(x,z))return false;
+    if(!s.contains(x,z,s.fixed?5:0))return false;
     // Ancol trees already avoid mapped paths, pools and buildings. Also
     // reserve space for the modelled attractions absent from the map.
     return !tile.ancol || !s.reserveGarden || s.reserveGarden(x-s.x,z-s.z);
@@ -180,9 +229,9 @@ export function fitSites(tile,sites,inside){
   const removed=new Set();
   for(let i=0;i<tile.blocks.length;i+=6){
     const x=tile.x+tile.blocks[i]/2,z=-tile.y-tile.blocks[i+1]/2;
-    if(nearby.some(s=>{
+    if((tile.blocks[i+5]<=120 && inLot?.(x,-z)) || nearby.some(s=>{
       if(s.plan || s.id==='novotel')return x===s.x && z===s.z;
-      if(s.draw===runway || s.draw===station && tile.blocks[i+5]>300)return false;
+      if(s.id.endsWith('Strip') || s.draw===station && tile.blocks[i+5]>300)return false;
       return s.contains(x,z);
     }))removed.add(i/6);
   }

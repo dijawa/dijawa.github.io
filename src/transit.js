@@ -274,6 +274,6 @@ export function createTransit(world,view,data) {
     }
     for(const mesh of meshes)commitInstances(mesh);
   }
-  const panel={data,labels,markers,state,track,filter,active,setClock,update,locate,current,nextRun};
+  const panel={data,labels,markers,running,state,track,filter,active,setClock,update,locate,current,nextRun};
   return panel;
 }

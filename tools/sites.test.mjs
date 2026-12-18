@@ -7,6 +7,8 @@ import { prepareNetwork } from '../src/transit.js';
 import { siteCatalog,fitSites } from '../src/models/sites.js';
 import { parkViews, parkSites } from '../src/models/parks.js';
 import { station } from '../src/models/terminals.js';
+import { flightPath } from '../src/models/flights.js';
+import { housing } from '../src/models/neighborhoods.js';
 import { destination } from '../src/models/destinations.js';
 import { venueBuilding } from '../src/models/venues.js';
 import { designs } from '../src/models/retail.js';
@@ -27,13 +29,68 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,85);
-  assert.equal(names.size,21);
+  assert.equal(jumps.size,119);
+  assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
-  for(const [id,{name,view}] of jumps){
+  for(const [id,{name,view,strip}] of jumps){
     assert.ok(view.length===6 && view.every(Number.isFinite),id);
-    assert.ok(['cgk','ecopark'].includes(id)||Object.hasOwn(parkViews,id)||names.has(name)||sites.some(s=>s.id===id),name);
+    const venue=id==='bintaroPlaza'?'Plaza Bintaro Jaya':name;
+    assert.ok(['cgk','ecopark'].includes(id)||Object.hasOwn(parkViews,id)||names.has(venue)||
+      sites.some(s=>s.id===(strip??id)),name);
   }
+});
+
+test('aircraft descend, roll, exit the runway and reach a vacant apron stand',()=>{
+  for(const [id,x,z] of [['northStrip',-420,580],['southStrip',117,550],['halimStrip',-560,-326]]){
+    const path=flightPath(id),p=new THREE.Vector3(),prev=new THREE.Vector3();
+    path(0,prev);
+    assert(prev.y>200);
+    for(let t=.25;t<=244;t+=.25){
+      path(t,p);
+      assert(p.distanceTo(prev)<22 && p.y<=prev.y && p.y>=0,id+' at '+t);
+      if(t>=46)assert.equal(p.y,0);
+      if(t<=93)assert.equal(p.z,0);
+      prev.copy(p);
+    }
+    assert.deepEqual(p.toArray(),[x,0,z]);
+  }
+});
+
+test('all three flight cameras follow the actual aircraft through the full preview',()=>{
+  for(const id of ['landing','departure','taxi']){
+    const {strip,start,follow}=jumps.get(id);
+    const g=destination(sites.find(s=>s.id===strip),true);
+    for(let t=0;t<=16;t+=.5){
+      g.userData.ticks[0](start+t);
+      const center=g.children[0].getWorldPosition(new THREE.Vector3());
+      center.y+=5;
+      assert(center.distanceTo(follow(t))<.001,id+' at '+t);
+    }
+    release(g);
+  }
+});
+
+test('motion stays in view bounds over a full cycle, including departure and sea level',()=>{
+  for(const id of ['northStrip','southStrip','halimStrip','priok','kelapa','pramuka','dryPort','jababeka']){
+    const site=sites.find(s=>s.id===id),g=destination(site,false);
+    const ticks=g.userData.ticks;
+    assert(ticks.length);
+    const start=g.children[0].position.clone();
+    for(let t=0;t<=504;t+=3){
+      for(const tick of ticks)tick(t);
+      if(t===6)assert(g.children[0].position.distanceTo(start)>1,id);
+      assert(site.bounds.containsBox(new THREE.Box3().setFromObject(g)),id+' at '+t);
+    }
+    release(g);
+  }
+});
+
+test('housing spans six areas and the track is clear without replacing all of Sentul',()=>{
+  assert.equal(housing.length,18);
+  for(const [id,,x,z] of housing)assert(sites.find(s=>s.id===id).contains(x,z));
+  const track=sites.find(s=>s.id==='sentul');
+  assert(track.contains(2632,38275));
+  assert(!track.contains(2380,38500));
 });
 
 test('park overviews and elevated cables preserve buildings between landmarks',()=>{
@@ -61,9 +118,9 @@ test('near and distant meshes fit their culling bounds and can be released',()=>
   }
 });
 
-test('all nine scheduled stations align with rail tangents and CGK stays independent of the timetable',()=>{
+test('scheduled stations align with rail tangents and CGK stays independent of the timetable',()=>{
   const rail=sites.filter(s=>s.draw===station);
-  assert.equal(rail.length,10);
+  assert.equal(rail.length,19);
   for(const s of rail){
     if(s.id==='airportRail'){
       assert.equal(s.stop,undefined);
