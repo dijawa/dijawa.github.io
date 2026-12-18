@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { phoneProfile, renderRatio, nearLandmark } from '../src/performance.js';
+
+test('a phone starts in the light profile in either orientation, a narrow desktop does not',()=>{
+  assert.equal(phoneProfile(true,390,844),true);
+  assert.equal(phoneProfile(true,844,390),true);
+  assert.equal(phoneProfile(false,390,844),false);
+  assert.equal(phoneProfile(true,1280,800),false);
+});
+
+test('mobile pixel budgets apply only to the 3D canvas and allow higher detail on demand',()=>{
+  for(const [w,h] of [[390,844],[412,750],[844,390]]){
+    const standard=renderRatio(true,true,3,w,h);
+    assert(standard>=1.7 && standard<=1.8);
+    assert(renderRatio(true,false,3,w,h)>standard);
+    assert.equal(renderRatio(true,true,1,w,h),1);
+  }
+  for(const eco of [true,false]){
+    const ratio=renderRatio(true,eco,3,1200,600);
+    const pixels=Math.floor(1200*ratio)*Math.floor(600*ratio);
+    assert(pixels<=(eco?960000:1600000));
+  }
+  assert.equal(renderRatio(false,false,2,1920,1080),1.75);
+  assert.equal(renderRatio(false,true,2,1920,1080),1);
+});
+
+test('nearby landmark tiles survive small zoom and pan changes but leave the wide view',()=>{
+  assert(nearLandmark(Math.hypot(384,384),2454,false));
+  assert(!nearLandmark(630,2454,false));
+  assert(nearLandmark(630,2750,true));
+  assert(!nearLandmark(700,2454,true));
+  assert(!nearLandmark(10,3000,true));
+});

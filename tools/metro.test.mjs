@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { selectTiles, streamDistricts } from '../src/metro.js';
+import { districtTrees } from '../src/dki.js';
+import { addShore } from '../src/models/ancol.js';
+import { Viewport } from '../src/viewport.js';
 
 function unpack(file) {
   const buf=gunzipSync(readFileSync(new URL('../'+file,import.meta.url)));
@@ -11,6 +14,61 @@ function unpack(file) {
   return [JSON.parse(buf.toString('utf8',4,end)),buf.length-end];
 }
 const [index,size]=unpack('data/metro.bin.gz');
+
+const contains=(r,x,n)=>{
+  let inside=false;
+  for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){
+    if((r[i+1]>n)!==(r[j+1]>n) && x<r[i]+(n-r[i+1])*(r[j]-r[i])/(r[j+1]-r[i+1]))inside=!inside;
+  }
+  return inside;
+};
+
+test('tourist landscapes preserve shores, islands, trails and valid planting positions',()=>{
+  for(const id of ['pik1','pik2','ragunan','tmii','scientia','aviary','kebun']){
+    const [{landscape:a,walks}]=unpack('assets/metro/metro-'+id+'.bin.gz');
+    assert(index.tiles.some(t=>t.id===id),id);
+    assert(a.lawn.length && a.trees.length && a.walk.length && walks.length,id);
+    for(const [x,n] of a.trees)assert(!a.pond.some(([r,...holes])=>
+      contains(r,x,n) && !holes.some(h=>contains(h,x,n))),id);
+    if(id==='tmii')assert(a.pond.some(([r,...holes])=>contains(r,6750,-13280) && holes.length>20));
+    if(id==='aviary')assert(a.pond.some(rings=>rings.length>=4));
+    if(id==='pik2')assert(a.sand.length && a.pier.length && a.edges.length);
+  }
+  const onLand=(x,n)=>index.land.some(r=>contains(r,x,n));
+  assert(onLand(-13200,12100),'Aloha beach');
+  assert(!onLand(-13100,12100),'open sea');
+  assert(onLand(-10015,9920) && onLand(-11121,10300));
+  assert(!onLand(-10470,10223),'channel below the bridge');
+});
+
+test('Ancol preserves the Ecopark islands and clears the former solid lake and duplicate lawns',()=>{
+  const [tile]=unpack('assets/metro/metro-ancol.bin.gz');
+  assert(index.tiles.some(t=>t.id==='ancol'));
+  const {pond,pool,walk,edges,trees}=tile.ancol;
+  const island=r=>contains(r,135,6140);
+  assert(pond.some(([outline,...holes])=>island(outline) && holes.some(island)));
+  assert(trees.every(([x,n])=>!pond.some(([outline,...holes])=>
+    contains(outline,x,n) && !holes.some(r=>contains(r,x,n)))));
+  assert(pool.length && walk.length && edges.length && trees.length);
+  const [old]=unpack('assets/metro/metro-jk142.bin.gz');
+  assert(!old.water.some(island));
+  assert(!old.green.some(r=>contains(r,425,6310)));
+});
+
+test('beaches and piers release their geometry outside the view, including in eco mode',()=>{
+  const [{ancol}]=unpack('assets/metro/metro-ancol.bin.gz');
+  const world=new THREE.Group(), viewport=new Viewport();
+  addShore(viewport,world,ancol);
+  for(const eco of [false,true]){
+    viewport.update({height:500,eco,world:{intersectsBox:()=>true}});
+    assert(world.children.length>1);
+    world.traverse(obj=>{
+      if(obj.isMesh)assert(obj.geometry.attributes.position.array.every(Number.isFinite));
+    });
+    viewport.update({height:500,eco,world:{intersectsBox:()=>false}});
+    assert.equal(world.children.length,0);
+  }
+});
 
 test('regional manifest covers all eight municipalities and regencies and has a complete grid',()=>{
   assert.equal(index.grid[0]*index.grid[1]*2,size);
@@ -54,8 +112,28 @@ test('district selection uses distance tiers and limits normal and eco views',()
   const eco=selectTiles(entries,origin,{...view,eco:true});
   assert.equal(eco.length,20);
   assert(eco.every(p=>p.tier>=2));
+  const phone={...view,eco:true,phone:true,height:1900};
+  const local=selectTiles(entries,origin,phone);
+  assert.equal(local.length,20);
+  assert.equal(local[0].tier,1);
+  assert.equal(local[9].tier,2);
+  assert(selectTiles(entries,origin,{...phone,height:4500}).every(p=>p.tier>=2));
   assert(!selectTiles(entries,origin,{...view,height:16000}).length);
   assert(!selectTiles(entries,new THREE.Vector3(-17000,0,0),view).length);
+});
+
+test('street and park trees avoid buildings, roads and mapped ponds',()=>{
+  const tile={bounds:[0,0,400,400],x:200,y:200,
+    blocks:[0,0,320,320,0,100],green:[[0,0,400,0,400,400,0,400]],
+    water:[[0,0,120,0,120,400,0,400]],roads:[[5,[0,330,400,330]]]};
+  const trees=districtTrees({},tile,contains);
+  assert(trees.length>50);
+  assert.deepEqual(trees,districtTrees({},tile,contains));
+  for(const [x,n] of trees){
+    assert(x>=120 && Math.abs(n-330)>3);
+    assert(Math.abs(x-200)>40 || Math.abs(n-200)>40);
+  }
+  assert(districtTrees({},{...tile,green:[]},contains).length>0);
 });
 
 test('panning cancels obsolete requests and releases meshes and local indexes on eviction',async()=>{

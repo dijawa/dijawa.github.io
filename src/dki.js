@@ -1,12 +1,15 @@
 import { streamDistricts } from './metro.js';
 import { addIcons } from './models/regional-icons.js';
 import { fitSites } from './models/sites.js';
+import { addShore } from './models/ancol.js';
 import { addVenues } from './models/venues.js';
 import { addPgn, replacePgnBlocks } from './models/pgn.js';
 import { commitInstances } from './viewport.js';
 import * as THREE from 'three';
 import { fallbackMaterial, fallbackDepth } from './details.js';
-import { districtMaterial } from './shaders.js';
+import { districtMaterial, groundMaterial } from './shaders.js';
+
+const widths = [22,20,16,12,9,6,4.5,4.2,9];
 
 // Lapis regional memakai tapak berorientasi. Detail pusat dipertahankan terpisah.
 // Atap perisai dan balok berbagi satu mesh. Shader meratakan atap bangunan tinggi.
@@ -25,19 +28,60 @@ function blockGeometry() {
   return geo;
 }
 
-// Sebar pohon di dalam poligon taman dan pulau, sisakan ruang di tapak bangunan.
-function vegetation(region, tile, trees, inside) {
+// A temporary occupancy grid keeps trees out of roofs, intersections and
+// waterways. Allocate it only while building the nearest district meshes.
+export function districtTrees(region, tile, inside) {
+  const trees=[];
+  const [west,south,east,north]=tile.bounds;
+  const cell=5, cols=Math.ceil((east-west)/cell)+1, rows=Math.ceil((north-south)/cell)+1;
+  const occupied=new Uint8Array(cols*rows);
+  const col=x=>Math.floor((x-west)/cell), row=n=>Math.floor((n-south)/cell);
+  function mark(x,n,r){
+    if(x+r<west || x-r>east || n+r<south || n-r>north)return;
+    const l=Math.max(0,col(x-r)),right=Math.min(cols,col(x+r)+1);
+    const top=Math.min(rows-1,row(n+r));
+    for(let y=Math.max(0,row(n-r));y<=top;y++)occupied.fill(1,y*cols+l,y*cols+right);
+  }
+  for(let i=0;i<tile.blocks.length;i+=6){
+    const r=Math.hypot(tile.blocks[i+2],tile.blocks[i+3])/8;
+    mark(tile.x+tile.blocks[i]/2,tile.y+tile.blocks[i+1]/2,r);
+  }
+  const water=tile.water.map(r=>{
+    let x0=Infinity,n0=Infinity,x1=-Infinity,n1=-Infinity;
+    for(let i=0;i<r.length;i+=2){
+      x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);
+      n0=Math.min(n0,r[i+1]);n1=Math.max(n1,r[i+1]);
+    }
+    return {r,x0,n0,x1,n1};
+  });
+  function plant(x,n){
+    if(x<west || x>east || n<south || n>north)return;
+    const key=row(n)*cols+col(x);
+    if(occupied[key] || water.some(w=>x>=w.x0 && x<=w.x1 && n>=w.n0 && n<=w.n1 && inside(w.r,x,n)))return;
+    occupied[key]=1;
+    trees.push([x,n]);
+  }
   const island = tile.island;
   const areas = island ? region.land.filter(r => Math.abs(r[0]-tile.x) < 4000 && Math.abs(r[1]-tile.y) < 4000) : tile.green;
-  const full = new Set();
-  const key = (x,y) => Math.floor(x/7) * 100000 + Math.floor(y/7);
   let seed = (tile.x + tile.y) >>> 0;
   const rand = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0)/4294967296;
-  if (island) {
-    for (let i = 0; i < tile.blocks.length; i += 6) {
-      const x = tile.x + tile.blocks[i]/2, y = tile.y + tile.blocks[i+1]/2;
-      const r = Math.hypot(tile.blocks[i+2],tile.blocks[i+3]) / 8;
-      for (let a = -r; a < r+7; a += 7) for (let b = -r; b < r+7; b += 7) full.add(key(x+a,y+b));
+  for(const [cls,pts] of tile.roads){
+    for(let j=2;j<pts.length;j+=2){
+      const x=pts[j-2],n=pts[j-1],dx=pts[j]-x,dn=pts[j+1]-n;
+      const steps=Math.ceil(Math.hypot(dx,dn)/cell);
+      for(let i=0;i<steps;i++)mark(x+dx*i/steps,n+dn*i/steps,widths[cls]/2);
+      if(j===pts.length-2)mark(pts[j],pts[j+1],widths[cls]/2);
+    }
+  }
+  for(const [cls,pts] of tile.roads){
+    if(cls<1 || cls>5)continue;
+    for(let j=2;j<pts.length;j+=2){
+      const dx=pts[j]-pts[j-2],dn=pts[j+1]-pts[j-1],len=Math.hypot(dx,dn);
+      const spacing=cls===5?34:20;
+      for(let k=rand()*spacing;k<len;k+=spacing){
+        const off=(rand()<.5?-1:1)*(widths[cls]/2+5+rand()*3);
+        plant(pts[j-2]+(k*dx-off*dn)/len,pts[j-1]+(k*dn+off*dx)/len);
+      }
     }
   }
   for (const poly of areas) {
@@ -49,19 +93,32 @@ function vegetation(region, tile, trees, inside) {
     const tries = Math.min(3200,(x1-x0)*(y1-y0)/(island ? 290 : 640));
     for (let i = 0; i < tries; i++) {
       const x = x0 + rand()*(x1-x0), y = y0 + rand()*(y1-y0);
-      if (island && (x < tile.bounds[0] || y < tile.bounds[1] || x > tile.bounds[2] || y > tile.bounds[3])) continue;
-      const k = key(x,y);
-      if (!full.has(k) && inside(poly,x,y)) { trees.push([x,y]); full.add(k); }
+      if (inside(poly,x,y))plant(x,y);
     }
   }
+  return trees;
 }
 
 export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,lights,traffic,addPlaces,addWalks,sites}) {
   addPgn(root, tall);
   const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
-  const widths = [22,20,16,12,9,6,4.5,4.2,9];
   return streamDistricts(region.tiles,(tile,viewport,slot)=>{
+    const a=tile.landscape ?? tile.ancol;
+    if(a){
+      if(a.edges.length || a.pier.length)addShore(viewport,world,a);
+      mats.sand ??= groundMaterial('#e7ce98',{layer:2,scale:.41,amt:.27});
+      mats.paving ??= groundMaterial('#d8c5a3',{layer:3,scale:.26});
+      mats.pier ??= groundMaterial('#ad8256',{layer:3,scale:.45});
+      mats.pool ??= groundMaterial('#28bdcb',{layer:3,scale:.43,amt:.26});
+      surfaces.flat(a.lawn,.31,mats.park,viewport);
+      surfaces.flat(a.sand,.4,mats.sand,viewport);
+      surfaces.flat(a.pond,.62,mats.water,viewport);
+      surfaces.flat(a.deck,.55,mats.paving,viewport);
+      surfaces.flat(a.pool,.75,mats.pool,viewport);
+      surfaces.flat(a.walk,.84,mats.paving,viewport);
+      surfaces.flat(a.pier,1.4,mats.pier,viewport);
+    }
     addVenues(tile,slot,viewport,tall);
     const inIcon=addIcons(tile,slot,viewport,tall);
     const inSite=fitSites(tile,sites,inside);
@@ -77,7 +134,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     surfaces.lines(lines[0],1.1,mats.major,false,viewport);
     surfaces.lines(lines[1],.9,mats.minor,false,viewport,local);
     surfaces.lines(lines[2],1.3,rail,false,viewport);
-    surfaces.lines(lines[3],.65,mats.river,false,viewport);
+    // Keep stream centrelines below the mapped water polygons.
+    surfaces.lines(lines[3],.5,mats.river,false,viewport);
     surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
     surfaces.flat(tile.water.map(p=>[p]),.6,mats.water,viewport);
     lights(roads,viewport);
@@ -89,16 +147,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
     const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
     viewport.add(world,forestBox,()=>{
-      const trees=[];
-      for(const [cls,pts] of tile.roads) {
-        if(cls<1||cls>4)continue;
-        for(let j=2;j<pts.length;j+=2) {
-          const dx=pts[j]-pts[j-2],dy=pts[j+1]-pts[j-1],len=Math.hypot(dx,dy);
-          const off=widths[cls]/2+3;
-          for(let k=10;k<len;k+=31) trees.push([pts[j-2]+(k*dx-off*dy)/len,pts[j-1]+(k*dy+off*dx)/len]);
-        }
-      }
-      vegetation(region,tile,trees,inside);
+      const trees=a?.trees ?? districtTrees(region,tile,inside);
       const mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length);
       const footprints=slot.entry.venues?.map(row=>row[4]) ?? [];
       mesh.userData.trees=trees.filter(([x,n])=>!onDeck(x,n) && !inIcon(x,-n) && !inSite(x,-n) &&
@@ -107,12 +156,14 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       mesh.receiveShadow=true;
       return mesh;
     },{
-      level:view=>slot.tier===1 && !view.eco ? 1 : 0,
+      level:view=>a ? (view.height<6200 ? 1 : 0) : slot.tier===1 ? 1 : 0,
       update(mesh,view){
         mesh.castShadow=view.height<6000;
         mesh.count=0;
         const trees=mesh.userData.trees;
-        for(let i=0;i<trees.length;i++){
+        let step=tile.landscape && view.height>2500 ? 3 : 1;
+        if(view.eco)step=!view.phone || view.height>=2450 ? 3 : view.height<1400 ? 1 : 2;
+        for(let i=0;i<trees.length;i+=step){
           const [e,n]=trees[i];
           if(!view.visible(e,10,-n,24,false))continue;
           const s=.8+(i%7)*.08;

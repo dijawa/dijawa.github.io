@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { landmarkMaterial, parcelMaterial } from './shaders.js';
+import { nearLandmark } from './performance.js';
 
 const BASE = 'assets/landmarks/';
 const SIZE = 768;
@@ -222,14 +223,17 @@ export async function cityDetails(parent, at, refresh) {
   }
   fountain(parent,at);
   const queue=[];
-  return (target,view,changed)=>{
+  return (target,view,changed,defer=false)=>{
     if(changed){
       queue.length=0;
       for(const tile of tiles){
-        const distance=tile.center.distanceTo(target);
+        const distance=Math.hypot(tile.center.x-target.x,tile.center.z-target.z);
+        const near=view.eco && view.phone && nearLandmark(distance,view.height,tile.near);
+        tile.near=near;
         for(const part of tile.parts){
           const detail=part.k==='d';
-          part.visible=!view.eco && view.height<(detail?910:3400) && view.tall.intersectsBox(part.box);
+          const needed=view.eco ? near && !detail : view.height<(detail?910:3400);
+          part.visible=needed && view.tall.intersectsBox(part.box);
           if(!part.visible){
             part.request?.abort();
             if(part.mesh){
@@ -248,7 +252,8 @@ export async function cityDetails(parent, at, refresh) {
       }
       queue.sort((a,b)=>a.priority-b.priority);
     }
-    for(let i=0;i<queue.length && pending<4;){
+    if(defer)return;
+    for(let i=0;i<queue.length && pending<(view.eco?2:4);){
       const {tile,part}=queue[i];
       if(part.mesh)queue.splice(i,1);
       else{

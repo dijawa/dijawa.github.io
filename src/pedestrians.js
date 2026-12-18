@@ -144,7 +144,7 @@ export function createPedestrians(world, routes) {
     if (changed || active!==wasActive || day!==lastDay) {
       for (const r of visible) r.visible=false;
       // Jalur stadion melampaui satu sel dan mengikuti model detail GBK.
-      if (active && !view.eco && view.visible(loops[0].x,3,loops[0].z,182,false)) {
+      if (active && (!view.eco || view.phone) && view.visible(loops[0].x,3,loops[0].z,182,false)) {
         for (const r of loops) {
           if (!r.people || lastDay!==day) r.people=population(r,day==='friday');
           r.visible=true;

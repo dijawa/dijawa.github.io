@@ -53,7 +53,7 @@ function kit(m,detail){
     shape(drum,0xb4ba94,x,.65,z,w+3,.8,d+3);
     m.shape(drum,0x338d9b,x,1,z,w,.3,d,0,true);
   }
-  return {box,beam,shape,building,tree,lake,text,detail};
+  return {box,beam,shape,building,tree,lake,text,detail,frame:m.frame};
 }
 
 function heritage(k,id){
@@ -89,7 +89,7 @@ function heritage(k,id){
   text(bank?'BANK INDONESIA':'MUSEUM SEJARAH JAKARTA',0,h,17.1,13);
 }
 
-function wheel(k,x,z,r){
+export function wheel(k,x,z,r){
   const {shape,beam,box,detail}=k,y=r+5;
   for(const s of [-1,1]){
     shape(ring,ivory,x,y,z+s*1.7,2*r,2*r,20);
@@ -107,25 +107,7 @@ function wheel(k,x,z,r){
 
 function leisure(k,id){
   const {box,shape,beam,tree,building,lake,detail,text}=k;
-  if(id==='dufan'){
-    shape(drum,0xc5b095,-47,.81,-7,60,.95,53);
-    box(0xb5a184,4,.94,31,154,.5,6);
-    box(0xb5a184,-47,.93,18,7,.48,28);
-    wheel(k,-47,-7,27);
-    for(let i=0;i<4;i++){
-      const x=38+i*14,h=12+5*Math.cos(i*2);
-      shape(drum,0xffddb2,x,h/2,42,10,h,10);
-      shape(spire,i%2?0x298bb9:tile,x,h+5,42,12,11,12);
-    }
-    const n=detail?100:42;
-    const point=t=>[41+56*Math.cos(t),15+10*Math.cos(3*t)+3*Math.sin(t*5),-18+30*Math.sin(t*2)];
-    for(let i=0;i<n;i++){
-      const a=point(tau*i/n);
-      beam(0xc53928,a,point(tau*(i+1)/n),.88);
-      if(i%2===0)beam(0x28687d,[a[0],.4,a[2]],a,.42);
-    }
-    text('DUNIA FANTASI',58,10,48,25);
-  }else if(id==='keong'){
+  if(id==='keong'){
     shape(drum,0xd5bf94,0,3,0,76,6,45);
     for(let i=0;i<9;i++){
       const size=47-4*i;
@@ -168,8 +150,6 @@ function leisure(k,id){
     building(-30,18,10,10,13);
     for(const s of [-1,1])beam(ivory,[-30-s*7,6,24],[-30+s*7,20,24],.65);
   }else{
-    const zoo=id==='ragunan',orchard=id==='mekarsari',garden=id==='botanical';
-    if(!orchard && !zoo)lake(0,0,garden?89:64,garden?57:36);
     for(let i=0;i<(detail?40:20);i++){
       const a=tau*i/(detail?40:20);
       tree((65+4*Math.cos(i*5))*Math.cos(a),(45+4*Math.sin(i*7))*Math.sin(a),7+4*Math.sin(i*2)**2);
@@ -178,11 +158,7 @@ function leisure(k,id){
       const a=tau*i/32;
       beam(0xc8bea1,[57*Math.cos(a),.6,39*Math.sin(a)],[57*Math.cos(a+tau/32),.6,39*Math.sin(a+tau/32)],1.5);
     }
-    if(garden){
-      for(let i=-2;i<=2;i++)building(i*13,-36,12,9,i===0?10:6,ivory,0x52634b);
-      for(let i=0;i<25;i++)shape(drum,0x689941,32*Math.sin(i*3),1.3,18*Math.cos(i*7),2,.12,2);
-      box(0x994d3b,25,1.7,0,4,1,57);
-    }else if(zoo){
+    if(id==='elephants'){
       lake(-28,0,39,27);
       for(let i=-2;i<=2;i++){
         const x=i*19;
@@ -200,30 +176,12 @@ function leisure(k,id){
         }
         beam(skin,[x,4,z+3],[x,1.5,z+4.8],.44);
       }
-      for(const x of [-27,27]) {
-        box(0x806447,x,5,29,3,10,3);
-        shape(leaf,0x589253,x,12,29,10,6,10);
-      }
-      box(0x416948,0,9,29,56,4,2);
-      text('RAGUNAN',0,9,30.2,23);
-    }else if(orchard){
+    }else{
       lake(0,1,73,33);
       for(let i=-3;i<=3;i++)for(let j=0;j<3;j++)tree(i*11,26+j*7,7);
       for(let i=0;i<6;i++)box(0xb98e5c,0,2+i*3,-28,32-i*4,3.2,22-i*2);
       box(0x6bc2cd,0,9,-16,5,17,1);
       for(let i=0;i<3;i++)shape(globe,[tile,brass,0x648936][i],24+7*i,5,-22,8,9,8);
-    }else{
-      for(let i=-3;i<=3;i++)for(let j=0;j<3;j++){
-        const x=i*10,z=-31+9*j;
-        box(0xb7814f,x,4,z,.5,7,.55);
-        if(i<3)beam(0x8b6030,[x,5,z],[x+10,5,z],.24);
-        if(j<2)beam(0x8b6030,[x,5,z],[x,5,z+9],.24);
-        if(detail)tree(x+2,z,4.4);
-      }
-      for(let j=0;j<5;j++)box([0x6a9c4a,0x9dba51][j%2],-8,1.1,j*4+22,60,.6,3.8);
-      for(let i=-4;i<=4;i++)beam(ivory,[i*8,1,-25],[i*8+5,7+3*Math.cos(i),-34],.6);
-      building(40,15,17,10,8,0xc99267,0x56636e);
-      for(let i=0;i<4;i++)box([tile,brass,glass,0x5f946d][i],50,3+i*2,16,3,2.5,10);
     }
   }
 }

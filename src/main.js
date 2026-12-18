@@ -3,6 +3,7 @@
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
 import { ribbonGeometry, stitchLines, markJunctions, splitLines } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
+import { phoneProfile, renderRatio } from './performance.js';
 import { createTraffic } from './traffic.js';
 import { addFlyovers, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
@@ -158,7 +159,8 @@ function roofMat(kind, area, a) {
   return a < .72 ? 5 : a < .92 ? 6 : 7;
 }
 
-function buildingGeometry(B,coarse) {
+function buildingGeometry(B,mode) {
+  const coarse=mode===2;
   // penampung yang bisa tumbuh
   let capacity = Math.max(128, B.length * (coarse ? 18 : 60));
   let pos = new Float32Array(capacity * 3), nrm = new Int8Array(capacity * 3), centers = new Int16Array(capacity * 2), info = new Uint8Array(capacity * 4), uu = new Float32Array(capacity), idx = new Uint32Array(capacity * 2);
@@ -326,7 +328,7 @@ function buildingGeometry(B,coarse) {
     const ph = h >= 6 || b.kind !== 0 ? (h > 40 ? 1.3 : 1.0) : 0.6;
     cur.H = h + ph;
     for (const r of b.rings) walls(r, 0, h + ph);
-    if (b.kind === 4) { flatCap(b.rings, h + ph); return; }
+    if (b.kind === 4 || mode===3) { flatCap(b.rings, h + ph); return; }
     // atap beton datar: abu tua dengan sedikit variasi
     flatRoof(b.rings, h, ph);
     // kotak mesin / tangga di atap
@@ -365,13 +367,11 @@ function glowTexture() {
 
 // ------------------------------------------------------------------ renderer, kamera
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.AgXToneMapping;
+const phone = phoneProfile(matchMedia('(pointer: coarse)').matches, innerWidth, innerHeight);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
+renderer.toneMapping = phone ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.26;
-let eco = false;
-const setPR = () => renderer.setPixelRatio(eco ? 1 : clamp(devicePixelRatio, 1.25, 1.75));
-setPR();
-renderer.setSize(innerWidth, innerHeight, false);
+let eco = phone;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -428,7 +428,7 @@ const areas = {
   dukuh:[106.8228,-6.201,850], grogol:[106.79,-6.167,1120],
   banteng:[106.8352,-6.1701,600], senayan:[106.7991,-6.226,920],
   pusat: [106.83008,-6.17212,880], barat:[106.7902,-6.1772,2400],
-  utara:[106.851,-6.127,2850], timur:[106.8992,-6.2238,2100],
+  timur:[106.8992,-6.2238,2100],
   selatan:[106.8012,-6.2445,990], seribu:[106.614,-5.746,1350],
   tidung:[106.502,-5.799,2100], pari:[106.619,-5.858,1800],
   sebira:[106.46094,-5.20471,1250]
@@ -446,20 +446,33 @@ camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
 const sky = skyDome();
 scene.add(sky);
 // bloom hanya dipakai saat malam (lampu jendela, jalan, Monas)
-const composer = new EffectComposer(renderer);
 const ortho = new THREE.OrthographicCamera();
-const renderPass = new RenderPass(scene, camera);
-composer.addPass(renderPass);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .4, .35, .92);
-composer.addPass(bloom);
-// tilt-shift ala maket: blur di atas & bawah layar, bayangan atas, vignette, saturasi
-const tilt = new ShaderPass(TiltShiftShader);
-composer.addPass(tilt);
-composer.addPass(new OutputPass());
+let composer,renderPass,bloom,tilt;
 let tiltOn = true;
 const sizeAll = () => {
-  renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
-  tilt.uniforms.uRes.value.set(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+  const ratio=renderRatio(phone,eco,devicePixelRatio,innerWidth,innerHeight);
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(innerWidth, innerHeight, false);
+  if(eco){
+    // Release offscreen color/depth targets when returning to low power mode.
+    if(composer){
+      for(const pass of composer.passes)pass.dispose();
+      composer.dispose();
+      composer=renderPass=bloom=tilt=null;
+    }
+    return;
+  }
+  if(!composer){
+    composer=new EffectComposer(renderer);
+    renderPass=new RenderPass(scene,camera);
+    bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.4,.35,.92);
+    tilt=new ShaderPass(TiltShiftShader);
+    for(const pass of [renderPass,bloom,tilt,new OutputPass()])composer.addPass(pass);
+  }else{
+    composer.setPixelRatio(ratio);
+    composer.setSize(innerWidth,innerHeight);
+  }
+  tilt.uniforms.uRes.value.set(canvas.width,canvas.height);
 };
 sizeAll();
 addEventListener('resize', () => {
@@ -471,7 +484,7 @@ addEventListener('resize', () => {
 const hemi = new THREE.HemisphereLight(0xcfe2f5, 0x6b604c, 1.3);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
 sun.shadow.radius = 1.1;
 sun.shadow.bias = -0.000055;
 sun.shadow.normalBias = .55;
@@ -482,6 +495,7 @@ const world = new THREE.Group(), tall = new THREE.Group();   // `tall` diskalaka
 scene.add(world); world.add(tall);
 const mats = {};
 const viewport = new Viewport();
+viewport.phone=phone;
 function surfaceMesh(geo,mat,cast=false){
   const mesh=new THREE.Mesh(geo,mat);
   mesh.receiveShadow=true;
@@ -515,7 +529,7 @@ async function build() {
   Object.assign(G,masonryTextures(renderer));
   let locations,network,flyovers;
   [D, region, groundTex, updateDetails, locations, network, flyovers] = await Promise.all([
-    loadData('data/jakpus.bin.gz'), loadRegion(), loadGround(), cityDetails(tall, at, () => { lastShadow=null; }),
+    loadData('data/jakpus.bin.gz'), loadRegion(), phone ? null : loadGround(), cityDetails(tall, at, () => { lastShadow=null; }),
     loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(), loadFlyovers()
   ].map(async task => {
     const result = await task;
@@ -590,7 +604,7 @@ async function build() {
   const RW = [22, 20, 16, 12, 9, 6, 4.5];
   const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
   const major = D.roads.filter(r => r.cls < 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
-  mats.minor = roadMaterial('#66686a', 'minor', 3); mats.major = roadMaterial('#45484c', 'major', 4);
+  mats.minor = roadMaterial(phone?'#55575a':'#66686a', 'minor', 3); mats.major = roadMaterial('#45484c', 'major', 4);
 
   const tracks = D.rails.map(r => ({ pts:r.pts, w:4.2 }));
   const viaduct = tracks.filter(r => r.pts.some((x,i,p) => !(i%2) && trackHeight(x,p[i+1]) > 1.3));
@@ -602,10 +616,15 @@ async function build() {
   B_COUNT=D.buildings.length;
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
-    const mesh=surfaceMesh(buildingGeometry(items,mode===2),facade,true);
+    const mesh=surfaceMesh(buildingGeometry(items,mode),facade,true);
     mesh.customDepthMaterial=fallbackDepth;
     return mesh;
-  },{scaled:true,level:view=>view.height>15000 ? 0 : view.height>6500 ? 2 : 1},420);
+  },{scaled:true,level:view=>{
+    if(view.height>15000)return 0;
+    if(view.height>(view.eco?3500:6500))return 2;
+    // Keep pitched roofs, skip small mechanical equipment and parapets.
+    return view.eco && view.height>1500 ? 3 : 1;
+  }},420);
   await raf();
 
   // pohon
@@ -788,7 +807,7 @@ function plantTrees(onDeck) {
 // ------------------------------------------------------------------ peta permukaan untuk shader tanah
 // grid 6 m: R = jalan (+ bahu 2,4 m), G = tapak gedung, B = tajuk pohon, A = rel; lalu diburamkan
 function surfaceMap(X0, Y0, X1, Y1, trees, RW, inside) {
-  const CS = 6, W = Math.ceil((X1 - X0) / CS) + 2, H = Math.ceil((Y1 - Y0) / CS) + 2, N = W * H;
+  const CS = phone ? 8 : 6, W = Math.ceil((X1 - X0) / CS) + 2, H = Math.ceil((Y1 - Y0) / CS) + 2, N = W * H;
   const ch = [0, 1, 2, 3].map(() => new Float32Array(N));
   const stampDisc = (g, x, y, r) => {
     const i0 = Math.max(0, Math.floor((x - r - X0) / CS)), i1 = Math.min(W - 1, Math.floor((x + r - X0) / CS)), j0 = Math.max(0, Math.floor((y - r - Y0) / CS)), j1 = Math.min(H - 1, Math.floor((y + r - Y0) / CS));
@@ -817,8 +836,8 @@ function surfaceMap(X0, Y0, X1, Y1, trees, RW, inside) {
     if (!hit) { const i = Math.floor(((x0 + x1) / 2 - X0) / CS), j = Math.floor(((y0 + y1) / 2 - Y0) / CS); if (i >= 0 && j >= 0 && i < W && j < H) ch[1][j * W + i] = Math.max(ch[1][j * W + i], .6); }
   }
   // buram kotak 3×3 (dua kali untuk gedung = kepadatan lingkungan)
+  const t = new Float32Array(N);
   const blur = g => {
-    const t = new Float32Array(N);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let s = 0; for (let d = -1; d <= 1; d++) s += g[j * W + clamp(i + d, 0, W - 1)]; t[j * W + i] = s / 3; }
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let s = 0; for (let d = -1; d <= 1; d++) s += t[clamp(j + d, 0, H - 1) * W + i]; g[j * W + i] = s / 3; }
   };
@@ -918,7 +937,7 @@ function makeRain() {
 function updateRain(t,storm,drops=1) {
   const dist = viewDistance(), R = clamp(dist * .7, 150, 5000), H = R * 1.2, len = R * .035;
   const p = rain.geometry.attributes.position.array, c = controls.target;
-  const data=rain.userData.d, limit=storm ? RN*3 : RN*1.5*drops;
+  const data=rain.userData.d, limit=(storm ? RN*3 : RN*1.5*drops)*(eco ? .35 : 1);
   let n=0;
   for(let i=0;i<limit;i+=3){
     const x=c.x+(data[i]-.5)*2*R, z=c.z+(data[i+1]-.5)*2*R, s=data[i+2];
@@ -928,6 +947,8 @@ function updateRain(t,storm,drops=1) {
     p[n++]=x-len*.15*G.uWind.value; p[n++]=y-len; p[n++]=z;
   }
   rain.geometry.setDrawRange(0,n/3);
+  rain.geometry.attributes.position.clearUpdateRanges();
+  rain.geometry.attributes.position.addUpdateRange(0,n);
   rain.geometry.attributes.position.needsUpdate=true;
 }
 
@@ -951,6 +972,8 @@ let minutes = 7 * 60 + 41, raining = false, showLabels = true, shadows = true, l
 let lastCloud = -1;
 function applyTime(cloud) {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
+  // Keep the darker end of the phone's filmic curve legible after sunset.
+  if(phone)renderer.toneMappingExposure=1.18+night*1.55;
   U.uNight.value = night;
   U.uHour.value = h; U.uWet.value = raining ? 1 : 0;
   if (Math.abs(minutes - lastSky) > .5 || cloud!==lastCloud) {
@@ -987,7 +1010,7 @@ function applyTime(cloud) {
 
 }
 
-let fly = null;
+let fly = null, interacting = false;
 function flyTo(tgt, dist) {
   transit.track(null);
   const dir = camera.position.clone().sub(controls.target).normalize();
@@ -997,6 +1020,13 @@ function flyTo(tgt, dist) {
 // ------------------------------------------------------------------ UI
 let cityAudio, updateMap;
 function ui() {
+  function syncTilt(){
+    $('tilt').disabled=eco;
+    $('tilt').title=eco ? 'Matikan Mode hemat untuk menggunakan efek miniatur' : '';
+    $('tilt').classList.toggle('on',!eco && tiltOn);
+  }
+  $('eco').classList.toggle('on',eco);
+  syncTilt();
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
   cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
@@ -1010,7 +1040,7 @@ function ui() {
   $('real').onclick = () => {
     const real = $('real').classList.toggle('on');
     tiltOn = !real;
-    $('tilt').classList.toggle('on', tiltOn);
+    syncTilt();
     camera.fov = real ? 29 : fov;
     syncZoom();
   };
@@ -1029,8 +1059,8 @@ function ui() {
   $('hscale').addEventListener('input', e => { U.uHScale.value = +e.target.value; tall.scale.y = +e.target.value; $('hval').textContent = (+e.target.value).toFixed(1) + '×'; lastShadow = null; });
   $('labels').onclick = e => { showLabels = !showLabels; $('labelCategory').disabled = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => { if(Array.isArray(o.material))o.material.forEach(m=>m.needsUpdate=true); else if(o.material)o.material.needsUpdate=true; }); e.currentTarget.classList.toggle('on', shadows); };
-  $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); e.currentTarget.classList.toggle('on', eco); };
-  $('tilt').onclick = e => { tiltOn = !tiltOn; e.currentTarget.classList.toggle('on', tiltOn); };
+  $('eco').onclick = e => { eco = !eco; sizeAll(); syncTilt(); e.currentTarget.classList.toggle('on', eco); };
+  $('tilt').onclick = () => { tiltOn = !tiltOn; syncTilt(); };
   function move({pos, tgt}) {
     transit.track(null);
     fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
@@ -1045,6 +1075,9 @@ function ui() {
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
     else if (id === 'main') move(overview());
     else if (id === 'hi') move(thamrin());
+    else if (camera.aspect<.85 && destinations.jumps.get(id)?.portrait) {
+      move(vista(...destinations.jumps.get(id).portrait));
+    }
     else if (icons[id] || venueViews[id] || destinations.jumps.has(id)) {
       const [x,z,height,bearing,elevation,y]=icons[id]?.view ?? venueViews[id] ?? destinations.jumps.get(id).view;
       // Leave clearance for the two-row dock on compact screens.
@@ -1053,6 +1086,11 @@ function ui() {
     else if (pedestrianViews[id]) move(vista(...pedestrianViews[id],false));
     else if (id === 'pgn') move(vista(-2197,-2386,128,20,26,17));
     else if (id === 'pusat') move(gambir());
+    else if (id === 'utara') {
+      // Frame the coast along the long edge of the screen.
+      move(camera.aspect<.85 ? vista(210,-6280,2250,-72,51,0,false) :
+        vista(540,-6400,clamp(2850/camera.aspect,1040,3100),-9,47,0,false));
+    }
     else {
       const [lon,lat,size] = regionalAreas[id]?.slice(1) ?? areas[id];
       const p = at(lon,lat);
@@ -1060,8 +1098,11 @@ function ui() {
     }
     e.target.value = '';
   };
-  controls.addEventListener('start', () => { fly = null; });
+  controls.addEventListener('start', () => { fly = null; interacting = true; });
+  controls.addEventListener('end', () => { interacting = false; });
   const areasForHud = labels.slice();
+  areasForHud.push(['Jakarta Utara · Ancol',new THREE.Vector3(540,0,-6400)]);
+  areasForHud.push(['Jakarta Utara · Ancol',new THREE.Vector3(210,0,-6280)]);
   for (const option of $('region').options) {
     const preset = icons[option.value]?.view ?? venueViews[option.value] ?? pedestrianViews[option.value] ?? destinations.jumps.get(option.value)?.view;
     if (preset && option.value!=='monas') areasForHud.push([option.text,new THREE.Vector3(preset[0],0,preset[1])]);
@@ -1075,11 +1116,14 @@ function ui() {
 // ------------------------------------------------------------------ loop
 const fpsEl = $('fps');
 let last = performance.now(), fN = 0, fT = 0;
-function shadowCam() {
+let displayedMinute=-1, shadowTime=-Infinity, nextFrame=0;
+function shadowCam(now) {
+  if(!shadows || (eco && now-shadowTime<180))return;
   // kotak bayangan mengikuti area yang sedang dilihat; peta hanya dirender ulang bila perlu
   const dist = viewDistance(), R = clamp(dist * .56 * Math.max(1, camera.aspect / 1.55), 260, 7000);
   const key = [Math.round(controls.target.x / (R * .1)), Math.round(controls.target.z / (R * .1)), Math.round(Math.log(R) * 8), Math.round(minutes / 4), sun.castShadow, tall.scale.y].join();
   if (key === lastShadow) return;
+  shadowTime=now;
   lastShadow = key;
   const c = sun.shadow.camera;
   c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 100; c.far = 14000;
@@ -1089,7 +1133,10 @@ function shadowCam() {
 function loop(now) {
   requestAnimationFrame(loop);
   const ms = now - last;
-  if (eco && ms < 31) return;
+  // Carry over vsync jitter instead of skipping another full refresh on a
+  // late frame. The first frame must always draw before hiding the loader.
+  if (eco && now < nextFrame-1) return;
+  nextFrame=eco ? Math.max(now-8,nextFrame)+1000/30 : 0;
   last = now;
   const dt = Math.min(ms / 1000, .1);
   const time=Date.now();
@@ -1139,19 +1186,21 @@ function loop(now) {
   const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0);
   if((changed || transit.state.dirty) && viewport.update())lastShadow=null;
   transit.state.dirty=false;
-  const tilesChanged=districts(viewport,controls.target,changed,fly && fly.t<.85);
+  const traveling=fly && fly.t<.85;
+  const defer=phone && eco && (interacting || traveling);
+  const tilesChanged=districts(viewport,controls.target,changed,traveling || defer);
   if(tilesChanged)lastShadow=null;
-  updateDetails(controls.target,viewport,changed);
+  updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound);
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops);
-  shadowCam();
-  renderPass.camera = active;
+  shadowCam(now);
   const nt = G.uNight.value;
-  if (!eco && (tiltOn || nt > .05)) {
+  if (composer && (tiltOn || nt > .05)) {
+    renderPass.camera = active;
     bloom.enabled = nt > .05; bloom.strength = .5 * nt;
     tilt.uniforms.uAmt.value = tiltOn ? 1 - THREE.MathUtils.smoothstep(height, 4000, 32000) : 0;
     composer.render();
@@ -1159,9 +1208,13 @@ function loop(now) {
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);
   const m = Math.floor(minutes);
-  $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  $('phase').textContent = reading?.name==='Gerimis' ? 'Gerimis' : storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
-  if (state.clock !== 'paused' || +$('time').value !== m) $('time').value = m;
+  if(m!==displayedMinute){
+    displayedMinute=m;
+    $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    $('time').value=m;
+  }
+  const phase=reading?.name==='Gerimis' ? 'Gerimis' : storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
+  if($('phase').textContent!==phase)$('phase').textContent=phase;
   fN++; fT += ms;
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }

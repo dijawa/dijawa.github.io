@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { prepareNetwork } from '../src/transit.js';
 import { siteCatalog,fitSites } from '../src/models/sites.js';
+import { parkViews, parkSites } from '../src/models/parks.js';
 import { station } from '../src/models/terminals.js';
 import { destination } from '../src/models/destinations.js';
 import { venueBuilding } from '../src/models/venues.js';
@@ -26,13 +27,23 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,52);
+  assert.equal(jumps.size,85);
   assert.equal(names.size,21);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view}] of jumps){
     assert.ok(view.length===6 && view.every(Number.isFinite),id);
-    assert.ok(id==='cgk'||names.has(name)||sites.some(s=>s.id===id),name);
+    assert.ok(['cgk','ecopark'].includes(id)||Object.hasOwn(parkViews,id)||names.has(name)||sites.some(s=>s.id===id),name);
   }
+});
+
+test('park overviews and elevated cables preserve buildings between landmarks',()=>{
+  for(const id of ['pik1','pik2','ragunan','tmii','botanical','aviary','scientia'])assert(jumps.has(id));
+  for(const [id] of parkSites)assert.equal(sites.filter(s=>s.id===id).length,1);
+  const tile={x:6800,y:-13310,bounds:[6000,-13600,7500,-13000],count:2,
+    blocks:Int16Array.from([0,0,64,64,0,100,812,-92,110,113,0,100])};
+  fitSites(tile,sites,()=>false);
+  assert.equal(tile.count,1);
+  assert.equal(tile.blocks[0],0);
 });
 
 test('near and distant meshes fit their culling bounds and can be released',()=>{

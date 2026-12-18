@@ -48,7 +48,7 @@ export function setupRegionPicker() {
   }
   function filter() {
     highlight(-1);
-    const words = normalize(input.value).split(' ');
+    const words = normalize(input.value).replace(/\bpik([12])\b/g,'pik $1').replace(/\bscentia\b/g,'scientia').split(' ');
     matches = items.filter(({key,row}) => {
       row.hidden = !words.every(word => key.includes(word));
       return !row.hidden;

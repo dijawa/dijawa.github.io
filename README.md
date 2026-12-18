@@ -17,10 +17,11 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 - Hanya mode Realtime yang mengirim koordinat kamera ke API, dibulatkan ke grid 0,04°. Data disimpan di memori dan diperbarui tiap 15 menit. Bila layanan gagal, cuaca mengikuti mode Otomatis dan aplikasi mencoba lagi setelah satu menit. [API gratis Open-Meteo](https://open-meteo.com/en/terms) ditujukan untuk penggunaan nonkomersial.
 - Kepadatan awal mobil dan motor 10%, pejalan kaki 15%. Pilih **Hari → Hari ini** untuk mengikuti tanggal WIB tanpa mengganti jam simulasi. Jumat memakai pola Jumat, sedangkan Sabtu, Minggu dan hari libur dalam data memakai pola akhir pekan. Pada Minggu pukul 05.30–10.00 WIB di jam simulasi, [CFD Sudirman–Thamrin](https://smartcity.jakarta.go.id/id/blog/06-2026-car-free-day-jakarta-2026-jam-operasional-rute-dan-tips/) aktif otomatis. Pembatalan khusus tidak dipantau. Pilihan manual Hari kerja, Jumat dan CFD tetap tersedia.
 - Ortho memakai kamera ortografis. Realism memperlebar perspektif dan mematikan tilt-shift. Tombol lapisan membuka pengaturan tinggi gedung, lalu lintas, kecepatan jam, bayangan dan mode Hemat.
+- Di HP, **Setelan → Mode hemat** aktif sejak awal dengan target 30 fps. Rumah kecil dan pohon tetap terlihat di petak terdekat saat kamera diperbesar. Model baru menunggu gestur selesai. Resolusi kanvas 3D mengikuti kerapatan layar hingga 1,8 kali ukuran CSS dengan batas 960 ribu piksel. Matikan Mode hemat untuk mengaktifkan efek miniatur dan pijar malam serta menaikkan batas ke 2,5 kali dan 1,6 juta piksel. Tekstur tanah dan resolusi bayangan di HP tetap lebih ringan di kedua mode.
 - Di **Tampilan**, aktifkan **Label lokasi** dan pilih kategori. Klik label untuk mendekat. Jumlah label menyesuaikan zoom dan ruang di layar. Ikon penunjuk menampilkan koordinat kursor. Ikon angin mengatur gerak pohon dan arah hujan. Suara latar sintetis mulai setelah interaksi pengguna.
 - Buka **Suara** untuk mengatur volume atau mematikan semua suara. Mobil, motor, klakson, kicau burung, jangkrik dan katak, serta hujan dan guntur memiliki sakelar masing-masing. Suara kendaraan mengikuti lalu lintas di sekitar kamera. Burung terdengar pada pagi dan siang yang kering, sedangkan jangkrik dan katak terdengar malam hari. Pengaturan tersimpan di peramban.
 - Pilih **Aktivitas pejalan kaki** dari daftar kawasan kiri atas untuk melihat pelataran Monas, pelari di GBK, Pasar Jaya Gondangdia, Plaza Indonesia, atau Hotel Borobudur dari dekat. Di **Hari**, geser **Kepadatan pejalan kaki** dari 0% sampai 100%. Jam, jenis hari, dan cuaca memengaruhi jumlah orang. Pejalan kaki dan lalu lintas jalan biasa tetap bergerak saat jam simulasi dijeda.
-- Pilih **Lari di GBK** untuk melihat pelari mengitari Stadion Utama. Ada juga pelari di lintasan atletik dalam stadion. Keduanya paling ramai pada pagi dan sore hari dan hanya terlihat saat mode Hemat dimatikan.
+- Pilih **Lari di GBK** untuk melihat pelari mengitari Stadion Utama. Ada juga pelari di lintasan atletik dalam stadion. Keduanya paling ramai pada pagi dan sore hari. Di HP, pelari juga terlihat dari dekat dalam Mode hemat. Di desktop, matikan Mode hemat untuk melihat pelari.
 
 ## Kemacetan dan transportasi umum
 
@@ -62,7 +63,13 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 
 ## Tujuan diorama
 
-Gunakan pencarian di kiri atas untuk membuka 53 sudut pandang tambahan, termasuk JIS, Dufan, Museum Fatahillah, Keong Emas, Pantjoran PIK, Ragunan, Kebun Raya Bogor, mal, hotel, dan kampus. Beberapa lokasi memiliki pilihan terpisah untuk tiap gedung, seperti Pondok Indah Mall 1–3 dan Bintaro Xchange 1–2.
+Gunakan pencarian di kiri atas untuk membuka lokasi seperti JIS, Dufan, Museum Fatahillah, Keong Emas, Pantjoran PIK, Ragunan, Kebun Raya Bogor, mal, hotel, dan kampus. Beberapa lokasi memiliki pilihan terpisah untuk tiap gedung, seperti Pondok Indah Mall 1–3 dan Bintaro Xchange 1–2.
+
+Pilih **Jakarta Utara · Ancol** untuk melihat kawasan pesisir atau cari **Ancol** untuk menuju tiap lokasi. Garis pantai, kolam, jalur pejalan kaki dan dermaga mengikuti petak OpenFreeMap. Bentuk wahana, bangunan, perahu dan kabin gondola merupakan perkiraan visual. Petak tambahan Ancol dimuat sesuai bidang pandang.
+
+Cari **PIK 1**, **PIK 2**, **Ragunan**, **Taman Mini**, **Scientia Square Park**, **Aviary Park** atau **Kebun Raya Bogor** untuk membuka tampilan kawasan. Pencarian juga menerima PIK1, PIK2 dan Scentia. Gunakan nama tempat seperti **Cove at Batavia**, **Land’s End**, **Pusat Primata Schmutzer**, **Miniatur Nusantara**, **Istana Anak** dan **Griya Anggrek** untuk tampilan lebih dekat.
+
+Tujuh petak wisata tambahan memuat taman, perairan beserta pulau di dalamnya, jalur dan titik pohon sesuai bidang pandang. Bentuk pesisir PIK, danau, lokasi utama dan jalur berasal dari OpenStreetMap melalui OpenFreeMap. Model arsitektur, kandang, tanaman, hewan, letak wahana di dalam tapak dan sudut kamera merupakan interpretasi diorama. Kabin kereta gantung TMII bersifat statis.
 
 Pencarian **Bandara Soekarno-Hatta** mencakup tampilan kawasan, tiga terminal, dan stasiun bandara. Pesawat di apron dan kompleks stasiun bandara bersifat visual. Sembilan stasiun KRL lainnya menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
 
@@ -96,7 +103,7 @@ Jalankan `node --test tools/viewport.test.mjs` untuk menguji kamera dan pelepasa
 - **Kaca** memantulkan warna langit (fresnel) dan kilau matahari; malam hari jendela/lantai kantor menyala acak
 - **Air** beriak dengan pantulan langit; **jalan** bertekstur aspal dengan marka (garis tengah kuning, lajur putus-putus, garis tepi); **rel** dengan bantalan & batang besi
 - **Tanah & rumput** bernoise; **atap** beton/genteng bertekstur
-- **Langit**: kubah gradasi dengan matahari dan bintang; tone mapping AgX; bloom hanya saat malam (mati di mode Hemat)
+- **Langit** memakai kubah gradasi dengan matahari dan bintang. Pemetaan warna memakai ACES Filmic di HP dan AgX di layar lain. Pijar malam dinonaktifkan dalam mode Hemat.
 
 ## Cakupan dan struktur
 
@@ -118,11 +125,13 @@ pip install numpy "shapely>=2.1" mercantile mapbox-vector-tile requests pillow
 python tools/build_dki.py
 python tools/build_places.py
 python tools/build_metro.py
+python tools/build_ancol.py
+python tools/build_parks.py
 python tools/build_venues.py
 node --test tools/metro.test.mjs tools/venues.test.mjs
 ```
 
-Jika berkas dasar DKI dan transit sudah tersedia, jalankan `python tools/build_metro.py` lalu `python tools/build_venues.py` agar indeks tapak sesuai dengan petak baru. Skrip memakai petak OpenFreeMap dari `raw/dki/` dan `raw/metro/`, serta batas di `raw/adm2.json`. Jalankan ulang setelah perubahan jalur Rangkasbitung atau data DKI. Petak baru memuat label dan jalur pejalan kaki masing-masing.
+Jika berkas dasar DKI dan transit sudah tersedia, jalankan `python tools/build_metro.py`, `python tools/build_ancol.py` (Shapely 2.1 atau lebih baru), `python tools/build_parks.py`, lalu `python tools/build_venues.py` agar indeks tapak sesuai dengan petak baru. Skrip memakai petak OpenFreeMap dari `raw/dki/` dan `raw/metro/`, serta batas di `raw/adm2.json`. Jalankan ulang setelah perubahan jalur Rangkasbitung atau data DKI. Petak baru memuat label dan jalur pejalan kaki masing-masing.
 
 Untuk memperbarui lokasi di DKI saja, jalankan `python tools/build_places.py` setelah cache petak tersedia. Skrip menyimpan respons Overpass untuk bangunan apartemen dan kantor di `raw/poi-*.json`.
 

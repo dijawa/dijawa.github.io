@@ -171,7 +171,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
     fleet.reset();
     let count=0, detail=0, hk=0;
     const limit=view.eco ? 2600 : capacity;
-    const lod=Math.max(1,Math.floor(view.height/1800));
+    const lod=Math.max(1,Math.floor(view.height/(view.eco ? 1050 : 1800)));
     if(level>0 && view.height<12000) outer: for(const {p,start,cls,w,offset,seed,heights,dir:flow} of nearby) {
       if(view.height>3600 && cls>2) continue;
       const fill=level*weights[cls];

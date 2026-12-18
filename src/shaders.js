@@ -244,15 +244,19 @@ export function roadMaterial(color, kind, layer) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.35,.36), .75 * curb);
   {
     float a = vRd.x, ac = abs(vRd.y), hw = vRd.z, mark = 0.0;
-    float edge = step(hw - 1.1, ac) * step(ac, hw - 0.7);
+    // Integrate stripes over the pixel width. Hard thresholds turn narrow
+    // paint into sparkling white dots when zoomed out on a small screen.
+    float px=max(.001,fwidth(vRd.y));
+    float edge=clamp((.2+.5*px-abs(ac-hw+.9))/px,0.,min(1.,.4/px));
+    float dash=step(fract(a/(hw>7.?12.:10.)),.5);
+    dash=mix(dash,.5,smoothstep(2.,8.,fwidth(a)));
+    float laneDist=hw>7.?abs(ac-hw*.5):ac;
+    float lane=clamp((.13+.5*px-laneDist)/px,0.,min(1.,.26/px));
     if (hw > 7.0) {
-      float yel = step(.12, ac) * step(ac, .42);
+      float yel=clamp((.15+.5*px-abs(ac-.27))/px,0.,min(1.,.3/px));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .64, .24), yel * .7);
-      float lane = step(abs(ac - hw * .5), .13) * step(fract(a / 12.0), .5);
-      mark = max(edge, lane);
-    } else {
-      mark = max(edge, step(ac, .13) * step(fract(a / 10.0), .5));
     }
+    mark=max(edge,lane*dash);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86), mark * .55);
     diffuseColor.rgb = mix(asphalt, diffuseColor.rgb, vPaint);
   }`,
@@ -306,11 +310,13 @@ void main(){
 // ------------------------------------------------------------------ tanah bertekstur (ambientCG CC0, 4 lapis)
 export const SURF = { uSurf:{value:null}, uSurfXf:{value:new THREE.Vector4(0,0,1,1)}, uSurfOn:{value:0},
   uMetro:{value:null}, uMetroXf:{value:new THREE.Vector4()} };
-const GND = /* glsl */`
+const GROUND_BASE = /* glsl */`
 uniform sampler2D uSurf; uniform vec4 uSurfXf; uniform float uSurfOn;
 uniform sampler2D uMetro; uniform vec4 uMetroXf;
 vec3 cityGlow=vec3(0.);
 float groundRoughness = .82;
+`;
+const GND = GROUND_BASE + /* glsl */`
 vec3 srgbL(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 gRatio(vec2 p, int L) {
   vec3 A, D;
@@ -331,7 +337,12 @@ vec3 lawnCol(vec2 P, out float tuft){
 }
 `;
 export function texGroundMaterial(tex, color, mode, layer = 0) {
-  const m = new THREE.MeshStandardMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
+  const Material=tex ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
+  const m = new Material({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
+  // Phones reuse the street and vegetation masks instead of sampling four
+  // layers of albedo and surface textures for every ground fragment.
+  const lawn = tex ? 'float tuft; vec3 sLawn = lawnCol(P, tuft);' :
+    'vec3 sLawn=mix(vec3(.034,.078,.021),vec3(.092,.164,.041),vnoise(P*.095))*(.84+.28*vnoise(P*.38));';
   const body = mode === 'land' ? /* glsl */`
   {
     vec2 P = vWPos.xz;
@@ -346,7 +357,11 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     vec4 district = vec4(.03+.12*urban, urban*(.25+.38*zone), .78-.53*urban, .0);
     sf = mix(district, sf, coverage * (1.0 - outside));
     float road = sf.r, bld = sf.g, tree = sf.b, rail = sf.a;
-    float nZoneA = vnoise(P * 0.068 + 4.3), nZoneB = vnoise(P * 0.082 + 17.8), nBroad = vnoise(P * 0.019 + 2.7), nP35 = vnoise(P * 0.35);
+    float nBroad = vnoise(P * 0.019 + 2.7);
+    float fwP = max(fwidth(P.x), fwidth(P.y));
+    ${lawn}
+    ${tex ? /* glsl */`
+    float nZoneA = vnoise(P * 0.068 + 4.3), nZoneB = vnoise(P * 0.082 + 17.8), nP35 = vnoise(P * 0.35);
     float nMed = nZoneA * 0.38 + nP35 * 0.62;
     float lotIdA = smoothstep(0.18, 0.82, nBroad * 0.55 + nZoneB * 0.45), lotIdB = smoothstep(0.18, 0.82, vnoise(P * 0.027 + 31.4) * 0.7 + nZoneA * 0.3);
     float wCBD = smoothstep(0.45, 0.85, bld);
@@ -359,14 +374,12 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     float wAsph = clamp(max(smoothstep(0.45, 0.85, road) * 0.86, smoothstep(0.5, 0.92, lotIdB) * smoothstep(0.15, 0.5, bld) * (1.0 - wGrass * 0.82) * 0.84), 0.0, 1.0);
     float wHard = clamp(1.0 - max(wGrass, wAsph) * 0.92 - wSoil * 0.48 - wGravel * 0.52, 0.06, 1.0);
 
-    float tuft;
-    vec3 sLawn = lawnCol(P, tuft);
     vec3 sSoil = srgbL(mix(vec3(0.20, 0.18, 0.14), vec3(0.30, 0.26, 0.20), nMed)) * gRatio(P / 2.3 + 0.2, 3);
     float grv = vnoise(P * 5.8);
     vec3 sGravel = srgbL(mix(vec3(0.37, 0.39, 0.41), vec3(0.49, 0.50, 0.52), nMed)) * (0.86 + 0.24 * grv);
     vec2 Pr = mat2(0.9, -0.4359, 0.4359, 0.9) * P;
     vec2 qc = fract(Pr / 3.0); float jnc = min(min(qc.x, 1.0 - qc.x), min(qc.y, 1.0 - qc.y));
-    float fwP = max(fwidth(P.x), fwidth(P.y)), detL = 1.0 - smoothstep(0.55, 1.55, fwP);
+    float detL = 1.0 - smoothstep(0.55, 1.55, fwP);
     vec3 concCool = mix(vec3(0.47, 0.49, 0.51), vec3(0.59, 0.60, 0.61), nP35 * 0.65 + nBroad * 0.35);
     vec3 sHard = srgbL(concCool) * (0.91 + 0.16 * lotIdB) * (0.93 + 0.1 * h21(floor(Pr / 3.0)) * detL) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.026 + fwP / 3.0, jnc)) * detL);
     float mesoA = vnoise(Pr * 0.65 + 2.3) * 0.55 + vnoise(P * 1.35 + 7.1) * 0.45;
@@ -381,6 +394,17 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     vec3 c = (sLawn * e0 + sSoil * e1 + sGravel * e2 + sHard * e3 + sAsph * e4) / max(e0 + e1 + e2 + e3 + e4, 1e-4);
     c *= 0.94 + 0.12 * nZoneB;
     c *= mix(vec3(1.0), vec3(0.84, 0.87, 0.92), smoothstep(0.62, 0.8, nZoneA) * 0.55 * (1.0 - wGrass));
+    ` : /* glsl */`
+    // Regional density includes nearby streets. A dense grid cell can still
+    // contain gardens and bare soil. Keep those separate from mapped asphalt.
+    float grain=vnoise(P*.16+5.1);
+    float yard=smoothstep(.23,.73,.57*nBroad+.28*grain+.15*zone+.19-.4*bld);
+    float lawnWeight=max(tree,yard)*(1.-smoothstep(.19,.62,road))*(1.-rail);
+    vec3 paving=mix(vec3(.165,.131,.088),vec3(.28,.253,.209),grain);
+    vec3 hard=mix(paving,vec3(.066,.073,.082),smoothstep(.22,.74,road+rail));
+    vec3 c=mix(hard,sLawn*1.32,lawnWeight)*(.82+.35*nBroad);
+    c*=1.-.18*uWet;
+    `}
     // gelap di sela gedung (AO kepadatan)
     c *= 1.0 - 0.22 * smoothstep(0.35, 0.9, bld);
     c *= mix(.68,1.0,coverage * (1.0 - outside));
@@ -398,13 +422,13 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     diffuseColor.rgb = c;
   }` : /* glsl */`
   {
-    float tuft;
-    vec3 c = lawnCol(vWPos.xz, tuft);
+    vec2 P = vWPos.xz;
+    ${lawn}
     // warna kelas (makam, lapangan, hutan) relatif terhadap taman biasa
-    diffuseColor.rgb = c * diffuseColor.rgb / vec3(0.552, 0.630, 0.392);
+    diffuseColor.rgb = sLawn * diffuseColor.rgb / vec3(0.552, 0.630, 0.392);
   }`;
   return patch(m, {
-    fHead: GROUND_SAMPLERS + GND,
+    fHead: tex ? GROUND_SAMPLERS + GND : GROUND_BASE,
     color: body,
     emissive: 'totalEmissiveRadiance+=cityGlow;',
     surface: 'roughnessFactor=clamp(groundRoughness-.32*uWet,.31,.98);',

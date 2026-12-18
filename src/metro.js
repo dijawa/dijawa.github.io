@@ -38,11 +38,15 @@ async function loadTile(entry,signal) {
 export function selectTiles(entries,target,view) {
   if(view.height>15000)return [];
   const candidates=[];
+  // The phone's default power profile still needs the local streetscape.
+  // Keep full footprints only near the focus, with the same 20-tile cap.
+  const local=view.eco ? view.phone && view.height<=3500 : view.height<=4200;
+  const near=view.eco ? 1350 : 2000;
   for(const entry of entries) {
     if(!view.tall.intersectsBox(entry.box) && !view.world.intersectsBox(entry.box))continue;
     const distance=entry.box.distanceToPoint(target);
     if(distance>15000)continue;
-    const tier=distance>5000 || view.height>10000 ? 3 : distance>2000 || view.eco || view.height>4200 ? 2 : 1;
+    const tier=distance>5000 || view.height>10000 ? 3 : local && distance<=near ? 1 : 2;
     candidates.push({entry,distance,tier});
   }
   return candidates.sort((a,b)=>a.distance-b.distance).slice(0,view.eco?20:48);

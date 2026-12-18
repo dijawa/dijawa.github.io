@@ -114,6 +114,10 @@ test('GBK runners jog, peak in the morning and evening and follow rendering and 
   assert.equal(frame(7,0).count,0);
   assert.equal(frame().count,count);
   assert.equal(frame(7,1,'sun',true).count,0);
+  view.phone=true;
+  frame();
+  const mobileCount=frame(7,1,'sun',true).count;
+  assert(mobileCount>0 && mobileCount<=170);
   camera.position.x+=2000;
   assert.equal(frame().count,0);
 });

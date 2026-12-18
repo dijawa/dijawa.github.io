@@ -4,19 +4,18 @@ import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
 import { destination, heritage, leisure, campus, hotel } from './destinations.js';
 import { station, stations, terminal, runway } from './terminals.js';
+import { islandBridge, parkSites, parkViews } from './parks.js';
+import { ancolSites, gondola, reserveGarden } from './ancol.js';
 
 // Centre and rotation in scene metres/radians, half extents, maximum height.
 // Keep each site independent of the tile containing the centre of the camera.
 const landmarks=[
-  ['dufan','Dunia Fantasi · Ancol',-331,-6298,0,104,58,62,leisure],
   ['fatahillah','Museum Sejarah Jakarta · Fatahillah, Kota Tua',-2410,-5077.5,Math.PI+.234,53,40,38,heritage],
   ['bank','Museum Bank Indonesia',-2474,-4864,1.837,43,45,26,heritage],
   ['bahari','Museum Bahari',-2975.5,-6025,2.338,62,29,26,heritage],
   ['keong','Keong Emas · TMII',6180.5,13624.5,-.098,40,25,40,leisure],
-  ['ragunan','Kebun Binatang Ragunan',-1489,14395,0,72,53,19,leisure],
+  ['elephants','Area Gajah · Ragunan',-1489,14395,0,72,53,19,leisure],
   ['pagoda','Pagoda Pantjoran Chinatown PIK',-10315,-10184,0,18,18,49,leisure],
-  ['botanical','Kebun Raya Bogor',-3954,46109,0,74,54,22,leisure],
-  ['scientia','Scientia Square Park',-24343,8456,-.32,72,53,18,leisure],
   ['devoyage','Devoyage Bogor',-4428,50522,0,46,36,36,leisure],
   ['mekarsari','Mekarsari Amazing Tourism Park',16425,25939,0,73,55,22,leisure],
   ['breeze','The Breeze BSD',-20007,13274,0,60,46,16,leisure],
@@ -71,11 +70,46 @@ export function siteCatalog(network){
     if(name)jump(id,name,kind,x,z,Math.max(105,1.75*w,2*d,1.65*h),angle*180/Math.PI+24,35,h*.33);
     return site;
   }
+  for(const [id,[name,...view]] of Object.entries(parkViews)){
+    jumps.set(id,{name,view,group:'Kawasan wisata'});
+  }
   for(const row of landmarks){
     const [id,,,,,,,,draw]=row;
     const kind=draw===hotel?'hotel':draw===campus?'campus':id==='breeze'?'mall':draw===terminal?'transit':'culture';
     add(...row,kind);
   }
+  for(const row of parkSites){
+    const site=add(...row,'culture');
+    if(site.id==='cove')site.bounds.min.y=-6;
+  }
+  add('bridgePIK','',-10470,-10223,-.644,71,24,4,islandBridge,'transit').bounds.min.y=-6;
+  jumps.get('aviary').view=[-10509,10549,205,67,47,4];
+  jumps.get('scientia').view=[-24348,8404,168,-9,49,3];
+  jumps.get('landsEnd').view=[-13580,-13310,241,119,36,5];
+  // Align elongated sites with the portrait screen. Heights leave room for
+  // the search bar and two rows of controls at the bottom.
+  for(const [id,height,bearing,elevation] of [
+    ['pik1',1110,-39,52],['pik2',2350,19,48],['tmii',2630,-86,53],
+    ['nusantara',705,-86,62],['ragunan',2660,6,49],['botanical',2540,12,50],
+    ['aviary',315,7,53],['scientia',320,73,50],['cove',310,-44,43],
+    ['landsEnd',435,23,43],['aloha',435,26,43]
+  ]){
+    const item=jumps.get(id),[x,z,,,,y]=item.view;
+    item.portrait=[x,z,height,bearing,elevation,y,false];
+  }
+  sites.push({id:'cableTMII',name:'',x:0,z:0,angle:0,draw:gondola,contains:()=>false,
+    bounds:new THREE.Box3(new THREE.Vector3(6000,0,13154),new THREE.Vector3(7440,36,13542))});
+  for(const row of ancolSites){
+    const site=add(...row);
+    site.reserveGarden=reserveGarden[site.id];
+    jumps.get(site.id).group='Ancol';
+  }
+  jumps.set('ecopark',{name:'Allianz Ecopark Ancol',group:'Ancol',view:[132,-6150,415,12,59,1]});
+  jumps.get('pantaiAncol').view=[1390,-6820,410,166,46,3];
+  sites.find(s=>s.id==='pantaiAncol').contains=(x,z)=>
+    Math.abs(z+6806)<21 && (Math.abs(x-1268)<19 || Math.abs(x-1520)<19);
+  sites.push({id:'gondolaAncol',name:'',x:0,z:0,angle:0,draw:gondola,contains:()=>false,
+    bounds:new THREE.Box3(new THREE.Vector3(-315,0,-6650),new THREE.Vector3(690,36,-6125))});
   jump('rector',landmarks.find(r=>r[0]==='rector')[1],'campus',-681,20514,230,-50,37,11);
   jump('cgk','Bandara Soekarno-Hatta · Semua terminal','transit',-19830,-6110,2970,22,62);
   for(const [name,[[x,z],h,rings,center]] of Object.entries(plans)){
@@ -103,6 +137,12 @@ export function siteCatalog(network){
 }
 
 export function mountSites(catalog,viewport,tall,world,places,select){
+  // The base POIs also identify the whole resort and marine park as "Ancol".
+  for(let i=places.length-1;i>=0;i--){
+    const [name,x,z]=places[i];
+    if(name==='Putri Duyung' && Math.hypot(x-562,z+6568)<20)places.splice(i,1);
+    if(name==='Ancol' && Math.hypot(x-709,z+6194)<20)places.splice(i,1);
+  }
   const groups=new Map();
   for(const [id,{name,group}] of catalog.jumps){
     if(!groups.has(group)){
@@ -114,9 +154,9 @@ export function mountSites(catalog,viewport,tall,world,places,select){
     groups.get(group).append(new Option(name,id));
   }
   for(const s of catalog.sites){
-    const rail=s.draw===station;
-    viewport.add(rail?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
-      {scaled:!rail,level:v=>v.height>15000?0:!v.eco && v.height<2400?2:1});
+    const fixed=s.draw===station || s.draw===islandBridge;
+    viewport.add(fixed?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
+      {scaled:!fixed,level:v=>v.height>15000?0:!v.eco && v.height<2400?2:1});
     if(!s.name || s.stop)continue;
     const existing=places.find(p=>s.name.includes(p[0]) && Math.hypot(p[1]-s.x,p[2]-s.z)<100);
     const row=[s.name,s.x,s.z,s.kind,s.draw===terminal?0:1,s.h+3];
@@ -130,7 +170,13 @@ export function fitSites(tile,sites,inside){
   const [x0,n0,x1,n1]=tile.bounds;
   const nearby=sites.filter(({bounds:b})=>b.max.x>=x0-160 && b.min.x<=x1+160 && b.max.z>=-n1-160 && b.min.z<=-n0+160);
   if(!nearby.length)return ()=>false;
-  const blocked=(x,z)=>nearby.some(s=>s.plan?inside(s.plan[4][0],x,-z):s.contains(x,z));
+  const blocked=(x,z)=>nearby.some(s=>{
+    if(s.plan)return inside(s.plan[4][0],x,-z);
+    if(!s.contains(x,z))return false;
+    // Ancol trees already avoid mapped paths, pools and buildings. Also
+    // reserve space for the modelled attractions absent from the map.
+    return !tile.ancol || !s.reserveGarden || s.reserveGarden(x-s.x,z-s.z);
+  });
   const removed=new Set();
   for(let i=0;i<tile.blocks.length;i+=6){
     const x=tile.x+tile.blocks[i]/2,z=-tile.y-tile.blocks[i+1]/2;
