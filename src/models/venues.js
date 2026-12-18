@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { G } from '../shaders.js';
+import { designs, signature } from './retail.js';
 
 // World X points east, Z south.
 export const venueViews = {
@@ -48,8 +49,9 @@ const signs = new Map();
 export function signPanel(name, background, width, height) {
   if(!signs.has(name)) {
     const canvas=document.createElement('canvas');
-    canvas.width=768;canvas.height=144;
+    canvas.width=384;canvas.height=72;
     const ctx=canvas.getContext('2d');
+    ctx.scale(.5,.5);
     ctx.fillStyle=background;ctx.fillRect(0,0,768,144);
     ctx.fillStyle='#fff';ctx.font='bold 92px sans-serif';ctx.textAlign='center';
     ctx.fillText(name,384,104,710);
@@ -146,7 +148,8 @@ export function venueBuilding(row,detail,name) {
   const margo=name==='Margo City';
   const style=hotel?1:culture?3:2;
   const floors=Math.max(1,Math.round(h/(hotel?3.5:5)));
-  const panel=aeon?0xeae6e0:walk?0xf3e2c4:hotel?[0xc5ccc8,0xecd9c0,0xd5dce1][variant]:stone;
+  const design=designs[name];
+  const panel=design?design[1]:aeon?0xeae6e0:walk?0xf3e2c4:hotel?[0xc5ccc8,0xecd9c0,0xd5dce1][variant]:stone;
   let best;
   for(const path of paths){
     if(THREE.ShapeUtils.isClockWise(path)===(path===paths[0]))path.reverse();
@@ -161,6 +164,10 @@ export function venueBuilding(row,detail,name) {
       m.vertex(p.x,0,p.y,0,0,style);m.vertex(q.x,0,q.y,spans,0,style);
       m.vertex(q.x,h,q.y,spans,floors,style);m.vertex(p.x,h,p.y,0,floors,style);
       m.indices.push(start,start+2,start+1,start,start+3,start+2);
+      if(design && path===paths[0]){
+        const score=Math.min(length,48)*(1+.7*Math.cos(angle-design[4]*Math.PI/180));
+        if(!best || score>best.score)best={a,b,angle,length,score};
+      }
       if(!detail || length<2)continue;
       const side=m.frame(a,b,angle);
       side(trim,0,h+.32,0,length+.12,.72,.5);
@@ -171,7 +178,7 @@ export function venueBuilding(row,detail,name) {
         for(const s of [-1,1])side(slate,s*(length/2-.32),h/2,.12,.56,h,.64);
       }
       if(kind==='mall' && length>12){
-        side([0x934d34,0x3b757a,0x83624b][variant],0,h-.9,.22,length,1.15,.66);
+        side(design?.[2]??[0x934d34,0x3b757a,0x83624b][variant],0,h-.9,.22,length,1.15,.66);
         for(let k=1;k<spans;k+=2)side(trim,(k/spans-.5)*length,h/2,.25,.75,h,.76);
       }
       if(culture)side(0x78563e,0,h-.24,.25,length+.45,.48,1.25);
@@ -181,10 +188,11 @@ export function venueBuilding(row,detail,name) {
       }
       const score=aeon ? -Math.hypot(a+x+21166,b+z-13596) :
         walk ? -Math.hypot(a+x+15531,b+z-18443) : length;
-      if(!best||score>best.score)best={a,b,angle,length,score};
+      if(!design && (!best||score>best.score))best={a,b,angle,length,score};
     }
   }
-  if(detail && best){
+  if(design && best)signature(m,design,best,h,r,detail,signPanel);
+  if(detail && best && !design){
     if(margo)margoEntrance(m,best,h);
     else if(best.length>9 && (!aeon||h===24))entrance(m,kind,best,h);
     const w=Math.min(r,26), angle=best.angle;
@@ -201,7 +209,9 @@ export function venueBuilding(row,detail,name) {
     }
   }
   if(detail && (walk || forecourtBlocks))forecourt(m,walk,x,z);
-  return m.finish();
+  const group=m.finish();
+  group.name=name || kind;
+  return group;
 }
 
 
@@ -355,13 +365,14 @@ export function addVenues(tile,slot,viewport,tall) {
   for(const row of venues){
     const [i,kind,block,h,[outline],,forecourtBlocks=[]]=row;
     const place=tile.places[i];
+    const extra=designs[place[0]] ? 20 : 0;
     if(kind==='aeon')place[0]='AEON Mall BSD City';
-    place[5]=Math.max(place[5],place[0]==='Margo City'?46:h+6);
+    place[5]=Math.max(place[5],place[0]==='Margo City'?46:h+6+extra);
     if(block>=0)replaced.add(block);
     for(const index of forecourtBlocks)replaced.add(index);
     const bounds=new THREE.Box3(), point=new THREE.Vector3();
     for(let k=0;k<outline.length;k+=2)bounds.expandByPoint(point.set(outline[k],0,outline[k+1]));
-    bounds.max.y=place[0]==='Margo City' ? 46 : h+5;
+    bounds.max.y=place[0]==='Margo City' ? 46 : h+5+extra;
     viewport.add(tall,bounds.expandByScalar(kind==='walk'||place[0]==='Margo City'?24:10),mode=>venueBuilding(row,mode===2,place[0]),{scaled:true,level});
   }
   tile.blocks=tile.blocks.filter((_,i)=>!replaced.has(Math.floor(i/6)));

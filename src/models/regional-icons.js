@@ -28,6 +28,7 @@ function oval(m,n,profile){
 }
 
 const arenas={
+  jis:{width:136,length:147,top:66,roof:0xd6d7db,seats:[0xee7435,0xc9582d,0xea8946]},
   pakansari:{width:97,length:133,top:29,roof:0x329886,seats:[0x428672,0xf1b83f,0xc44435]},
   patriot:{width:98,length:136,top:30,roof:0xe5e7ea,seats:[0x398450,0xeab241,0xc84734]},
   wibawa:{width:99,length:126,top:27,roof:0xb33b36,seats:[0xc44838,0xf19a38,0xa7282f]},
@@ -53,9 +54,9 @@ function stadium(m,id,detail){
   // Running track has two straight sections and semicircular ends.
   box(0x42853e,0,.95,0,74,1.1,84);
   for(const s of [-1,1])m.shape(drum,0x42853e,0,.89,41*s,74,1.1,74);
-  track(0xb64c3d,36.5,46,1.55);
+  track(id==='jis'?0x327747:0xb64c3d,36.5,46,1.55);
   track(0x987060,46,50,1.51);
-  if(detail)for(let i=0;i<9;i++)track(0xffdabc,36.5+1.17*i,36.64+1.17*i,1.61);
+  if(detail && id!=='jis')for(let i=0;i<9;i++)track(0xffdabc,36.5+1.17*i,36.64+1.17*i,1.61);
   for(let i=0;i<10;i++)box(i%2?0x38823e:0x499648,0,1.55,10.5*i-47.25,68,.22,10.5);
   if(detail){
     const mark=(x,z,u,v)=>box(white,x,1.72,z,u,.09,v);
@@ -88,11 +89,23 @@ function stadium(m,id,detail){
   }
   const canopy=t=>!small || Math.abs(Math.sin(t))>.76;
   const tint=j=>id==='wibawa' && Math.floor(j*8/n)%4===0?white:roof;
-  const inset=small?20:32;
+  const inset=id==='jis'?69:small?20:32;
   bowl(tint,w-inset,w-11,top+2,top+3,canopy);
   bowl(tint,w-11,w,top+3,top-1,canopy);
   bowl(white,w-inset,w-inset,top+2,top+.8,canopy);
   bowl(stone,w,w,top-1,top-3,canopy);
+  if(id==='jis'){
+    bowl(0xb3b6ba,w-2,w,4,top-2);
+    for(let k=0;k<6;k++)bowl(k===2?0xcd662f:0x77828a,w+.2,w+.2,9+k*9,11+k*9);
+    if(detail)for(let j=0;j<192;j++){
+      const t=j*tau/192, v=t+.009;
+      quad(m,white,outline(t,w+.6,5),outline(v,w+.6,5),outline(v+.055,w+.6,64),outline(t+.055,w+.6,64));
+    }
+    for(const s of [-1,1]){
+      box(white,s*66,69,0,3,3,224);
+      box(dark,s*69,69,0,1.2,1,213);
+    }
+  }
   if(!detail)return;
   for(let i=0;i<4;i++)bowl(i===2?seats[0]:stone,w-2,w-2,2+i*(top-6)/4,3.35+i*(top-6)/4,sides);
   for(let i=0;i<64;i++){
@@ -242,6 +255,7 @@ function pyramid(m,detail){
 // Local centre, camera framing, rotation, half-extents and source block centres.
 // Keep coordinates independent of the order in which the tile was generated.
 export const icons={
+  jis:{tile:'jk153',name:'Jakarta International Stadium',view:[2772.5,-6199.5,372,28,38,26],angle:-.023,size:[142,150,72],blocks:[[2772.5,-6199.5]]},
   istanaBogor:{tile:'13052-8492',name:'Istana Bogor',view:[-4180,46071,228,-153,32,7],angle:.029,size:[110,80,32],draw:palace},
   azhom:{tile:'13045-8473',name:"Masjid Raya Al-A'zhom",view:[-21707,-1251,152,12,34,17],angle:-.44,size:[43,43,56],blocks:[[-21706.5,-1250.5],[-21704,-1364]],draw:mosque},
   pyramid:{tile:'13061-8475',name:'Piramida Terbalik Summarecon',view:[17841,5035,112,26,28,12],size:[22,22,28],draw:pyramid},

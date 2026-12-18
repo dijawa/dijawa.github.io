@@ -67,7 +67,8 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
   const deck=new THREE.MeshLambertMaterial({color:0x879199});
   const asphalt=new THREE.MeshLambertMaterial({color:0x974441});
   const structures=[];
-  for(const {routes,anchor:a,x,n} of Object.values(data.stops)) {
+  for(const {routes,anchor:a,x,n,customStation} of Object.values(data.stops)) {
+    if(customStation)continue;
     const route=routes[0], lateral=(n-a.n)*a.dx-(x-a.x)*a.dn;
     structures.push({...a,side:lateral<0 ? -3.8 : 3.8,mode:route.mode,color:route.color,routes,
       elevated:routes.find(r=>r.deck)});

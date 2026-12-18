@@ -9,6 +9,7 @@ import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
 import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
+import { siteCatalog, mountSites } from './models/sites.js';
 import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
@@ -502,7 +503,7 @@ const surfaces={
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let D, region, districts, updateDetails, traffic, transit, B_COUNT = 0, groundTex;
+let D, region, districts, updateDetails, traffic, transit, destinations, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
@@ -624,8 +625,11 @@ async function build() {
   landmarks();
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
+  destinations=siteCatalog(network);
+  mountSites(destinations,viewport,tall,world,places,$('region'));
   transit = createTransit(world,viewport,network);
-  updateLabels = createLabels(labels, places, $('labels-layer'), $('labelCategory'), r => {
+  // JIS has a higher label supplied by its stadium tile.
+  updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
     if (r.stop) return transit.selectStop(r.stop);
     const target = new THREE.Vector3(r.x,r.d ? 0 : r.y * tall.scale.y * .38,r.z);
     const distance = r.d ?? Math.max(275, r.y * tall.scale.y * 1.75);
@@ -639,6 +643,7 @@ async function build() {
   traffic = createTraffic(world,D.roads,glowTex,network.routes,flyovers,onDeck);
   mats.head = traffic.head;
   districts = addDistricts(region,viewport,world,tall,mats,{
+    sites:destinations.sites,
     surfaces,rail:roadMaterial('#8a7c6d','rail',5),inside:inPoly,onDeck,lights:streetLights,traffic,
     addPlaces:updateLabels.addPlaces,addWalks:updatePedestrians.addWalks
   });
@@ -1040,8 +1045,8 @@ function ui() {
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
     else if (id === 'main') move(overview());
     else if (id === 'hi') move(thamrin());
-    else if (icons[id] || venueViews[id]) {
-      const [x,z,height,bearing,elevation,y]=icons[id]?.view ?? venueViews[id];
+    else if (icons[id] || venueViews[id] || destinations.jumps.has(id)) {
+      const [x,z,height,bearing,elevation,y]=icons[id]?.view ?? venueViews[id] ?? destinations.jumps.get(id).view;
       // Leave clearance for the two-row dock on compact screens.
       move(vista(x,z,height*(innerWidth<=980?1.16:1),bearing,elevation,y));
     }
@@ -1058,7 +1063,7 @@ function ui() {
   controls.addEventListener('start', () => { fly = null; });
   const areasForHud = labels.slice();
   for (const option of $('region').options) {
-    const preset = icons[option.value]?.view ?? venueViews[option.value] ?? pedestrianViews[option.value];
+    const preset = icons[option.value]?.view ?? venueViews[option.value] ?? pedestrianViews[option.value] ?? destinations.jumps.get(option.value)?.view;
     if (preset && option.value!=='monas') areasForHud.push([option.text,new THREE.Vector3(preset[0],0,preset[1])]);
   }
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,

@@ -60,6 +60,14 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 - `src/materials/` memuat pembuat 16 jenis pohon, bahan fasad dan atap, serta shader air dan tanah. Tekstur rumput dan tanah ada di `assets/terrain/`.
 - Jalankan `npm run check:models` setelah `npm ci` untuk mendekode semua petak dan memeriksa geometri. Lihat [kredit sumber](assets/CREDITS.txt) dan [lisensi komponen](THIRD_PARTY_NOTICES.txt).
 
+## Tujuan diorama
+
+Gunakan pencarian di kiri atas untuk membuka 53 sudut pandang tambahan, termasuk JIS, Dufan, Museum Fatahillah, Keong Emas, Pantjoran PIK, Ragunan, Kebun Raya Bogor, mal, hotel, dan kampus. Beberapa lokasi memiliki pilihan terpisah untuk tiap gedung, seperti Pondok Indah Mall 1–3 dan Bintaro Xchange 1–2.
+
+Pencarian **Bandara Soekarno-Hatta** mencakup tampilan kawasan, tiga terminal, dan stasiun bandara. Pesawat di apron dan kompleks stasiun bandara bersifat visual. Sembilan stasiun KRL lainnya menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
+
+Model adalah interpretasi diorama. Detail fasad, atap, wahana, kebun, terminal dan peron bersifat perkiraan. Tujuh mal Jakarta memakai poligon tapak yang disederhanakan dari OpenStreetMap melalui OpenFreeMap. Untuk memperbaruinya dari cache lokal, jalankan `python tools/build_mall_plans.py` setelah menyiapkan dependensi pengolah petak. Model lain memakai tapak regional atau susunan bagian yang dibuat di sekitar lokasi POI.
+
 ## Memori dan viewport
 
 Buka daftar kawasan **Tangerang dan Tangerang Selatan** untuk melihat Paradise Walk Serpong, Paradise Dreamland, atau AEON Mall BSD City. Dua mal mengikuti tapak OpenStreetMap. Taman air memakai titik lokasi dari peta dengan tata letak perkiraan. Fasad, tinggi, dan fasilitas merupakan interpretasi diorama.

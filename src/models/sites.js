@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+import { venueBuilding } from './venues.js';
+import { designs } from './retail.js';
+import { plans } from './mall-plans.js';
+import { destination, heritage, leisure, campus, hotel } from './destinations.js';
+import { station, stations, terminal, runway } from './terminals.js';
+
+// Centre and rotation in scene metres/radians, half extents, maximum height.
+// Keep each site independent of the tile containing the centre of the camera.
+const landmarks=[
+  ['dufan','Dunia Fantasi · Ancol',-331,-6298,0,104,58,62,leisure],
+  ['fatahillah','Museum Sejarah Jakarta · Fatahillah, Kota Tua',-2410,-5077.5,Math.PI+.234,53,40,38,heritage],
+  ['bank','Museum Bank Indonesia',-2474,-4864,1.837,43,45,26,heritage],
+  ['bahari','Museum Bahari',-2975.5,-6025,2.338,62,29,26,heritage],
+  ['keong','Keong Emas · TMII',6180.5,13624.5,-.098,40,25,40,leisure],
+  ['ragunan','Kebun Binatang Ragunan',-1489,14395,0,72,53,19,leisure],
+  ['pagoda','Pagoda Pantjoran Chinatown PIK',-10315,-10184,0,18,18,49,leisure],
+  ['botanical','Kebun Raya Bogor',-3954,46109,0,74,54,22,leisure],
+  ['scientia','Scientia Square Park',-24343,8456,-.32,72,53,18,leisure],
+  ['devoyage','Devoyage Bogor',-4428,50522,0,46,36,36,leisure],
+  ['mekarsari','Mekarsari Amazing Tourism Park',16425,25939,0,73,55,22,leisure],
+  ['breeze','The Breeze BSD',-20007,13274,0,60,46,16,leisure],
+  ['hilton','DoubleTree by Hilton Jakarta Bintaro Jaya',-11735,11601.5,.696,25,10,68,hotel],
+  ['novotel','Novotel Tangerang',-22232.5,1399.5,.467+Math.PI,25,10,94,hotel],
+  ['aston','Aston Hotel Bogor',-4340,50314,-.36,45,35,34,hotel],
+  ['rector','Universitas Indonesia · Rektorat dan Danau Kenanga',-737.5,20523.5,0,24,24,54,campus],
+  ['uiii','Universitas Islam Internasional Indonesia · UIII',2905.5,22927.5,.049,48,56,26,campus],
+  ['terminal1','Bandara Soekarno-Hatta · Terminal 1',-19847,-5530,.378,388,196,36,terminal],
+  ['terminal2','Bandara Soekarno-Hatta · Terminal 2',-20191,-6503,.378+Math.PI,388,196,39,terminal],
+  ['terminal3','Bandara Soekarno-Hatta · Terminal 3',-18760,-6965,.378+Math.PI,675,196,26,terminal],
+  ['northStrip','',-20060,-7310,.378,1826,640,2,runway],
+  ['southStrip','',-19492,-4952,.378+Math.PI,1826,519,2,runway]
+];
+
+const malls=[
+  ['qbig','QBig',-22020,11415,358],
+  ['sms','Summarecon Mall Serpong',-22862,6576,420],
+  ['livingWorld','Living World Alam Sutera',-20153,7033,324],
+  ['supermal','Supermall Karawaci',-25224,5033,480],
+  ['bx1','Bintaro Xchange Mall 1',-11858,11550,218],
+  ['bx2','Bintaro Xchange Mall 2',-11729,11555,208],
+  ['smb','Summarecon Mall Bekasi',18362,4955,385],
+  ['grandMetro','Grand Metropolitan',16556,7534,235],
+  ['tsm','Trans Studio Mall Cibubur',7441,21389,338],
+  ['botani','Botani Square',-3078,46444,243],
+  ['ccm1','Cibinong City Mall 1',800,33481,290],
+  ['ccm2','Cibinong City Mall 2',647,33481,234],
+  ['pullman','Pullman Ciawi Vimala Hills Resort',3625,53581,144],
+  ['sheraton','Sheraton Jakarta Soekarno-Hatta Airport',-17305,-6650,244]
+];
+
+const groups={culture:'Wisata dan museum',mall:'Pusat belanja',hotel:'Hotel dan resor',campus:'Kampus',transit:'Bandara dan stasiun'};
+export function siteCatalog(network){
+  const sites=[], jumps=new Map();
+  function jump(id,name,kind,x,z,height,bearing=30,pitch=37,y=9){
+    jumps.set(id,{name,group:groups[kind],view:[x,z,height,bearing,pitch,y]});
+  }
+  function add(id,name,x,z,angle,w,d,h,draw,kind){
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const ex=w*Math.abs(cos)+d*Math.abs(sin)+5,ez=d*Math.abs(cos)+w*Math.abs(sin)+5;
+    const bounds=new THREE.Box3(new THREE.Vector3(x-ex,-1,z-ez),new THREE.Vector3(x+ex,h+3,z+ez));
+    function contains(a,b){
+      const u=(a-x)*cos-(b-z)*sin, v=(a-x)*sin+(b-z)*cos;
+      if(Math.abs(u)>=w || Math.abs(v)>=d)return false;
+      if(draw===runway)return Math.abs(v)<34 || Math.abs(v-146)<18 || (v>0 && Math.abs(u%410)<18);
+      if(draw===terminal)return v>-56;
+      return true;
+    }
+    const site={id,name,kind,x,z,angle,h,draw,bounds,contains};
+    sites.push(site);
+    if(name)jump(id,name,kind,x,z,Math.max(105,1.75*w,2*d,1.65*h),angle*180/Math.PI+24,35,h*.33);
+    return site;
+  }
+  for(const row of landmarks){
+    const [id,,,,,,,,draw]=row;
+    const kind=draw===hotel?'hotel':draw===campus?'campus':id==='breeze'?'mall':draw===terminal?'transit':'culture';
+    add(...row,kind);
+  }
+  jump('rector',landmarks.find(r=>r[0]==='rector')[1],'campus',-681,20514,230,-50,37,11);
+  jump('cgk','Bandara Soekarno-Hatta · Semua terminal','transit',-19830,-6110,2970,22,62);
+  for(const [name,[[x,z],h,rings,center]] of Object.entries(plans)){
+    const id='mall'+name.replaceAll(' ','');
+    const site=add(id,name,x,z,0,1,1,h+15,null,'mall');
+    const [outline]=rings;
+    for(let i=0;i<outline.length;i+=2)site.bounds.expandByPoint(new THREE.Vector3(outline[i],0,outline[i+1]));
+    site.bounds.expandByScalar(12);
+    site.plan=[0,'mall',-1,h,rings,center];
+    jump(id,name,'mall',x,z,name.includes('Kelapa')?410:287,designs[name][4]+18,39,h*.5);
+  }
+  for(const [id,name,x,z,height] of malls)
+    jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);
+  for(const [name,[id,,length,style,side]] of Object.entries(stations)){
+    const stop=Object.values(network.stops).find(s=>s.name===name && s.routes.some(r=>r.mode==='krl'));
+    if(!stop && style!=='airport')continue;
+    if(stop)stop.customStation=true;
+    const {x,n,dx,dn}=stop?.anchor ?? {x:-20212,n:5959,dx:Math.cos(.38),dn:Math.sin(.38)};
+    const angle=Math.atan2(dn,dx);
+    const site=add(id,'Stasiun '+name,x,-n,angle,style==='airport'?94:length/2,28,20,station,'transit');
+    site.stop=stop;
+    jump(id,site.name,'transit',x,-n,143,angle*180/Math.PI+25+(side<0?180:0),35,5);
+  }
+  return {sites,jumps};
+}
+
+export function mountSites(catalog,viewport,tall,world,places,select){
+  const groups=new Map();
+  for(const [id,{name,group}] of catalog.jumps){
+    if(!groups.has(group)){
+      const el=document.createElement('optgroup');
+      el.label=group;
+      select.append(el);
+      groups.set(group,el);
+    }
+    groups.get(group).append(new Option(name,id));
+  }
+  for(const s of catalog.sites){
+    const rail=s.draw===station;
+    viewport.add(rail?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
+      {scaled:!rail,level:v=>v.height>15000?0:!v.eco && v.height<2400?2:1});
+    if(!s.name || s.stop)continue;
+    const existing=places.find(p=>s.name.includes(p[0]) && Math.hypot(p[1]-s.x,p[2]-s.z)<100);
+    const row=[s.name,s.x,s.z,s.kind,s.draw===terminal?0:1,s.h+3];
+    if(existing)existing.splice(0,existing.length,...row);
+    else places.push(row);
+  }
+}
+
+// Remove only the local stand-ins, after venue/icon indices have been used.
+export function fitSites(tile,sites,inside){
+  const [x0,n0,x1,n1]=tile.bounds;
+  const nearby=sites.filter(({bounds:b})=>b.max.x>=x0-160 && b.min.x<=x1+160 && b.max.z>=-n1-160 && b.min.z<=-n0+160);
+  if(!nearby.length)return ()=>false;
+  const blocked=(x,z)=>nearby.some(s=>s.plan?inside(s.plan[4][0],x,-z):s.contains(x,z));
+  const removed=new Set();
+  for(let i=0;i<tile.blocks.length;i+=6){
+    const x=tile.x+tile.blocks[i]/2,z=-tile.y-tile.blocks[i+1]/2;
+    if(nearby.some(s=>{
+      if(s.plan || s.id==='novotel')return x===s.x && z===s.z;
+      if(s.draw===runway || s.draw===station && tile.blocks[i+5]>300)return false;
+      return s.contains(x,z);
+    }))removed.add(i/6);
+  }
+  if(removed.size){
+    tile.blocks=tile.blocks.filter((_,i)=>!removed.has(Math.floor(i/6)));
+    tile.count=tile.blocks.length/6;
+  }
+  if(tile.places)tile.places=tile.places.filter(([name,x,z])=>!nearby.some(s=>s.name.includes(name)&&Math.hypot(s.x-x,s.z-z)<220));
+  return blocked;
+}
