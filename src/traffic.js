@@ -125,6 +125,13 @@ export function busLaneIndex(routes) {
 export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
   const reserved=busLaneIndex(routes);
   const cells=roadCells(roads,flyovers), nearby=[];
+  const districts=new Map();
+  let dirty=false;
+  function addRoads(id,roads) {
+    districts.set(id,roadCells(roads,[]));
+    dirty=true;
+    return ()=>{ districts.delete(id);dirty=true; };
+  }
   const fleet=createFleet(world), car=simpleVehicle(false), bike=simpleVehicle(true);
   const lights=new THREE.BufferGeometry(), hp=new Float32Array(capacity*6), hc=new Float32Array(hp.length);
   for(let i=0;i<hc.length;i+=6) hc.set([1,.93,.75,1,.12,.06],i);
@@ -141,9 +148,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
     time+=dt;
     const level=trafficLevel(density,hour,day);
     for(let i=0;i<phases.length;i++) phases[i]+=dt*rain*laneSpeed(level,time,i*.87);
-    if(changed) {
+    if(changed || dirty) {
+      dirty=false;
       nearby.length=0;
-      for(const cell of cells) {
+      for(const group of [cells,...districts.values()])for(const cell of group) {
         const frustum=cell.scaled ? view.tall : view.world;
         if(!frustum.intersectsBox(cell.box))continue;
         for(const row of cell.rows) if(frustum.intersectsBox(row.box)) {
@@ -219,5 +227,5 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
     }
     return count;
   }
-  return {head,update};
+  return {head,update,addRoads};
 }

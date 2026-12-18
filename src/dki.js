@@ -1,3 +1,4 @@
+import { streamDistricts } from './metro.js';
 import { addPgn, replacePgnBlocks } from './models/pgn.js';
 import { commitInstances } from './viewport.js';
 import * as THREE from 'three';
@@ -5,22 +6,6 @@ import { fallbackMaterial, fallbackDepth } from './details.js';
 import { districtMaterial } from './shaders.js';
 
 // Lapis regional memakai tapak berorientasi. Detail pusat dipertahankan terpisah.
-export async function loadRegion() {
-  const response = await fetch('data/dki.bin.gz');
-  if (!response.ok) throw Error('Gagal memuat data DKI Jakarta');
-  const buf = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const size = new DataView(buf).getUint32(0, true);
-  const region = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size)));
-  let offset = 4 + size;
-  for (const tile of region.tiles) {
-    tile.blocks = new Int16Array(buf, offset, tile.count * 6);
-    offset += tile.blocks.byteLength;
-    replacePgnBlocks(tile);
-  }
-  if (offset !== buf.byteLength) throw Error('Ukuran data DKI tidak sesuai');
-  return region;
-}
-
 // Atap perisai dan balok berbagi satu mesh. Shader meratakan atap bangunan tinggi.
 function blockGeometry() {
   const p = [];
@@ -39,7 +24,7 @@ function blockGeometry() {
 
 // Sebar pohon di dalam poligon taman dan pulau, sisakan ruang di tapak bangunan.
 function vegetation(region, tile, trees, inside) {
-  const island = tile.y > 12000;
+  const island = tile.island;
   const areas = island ? region.land.filter(r => Math.abs(r[0]-tile.x) < 4000 && Math.abs(r[1]-tile.y) < 4000) : tile.green;
   const full = new Set();
   const key = (x,y) => Math.floor(x/7) * 100000 + Math.floor(y/7);
@@ -68,27 +53,32 @@ function vegetation(region, tile, trees, inside) {
   }
 }
 
-export function addDistricts(region, viewport, world, tall, mats, surfaces, makeRail, inside, {minor,major,rivers,onDeck}) {
-  addPgn(viewport, tall);
+export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,lights,traffic,addPlaces,addWalks}) {
+  addPgn(root, tall);
   const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
-  const rail = makeRail();
-  const roads = [], rails = [];
-  let buildings = 0;
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
   const widths = [22,20,16,12,9,6,4.5,4.2,9];
-  const lines = [major,minor,[],rivers], green=[], water=[];
-  for (const tile of region.tiles) {
+  return streamDistricts(region.tiles,(tile,viewport,slot)=>{
+    replacePgnBlocks(tile);
+    const roads=[], lines=[[],[],[],[]];
     const { blocks, count, x, y } = tile;
-    buildings += count;
     for (const [cls,pts] of tile.roads) {
       const layer = cls <= 4 ? 0 : cls <= 6 ? 1 : cls - 5;
       lines[layer].push({pts,w:widths[cls]});
       if (cls < 5) roads.push({pts,cls});
-      if (cls === 7) rails.push({pts,cls:0});
     }
-    for(const p of tile.green)green.push([p]);
-    for(const p of tile.water)water.push([p]);
-
+    const local={level:()=>slot.tier<3?1:0};
+    surfaces.lines(lines[0],1.1,mats.major,false,viewport);
+    surfaces.lines(lines[1],.9,mats.minor,false,viewport,local);
+    surfaces.lines(lines[2],1.3,rail,false,viewport);
+    surfaces.lines(lines[3],.65,mats.river,false,viewport);
+    surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
+    surfaces.flat(tile.water.map(p=>[p]),.6,mats.water,viewport);
+    lights(roads,viewport);
+    const removeRoads=traffic.addRoads(slot.entry.id,roads);
+    const removePlaces=tile.places && addPlaces(tile.places);
+    const removeWalks=tile.walks && addWalks(tile.walks);
+    const detach=()=>{removeRoads();removePlaces?.();removeWalks?.();};
     const [x0,y0,x1,y1]=tile.bounds;
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
     const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
@@ -109,7 +99,7 @@ export function addDistricts(region, viewport, world, tall, mats, surfaces, make
       mesh.receiveShadow=true;
       return mesh;
     },{
-      level:view=>!view.eco && view.height<6200 ? 1 : 0,
+      level:view=>slot.tier===1 && !view.eco ? 1 : 0,
       update(mesh,view){
         mesh.castShadow=view.height<6000;
         mesh.count=0;
@@ -124,27 +114,29 @@ export function addDistricts(region, viewport, world, tall, mats, surfaces, make
       }
     });
 
-    if (!count)continue;
+    if (!count)return detach;
     // Batas mencakup sudut bangunan yang menjorok melewati petak dan puncak atap.
     const box=new THREE.Box3();
     const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;
-    let farCount=0;
+    const large=j=>blocks[j+5]>190 || blocks[j+2]*blocks[j+3]>18000;
+    let farCount=0,largeCount=0;
     for(let j=0;j<blocks.length;j+=6){
       const e=x+blocks[j]/2,z=-y-blocks[j+1]/2;
       const radius=Math.hypot(blocks[j+2],blocks[j+3])/8;
       box.expandByPoint(size.set(e-radius,0,z-radius));
       box.expandByPoint(size.set(e+radius,blocks[j+5]/10+4,z+radius));
       if(farBlock(j))farCount++;
+      if(large(j))largeCount++;
     }
     viewport.add(tall,box,mode=>{
-      const mesh=new THREE.InstancedMesh(geo,material,mode===2 ? farCount : count);
+      const mesh=new THREE.InstancedMesh(geo,material,mode===3 ? largeCount : mode===2 ? farCount : count);
       mesh.position.set(x,0,-y);
       mesh.customDepthMaterial=fallbackDepth;
       mesh.receiveShadow=true;
-      mesh.userData.coarse=mode===2;
+      mesh.userData.mode=mode;
       return mesh;
     },{
-      scaled:true, level:view=>view.height>11500||view.eco ? 2 : 1,
+      scaled:true, level:()=>slot.tier,
       update(mesh,view){
         mesh.castShadow=view.height<6000;
         const full=view.contains(box);
@@ -152,7 +144,7 @@ export function addDistricts(region, viewport, world, tall, mats, surfaces, make
         mesh.userData.full=full;
         mesh.count=0;
         for(let j=0;j<blocks.length;j+=6){
-          if(mesh.userData.coarse&&!farBlock(j))continue;
+          if(mesh.userData.mode===3 ? !large(j) : mesh.userData.mode===2 && !farBlock(j))continue;
           const e=blocks[j]/2,z=-blocks[j+1]/2,h=blocks[j+5]/10;
           let w=blocks[j+2]/4, d=blocks[j+3]/4, angle=blocks[j+4]/1000;
           if(!full&&!view.visible(x+e,h/2,z-y,.5*Math.sqrt(w*w+d*d+h*h)+4))continue;
@@ -163,9 +155,6 @@ export function addDistricts(region, viewport, world, tall, mats, surfaces, make
         commitInstances(mesh);
       }
     });
-  }
-  surfaces.lines(lines[2],1.3,rail);
-  surfaces.flat(green,.3,mats.park);
-  surfaces.flat(water,.6,mats.water);
-  return {buildings,roads,rails};
+    return detach;
+  });
 }

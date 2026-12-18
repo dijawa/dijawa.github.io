@@ -83,11 +83,16 @@ export class Viewport {
     }
   }
 
-  update() {
+  clear() {
+    for(const layer of this.layers)if(layer.object)release(layer.object);
+    this.layers.length=0;
+  }
+
+  update(view=this) {
     let changed=false;
     for(const layer of this.layers) {
-      const frustum=layer.scaled ? this.tall : this.world;
-      const mode=frustum.intersectsBox(layer.bounds) ? layer.level(this) : 0;
+      const frustum=layer.scaled ? view.tall : view.world;
+      const mode=frustum.intersectsBox(layer.bounds) ? layer.level(view) : 0;
       if(layer.mode!==mode) {
         if(layer.object)release(layer.object);
         layer.object=mode ? layer.create(mode) : null;
@@ -95,7 +100,7 @@ export class Viewport {
         layer.mode=mode;
         changed=true;
       }
-      if(layer.object)layer.update?.(layer.object,this);
+      if(layer.object)layer.update?.(layer.object,view);
     }
     return changed;
   }

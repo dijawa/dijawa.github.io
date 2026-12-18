@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Diorama DKI Jakarta</title>
+<title>Diorama Jabodetabek</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141c19'/%3E%3Cpath fill='%23d9f54c' d='M16 3l3 6-3 2-3-2zM15 12h2l1 11h5v3H9v-3h5z'/%3E%3C/svg%3E">
-<meta name="description" content="Diorama 3D ringan Jakarta Pusat dari data peta asli (OpenStreetMap/Overture): gedung, jalan, sungai, KRL, lalu lintas, siang-malam, dan hujan.">
+<meta name="description" content="Diorama 3D Jabodetabek dari data peta asli (OpenStreetMap/Overture): gedung, jalan, sungai, KRL, lalu lintas, siang-malam, dan hujan.">
 <style>
   *{box-sizing:border-box}
   :root{--lime:#d6ef57;--glass:rgba(13,17,15,.83);--line:#ffffff29}
@@ -173,7 +173,7 @@
   .city:before{content:"";position:absolute;inset:-28%;background:radial-gradient(ellipse,#85ce8c24,transparent 66%)}
   .city img{position:relative;width:100%;height:auto;display:block;filter:drop-shadow(0 15px 13px #0006);animation:floatCity 5s ease-in-out infinite}
   @keyframes floatCity{50%{transform:translateY(-6px)}}
-  .wordmark{font:900 clamp(42px,8dvh,64px)/1 system-ui,sans-serif;letter-spacing:-.062em;margin:.16em 0 0}
+  .wordmark{font:900 min(12.7vw,7.2dvh,51px)/1 system-ui,sans-serif;letter-spacing:-.062em;margin:.16em 0 0}
   .wordmark span,#percent{color:var(--lime)}
   .edition{display:flex;align-items:center;justify-content:center;gap:15px;color:#b5cac4;margin:13px 0 clamp(25px,5dvh,46px);
     font:600 11px/1.4 monospace;letter-spacing:.32em}
@@ -197,7 +197,7 @@
   @media(max-height:370px){.map-source{position:static;margin-bottom:6px}}
   @media(max-width:650px){#loading:after{background:radial-gradient(ellipse 85% 48%,#091617 20%,#091617da 55%,#0916174d)}}
   @media(max-height:480px){
-    .intro{padding:12px 0}.city{width:min(35dvh,160px)}.wordmark{font-size:35px}.edition{margin:8px 0 18px}
+    .intro{padding:12px 0}.city{width:min(35dvh,160px)}.wordmark{font-size:min(12vw,35px)}.edition{margin:8px 0 18px}
   }
   @media(prefers-reduced-motion:reduce){#loading,#loadbar i{transition:none}.city img,#loadbar i:after{animation:none}}
   @media(max-width:1120px){
@@ -227,7 +227,7 @@
   @media(max-width:680px),(max-height:480px){
     #bar,#metres,#fps{display:none}
     header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px}
-    h1{font-size:20px}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
+    h1{font-size:min(4.6vw,20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
     #mapbox{--diameter:102px;left:12px}
     #mapToggle{width:32px;height:32px;bottom:-3px;right:-4px}
     #cameraTools{right:12px}
@@ -241,7 +241,7 @@
     body.sheet-open :is(#mapbox,#cameraTools),#mapbox.expanded+#cameraTools{visibility:hidden}
   }
   @media(max-width:375px){
-    header div{max-width:143px}#area{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#coords{font-size:9px}
+    header div{max-width:calc(100vw - 204px)}#area{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#coords{font-size:9px}
     .transport{gap:6px;padding-right:33px}#play{width:36px;height:36px}
     #clock{font-size:18px}.time-display{width:48px}#live{min-width:46px}
     .timeline div{font-size:9px}.timeline div span:nth-child(even){display:none}
@@ -269,13 +269,39 @@
 <canvas id="c"></canvas>
 <div id="labels-layer"></div>
 <button id="exitTransit" hidden aria-label="Keluar dari tampilan rute" title="Kembali ke semua lokasi"><span></span> ×</button>
-<header><h1>JAKA<span>RTA</span></h1><div><label id="jump"><span id="area">Gambir</span><select id="region" aria-label="Pilih kawasan">
+<header><h1>JABODE<span>TABEK</span></h1><div><label id="jump"><span id="area">Gambir</span><select id="region" aria-label="Pilih kawasan">
     <option value="">Pilih kawasan…</option>
-    <option value="all">DKI Jakarta &amp; Kepulauan Seribu</option>
+    <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
+    <option value="metro">Jabodetabek · Daratan</option>
+    <optgroup label="Jakarta">
     <option value="main">Daratan Jakarta</option>
     <option value="pusat">Jakarta Pusat · Monas</option><option value="hi">Bundaran HI</option>
     <option value="barat">Jakarta Barat · Tanjung Duren</option><option value="utara">Jakarta Utara · Ancol</option>
     <option value="timur">Jakarta Timur · Jatinegara</option><option value="selatan">Jakarta Selatan · Blok M</option>
+    </optgroup>
+    <optgroup label="Bogor dan Depok">
+      <option value="bogor">Kota Bogor · Kebun Raya</option>
+      <option value="cibinong">Kab. Bogor · Cibinong</option>
+      <option value="parung">Parung Panjang</option>
+      <option value="depok">Depok · Margonda</option>
+      <option value="ui">Universitas Indonesia</option>
+      <option value="harjamukti">Harjamukti</option>
+    </optgroup>
+    <optgroup label="Tangerang dan Tangerang Selatan">
+      <option value="tangerang">Kota Tangerang</option>
+      <option value="cisauk">Kab. Tangerang · Cisauk</option>
+      <option value="bsd">BSD City</option>
+      <option value="serpong">Tangerang Selatan · Serpong</option>
+      <option value="sudimara">Sudimara</option>
+    </optgroup>
+    <optgroup label="Bekasi">
+      <option value="bekasi">Kota Bekasi</option>
+      <option value="cikarang">Kab. Bekasi · Cikarang</option>
+      <option value="jatimulya">Jati Mulya</option>
+    </optgroup>
+    <optgroup label="Koridor KRL">
+      <option value="rangkas">Rangkasbitung</option>
+    </optgroup>
     <optgroup label="Kawasan dan bangunan">
       <option value="pgn">PGN Pusat · Graha PGAS</option>
       <option value="banteng">Lapangan Banteng</option><option value="dukuh">Dukuh Atas</option>
@@ -295,7 +321,7 @@
 <div id="scale"><div><span id="metres"></span><i id="bar"></i></div><div id="compass" title="Arah utara"><i id="needle"></i></div></div>
 <aside id="mapbox" aria-label="Navigasi peta">
   <div class="atlas">
-    <canvas id="map" width="560" height="560" aria-label="Klik untuk berpindah di peta Jakarta"></canvas>
+    <canvas id="map" width="560" height="560" aria-label="Klik untuk berpindah di peta Jabodetabek"></canvas>
     <span class="north" aria-hidden="true">U</span>
     <button id="mapToggle" data-icon="expand" title="Perbesar peta" aria-expanded="false" aria-controls="map mapLinks"></button>
   </div>
@@ -349,13 +375,13 @@
     <div class="choices" id="days" role="group" aria-label="Pilih hari">
       <button class="on" data-mode="work">Hari kerja</button><button data-mode="friday">Jumat</button><button data-mode="cfd" title="Hari bebas kendaraan">CFD</button>
     </div>
-    <label for="density">Kepadatan mobil &amp; motor<output id="dval" for="density">60%</output></label>
-    <input id="density" type="range" min="0" max="100" value="60">
+    <label for="density">Kepadatan mobil &amp; motor<output id="dval" for="density">30%</output></label>
+    <input id="density" type="range" min="0" max="100" value="30">
     <div class="choices" id="trafficPresets" role="group" aria-label="Kemacetan">
-      <button data-level="20">Lancar</button><button data-level="60" class="on">Padat</button><button data-level="100">Macet</button>
+      <button data-level="20">Lancar</button><button data-level="60">Padat</button><button data-level="100">Macet</button>
     </div>
-    <label for="pedestrians">Kepadatan pejalan kaki<output id="pedestrianValue" for="pedestrians">75%</output></label>
-    <input id="pedestrians" type="range" min="0" max="100" value="75">
+    <label for="pedestrians">Kepadatan pejalan kaki<output id="pedestrianValue" for="pedestrians">20%</output></label>
+    <input id="pedestrians" type="range" min="0" max="100" value="20">
   </section>
   <section class="sheet" id="transitSheet" aria-labelledby="transitTitle" hidden>
     <h2 id="transitTitle">Transportasi umum</h2>
@@ -393,10 +419,10 @@
     <div id="stats"></div>
   </section>
 </section>
-<div id="loading" aria-label="Diorama DKI Jakarta" role="region">
+<div id="loading" aria-label="Diorama Jabodetabek" role="region">
   <div class="intro">
     <div class="city"><img src="assets/monas.svg" width="360" height="286" alt="" fetchpriority="high"></div>
-    <div class="wordmark">JAKA<span>RTA</span></div>
+    <div class="wordmark">JABODE<span>TABEK</span></div>
     <div class="edition">DIORAMA 3D</div>
     <div id="loadbar" role="progressbar" aria-label="Pemuatan diorama" aria-valuenow="0"><i></i></div>
     <div class="load-info"><span id="loadtxt" role="status">Menyiapkan diorama…</span><span id="percent" aria-hidden="true">0%</span></div>

@@ -119,17 +119,24 @@ function population(r, friday) {
 }
 
 export function createPedestrians(world, routes) {
-  const rows = [...courtyards(), ...routes].map(([kind,x,z,bx,bz,base=0],id)=>{
-    const length = Math.hypot(bx-x,bz-z);
-    return {id,kind,x,z,y:base+1,base,length,dx:(bx-x)/length,dz:(bz-z)/length};
-  });
+  const cells=new Set();
+  function addWalks(items) {
+    const extra=spatialIndex(items.map(([kind,x,z,bx,bz,base=0],id)=>{
+      const length = Math.hypot(bx-x,bz-z);
+      return {id,kind,x,z,y:base+1,base,length,dx:(bx-x)/length,dz:(bz-z)/length};
+    }));
+    for(const cell of extra) {
+      cell.box.expandByScalar(132);
+      cells.add(cell);
+    }
+    return ()=>{for(const cell of extra)cells.delete(cell);};
+  }
+  addWalks([...courtyards(),...routes]);
   const loops = gbkLanes(), pose = {};
-  const cells = spatialIndex(rows);
-  for (const cell of cells) cell.box.expandByScalar(132);
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   const visible = new Set();
   let batch, time = 0, lastDay, wasActive = false;
-  return (view,changed,dt,hour,day,weather,density) => {
+  function update(view,changed,dt,hour,day,weather,density) {
     time += dt;
     const active = density>0 && view.height < (view.eco ? 420 : 1150);
     if (!active && !wasActive) return;
@@ -207,5 +214,6 @@ export function createPedestrians(world, routes) {
       attr.addUpdateRange(0,n*4);
       attr.needsUpdate=true;
     }
-  };
+  }
+  return Object.assign(update,{addWalks});
 }

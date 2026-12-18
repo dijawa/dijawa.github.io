@@ -179,7 +179,8 @@ export function setupPanel(state) {
 export function navigation(data, labels, controls, state, coordinates, go) {
   const map = $('map'), base = document.createElement('canvas');
   const W = base.width = map.width, H = base.height = map.height;
-  const ctx = base.getContext('2d'), out = map.getContext('2d');
+  const ctx = base.getContext('2d',{willReadFrequently:true}), out = map.getContext('2d');
+  const areas=Object.entries(data.areas).sort(([a],[b])=>Number(a.startsWith('Kab.'))-Number(b.startsWith('Kab.')));
   let scale, cx, cz;
   let islands = null, regional = false;
   function transform(c) {
@@ -188,8 +189,8 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   function redraw(north,suburban) {
     islands = north;
     regional = suburban;
-    scale = north ? H / 117000 : W / (regional ? 120000 : 45000);
-    cx = north ? -22300 : regional ? -14000 : -640;
+    scale = north ? H / 117000 : W / (regional ? 145000 : 45000);
+    cx = north ? -22300 : regional ? -7200 : -640;
     cz = north ? -59400 : regional ? 19000 : 4900;
     ctx.resetTransform();
     ctx.fillStyle = '#102f35';
@@ -203,11 +204,25 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     ctx.stroke();
     transform(ctx);
-    for (const poly of regional ? [...data.land,...data.railLand] : data.land) {
+    for (const poly of data.land) {
       ctx.beginPath();
       for (let i = 0; i < poly.length; i += 2) ctx.lineTo(poly[i], poly[i + 1]);
       ctx.closePath(); ctx.fillStyle = '#306059'; ctx.fill();
       ctx.strokeStyle = '#9cc2af'; ctx.lineWidth = (north ? 7 : 2.4) / scale; ctx.stroke();
+    }
+    if(!north) {
+      const [cols,rows,x0,n0,step]=data.grid;
+      const pixels=ctx.getImageData(0,0,W,H);
+      for(let j=0;j<H;j++)for(let i=0;i<W;i++) {
+        const col=Math.floor(((i-W/2)/scale+cx-x0)/step);
+        const row=Math.floor(((H/2-j)/scale-cz-n0)/step);
+        if(col<0||row<0||col>=cols||row>=rows)continue;
+        const off=(row*cols+col)*2;
+        const light=data.mask[off]*.28+Math.max(0,data.mask[off+1]-128);
+        const index=4*(j*W+i);
+        for(let c=0;c<3;c++)pixels.data[index+c]+=light;
+      }
+      ctx.putImageData(pixels,0,0);
     }
     if (!north) for (const r of data.roads) {
       if (r.cls > 4) continue;
@@ -242,8 +257,9 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     if (key === last) return;
     last = key;
     const width = height * innerWidth / innerHeight, depth = height / Math.max(.1, Math.cos(polar));
-    const suburban=z>=-12000 && Math.hypot(x+640,z-4900)>21700;
-    if (islands !== (z < -12000) || regional!==suburban) redraw(z < -12000,suburban);
+    const north=z < -12000 && x<10000 && height<120000;
+    const suburban=!north && (height>40000 || Math.hypot(x+640,z-4900)>20000);
+    if (islands!==north || regional!==suburban) redraw(north,suburban);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
     transform(out); out.translate(x,-z); out.rotate(angle);
     out.fillStyle = '#d6ef573b'; out.strokeStyle = '#e3ff67'; out.lineWidth = 3 / scale;
@@ -264,12 +280,15 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     ray.setFromCamera(cursor, camera);
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
     $('coords').textContent = coordinates(p);
-    let name = islands ? 'Kepulauan Seribu' : regional ? 'Lintas regional' : 'DKI Jakarta', best = 1500;
+    const district=areas.find(([,polys])=>polys.some(poly=>data.inPoly(poly,x,-z)))?.[0];
+    const region=islands?'Kepulauan Seribu':height>40000?'Jabodetabek':
+      district || (regional?'Jabodetabek':'DKI Jakarta');
+    let name=region, best=1500;
     for (const [label, point] of labels) {
       const d = Math.hypot(point.x - x, point.z - z);
       if (d < best) { best = d; name = label; }
     }
-    $('area').textContent = height > 5200 ? (islands && height < 110000 ? 'Kepulauan Seribu' : regional ? 'Lintas regional' : 'DKI Jakarta') :
+    $('area').textContent = height > 5200 ? region :
       Math.hypot(x+561,z+1002) < 240 ? 'Gambir  ›  Medan Merdeka' :
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
       name === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : name;

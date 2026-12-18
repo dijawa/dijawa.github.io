@@ -40,4 +40,4 @@ createServer((req, res) => {
     if (req.method === 'HEAD') res.end();
     else stream.pipe(res);
   });
-}).listen(8080, '127.0.0.1', () => console.log('Diorama Jakarta http://127.0.0.1:8080/'));
+}).listen(8080, '127.0.0.1', () => console.log('Diorama Jabodetabek http://127.0.0.1:8080/'));

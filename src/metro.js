@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import { Viewport } from './viewport.js';
+
+async function unpack(url,signal) {
+  const response=await fetch(url,{signal});
+  if(!response.ok)throw Error('Gagal memuat '+url);
+  const raw=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const length=new DataView(raw).getUint32(0,true);
+  const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,length)));
+  return {meta,raw,offset:4+length};
+}
+
+export async function loadRegion() {
+  const {meta,raw,offset}=await unpack('data/metro.bin.gz');
+  const [w,h]=meta.grid;
+  if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks Jabodetabek salah');
+  meta.mask=new Uint8Array(raw,offset);
+  return meta;
+}
+
+async function loadTile(entry,signal) {
+  const {meta,raw,offset}=await unpack('assets/metro/metro-'+entry.id+'.bin.gz',signal);
+  if(meta.count!==entry.count || raw.byteLength!==offset+12*meta.count)throw Error('Ukuran petak salah');
+  meta.blocks=new Int16Array(raw,offset);
+  return meta;
+}
+
+export function selectTiles(entries,target,view) {
+  if(view.height>15000)return [];
+  const candidates=[];
+  for(const entry of entries) {
+    if(!view.tall.intersectsBox(entry.box) && !view.world.intersectsBox(entry.box))continue;
+    const distance=entry.box.distanceToPoint(target);
+    if(distance>15000)continue;
+    const tier=distance>5000 || view.height>10000 ? 3 : distance>2000 || view.eco || view.height>4200 ? 2 : 1;
+    candidates.push({entry,distance,tier});
+  }
+  return candidates.sort((a,b)=>a.distance-b.distance).slice(0,view.eco?20:48);
+}
+
+// The manifest stays resident. Geometry, traffic indexes and compressed
+// payloads belong to a single tile and are detached together on eviction.
+export function streamDistricts(tiles,mount,load=loadTile) {
+  const entries=tiles.map(entry=>{
+    const [x0,n0,x1,n1]=entry.bounds;
+    const box=new THREE.Box3(new THREE.Vector3(x0,0,-n1),new THREE.Vector3(x1,420,-n0));
+    return {...entry,box:box.expandByScalar(180)};
+  });
+  const active=new Map();
+  let pending=0, wanted=[];
+  async function fetchTile(slot) {
+    const request=slot.request=new AbortController();
+    pending++;
+    try {
+      const data=await load(slot.entry,request.signal);
+      if(!request.signal.aborted)slot.data=data;
+    } catch(error) {
+      if(!request.signal.aborted) {
+        console.warn('Petak belum tersedia',slot.entry.id,error);
+        slot.retry=performance.now()+15000;
+      }
+    } finally {
+      slot.request=null;
+      pending--;
+    }
+  }
+  return function update(view,target,changed,traveling=false) {
+    let dirty=false;
+    if(changed) {
+      wanted=selectTiles(entries,target,view);
+      const keep=new Set(wanted.map(w=>w.entry.id));
+      for(const [id,slot] of active)if(!keep.has(id)) {
+        slot.request?.abort();
+        slot.layers?.clear();
+        slot.dispose?.();
+        active.delete(id);
+        dirty=true;
+      }
+      for(const {entry,tier} of wanted) {
+        let slot=active.get(entry.id);
+        if(!slot)active.set(entry.id,slot={entry});
+        slot.tier=tier;
+        if(slot.layers && slot.layers.update(view))dirty=true;
+      }
+    }
+    if(traveling)return dirty;
+    let mounted=0;
+    const now=performance.now();
+    for(const {entry} of wanted) {
+      const slot=active.get(entry.id);
+      if(slot.layers || slot.request || slot.retry>now)continue;
+      if(slot.data) {
+        if(mounted>=1)continue;
+        slot.layers=new Viewport();
+        slot.dispose=mount(slot.data,slot.layers,slot);
+        slot.data=null;
+        slot.layers.update(view);
+        dirty=true;
+        mounted++;
+      } else if(pending<4)fetchTile(slot);
+    }
+    return dirty;
+  };
+}

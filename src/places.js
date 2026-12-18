@@ -13,7 +13,7 @@ export const categories = {
 
 export async function loadPlaces() {
   const response = await fetch('data/places.bin.gz');
-  if (!response.ok) throw Error('Gagal memuat lokasi DKI Jakarta');
+  if (!response.ok) throw Error('Gagal memuat lokasi Jabodetabek');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
 
@@ -36,6 +36,8 @@ const types = {
   'Taman Suropati · Menteng':'park', 'Gelora Bung Karno':'culture', 'Taman Mini':'culture',
   'Ragunan':'culture', 'Monas':'culture'
 };
+const regionalNames=new Set(['Jakarta','Kota Bogor','Kota Tangerang','Serpong','Depok','Kota Bekasi',
+  'Cibinong','Cikarang','Rangkasbitung','Pulau Pramuka','Pulau Sebira']);
 
 // Keep moving labels separate from the cached spatial index of fixed places.
 function vehicleLabels(wrap,transit,places) {
@@ -96,16 +98,22 @@ function vehicleLabels(wrap,transit,places) {
 export function createLabels(landmarks, places, wrap, filter, go, transit) {
   for (const [key,[label]] of Object.entries(categories)) filter.add(new Option(label, key));
   const rows = landmarks.filter(([name])=>name!=='Stasiun Gambir').map(([name,p,d]) => ({name,x:p.x,y:p.y,z:p.z,d,kind:types[name] || 'landmark',rank:0}));
-  for (const [name,x,z,kind,rank,y] of places) if(kind!=='station' || name==='Stasiun Jakarta Gudang') rows.push({name,x,y,z,kind,rank});
   rows.push(...transit.labels);
-  const cells = spatialIndex(rows);
+  const cells = new Set(spatialIndex(rows));
+  function addPlaces(items) {
+    const extra=spatialIndex(items.filter(([name,,,kind])=>kind!=='station'||name==='Stasiun Jakarta Gudang')
+      .map(([name,x,z,kind,rank,y])=>({name,x,y,z,kind,rank})));
+    for(const cell of extra)cells.add(cell);
+    return ()=>{for(const cell of extra)cells.delete(cell);};
+  }
+  addPlaces(places);
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = '600 11px system-ui';
   const shown = new Map();
   const vehicles=vehicleLabels(wrap,transit,shown);
   const point = new THREE.Vector3();
   let previous = null;
-  return (view, changed, enabled) => {
+  function update(view, changed, enabled) {
     const category = filter.value;
     const w = innerWidth, h = innerHeight;
     const focused = transit.state.mode || transit.state.route;
@@ -120,7 +128,11 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
       for (const r of cell.items) {
         if (focused) {
           if(!r.stop || !r.stop.routes.some(transit.active))continue;
-        } else if (category ? r.kind !== category : r.rank > limit) continue;
+        } else {
+          if(category ? r.kind!==category : r.rank>limit)continue;
+          if(!category && view.height>40000 && !regionalNames.has(r.name))continue;
+          if(view.height<=40000 && r.name==='Jakarta')continue;
+        }
         point.set(r.x,r.y * (r.stop ? 1 : view.scale),r.z).applyMatrix4(view.previous);
         if (Math.abs(point.z)>1 || Math.abs(point.x)>1 || Math.abs(point.y)>1) continue;
         const x = (point.x+1)*w/2, y = (1-point.y)*h/2;
@@ -164,5 +176,6 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
       shown.delete(r);
     }
     vehicles(view,enabled,category);
-  };
+  }
+  return Object.assign(update,{addPlaces});
 }

@@ -304,9 +304,12 @@ void main(){
 }
 
 // ------------------------------------------------------------------ tanah bertekstur (ambientCG CC0, 4 lapis)
-export const SURF = { uSurf:{value:null}, uSurfXf:{value:new THREE.Vector4(0,0,1,1)}, uSurfOn:{value:0} };
+export const SURF = { uSurf:{value:null}, uSurfXf:{value:new THREE.Vector4(0,0,1,1)}, uSurfOn:{value:0},
+  uMetro:{value:null}, uMetroXf:{value:new THREE.Vector4()} };
 const GND = /* glsl */`
 uniform sampler2D uSurf; uniform vec4 uSurfXf; uniform float uSurfOn;
+uniform sampler2D uMetro; uniform vec4 uMetroXf;
+vec3 cityGlow=vec3(0.);
 float groundRoughness = .82;
 vec3 srgbL(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 gRatio(vec2 p, int L) {
@@ -338,8 +341,9 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     float outside = smoothstep(.0, .15, max(abs(mapUV.x-.5),abs(mapUV.y-.5)) - .35);
     float coverage = smoothstep(.0,.32,dot(sf.rgb,vec3(1.)));
     float zone = vnoise(P * .008);
-    vec4 district = vec4(.13, .13 + .43 * zone, .22 + .24 * (1.0 - zone), .0);
-    if (P.y < -12000.0) district = vec4(.03,.05,.7,0.);
+    vec2 metro=texture2D(uMetro,(vec2(P.x,-P.y)-uMetroXf.xy)/uMetroXf.zw).rg;
+    float urban=smoothstep(.02,.61,metro.r);
+    vec4 district = vec4(.03+.12*urban, urban*(.25+.38*zone), .78-.53*urban, .0);
     sf = mix(district, sf, coverage * (1.0 - outside));
     float road = sf.r, bld = sf.g, tree = sf.b, rail = sf.a;
     float nZoneA = vnoise(P * 0.068 + 4.3), nZoneB = vnoise(P * 0.082 + 17.8), nBroad = vnoise(P * 0.019 + 2.7), nP35 = vnoise(P * 0.35);
@@ -380,7 +384,17 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     // gelap di sela gedung (AO kepadatan)
     c *= 1.0 - 0.22 * smoothstep(0.35, 0.9, bld);
     c *= mix(.68,1.0,coverage * (1.0 - outside));
-    if (P.y < -12000.0) c = mix(sLawn * 1.24,vec3(.35,.30,.20), smoothstep(.52,.83,nBroad));
+    if (P.y < -12000.0 && P.x < 10000.) c = mix(sLawn * 1.24,vec3(.35,.30,.20), smoothstep(.52,.83,nBroad));
+    // Use the density and road grid when a pixel spans several city blocks.
+    float distant=smoothstep(5.,19.,fwP);
+    float artery=smoothstep(.51,.73,metro.g);
+    float river=1.-smoothstep(.31,.50,metro.g);
+    vec3 base=mix(vec3(.081,.15,.065),vec3(.28,.265,.238),urban);
+    base*=.78+.4*vnoise(P*.0013);
+    base=mix(base,vec3(.035,.093,.099),river);
+    base=mix(base,vec3(.46,.427,.34),artery);
+    c=mix(c,base,distant);
+    cityGlow=vec3(1.,.57,.2)*uNight*distant*(.36*artery+.085*urban);
     diffuseColor.rgb = c;
   }` : /* glsl */`
   {
@@ -392,6 +406,7 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
   return patch(m, {
     fHead: GROUND_SAMPLERS + GND,
     color: body,
+    emissive: 'totalEmissiveRadiance+=cityGlow;',
     surface: 'roughnessFactor=clamp(groundRoughness-.32*uWet,.31,.98);',
     uniforms: { ...tex, ...SURF }
   });

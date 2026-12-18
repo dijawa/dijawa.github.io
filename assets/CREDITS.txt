@@ -7,3 +7,5 @@ Pertamina Gas Negara logo on the PGN headquarters and entrance sign, from https:
 KRL Jabodetabek, MRT Jakarta and LRT Jabodebek timetables and regional geometry compiled by Sobat KRL, https://github.com/kangfarih/sobat-krl-master-data/tree/e53415e53097986ffa151246c84f689583e3c15b/data/gtfs
 LRT Jakarta station timetable from https://www.lrtjakarta.co.id/schedule
 Bus frequencies and stop times from the static TransJakarta GTFS feed. Positions and speeds are simulated from schedules.
+Jabodetabek buildings, transport, waterways and places adapted from © OpenStreetMap contributors (ODbL), via OpenFreeMap and OpenMapTiles. https://www.openstreetmap.org/copyright https://openfreemap.org/ https://openmaptiles.org/
+Regional boundaries adapted and simplified from geoBoundaries gbOpen IDN ADM2 (2020), BPS - Statistics Indonesia, World Food Programme and OCHA ROAP. https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/ CC BY 3.0 IGO https://creativecommons.org/licenses/by/3.0/igo/

@@ -1,8 +1,8 @@
 {
-  "name": "diorama-jakarta",
+  "name": "diorama-jabodetabek",
   "private": true,
   "version": "2.0.0",
-  "description": "Diorama 3D DKI Jakarta dan Kepulauan Seribu",
+  "description": "Diorama 3D Jabodetabek dan Kepulauan Seribu",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",

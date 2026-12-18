@@ -1,5 +1,5 @@
 /*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
-// Diorama DKI Jakarta — versi ringan
+// Diorama Jabodetabek — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
 import { ribbonGeometry, stitchLines, markJunctions, splitLines } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
@@ -7,7 +7,8 @@ import { createTraffic } from './traffic.js';
 import { addFlyovers, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
-import { loadRegion, addDistricts } from './dki.js';
+import { loadRegion } from './metro.js';
+import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
 import { createPedestrians } from './pedestrians.js';
 import { navigation, setupPanel } from './hud.js';
@@ -382,7 +383,7 @@ function syncZoom() {
   reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   camera.position.sub(controls.target).multiplyScalar(reach / prev).add(controls.target);
   controls.minDistance = 170 * reach;
-  controls.maxDistance = 235000 * reach;
+  controls.maxDistance = 540000 * reach;
 }
 const viewDistance = () => camera.position.distanceTo(controls.target) / reach;
 const controls = new MapControls(camera, canvas);
@@ -390,7 +391,7 @@ controls.enableDamping = true;
 controls.dampingFactor = .08;
 controls.maxPolarAngle = 1.38;
 controls.minDistance = 170 * reach;
-controls.maxDistance = 235000 * reach;
+controls.maxDistance = 540000 * reach;
 controls.zoomToCursor = true;
 function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
   const tgt = new THREE.Vector3(x, y, z);
@@ -401,6 +402,23 @@ function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
 const gambir = () => vista(-540, -940, 840, 48, 35);
 const thamrin = () => vista(-1370, 1480, 765, 45, 32, 72);
 const overview = () => vista(-630, 4900, 34800, 0, 64);
+const regionalAreas = {
+  bogor:['Kota Bogor',106.7985,-6.598,2150],
+  cibinong:['Cibinong',106.839,-6.479,1850],
+  parung:['Parung Panjang',106.569846,-6.3442,1300],
+  depok:['Depok',106.824,-6.39,1700],
+  ui:['Universitas Indonesia',106.8279,-6.362,1650],
+  harjamukti:['Harjamukti',106.89567,-6.373893,1250],
+  tangerang:['Kota Tangerang',106.632011,-6.17694,1750],
+  cisauk:['Cisauk',106.641626,-6.3244,1250],
+  bsd:['BSD City',106.6504,-6.302,1800],
+  serpong:['Serpong',106.665584,-6.320153,1400],
+  sudimara:['Sudimara',106.712647,-6.296844,1250],
+  bekasi:['Kota Bekasi',106.998743,-6.236214,1750],
+  cikarang:['Cikarang',107.145129,-6.255314,1650],
+  jatimulya:['Jati Mulya',107.021665,-6.264126,1300],
+  rangkas:['Rangkasbitung',106.251525,-6.3527,1100]
+};
 const areas = {
   gbk:[106.8026,-6.2185,865], scbd:[106.8092,-6.22585,950],
   dukuh:[106.8228,-6.201,850], grogol:[106.79,-6.167,1120],
@@ -467,27 +485,27 @@ function surfaceMesh(geo,mat,cast=false){
   return mesh;
 }
 const surfaces={
-  flat(rows,y,mat){
-    viewport.batch(world,rows,r=>mapBounds(r[0],y),
+  flat(rows,y,mat,scope=viewport){
+    scope.batch(world,rows,r=>mapBounds(r[0],y),
       chunk=>surfaceMesh(flatGeometry(chunk,y),mat),{},1100);
   },
-  lines(rows,y,mat,cast=false){
+  lines(rows,y,mat,cast=false,scope=viewport,options={}){
     const kind=mat===mats.major?'major':mat===mats.minor?'minor':mat===mats.river?'river':'rail';
     rows=stitchLines(rows);
     if(kind==='major') markJunctions(rows);
-    viewport.batch(world,splitLines(rows),r=>mapBounds(r.pts,typeof y==='function'?12:y,r.w),
-      chunk=>surfaceMesh(ribbonGeometry(chunk,y,kind),mat,cast),{},1100);
+    scope.batch(world,splitLines(rows),r=>mapBounds(r.pts,typeof y==='function'?12:y,r.w),
+      chunk=>surfaceMesh(ribbonGeometry(chunk,y,kind),mat,cast),options,1100);
   }
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
 let D, region, districts, updateDetails, traffic, transit, B_COUNT = 0, groundTex;
 const labels = [];
-let updateLabels, updatePedestrians, pedestrianDensity = .75;
+let updateLabels, updatePedestrians, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
 
 async function build() {
-  const mapStage = 'Memuat peta Jakarta…';
+  const mapStage = 'Memuat peta Jabodetabek…';
   let sources = 0;
   status(mapStage, 5);
   Object.assign(G,masonryTextures(renderer));
@@ -504,6 +522,14 @@ async function build() {
 
   // Daratan dan pulau memakai proyeksi meter yang sama.
   status('Membentuk daratan…', 40);
+  const [gridWidth,gridHeight,west,south,step]=region.grid;
+  const grid=new THREE.DataTexture(region.mask,gridWidth,gridHeight,THREE.RGFormat);
+  grid.magFilter=THREE.LinearFilter;
+  grid.minFilter=THREE.LinearMipmapLinearFilter;
+  grid.generateMipmaps=true;
+  grid.needsUpdate=true;
+  SURF.uMetro.value=grid;
+  SURF.uMetroXf.value.set(west,south,gridWidth*step,gridHeight*step);
   mats.land=texGroundMaterial(groundTex,'#8f8a80','land');
   mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
   function landBase(rings,offset=0) {
@@ -532,7 +558,7 @@ async function build() {
     },{},4000);
   }
   landBase(region.land);
-  landBase(network.railLand,-.25);
+
   // laut di sekeliling diorama
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000), waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
@@ -575,7 +601,7 @@ async function build() {
     const mesh=surfaceMesh(buildingGeometry(items,mode===2),facade,true);
     mesh.customDepthMaterial=fallbackDepth;
     return mesh;
-  },{scaled:true,level:view=>view.height>6500 ? 2 : 1},420);
+  },{scaled:true,level:view=>view.height>15000 ? 0 : view.height>6500 ? 2 : 1},420);
   await raf();
 
   // pohon
@@ -585,17 +611,13 @@ async function build() {
   plantTrees(onDeck);
   D.trees=null;
 
-  status('Menyatukan kawasan Jakarta…', 72);
+  status('Menyatukan kawasan Jabodetabek…', 72);
   await raf();
-  districts = addDistricts(region, viewport, world, tall, mats, surfaces,
-    () => roadMaterial('#8a7c6d', 'rail', 5), inPoly, {minor,major,rivers,onDeck});
   surfaces.lines(rivers,.65,mats.river);
   surfaces.lines(major,1.1,mats.major);
   surfaces.lines(minor,.9,mats.minor);
   addFlyovers(world,viewport,flyovers);
-  B_COUNT += districts.buildings;
-  D.roads.push(...districts.roads);
-  D.rails.push(...districts.rails);
+  B_COUNT += region.tiles.reduce((n,t)=>n+t.count,0);
   landmarks();
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
@@ -613,6 +635,10 @@ async function build() {
   status('Menyiapkan lalu lintas…', 84);
   traffic = createTraffic(world,D.roads,glowTex,network.routes,flyovers,onDeck);
   mats.head = traffic.head;
+  districts = addDistricts(region,viewport,world,tall,mats,{
+    surfaces,rail:roadMaterial('#8a7c6d','rail',5),inside:inPoly,onDeck,lights:streetLights,traffic,
+    addPlaces:updateLabels.addPlaces,addWalks:updatePedestrians.addWalks
+  });
   makeRain();
 }
 
@@ -839,14 +865,15 @@ function landmarks() {
     ['Pasar Senen', 106.84183, -6.17432, 1500], ['Taman Suropati · Menteng', 106.83248, -6.19953, 1500],
     ['Kemayoran', 106.84600, -6.15300, 2500], ['Gedung DPR/MPR', 106.80000, -6.21000, 1500],
   ];
-  for (const [t, lon, lat, d] of L) labels.push([t, at(lon, lat).setY(60), d]);
+  for (const [t, lon, lat, d] of [...L,...Object.values(regionalAreas)]) labels.push([t, at(lon, lat).setY(60), d]);
+  labels.push(['Jakarta',at(106.827,-6.18).setY(60),3500]);
 }
 
 // ------------------------------------------------------------------ lampu jalan (titik bercahaya)
 const glowTex = glowTexture();
-function streetLights() {
-  mats.street = new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
-  viewport.batch(tall,D.roads.filter(r=>r.cls<=4),r=>mapBounds(r.pts,7,20),rows=>{
+function streetLights(roads=D.roads,scope=viewport) {
+  mats.street ??= new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  scope.batch(tall,roads.filter(r=>r.cls<=4),r=>mapBounds(r.pts,7,20),rows=>{
     const p=[];
     for(const r of rows){
       const a = r.pts, off = [9, 9, 8, 6, 5][r.cls];
@@ -862,12 +889,12 @@ function streetLights() {
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
     return new THREE.Points(g,mats.street);
-  },{scaled:true,level:view=>view.lights ? 1 : 0},1200);
+  },{scaled:true,level:view=>view.lights && view.height<=15000 ? 1 : 0},1200);
 }
 
 const state = { day:'work', weather:'auto', clock:'play', speed:1, wind:true, sound:true, ortho:false, pointer:false };
 const YA = new THREE.Vector3(0,1,0);
-let density=.6, rainSlow=1;
+let density=$('density').valueAsNumber / 100, rainSlow=1;
 
 // ------------------------------------------------------------------ hujan
 const RN = 5000;
@@ -993,14 +1020,15 @@ function ui() {
   $('region').onchange = e => {
     const id = e.target.value;
     if (!id) return;
-    if (id === 'all') move(vista(-18900,-43500,144000,0,78,0,false));
+    if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
+    else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
     else if (id === 'main') move(overview());
     else if (id === 'hi') move(thamrin());
     else if (pedestrianViews[id]) move(vista(...pedestrianViews[id],false));
     else if (id === 'pgn') move(vista(-2197,-2386,128,20,26,17));
     else if (id === 'pusat') move(gambir());
     else {
-      const [lon,lat,size] = areas[id];
+      const [lon,lat,size] = regionalAreas[id]?.slice(1) ?? areas[id];
       const p = at(lon,lat);
       move(vista(p.x,p.z,size,31,41));
     }
@@ -1012,7 +1040,7 @@ function ui() {
     const preset = pedestrianViews[option.value];
     if (preset && option.value!=='monas') areasForHud.push([option.text,new THREE.Vector3(preset[0],0,preset[1])]);
   }
-  updateMap = navigation({ land:region.land, railLand:transit.data.railLand, roads:D.roads }, areasForHud, controls, state,
+  updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,
     p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',
     p => flyTo(p, Math.min(2400, viewDistance())));
   canvas.addEventListener('dblclick', () => $('home').onclick());
@@ -1081,9 +1109,11 @@ function loop(now) {
   const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0);
   if((changed || transit.state.dirty) && viewport.update())lastShadow=null;
   transit.state.dirty=false;
+  const tilesChanged=districts(viewport,controls.target,changed,fly && fly.t<.85);
+  if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed);
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,state.day,rainSlow,transit);
-  updatePedestrians(viewport,changed,dt,minutes/60,state.day,weather,pedestrianDensity);
+  updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,state.day,weather,pedestrianDensity);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm);
   shadowCam();
@@ -1095,7 +1125,7 @@ function loop(now) {
     composer.render();
   } else renderer.render(scene, active);
   updateMap(active, height);
-  updateLabels(viewport,changed,showLabels);
+  updateLabels(viewport,changed||tilesChanged,showLabels);
   const m = Math.floor(minutes);
   $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   $('phase').textContent = storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
@@ -1108,13 +1138,12 @@ export const ready = build().then(async () => {
   status('Menyiapkan tampilan 3D…', 92);
   await raf();
   ui();
-  const roadCount = D.roads.length - districts.roads.length +
-    region.tiles.reduce((n, tile) => n + tile.roads.filter(([cls]) => cls < 7).length, 0);
+  const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
   $('stats').innerHTML = `${B_COUNT.toLocaleString('id-ID')} gedung · ${roadCount.toLocaleString('id-ID')} ruas jalan · <span id="vehicleCount">0</span> kendaraan terlihat`;
   // Mulai transisi setelah bingkai 3D pertama benar-benar digambar.
   last=performance.now();
   loop(await raf());
-  status('Jakarta siap dijelajahi', 100);
+  status('Jabodetabek siap dijelajahi', 100);
   await raf();
   const loading = $('loading');
   loading.classList.add('done');

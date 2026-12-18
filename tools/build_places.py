@@ -69,8 +69,9 @@ def classify(name, kind, sub):
         return name, "transit", 2
 
 
-def tile_places():
-    files = sorted(Path("raw/dki").glob("*-14.pbf"))
+def tile_places(files=None):
+    if files is None:
+        files = sorted(Path("raw/dki").glob("*-14.pbf"))
     if not files:
         raise FileNotFoundError("Run tools/build_dki.py first")
     for file in files:

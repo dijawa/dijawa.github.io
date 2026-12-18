@@ -51,9 +51,10 @@ def core():
     return buildings, roads, water
 
 
-def walkways(places, region, data, offset):
-    buildings, roads, water = core()
-    footprints, heights = map(list, zip(*buildings))
+def walkways(places, region, data, offset, include_core=True):
+    buildings, roads, water = core() if include_core else ([], [], [])
+    footprints = [p for p, _ in buildings]
+    heights = [h for _, h in buildings]
     # Reconstruct the rotated rectangles stored in the regional layer.
     def coords(p):
         return list(zip(p[::2], (-z for z in p[1::2])))
@@ -129,5 +130,6 @@ def walkways(places, region, data, offset):
             count += 1
             if count >= (4 if kind in ("station", "mall", "market") else 2):
                 break
-    print(Counter(r[0] for r in routes), flush=True)
+    if include_core:
+        print(Counter(r[0] for r in routes), flush=True)
     return routes
