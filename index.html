@@ -442,9 +442,14 @@
       <button id="realtime" data-icon="realtime" data-mode="realtime"><span>Realtime<small id="weatherSummary" role="status">Ikuti lokasi kamera dan waktu WIB</small></span></button>
     </div>
     <div id="weatherDetails" hidden>
+      <div id="weatherSource" class="choices" role="group" aria-label="Sumber cuaca">
+        <button data-source="bmkg" class="on">BMKG</button>
+        <button data-source="open">Open-Meteo</button>
+      </div>
       <button id="weatherNow">Gunakan jam Live</button>
       <span id="weatherTime"></span><br>
-      Data <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+      <span id="weatherCredit">Data</span> <a id="weatherLink" href="https://www.bmkg.go.id/data/prakiraan-cuaca" target="_blank" rel="noopener noreferrer">BMKG</a>
+      <span id="weatherArea"></span>
     </div>
     <button id="wind" data-icon="wind" class="switch on">Angin</button>
   </section>
@@ -456,7 +461,7 @@
       </button>
       <button class="on" data-mode="work">Hari kerja</button><button data-mode="friday">Jumat</button><button data-mode="cfd" title="Hari bebas kendaraan">CFD</button>
     </div>
-    <label for="density">Kepadatan mobil &amp; motor<output id="dval" for="density">10%</output></label>
+    <label for="density">Kepadatan kendaraan<output id="dval" for="density">10%</output></label>
     <input id="density" type="range" min="0" max="100" value="10">
     <div class="choices" id="trafficPresets" role="group" aria-label="Kemacetan">
       <button data-level="20">Lancar</button><button data-level="60">Padat</button><button data-level="100">Macet</button>

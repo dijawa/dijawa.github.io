@@ -83,11 +83,15 @@ test('vehicles and their lights follow ramp height, direction and scale across t
   for(const scale of [1,2.4,3]) {
     const count=frame(scale,.82);
     assert(count>60);
-    const cars=world.children.find(o=>o.isInstancedMesh && o.count===count);
+    const batches=world.children.filter(o=>o.isInstancedMesh && o.count);
+    assert.equal(batches.reduce((sum,m)=>sum+m.count,0),count);
     const lights=world.children.find(o=>o.isPoints).geometry;
     assert.equal(lights.drawRange.count,count*2);
+    // Lights follow road order, while close vehicles are grouped by model.
+    const a=lights.attributes.position;
+    const pairs=Array.from({length:count},(_,i)=>2*i);
     const matrix=new THREE.Matrix4(), dirs=new Set();
-    for(let i=0;i<count;i++) {
+    for(const cars of batches)for(let i=0;i<cars.count;i++) {
       cars.getMatrixAt(i,matrix);
       const {elements:m}=matrix;
       const dir=Math.sign(m[0]);
@@ -95,9 +99,11 @@ test('vehicles and their lights follow ramp height, direction and scale across t
       assert.equal(m[14],-2*dir);
       assert.equal(Math.sign(m[1]),dir);
       assert(Math.abs(m[13]-deckHeight(m[12]/40,scale))<.001);
-      const a=lights.attributes.position;
-      assert(Math.abs((a.getY(i*2)+a.getY(i*2+1))/2-m[13]-.8)<.001);
-      assert.equal(Math.sign(a.getY(i*2)-a.getY(i*2+1)),dir);
+      const match=pairs.findIndex(j=>a.getZ(j)===m[14] && Math.abs((a.getX(j)+a.getX(j+1))/2-m[12])<.001);
+      assert.notEqual(match,-1);
+      const [j]=pairs.splice(match,1);
+      assert(Math.abs((a.getY(j)+a.getY(j+1))/2-m[13]-.8)<.001);
+      assert.equal(Math.sign(a.getY(j)-a.getY(j+1)),dir);
     }
     assert.equal(dirs.size,2);
     assert.notEqual(last,matrix.elements[12]);

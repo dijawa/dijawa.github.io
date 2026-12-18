@@ -178,6 +178,7 @@ export function setupPanel(state, stopFollowing) {
     if (mode!=='realtime') $('weatherSummary').textContent='Ikuti lokasi kamera dan waktu WIB';
     icon($('climate'),mode);
   });
+  group('weatherSource', ({source}) => { state.weatherSource=source; });
   group('days', ({mode}) => { state.day = mode; });
   for (const id of ['wind','pointer','ortho']) {
     $(id).onclick = () => {
@@ -188,16 +189,27 @@ export function setupPanel(state, stopFollowing) {
   return setupCityAudio(icon);
 }
 
-export function reportWeather(reading,live,loading) {
+export function reportWeather(reading,live,loading,{source,area,backup}) {
+  const bmkg=source==='bmkg';
   let summary=loading?'Memuat cuaca…':'Cuaca tidak tersedia';
-  let timing=loading?'Lokasi kamera':'Memakai mode Otomatis';
+  let timing=loading?'Lokasi kamera':'Menunggu data cuaca';
   if (reading) {
     const parts=[reading.name];
     if (Number.isFinite(reading.temperature)) parts.push(Math.round(reading.temperature)+' °C');
     if (Number.isFinite(reading.wind)) parts.push('Angin '+Math.round(reading.wind)+' km/jam');
     summary=parts.join(' · ');
-    timing=(live?'Terkini':'Prakiraan')+' · '+reading.time+' WIB';
+    timing=(live && !bmkg?'Terkini':'Prakiraan')+' · '+reading.time+' WIB';
   }
+  const link=$('weatherLink');
+  const href=bmkg ? (area ? 'https://www.bmkg.go.id/cuaca/prakiraan-cuaca/'+area.code :
+    'https://www.bmkg.go.id/data/prakiraan-cuaca') : 'https://open-meteo.com/';
+  if(link.href!==href) link.href=href;
+  const provider=bmkg?'BMKG':'Open-Meteo';
+  const credit=backup?'Cadangan':'Data';
+  const location=area?' · '+area.name:'';
+  if(link.textContent!==provider) link.textContent=provider;
+  if($('weatherCredit').textContent!==credit) $('weatherCredit').textContent=credit;
+  if($('weatherArea').textContent!==location) $('weatherArea').textContent=location;
   if ($('weatherSummary').textContent!==summary) $('weatherSummary').textContent=summary;
   if ($('weatherTime').textContent!==timing) $('weatherTime').textContent=timing;
 }

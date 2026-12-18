@@ -919,7 +919,7 @@ function streetLights(roads=D.roads,scope=viewport) {
   },{scaled:true,level:view=>view.lights && view.height<=15000 ? 1 : 0},1200);
 }
 
-const state = { day:'work', weather:'auto', clock:'play', speed:1, wind:true, ortho:false, pointer:false };
+const state = { day:'work', weather:'auto', weatherSource:'bmkg', clock:'play', speed:1, wind:true, ortho:false, pointer:false };
 const localWeather = createLocalWeather(reportWeather);
 const YA = new THREE.Vector3(0,1,0);
 let density=$('density').valueAsNumber / 100, rainSlow=1;
@@ -1142,9 +1142,11 @@ function loop(now) {
   const time=Date.now();
   if (state.clock === 'live') minutes = (time / 60000 + 420) % 1440;
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
-  const reading = localWeather(state.weather==='realtime',LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live');
+  const reading = localWeather(state.weather==='realtime' && state.weatherSource,
+    LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live',time);
   const automatic = minutes >= 840 && minutes < 970 ? 'rain' : 'sun';
-  const weather = reading?.mode ?? (state.weather==='auto' || state.weather==='realtime' ? automatic : state.weather);
+  const weather = state.weather==='realtime' ? reading?.mode ?? 'sun' :
+    state.weather==='auto' ? automatic : state.weather;
   const storm = weather === 'storm';
   raining = rain.visible = weather !== 'sun';
   rainSlow = storm ? .32 : raining ? .55 : 1;

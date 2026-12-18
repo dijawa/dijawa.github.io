@@ -1,3 +1,5 @@
+import { bmkgAt, loadVillages } from './bmkg.js';
+
 const quarter = 15 * 60 * 1000;
 const fields = 'weather_code,temperature_2m,wind_speed_10m';
 
@@ -30,41 +32,62 @@ export function weatherAt(data, now, minutes, live) {
   return {...reading,time:time.slice(11,16),temperature:value('temperature_2m'),wind:value('wind_speed_10m')};
 }
 
-// Sample the camera area, never the device's geolocation. Reuse a full WIB day
-// when scrubbing the clock, and wait for travel between map presets to settle.
-export function createLocalWeather(report, request=fetch) {
+export function createLocalWeather(report, request=fetch, loadAreas=loadVillages) {
   const cache = new Map();
-  let cell, settledAt, pending, nextCheck=0, reading=null, lastHour, lastLive;
-  function load(key,lat,lon,now) {
+  let cell, settledAt, pending, nextCheck=0, reading=null, lastHour, lastLive, lastSource;
+  let lookup, retryAreas=0, nextBmkg=0;
+
+  // One cancellable request at a time, including the lazy boundary download.
+  async function load(key,url,now) {
     const controller = new AbortController();
     pending = controller;
     const timeout = setTimeout(()=>controller.abort(),10000);
-    const params = new URLSearchParams({latitude:lat,longitude:lon,timezone:'Asia/Jakarta',
-      current:fields,hourly:fields,forecast_days:'1'});
-    request('https://api.open-meteo.com/v1/forecast?'+params,{signal:controller.signal})
-      .then(response=>{
-        if (!response.ok) throw Error('Weather HTTP '+response.status);
-        return response.json();
-      })
-      .then(data=>{
-        if (pending!==controller) return;
-        if (!data.current || !data.hourly?.time?.length) throw Error('Missing weather data');
-        cache.set(key,{data,expires:(Math.floor(now/quarter)+1)*quarter});
-      })
-      .catch(()=>{
-        if (pending===controller) cache.set(key,{expires:now+60000});
-      })
-      .finally(()=>{
-        clearTimeout(timeout);
-        if (cache.size>16) cache.delete(cache.keys().next().value);
-        if (pending===controller) {
-          pending=null;
-          nextCheck=0;
-        }
-      });
+    try {
+      if(key==='areas') {
+        const areas=await loadAreas(request,controller.signal);
+        if(pending===controller) lookup=areas;
+        return;
+      }
+      const response=await request(url,{signal:controller.signal});
+      if(!response.ok) throw Error('Weather HTTP '+response.status);
+      let data=await response.json();
+      if(pending!==controller) return;
+      if(key.startsWith('bmkg:')) {
+        const place=data.data?.find(row=>row.lokasi?.adm4===key.slice(5));
+        data=place?.cuaca?.flat();
+        if(!data?.length) throw Error('Missing village forecast');
+      } else if(!data.current || !data.hourly?.time?.length) throw Error('Missing weather data');
+      cache.set(key,{data,expires:(Math.floor(now/quarter)+1)*quarter});
+    } catch {
+      if(pending!==controller) return;
+      if(key==='areas') retryAreas=now+60000;
+      else cache.set(key,{data:null,expires:now+60000});
+    } finally {
+      clearTimeout(timeout);
+      if(cache.size>16) cache.delete(cache.keys().next().value);
+      if(pending===controller) {
+        pending=null;
+        nextCheck=0;
+      }
+    }
   }
-  return (enabled,lat,lon,minutes,live,now=Date.now())=>{
-    if (!enabled) {
+
+  // undefined = waiting, null = unavailable. Do not switch to the backup
+  // while the selected provider is still loading.
+  function sample(key,url,now) {
+    const entry=cache.get(key);
+    if(entry && now<entry.expires) return entry.data;
+    if(!pending && now>=settledAt) {
+      if(key.startsWith('bmkg:')) {
+        if(now<nextBmkg) return;
+        nextBmkg=now+1100;
+      }
+      load(key,url,now);
+    }
+  }
+
+  return (source,lat,lon,minutes,live,now=Date.now())=>{
+    if (!source) {
       if (cell) {
         pending?.abort();
         pending=cell=reading=null;
@@ -73,23 +96,42 @@ export function createLocalWeather(report, request=fetch) {
       return null;
     }
     const hour = Math.floor(minutes/60);
-    if (now<nextCheck && lastHour===hour && lastLive===live) return reading;
+    if (now<nextCheck && lastHour===hour && lastLive===live && lastSource===source) return reading;
     nextCheck=Math.min(now+250,(Math.floor(now/quarter)+1)*quarter);
     lastHour=hour;
     lastLive=live;
+    lastSource=source;
     const y=Math.round(lat*25)/25, x=Math.round(lon*25)/25;
-    const key=y+','+x;
+    const grid='open:'+y+','+x;
+    const bmkg=source==='bmkg';
+    const area=bmkg && lookup?.(lat,lon);
+    const loadingAreas=bmkg && !lookup && now>=retryAreas;
+    const key=loadingAreas ? 'areas' : bmkg ? 'bmkg:'+(area?.code || grid) : grid;
     if (cell!==key) {
       pending?.abort();
       pending=null;
       cell=key;
       settledAt=now+800;
     }
-    const entry=cache.get(key);
-    const expired=!entry || now>=entry.expires;
-    if (expired && !pending && now>=settledAt) load(key,y,x,now);
-    reading=entry?.data ? weatherAt(entry.data,now,minutes,live) : null;
-    report(reading,live,expired);
+    reading=null;
+    if(loadingAreas) {
+      if(!pending) load('areas',null,now);
+      report(null,live,true,{source});
+      return null;
+    }
+    if(area) {
+      const slots=sample(key,'https://www.bmkg.go.id/publik/cuaca/'+area.code,now);
+      if(slots) reading=bmkgAt(slots,now,minutes,live);
+      if(reading || slots===undefined) {
+        report(reading,live,!reading,{source,area});
+        return reading;
+      }
+    }
+    const params = new URLSearchParams({latitude:y,longitude:x,timezone:'Asia/Jakarta',
+      current:fields,hourly:fields,forecast_days:'1'});
+    const data=sample(grid,'https://api.open-meteo.com/v1/forecast?'+params,now);
+    if(data) reading=weatherAt(data,now,minutes,live);
+    report(reading,live,data===undefined,{source:'open',backup:bmkg,area});
     return reading;
   };
 }

@@ -14,6 +14,13 @@ const PAINT = [1, 1, 1], DK = [0.045, 0.065, 0.09], TRIM = [0.075, 0.078, 0.088]
 const POL = [0.018, 0.075, 0.26];
 
 export const CAR_SPECS = {
+  // Short bonnet, upright tailgate and a third row behind the rear doors.
+  mpv: { wx: [1.36, -1.34], r: 0.31, side: 0.865, bigGrille: true, nose: [2.17, 0.77], tail: [-2.16, 0.97], st: [
+    [-2.17,.79,.88,.76,.65,'b'], [-2.12,1,1.07,.84,.75,'rg'], [-2.02,1.04,1.61,.86,.72,'q'],
+    [-1.84,1.04,1.67,.865,.72,'g'], [-1.27,1.01,1.7,.865,.72,'p'], [-1.19,1,1.7,.865,.72,'g'],
+    [-.38,.98,1.7,.865,.72,'p'], [-.28,.98,1.7,.865,.72,'g'], [.62,.94,1.64,.865,.69,'ws'],
+    [1.35,.92,1.02,.85,.74,'b'], [1.91,.86,.96,.84,.72,'b'], [2.13,.81,.87,.8,.68,'b'], [2.2,.64,.69,.73,.58]
+  ] },
   car: { wx: [1.36, -1.3], r: 0.32, side: 0.88, rail: [-1.5, 0.3, 1.71], nose: [2.16, 0.7], tail: [-2.14, 0.86], st: [
     [-2.16, 0.72, 0.8, 0.7, 0.56, 'b'], [-2.1, 0.9, 0.96, 0.83, 0.7, 'b'], [-2.02, 0.98, 1.08, 0.87, 0.72, 'rg'], [-1.74, 1.01, 1.6, 0.88, 0.66, 'q'], [-1.54, 1.01, 1.65, 0.88, 0.67, 'g'], [-0.64, 0.99, 1.68, 0.88, 0.67, 'p'], [-0.54, 0.99, 1.68, 0.88, 0.67, 'g'], [0.3, 0.97, 1.67, 0.88, 0.66, 'p'], [0.38, 0.97, 1.66, 0.88, 0.66, 'g'], [0.6, 0.97, 1.62, 0.88, 0.65, 'ws'], [1.3, 0.96, 1.05, 0.87, 0.74, 'b'], [1.78, 0.9, 0.99, 0.85, 0.72, 'b'], [2.08, 0.8, 0.87, 0.8, 0.66, 'b'], [2.2, 0.62, 0.68, 0.68, 0.55]] },
   hatch: { wx: [1.16, -1.16], r: 0.29, side: 0.83, nose: [1.82, 0.66], tail: [-1.8, 0.86], st: [
@@ -97,12 +104,17 @@ export function buildCarBody(kind, hi = true, lean = false) {
     } else disc(new THREE.CircleGeometry(r * 0.64, seg), 0.034, [0.5, 0.52, 0.55], 4);
   }
   const hw = bodyHalfWidth(spec, nose[0] - 0.1), tw = bodyHalfWidth(spec, tail[0] + 0.08), van = kind === 'vanCommuter' || kind === 'ambulance';
+  if (kind === 'mpv') {
+    box(.21,.055,1.44,-2.02,1.65,0,PAINT,0,1,0);
+    for (const s of [-1,1]) box(.12,.46,.12,-2.1,1.16,s*.74,TAIL,2,0,0,-.16);
+  }
   for (const s of [-1, 1]) {
     box(0.22, 0.12, 0.34, nose[0] - 0.08, nose[1] + 0.08, s * (hw - 0.21), HEAD, 1, 0, 0, -0.18);
     if (van) box(0.08, 0.5, 0.16, tail[0] - 0.02, tail[1] + 0.12, s * (tw - 0.13), TAIL, 2, 0, 0); else box(0.12, 0.15, 0.34, tail[0] + 0.04, tail[1], s * (tw - 0.2), TAIL, 2, 0, 0, 0.12);
     const mx = spec.st.find(q => q[5] === 'ws'), my = mx[1] + 0.1; box(0.14, 0.12, 0.2, mx[0] + 0.34, my, s * (mx[3] + 0.06), spec.livery ? TRIM : PAINT, 0, pt, 0);
     if (!hi) continue;
     const gl = spec.st.filter(q => q[5] === 'g' || q[5] === 'p'), door = [gl[0][0], ...spec.st.filter(q => q[5] === 'p').map(q => q[0] + 0.04), mx[0] + 0.45], midY = 0.42 + lift;
+    if (kind === 'mpv') door.shift();
     for (const x of door) { const q = spec.st.find(w => w[0] >= x); box(0.014, q[1] - midY, 0.008, x, (q[1] + midY) / 2, s * (bodyHalfWidth(spec, x) - 0.006), TRIM); }
     for (const x of door.slice(1)) box(0.17, 0.035, 0.035, x - 0.24, mx[1] - 0.1, s * (bodyHalfWidth(spec, x) - 0.002), CHR, 0, 0, 3);
     box(door[door.length - 1] - door[0], 0.02, 0.012, (door[0] + door[door.length - 1]) / 2, mx[1] + 0.012, s * (side * 0.97), CHR, 0, 0, 3);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCarBodies } from './car-bodies.js';
+import { buildCarriages } from './carriages.js';
 import { buildExtraVehicleGeometries } from './traffic-models-extra.js';
 
 /**
@@ -756,7 +757,14 @@ export function buildVehicleGeometries({ colorize, fillAttr }) {
       [-1.24, 0.28], [1.08, 0.28], [1.36, 0.52], [1.32, 0.98],
       [1.12, 1.08], [0.88, 0.88], [-1.26, 0.98]
     ], 1.16, 0.075, BB));
-    /* Iconic yellow-white BBG side accent stripe */
+    /* BBG livery, public transport plates and green fuel badge. */
+    P.push(box(.045,.14,.37,1.4,.55,0,AMB), box(.045,.14,.37,-1.34,.53,0,AMB));
+    for (const side of [-1,1]) {
+      P.push(box(.32,.16,.022,-.88,.83,side*.659,[.02,.68,.31]),
+        box(.21,.044,.027,-.88,.83,side*.66,TJW),
+        box(.12,.17,.08,.92,1.32,side*.71,TRIM),
+        box(.04,.035,.25,.92,1.25,side*.61,CHRM));
+    }
     P.push(box(2.38, 0.09, 1.33, -0.02, 0.68, 0, [0.96, 0.82, 0.18]));
     /* Wrap-around front windshield & dark canvas canopy roof */
     P.push(ext([
@@ -1045,5 +1053,6 @@ export function buildVehicleGeometries({ colorize, fillAttr }) {
       prep, taperZ, sculptBody, addWheelFlares, box, ext, cyl, cap, ball, wheelSet, vehGeo, boxWheels
     }),
     ...buildCarBodies(),
+    ...buildCarriages({prep,box,ball,cyl,ext}),
   };
 }

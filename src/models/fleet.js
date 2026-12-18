@@ -1,16 +1,24 @@
 import { commitInstances } from '../viewport.js';
 import * as THREE from 'three';
 import { buildVehicleGeometries } from './traffic-models.js';
+import { carriageMotion } from './carriages.js';
 import { buildTrains } from './trains.js';
 import * as paint from './paint.js';
 
-const types = {
-  car: ['car','hatch','suv','sedan','taxi','evMicro','mpvLux','pickup','vanCommuter','truck','boxvan','truckBak','ambulance','patwal','truckMixer','truckTank','truckFire','truckSampah','truckDump'],
-  moto: ['moto','motoOjol','motoPillion','motoMaxi','motoSport','motoCargo'],
-  bajaj: ['bajaj','bajajOrg'],
-  angkot: ['angkot','mikro'],
-  bus: ['bus','busCoach','busSingle','busDouble']
-};
+const service=['pickup','vanCommuter','truck','boxvan','truckBak','ambulance','patwal','truckMixer','truckTank','truckFire','truckSampah','truckDump'];
+const buses=['bus','busCoach','busSingle','busDouble'];
+
+// Artistic mix for the diorama. Keep each choice stable across frames and zooms.
+export function roadModel(id,cls,moto,slow) {
+  const n=id%100;
+  if(slow)return n<28?'andong':'becak';
+  if(moto)return n<44?'moto':n<61?'motoOjol':n<75?'motoMaxi':n<86?'motoPillion':
+    n<95?'bebek':n<98?'motoCargo':'motoSport';
+  if(cls>=3 && id%17===1)return id%10?'bajaj':'bajajOrg';
+  if(cls>=2 && id%29===3)return id%2?'angkot':'mikro';
+  return n<30?'mpv':n<49?'car':n<66?'hatch':n<79?'suv':n<84?'sedan':n<88?'taxi':
+    n<91?'pickup':n<94?'mpvLux':n<96?'evMicro':service[Math.floor(id/100)%service.length];
+}
 
 // Satu buffer per tipe. Hanya kendaraan di dekat kamera yang memakai bodi rinci.
 export function createFleet(parent) {
@@ -18,18 +26,26 @@ export function createFleet(parent) {
   const material = new THREE.MeshLambertMaterial({vertexColors:true});
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute float aPaint;\n'+shader.vertexShader.replace(
-      '#include <color_vertex>', 'vColor = vec4(color * mix(vec3(1.),instanceColor,aPaint),1.);');
+      '#include <color_vertex>', `
+      vec3 tint = vec3(1.);
+      if (aPaint == 1.) tint = instanceColor;
+      if (aPaint == 2.) tint = instanceColor.r > .35 ? vec3(.026,.032,.044)
+        : instanceColor.b > .14 ? vec3(.58,.024,.02) : vec3(.76,.78,.8);
+      if (aPaint == 3.) tint = instanceColor.g > .16 ? vec3(.025) : vec3(.92);
+      vColor = vec4(color * tint,1.);`);
   };
   const meshes = new Map();
+  const limit=128;
+  let motion;
   for(const key of Object.keys(models))if(key.startsWith('_'))delete models[key];
   return {
-    reset() { for(const m of meshes.values()) m.count=0; },
+    reset() { for(const m of meshes.values()) m.count=0; motion?.reset(); },
     draw(v,matrix) {
-      const options = types[v.type];
-      const id = v.type==='car' && v.i%8 ? options[v.i%7] : options[v.i%options.length];
+      const id = v.type==='bus' ? buses[v.i%buses.length] : v.type;
       let mesh = meshes.get(id);
       if(!mesh){
-        mesh = new THREE.InstancedMesh(models[id],material,128);
+        mesh = new THREE.InstancedMesh(models[id],material,limit);
+        mesh.name=id;
         mesh.count=0;
         mesh.frustumCulled=false;
         mesh.castShadow=true;
@@ -37,12 +53,17 @@ export function createFleet(parent) {
         meshes.set(id,mesh);
       }
       if(mesh.count>=mesh.instanceMatrix.count)return false;
+      if(id==='andong'||id==='becak') {
+        motion??=carriageMotion(parent,limit);
+        motion.draw(id,matrix,v.travel);
+      }
       mesh.setColorAt(mesh.count,v.color);
       mesh.setMatrixAt(mesh.count++,matrix);
       return true;
     },
     commit() {
       for(const mesh of meshes.values())commitInstances(mesh);
+      motion?.commit();
     }
   };
 }

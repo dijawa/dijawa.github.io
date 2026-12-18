@@ -2,14 +2,28 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stitchLines, splitLines } from './ribbons.js';
 import { mapBounds, commitInstances } from './viewport.js';
-import { createFleet } from './models/fleet.js';
+import { createFleet, roadModel } from './models/fleet.js';
 import { deckHeight, roadLevel } from './flyovers.js';
 
 const widths = [22,20,16,12,9,6,4.5];
 const capacity = 12000;
 const weights=[.98,1,1,.84,.62,.23];
-const palette = ['#e9ecef','#22262b','#9aa3ab','#c0392b','#2e86de','#f1f2f6','#7f8c8d','#1f3a5f','#3a9ad9','#111',
-  '#2fa84f','#2fa84f','#1d1d1d','#c0392b','#e9c46a','#3a6ea5','#00aa13'].map(c=>new THREE.Color(c));
+const colors=(...values)=>values.map(c=>new THREE.Color(c));
+const cars=colors('#fafaf7','#22252a','#b6bcc0','#41454b','#eceff0','#c0392b','#7f8c8d','#1f3a5f','#f7f6ef','#151618');
+const jackets=colors('#273344','#474849','#16356c','#bd3430','#dec393','#6381a2','#181d20');
+const liveries={
+  taxi:colors('#54b9eb'),motoOjol:colors('#13a34d','#00a923','#ff6024'),
+  andong:colors('#147051','#892823','#294784'),becak:colors('#159274','#258acb','#f5bc20'),
+  bajaj:colors('#175cc2'),bajajOrg:colors('#df5015'),angkot:colors('#38a85f','#63bbef','#d03129')
+};
+
+// Keep a single speed per lane, including across tile cuts. Use only the
+// outer lane of tertiary roads or a neighbourhood street for slow traffic.
+export function slowLane(cls,lane,seed) {
+  if(cls!==5 && !(cls===4 && lane>=2))return false;
+  const hash=Math.imul(seed^(seed>>>16)^Math.imul(lane,3812015801),2654435761)>>>0;
+  return hash%100<(cls===5?32:18);
+}
 
 export function trafficLevel(density, hour, day) {
   const rush = Math.max(0,1-Math.abs(hour-8)/3,1-Math.abs(hour-17.5)/3);
@@ -142,7 +156,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
   points.frustumCulled=false;
   world.add(points,car,bike);
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
-  const phases=new Float64Array(16);
+  const phases=new Float64Array(16), slowPhases=new Float64Array(16);
   let time=0;
   function update(view,changed,target,dt,density,hour,day,rain,transit,sound) {
     time+=dt;
@@ -151,7 +165,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
       sound.car=sound.moto=sound.pan=0;
       sound.level=level;
     }
-    for(let i=0;i<phases.length;i++) phases[i]+=dt*rain*laneSpeed(level,time,i*.87);
+    for(let i=0;i<phases.length;i++) {
+      const speed=laneSpeed(level,time,i*.87);
+      phases[i]+=dt*rain*speed;
+      slowPhases[i]+=dt*rain*Math.min(3.2,speed);
+    }
     if(changed || dirty) {
       dirty=false;
       nearby.length=0;
@@ -171,6 +189,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
     fleet.reset();
     let count=0, detail=0, hk=0;
     const limit=view.eco ? 2600 : capacity;
+    const close=view.height<(view.eco ? 380 : 1050);
+    const detailLimit=view.eco ? 100 : 620;
     const lod=Math.max(1,Math.floor(view.height/(view.eco ? 1050 : 1800)));
     if(level>0 && view.height<12000) outer: for(const {p,start,cls,w,offset,seed,heights,dir:flow} of nearby) {
       if(view.height>3600 && cls>2) continue;
@@ -185,10 +205,13 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
         const slope=heights ? (deckHeight(heights[j/2+1],view.scale)-base)/len : 0;
         for(let lane=0;lane<lanes;lane++) {
           const dir=flow ?? (lane%2 ? -1 : 1);
-          const moto=cls!==0 && lane>=2 && lane<4;
+          const slow=slowLane(cls,lane,seed);
+          const moto=!slow && cls!==0 && lane>=2 && lane<4;
           const gap=moto ? 3.25 : 6.9;
-          const off=heights ? 0 : dir*w*(lane>=4 ? .087 : moto ? .424 : cls<=2 ? .267 : .215);
-          const shift=(phases[(seed+lane*3)%16]*(moto ? 1.16 : 1)*dir + seed%67 + lane*1.91);
+          const off=heights ? 0 : dir*w*(lane>=4 ? .087 : moto ? .424 : slow && cls===4 ? .405 : cls<=2 ? .267 : .215);
+          const phase=(seed+lane*3)%16;
+          const travel=slow ? slowPhases[phase] : phases[phase]*(moto ? 1.16 : 1);
+          const shift=travel*dir + seed%67 + lane*1.91;
           const first=Math.ceil((before-shift)/gap/lod)*lod;
           for(let k=first,s=k*gap+shift-before;s<len;k+=lod,s+=gap*lod) {
             const id=(Math.imul(k,1597334677)^seed^Math.imul(lane,3812015801))>>>0;
@@ -200,12 +223,14 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
             if(day==='cfd' && Math.abs(x+1340)<75 && z>-250 && z<3300)continue;
             // Aggregate audible traffic during visibility testing, without
             // creating an audio node for each vehicle.
-            if (sound && view.height<5000) {
+            const type=roadModel(id,cls,moto,slow);
+            const bajaj=type==='bajaj'||type==='bajajOrg';
+            if (!slow && sound && view.height<5000) {
               const east=x-target.x, south=z-target.z;
               const d2=east*east+south*south;
               if (d2<640*640) {
                 const weight=(1-d2/(640*640))/(1+d2/(85*85));
-                if(moto)sound.moto+=weight;
+                if(moto || bajaj)sound.moto+=weight;
                 else sound.car+=weight;
                 const m=view.previous.elements;
                 const clipW=x*m[3]+y*m[7]+z*m[11]+m[15];
@@ -214,17 +239,18 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
             }
             matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y,z);
             if(slope)matrix.multiply(pitch.makeRotationZ(Math.atan(slope*dir)));
-            v.i=id%100003;
-            v.color=palette[moto ? 10+v.i%7 : v.i%10];
-            v.type=moto ? 'moto' : cls>=3 && id%39===1 ? 'bajaj' : cls>=2 && id%29===3 ? 'angkot' : 'car';
-            if(!view.eco && view.height<1050 && detail<620 && fleet.draw(v,matrix)) detail++;
+            v.type=type;
+            v.travel=travel+id%37;
+            const palette=liveries[type] || (moto ? jackets : cars);
+            v.color=palette[(id>>>8)%palette.length];
+            if(close && detail<detailLimit && fleet.draw(v,matrix)) detail++;
             else {
-              const im=moto ? bike : car;
+              const im=moto || type==='becak' || bajaj ? bike : car;
               im.setColorAt(im.count,v.color);
               im.setMatrixAt(im.count++,matrix);
             }
-            if(head.opacity>0 && (!moto || id%2)) {
-              const d=dir*(moto ? 1 : 2.32)/Math.sqrt(1+slope*slope);
+            if(!slow && head.opacity>0 && (!moto || id%2)) {
+              const d=dir*(moto ? 1 : bajaj ? 1.4 : 2.32)/Math.sqrt(1+slope*slope);
               hp[hk++]=x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-un*d;
               hp[hk++]=x-ux*d;hp[hk++]=y+.8-slope*d;hp[hk++]=z+un*d;
             }
