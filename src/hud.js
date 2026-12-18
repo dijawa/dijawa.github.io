@@ -291,7 +291,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   let last = '';
   return (camera, height) => {
     const {x,z} = controls.target, angle = controls.getAzimuthalAngle(), polar = controls.getPolarAngle();
-    const key = [x,z,angle,polar,height,innerWidth,innerHeight,state.pointer,state.pointer && cursor.x,state.pointer && cursor.y].join();
+    const key = [state.events.revision,x,z,angle,polar,height,innerWidth,innerHeight,state.pointer,state.pointer && cursor.x,state.pointer && cursor.y].join();
     if (key === last) return;
     last = key;
     const width = height * innerWidth / innerHeight, depth = height / Math.max(.1, Math.cos(polar));
@@ -310,6 +310,16 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     out.beginPath(); out.moveTo(0,-31); out.lineTo(20,19); out.lineTo(0,12); out.lineTo(-20,19); out.closePath();
     out.fillStyle='#e1ff55'; out.strokeStyle='#102f35'; out.lineWidth=5;
     out.lineJoin='round'; out.stroke(); out.fill();
+    transform(out);
+    for (const {point, color} of state.events.active) {
+      out.beginPath();
+      out.arc(point.x, -point.z, 11 / scale, 0, 2 * Math.PI);
+      out.fillStyle = color;
+      out.strokeStyle = '#ffd1ff';
+      out.lineWidth = 4 / scale;
+      out.fill();
+      out.stroke();
+    }
     $('needle').style.transform = 'rotate('+angle+'rad)';
     const unit = height * 105 / innerHeight;
     const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000].find(n => n >= unit * .66) || 10000;

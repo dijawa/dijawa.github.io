@@ -11,6 +11,7 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ## Kontrol
 
+- **Tampilan → Simulasi Acara** menyediakan demo damai di Monas, Bundaran HI dan DPR/MPR, upacara 17 Agustus, HUT Jakarta dan Festival Kuliner Betawi. Aktifkan beberapa sakelar sekaligus atau pilih **Lihat** untuk memusatkan kamera. Semua acara fiktif, tanpa jadwal atau dampak pada lalu lintas. Saat halaman dimuat ulang semua sakelar acara kembali mati.
 - Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke Gambir.
 - Aplikasi dimulai pada pukul 07.41 dengan waktu berjalan 1×. Tombol jeda dan penggeser waktu menghentikan simulasi angkutan umum. Setelan menyediakan 1×, 6× dan 30×. Live mengikuti jam dan kalender Jakarta. Auto memakai jadwal cuaca simulasi, termasuk hujan sore.
 - **Cuaca → Realtime** mengikuti pusat kamera. Pilih **BMKG** (pilihan awal) atau **Open-Meteo**. Tekan **Gunakan jam Live** untuk mengikuti waktu Jakarta. Jam simulasi memakai tanggal hari ini dalam WIB.

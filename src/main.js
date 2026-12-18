@@ -17,6 +17,7 @@ import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
 import { createPedestrians } from './pedestrians.js';
+import { setupEvents } from './events.js';
 import { navigation, setupPanel, reportWeather, updateDay } from './hud.js';
 import { createLocalWeather } from './weather.js';
 import { createBotany } from './materials/botany.js';
@@ -1030,6 +1031,7 @@ function ui() {
   $('eco').classList.toggle('on',eco);
   syncTilt();
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
+  state.events = setupEvents(scene, at, flyTo);
   cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
   // Orbit and zoom around the vehicle until the user releases the camera.
@@ -1225,6 +1227,7 @@ function loop(now) {
     tilt.uniforms.uAmt.value = tiltOn ? 1 - THREE.MathUtils.smoothstep(height, 4000, 32000) : 0;
     composer.render();
   } else renderer.render(scene, active);
+  state.events.update(active);
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);
   const m = Math.floor(minutes);

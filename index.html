@@ -108,6 +108,23 @@
   #weatherDetails a{color:inherit}
   #weatherNow{float:right;color:#175f50;font-weight:650;padding:3px 6px;background:#21645412}
   .choices button.on{background:var(--lime)}
+  .event-sites>div{display:flex;gap:12px;align-items:center}
+  .event-sites button{height:44px}
+  .event-sites button+button{color:#216656;font-weight:700;padding:0 12px;background:#21665610;border-radius:12px}
+  .event-sites .switch{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding-right:40px;text-align:left}
+  .event-sites .switch:before{top:13px}
+  .event-sites .switch:after{top:15px}
+  .event-sites small{color:#426259}
+  #eventTitle{margin:0 0 4px}
+  #events h4{margin:10px 0 0;color:#216656}
+  #events{border-bottom:1px solid var(--rule);padding-bottom:8px}
+  .demo-pin{position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-100%);
+    white-space:nowrap;background:#60336e;color:white;border:2px solid #ffd1ff;border-radius:16px;
+    padding:5px 10px;font:700 12px system-ui;box-shadow:0 2px 6px #0005}
+  .demo-pin:after{content:"";position:absolute;left:calc(50% + var(--anchor));top:100%;
+    width:2px;height:var(--line);background:#fff;box-shadow:0 0 3px #162525}
+  .demo-pin.below{transform:translateX(-50%)}
+  .demo-pin.below:after{top:auto;bottom:100%}
   .switch{width:100%;height:42px;gap:11px;justify-content:flex-start;border-radius:8px;position:relative}
   .switch+.switch{border-top:1px solid var(--rule);border-radius:0}
   .switch:before,.switch:after{content:"";position:absolute;border-radius:20px}
@@ -485,6 +502,14 @@
   </section>
   <section class="sheet" id="viewSheet" aria-labelledby="viewTitle" hidden>
     <h2 id="viewTitle">Tampilan</h2>
+    <section id="events" aria-labelledby="eventTitle">
+      <h3 id="eventTitle">Simulasi Acara</h3>
+      <small>Semua acara fiktif. Pilih satu atau beberapa, lalu tekan Lihat untuk menuju lokasi.</small>
+      <h4>Simulasi Demo · Unjuk rasa damai</h4>
+      <div class="event-sites" id="demoSites"></div>
+      <h4>Upacara dan perayaan</h4>
+      <div class="event-sites" id="otherSites"></div>
+    </section>
     <button id="ortho" data-icon="cube" class="switch">Kamera ortografis</button>
     <button id="real" data-icon="spark" class="switch">Mode realistis</button>
     <button id="labels" data-icon="tag" class="switch on">Label lokasi</button>
