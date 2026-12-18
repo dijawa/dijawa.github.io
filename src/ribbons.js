@@ -190,6 +190,31 @@ function sections({pts,offset=0,cutStart,cutEnd},r,kind,emit) {
   }
 }
 
+// Place lamp sprites in the same distance coordinates as the asphalt shader.
+// Interpolate the kerb over the rounded bends, including half-segment tile cuts.
+export const lampSpacing=34;
+export function streetLampPositions(lines) {
+  const positions=[];
+  for(const line of lines) {
+    const r=line.w/2;
+    let prev;
+    sections(line,r,'major',(t,x,y,nx,ny)=>{
+      if(prev && t>prev.t) {
+        const first=Math.ceil(prev.t/lampSpacing-.5);
+        for(let i=first;(i+.5)*lampSpacing<t;i++) {
+          const f=((i+.5)*lampSpacing-prev.t)/(t-prev.t);
+          const side=(i%2 ? -1 : 1)*(r-1)/r;
+          const east=prev.x+(x-prev.x)*f+side*(prev.nx+(nx-prev.nx)*f);
+          const north=prev.y+(y-prev.y)*f+side*(prev.ny+(ny-prev.ny)*f);
+          positions.push(east,7,-north);
+        }
+      }
+      prev={t,x,y,nx,ny};
+    });
+  }
+  return positions;
+}
+
 export function ribbonGeometry(lines,height,kind) {
   const pos=[],rd=[],idx=[],paint=[];
   const marked=kind==='major', dynamic=typeof height==='function';

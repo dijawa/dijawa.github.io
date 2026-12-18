@@ -1,7 +1,7 @@
 /*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
 // Diorama Jabodetabek — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
-import { ribbonGeometry, stitchLines, markJunctions, splitLines } from './ribbons.js';
+import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { phoneProfile, renderRatio } from './performance.js';
 import { createTraffic } from './traffic.js';
@@ -511,7 +511,9 @@ const surfaces={
     const kind=mat===mats.major?'major':mat===mats.minor?'minor':mat===mats.river?'river':'rail';
     rows=stitchLines(rows);
     if(kind==='major') markJunctions(rows);
-    scope.batch(world,splitLines(rows),r=>mapBounds(r.pts,typeof y==='function'?12:y,r.w),
+    const parts=splitLines(rows);
+    if(kind==='major') streetLights(parts,scope);
+    scope.batch(world,parts,r=>mapBounds(r.pts,typeof y==='function'?12:y,r.w),
       chunk=>surfaceMesh(ribbonGeometry(chunk,y,kind),mat,cast),options,1100);
   }
 };
@@ -655,7 +657,6 @@ async function build() {
     flyTo(target, Math.min(viewDistance(), distance));
   },transit);
   updatePedestrians = createPedestrians(world, routes);
-  streetLights();
   await raf();
 
   status('Menyiapkan lalu lintas…', 84);
@@ -663,7 +664,7 @@ async function build() {
   mats.head = traffic.head;
   districts = addDistricts(region,viewport,world,tall,mats,{
     sites:destinations.sites,
-    surfaces,rail:roadMaterial('#8a7c6d','rail',5),inside:inPoly,onDeck,lights:streetLights,traffic,
+    surfaces,rail:roadMaterial('#8a7c6d','rail',5),inside:inPoly,onDeck,traffic,
     addPlaces:updateLabels.addPlaces,addWalks:updatePedestrians.addWalks
   });
   makeRain();
@@ -898,21 +899,10 @@ function landmarks() {
 
 // ------------------------------------------------------------------ lampu jalan (titik bercahaya)
 const glowTex = glowTexture();
-function streetLights(roads=D.roads,scope=viewport) {
+function streetLights(roads,scope) {
   mats.street ??= new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
-  scope.batch(tall,roads.filter(r=>r.cls<=4),r=>mapBounds(r.pts,7,20),rows=>{
-    const p=[];
-    for(const r of rows){
-      const a = r.pts, off = [9, 9, 8, 6, 5][r.cls];
-      let carry = 0;
-      for (let i = 0; i < a.length / 2 - 1; i++) {
-        const ax = a[i * 2], ay = a[i * 2 + 1], bx = a[i * 2 + 2], by = a[i * 2 + 3], L = Math.hypot(bx - ax, by - ay);
-        if (!L) continue;
-        const dx = (bx - ax) / L, dy = (by - ay) / L;
-        for (let s = carry; s < L; s += 34) { const side = ((s * 7) | 0) % 2 ? 1 : -1; p.push(ax + dx * s - dy * off * side, 7, -(ay + dy * s + dx * off * side)); }
-        carry = (carry - L) % 34; if (carry < 0) carry += 34;
-      }
-    }
+  scope.batch(tall,roads,r=>mapBounds(r.pts,7,20),rows=>{
+    const p=streetLampPositions(rows);
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
     return new THREE.Points(g,mats.street);
@@ -1004,8 +994,6 @@ function applyTime(cloud) {
   sun.intensity *= 1-.65*cloud;
   hemi.intensity *= 1-.2*cloud;
   mats.street.opacity = night * .9;
-  mats.major.emissive.setRGB(.2 * night, .12 * night, .05 * night);
-  mats.minor.emissive.setRGB(.07 * night, .05 * night, .03 * night);
   mats.head.opacity = Math.min(1, night * 1.2 + (raining ? .3 : 0));
 
 }

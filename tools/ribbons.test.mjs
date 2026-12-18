@@ -1,9 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ribbonGeometry, stitchLines, markJunctions, splitLines } from '../src/ribbons.js';
+import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions, lampSpacing } from '../src/ribbons.js';
 
 const row=(pts,w=10)=>({pts,w});
 const geometry=(line,kind='major')=>ribbonGeometry([line],1,kind);
+
+test('street lamps alternate kerbs and stay aligned with asphalt across tile cuts',()=>{
+  const d=lampSpacing;
+  const lines=[row([0,0,d,0,2*d,0,3*d,0,4*d,0],16)];
+  const expected=[.5*d,7,-7,1.5*d,7,7,2.5*d,7,-7,3.5*d,7,7];
+  assert.deepEqual(streetLampPositions(lines),expected);
+  assert.deepEqual(streetLampPositions(splitLines(lines,d)),expected);
+  const bend=[row([0,0,0,0,0,2*d,2*d,2*d],12)];
+  const positions=streetLampPositions(bend);
+  assert.equal(positions.length,12);
+  assert(positions.every(Number.isFinite));
+  assert.deepEqual(positions.slice(0,3),[-5,7,-.5*d]);
+});
 
 test('two-way stitching preserves input and stops at junctions and width changes',()=>{
   const roads=[row([10,0,20,0]),row([10,0,0,0]),row([20,10,20,0]),row([20,10,20,30],16)];

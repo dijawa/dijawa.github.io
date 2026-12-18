@@ -99,7 +99,7 @@ export function districtTrees(region, tile, inside) {
   return trees;
 }
 
-export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,lights,traffic,addPlaces,addWalks,sites}) {
+export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,traffic,addPlaces,addWalks,sites}) {
   addPgn(root, tall);
   const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
@@ -138,7 +138,6 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     surfaces.lines(lines[3],.5,mats.river,false,viewport);
     surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
     surfaces.flat(tile.water.map(p=>[p]),.6,mats.water,viewport);
-    lights(roads,viewport);
     const removeRoads=traffic.addRoads(slot.entry.id,roads);
     const removePlaces=tile.places && addPlaces(tile.places);
     const removeWalks=tile.walks && addWalks(tile.walks);

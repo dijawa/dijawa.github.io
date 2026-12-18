@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 560 330">
+  <title>Diorama Jabodetabek</title>
+  <defs>
+    <linearGradient id="grass" x2=".7" y2="1">
+      <stop stop-color="#97bc68"/><stop offset="1" stop-color="#447854"/>
+    </linearGradient>
+    <linearGradient id="shaft" x2="0" y2="1">
+      <stop stop-color="#fffce2"/><stop offset="1" stop-color="#ccd7c6"/>
+    </linearGradient>
+    <linearGradient id="facade" x2=".2" y2="1">
+      <stop stop-color="#6fa49a"/><stop offset="1" stop-color="#29494d"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffdb70" stop-opacity=".55"/><stop offset="1" stop-color="#ffb732" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="windows" width="8" height="7" patternUnits="userSpaceOnUse">
+      <path fill="#0e3137" d="M1 1h6v4H1z"/><path fill="#93c3b6" d="M1 1h6v1H1z"/>
+    </pattern>
+    <g id="tower">
+      <path d="M-16 0V-63L0-55V8Z" fill="url(#facade)"/>
+      <path d="M0 8V-55L16-63V0Z" fill="#26434b"/>
+      <g transform="matrix(1 .5 0 1 -16 -63)">
+        <path d="M0 0H16V63H0Z" fill="url(#windows)"/>
+        <path d="M1 8h6v4H1zm8 14h6v4H9zm-8 7h6v4H1zm8 14h6v4H9z" fill="#ffe6a4"/>
+      </g>
+      <g transform="matrix(1 -.5 0 1 0 -55)">
+        <path d="M0 0H16V63H0Z" fill="url(#windows)" opacity=".45"/>
+        <path d="M9 15h6v4H9zM1 36h6v4H1z" fill="#a8cede"/>
+      </g>
+      <path d="M-17-63l17-8 17 8-17 9z" fill="#abbfb2"/>
+      <path d="M-11-63l11-5 11 5-11 6z" fill="#5b8179"/>
+    </g>
+    <g id="tree">
+      <ellipse cy="1" rx="10" ry="3.6" fill="#082c22" opacity=".4"/>
+      <path d="M0 1V-10" stroke="#614938" stroke-width="3"/>
+      <path d="M-8-9l1-8 5-6 6 2 5 8-3 7-6 2z" fill="#284f39"/>
+      <path d="M-8-9l1-8 5-6 6 2-3 9-3 5z" fill="#78a847"/>
+      <path d="M-7-17l5-6 6 2-5 6z" fill="#abd964"/>
+      <path d="M1-12l3-9 5 8-4 3z" fill="#508a40"/>
+    </g>
+    <g id="grove">
+      <use xlink:href="#tree" x="-12" y="-6"/><use xlink:href="#tree" x="6" y="-4"/>
+      <use xlink:href="#tree" transform="translate(-3 2) scale(.8)"/>
+    </g>
+    <g id="plinth">
+      <path d="M-34 0L0 17 34 0v5L0 22-34 5z" fill="#728e87"/>
+      <path d="M-34 0L0 17v5L-34 5z" fill="#c8d2bd"/>
+      <path d="M-34 0L0-17 34 0 0 17z" fill="#fff8dc"/>
+    </g>
+
+    <linearGradient id="water" x2=".25" y2="1">
+      <stop stop-color="#14626a"/><stop offset="1" stop-color="#50bcb5"/>
+    </linearGradient>
+    <linearGradient id="dome">
+      <stop stop-color="#85e0d9"/><stop offset=".32" stop-color="#36bbbc"/><stop offset=".8" stop-color="#127587"/><stop offset="1" stop-color="#104951"/>
+    </linearGradient>
+    <g id="monas" transform="translate(-180 -180)">
+  <!-- Monas -->
+  <path d="M144 166l91-16 19 9-73 29z" fill="#093733" opacity=".4"/>
+  <use xlink:href="#plinth" transform="translate(180 166) scale(1.4 1.23)"/>
+  <use xlink:href="#plinth" transform="translate(180 161) scale(1.15 1.05)"/>
+  <path d="M160 140l20 8 20-8v19l-20 10-20-10z" fill="#77958c"/>
+  <path d="M160 140l20 8v21l-20-10z" fill="#f0ebd1"/>
+  <path d="M163 151l14 7v7l-14-7zm20 7 14-7v7l-14 7z" fill="#3b5351"/>
+  <path d="M147 134l33 14 33-14-10 14-23 11-23-11z" fill="#9daea3"/>
+  <path d="M147 134l33 14v11l-23-11z" fill="#fff9de"/>
+  <use xlink:href="#plinth" transform="translate(180 131) scale(1 .86)"/>
+  <path d="M174.5 47L180 49l5.5-2 4 84-9.5 5-9.5-5z" fill="#8aa69f"/>
+  <path d="M174.5 47L180 49v87l-9.5-5z" fill="url(#shaft)"/>
+  <path d="M169 42l11 4 11-4-6 11-5 2-5-2z" fill="#8c9e90"/>
+  <path d="M169 42l11 4v9l-5-2z" fill="#e9e5ca"/>
+  <path d="M169 42v-5l11 4 11-4v5l-11 5z" fill="#37545a"/>
+  <path d="M167 36l13-5 13 5-13 6z" fill="#fff4bf"/>
+  <circle id="halo" cx="180" cy="24" r="24" fill="url(#light)"/>
+  <path d="M180 36c-12-5 1-15-2-27 3 2 8 10 6 15l3-4q4 13-7 16" fill="#ffb333"/>
+  <path d="M180 36c-8-4 4-12 0-21 6 8 4 17 0 21" fill="#fff89c"/>
+    </g>
+    <g id="park">
+      <use xlink:href="#grove" transform="translate(-20 -4) scale(.87)"/>
+      <use xlink:href="#grove" x="7" y="-9"/>
+      <use xlink:href="#grove" transform="translate(23 1) scale(.7)"/>
+      <use xlink:href="#tree" x="-7" y="3"/>
+    </g>
+    <g id="minaret">
+      <path fill="#ffefc2" d="M-3 0v-50h6V0z"/>
+      <path fill="#809c90" d="M0 0v-50h3V0z"/>
+      <path fill="#236675" d="M-4-49h8v7h-8zM-4-32h8v3h-8zM-4-18h8v3h-8z"/>
+      <path fill="#31b4b7" d="M-4-50l4-12 4 12z"/>
+      <path stroke="#ffcd60" stroke-width="2" d="M0-59v-7m-5 16H5"/>
+    </g>
+    <g id="cupola">
+      <path fill="url(#dome)" d="M-24 0a24 21 0 0 1 48 0Q0 10-24 0"/>
+      <path fill="none" stroke="#e3bf55" stroke-width="2" d="M-24 0Q0 10 24 0M0-21v-7"/>
+      <path fill="none" stroke="#e5fff2" opacity=".6" d="M-17-1Q-16-16 0-21Q-8-15-8 3"/>
+    </g>
+    <g id="azhom">
+      <use xlink:href="#minaret" y="-18"/>
+      <path fill="#f5eac9" d="M-40-18L0-37 40-18V0L0 18-40 0z"/>
+      <path fill="#a2b9a7" d="M0 0l40-18V0L0 18z"/>
+      <path fill="#164f57" d="M-37-14L0 2l37-16v11L0 13-37-3z"/>
+      <path stroke="#fff0cd" stroke-width="2" d="M-30-12V0m7-9V3m7-9V6m7-9V9m18 0V-3m7 9V-6m7 9V-9m7 9v-12"/>
+      <use xlink:href="#cupola" transform="translate(-21 -18) scale(.74)"/>
+      <use xlink:href="#cupola" transform="translate(21 -18) scale(.74)"/>
+      <use xlink:href="#cupola" transform="translate(0 -26) scale(1.12)"/>
+      <use xlink:href="#cupola" transform="translate(0 -8) scale(.72)"/>
+      <use xlink:href="#minaret" x="-40"/><use xlink:href="#minaret" x="40"/>
+      <use xlink:href="#minaret" transform="translate(0 17) scale(.87)"/>
+    </g>
+    <g id="wing">
+      <path fill="#fff4d7" d="M-25-17h50V0h-50z"/>
+      <path fill="#ac5537" d="M-29-17l10-11h38l10 11z"/>
+      <path fill="#eb9055" d="M-29-17l10-11h38l-7 11z"/>
+      <path stroke="#2b4c4a" stroke-width="4" d="M-19-13v10m8-10v10m22-10v10m8-10v10"/>
+    </g>
+    <g id="istana">
+      <g transform="matrix(1 .23 0 1 0 0)">
+        <use xlink:href="#wing" transform="translate(-34 -3) scale(.65 .82)"/>
+        <use xlink:href="#wing" transform="translate(34 -3) scale(.65 .82)"/>
+        <use xlink:href="#wing"/>
+        <path d="M-9-25v-4a9 9 0 0 1 18 0v4z" fill="#dfb769"/>
+        <path d="M-9-27a9 9 0 0 1 9-11l-3 11z" fill="#ffefae"/>
+        <path d="M-1-36v-19" stroke="#fffadb" stroke-width="1.6"/>
+        <path d="M0-54h14v9H0z" fill="#fff"/><path d="M0-54h14v5H0z" fill="#fd4545"/>
+        <path d="M-16-16h32V2h-32z" fill="#375050"/>
+        <path d="M-20-15L0-24l20 9v2h-40zM-21 1h42v4h-42z" fill="#fffde4"/>
+        <path d="M-16-13V2m6-15V2m6-15V2m8-15V2m6-15V2m6-15V2" stroke="#fff4d9" stroke-width="3.6"/>
+      </g>
+    </g>
+    <g id="roof">
+      <path fill="#cf613a" d="M-37 0L0-29 37 0 0 15z"/>
+      <path fill="#743937" d="M0-29L37 0 0 15z"/>
+      <path fill="none" stroke="#ffb25e" stroke-width="2" d="M-37 0L0 15 37 0M0-29V15"/>
+    </g>
+    <g id="rektorat">
+      <path fill="#ce7643" d="M-29-39h58V0L0 13-29 0z"/>
+      <path fill="#713d32" d="M0-20l29-19V0L0 13z"/>
+      <g fill="#253e43" stroke="#d58a58" stroke-width="1.6">
+        <path d="M-25-31v29l7 3v-29zm11 4V3l8 4v-30zM6-23V7l8-4v-30zm11-5V1l8-3v-29z"/>
+      </g>
+      <path fill="#ffc358" d="M0-17l6 4-2 6-4 3-4-3-2-6z"/>
+      <use xlink:href="#roof" y="-36"/>
+      <use xlink:href="#roof" transform="translate(0 -49) scale(.75)"/>
+      <use xlink:href="#roof" transform="translate(0 -59) scale(.46 .72)"/>
+    </g>
+    <g id="pyramid">
+      <ellipse rx="38" ry="15" fill="#e6dbac"/><ellipse rx="31" ry="12" fill="url(#water)"/>
+      <ellipse rx="9" ry="4" fill="#314d48"/>
+      <path d="M-36-50L0-64 36-50 0-36z" fill="#ffcd64"/>
+      <path d="M-28-50L0-61 28-50 0-40z" fill="#25404a"/>
+      <path d="M-36-50L0-36 36-50 3-1h-6z" fill="#c37925"/>
+      <path d="M-36-50L0-36V-1h-3z" fill="#ffce49"/>
+      <path d="M-28-47L-2-2m-16-41L-1-2m-8-38L0-2m9-38L1-2m17-41L2-2m26-45L3-2M-30-41L0-30 30-41M-24-32L0-24 24-32M-18-23L0-17 18-23M-12-14L0-10 12-14" stroke="#463f36" stroke-width="1.7" fill="none"/>
+      <path d="M-36-50L0-36 36-50 3-1" stroke="#ffe487" stroke-width="2" fill="none"/>
+    </g>
+    <g id="car">
+      <path fill="#dcdfd4" d="M0 0v-15h44V0z"/>
+      <path fill="#fffcea" d="M0-15l-9-8h44l9 8z"/>
+      <path fill="#96acaa" d="M6-17l-4-4h25l4 4z"/>
+      <path stroke="#dc3236" stroke-width="3" d="M0-3h44"/>
+      <path fill="#193741" d="M2-13h5v12H2zm35 0h5v12h-5zM9-13h7v6H9zm9 0h8v6h-8zm10 0h7v6h-7z"/>
+    </g>
+  </defs>
+  <style>
+    @media (prefers-reduced-motion:no-preference){
+      #halo{animation:shine 2s ease-in-out infinite alternate}
+      #traffic{animation:drive 10s linear infinite}
+      @keyframes shine{from{opacity:.5}to{opacity:1}}
+      @keyframes drive{to{stroke-dashoffset:-247}}
+    }
+  </style>
+  <!-- A single metropolitan landscape on a cut-away tile -->
+  <path fill="#183b3d" d="M10 174l270 119 270-119v19L280 312 10 193z"/>
+  <path fill="#396363" d="M10 174l270 119v19L10 193z"/>
+  <path fill="none" stroke="#a9ce7a" stroke-width="3" d="M10 178l270 119 270-119"/>
+  <path fill="url(#grass)" stroke="#92b881" stroke-width="3" d="M12 174L280 56l268 118-268 118z"/>
+  <defs><path id="road" fill="none" d="M29 174L280 64l251 110-251 110z"/></defs>
+  <use xlink:href="#road" stroke="#294344" stroke-width="11" stroke-linejoin="round"/>
+  <use id="traffic" xlink:href="#road" stroke="#ffe199" stroke-width="2" stroke-dasharray="9 35 5 12 4 52 6 34 9 15 2 64"/>
+  <path d="M78 173l205 93 184-87M121 192l159-69 152 68M214 222l150-69" fill="none" stroke="#c8cf9c" stroke-width="8"/>
+  <path d="M85 134l62-49 18-21 17-8 17 14 12-5 63 38 65-24 51-35 16 14 14 4 55 75-155 15z" fill="#346c65"/>
+  <path d="M85 134l62-49 18-21 17-8-16 38-27 14-7 28zM339 79l51-35-23 44-3 32-56-6z" fill="#73a77a"/>
+  <path d="M182 56l17 14 12-5 63 38-37 21-41-42-20 7zM390 44l16 14 14 4 55 75-46-22-31-42-19-6z" fill="#4b8b77"/>
+  <path d="M117 132l82-41 30 24 94-12 46 6 44-17 59 50-142 9z" fill="#4a8254"/>
+  <path d="M121 130l78-39-30 49zM355 137l58-45-14 47z" fill="#83b755"/>
+  <g fill="#f6efd0">
+    <path d="M100 66q9-6 19-3 4-12 19-5l12 4-33 7zM411 44l11-5q12-11 21-1l14 5-30 4z"/>
+  </g>
+  <use xlink:href="#park" x="166" y="140"/><use xlink:href="#park" x="401" y="142"/>
+  <use xlink:href="#park" x="297" y="140"/>
+  <!-- Jakarta -->
+  <use xlink:href="#tower" transform="translate(183 145) scale(.75 .62)"/>
+  <use xlink:href="#tower" transform="translate(212 141) scale(1 1.28)"/>
+  <use xlink:href="#tower" transform="translate(241 142) scale(.84 .96)"/>
+  <use xlink:href="#tower" transform="translate(315 136) scale(.85 1.12)"/>
+  <use xlink:href="#tower" transform="translate(349 147) scale(1.15 1.56)"/>
+  <path stroke="#dddab2" stroke-width="2" d="M349 36V18"/><circle cx="349" cy="18" r="2" fill="#ff9f62"/>
+  <use xlink:href="#tower" transform="translate(383 143) scale(.77 .76)"/>
+  <use xlink:href="#tower" transform="translate(407 155) scale(.72 .64)"/>
+  <use xlink:href="#tower" transform="translate(326 153) scale(.72 .75)"/>
+  <use xlink:href="#park" x="231" y="158"/><use xlink:href="#park" x="310" y="162"/>
+  <use xlink:href="#monas" transform="translate(276 177) scale(.88)"/>
+  <use xlink:href="#grove" x="263" y="194"/><use xlink:href="#grove" x="299" y="189"/>
+  <!-- Tangerang and Bekasi -->
+  <use xlink:href="#azhom" x="111" y="176"/>
+  <use xlink:href="#grove" x="65" y="179"/><use xlink:href="#park" x="153" y="190"/>
+  <use xlink:href="#park" x="457" y="162"/>
+  <ellipse cx="451" cy="181" rx="48" ry="21" fill="#89b659" stroke="#344944" stroke-width="7"/>
+  <use xlink:href="#pyramid" x="451" y="181"/>
+  <use xlink:href="#grove" x="500" y="178"/><use xlink:href="#grove" x="404" y="193"/>
+  <!-- Istana Bogor and Depok campus by the lake -->
+  <use xlink:href="#grove" x="185" y="163"/>
+  <use xlink:href="#istana" x="196" y="208"/>
+  <use xlink:href="#grove" x="146" y="211"/><use xlink:href="#grove" x="211" y="230"/>
+  <path fill="url(#water)" stroke="#aace89" stroke-width="3" d="M239 226q14-22 49-18t55-7l36 18q-23 0-34 16t-57 14q-66-2-49-23"/>
+  <path fill="none" stroke="#91e2d8" stroke-width="2" d="M251 229h22m-8 7h13m19-10h22m-45-8h8"/>
+  <use xlink:href="#rektorat" x="357" y="208"/>
+  <use xlink:href="#grove" x="320" y="213"/><use xlink:href="#grove" x="379" y="218"/>
+  <use xlink:href="#park" x="275" y="266"/>
+  <!-- KRL on the raised line -->
+  <g transform="matrix(1 -.44 0 1 284 271)">
+    <path d="M14 0v12m51-12v12m51-12v12m51-12v12" stroke="#cbd1b8" stroke-width="8"/>
+    <path d="M0 0l-13-10h207l13 10z" fill="#82958f"/>
+    <path d="M0 0h207v6H0z" fill="#3a5858"/>
+    <path d="M0 0h207" stroke="#f1e5bd" stroke-width="2"/>
+    <use xlink:href="#car" x="135" y="-3"/><use xlink:href="#car" x="89" y="-3"/>
+    <use xlink:href="#car" x="43" y="-3"/>
+    <path d="M43-3l-12-9 3-14 9 8z" fill="#d93636"/>
+    <path d="M42-11l-9-7 1-5 8 6z" fill="#183743"/>
+    <path d="M43-5l-11-8" stroke="#ffda64" stroke-width="2"/>
+  </g>
+  <use xlink:href="#grove" x="285" y="283"/>
+</svg>

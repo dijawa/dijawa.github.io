@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BLD_ALBEDO_GLSL, NOISE } from './materials/architecture.js';
 import { GROUND_SAMPLERS, WATER_COLOR } from './materials/surface.js';
+import { lampSpacing } from './ribbons.js';
 
 // uniform bersama, diperbarui tiap frame dari main.js
 export const G = {
@@ -277,6 +278,17 @@ export function roadMaterial(color, kind, layer) {
     vHead:'attribute vec3 aRd;'+(major?'attribute float aPaint;':'')+vary,
     vBody:'vRd = aRd;'+(major?'vPaint = aPaint;':''),
     fHead:vary, color:body,
+    emissive:major ? /* glsl */`
+      // Alternate kerbs every half period. Modulate the painted asphalt so
+      // markings catch more light than tar, and fade unresolved pools at scale.
+      const float spacing = ${lampSpacing.toFixed(1)};
+      vec2 along = mod(vRd.x + vec2(.5, -.5)*spacing, 2.*spacing) - spacing;
+      float across = vRd.z - 1.;
+      vec2 side = vRd.y + vec2(-across, across);
+      vec2 pools = exp2(-.008 * (along*along + side*side));
+      float pool = mix(pools.x + pools.y, .34, smoothstep(5., 20., fwidth(vRd.x)));
+      totalEmissiveRadiance += uNight * diffuseColor.rgb * vec3(.88,.63,.4) * pool;
+    ` : '',
   });
 }
 
@@ -418,7 +430,7 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     base=mix(base,vec3(.035,.093,.099),river);
     base=mix(base,vec3(.46,.427,.34),artery);
     c=mix(c,base,distant);
-    cityGlow=vec3(1.,.57,.2)*uNight*distant*(.36*artery+.085*urban);
+    cityGlow=uNight*distant*(vec3(.05,.042,.032)*artery+vec3(.085,.048,.017)*urban);
     diffuseColor.rgb = c;
   }` : /* glsl */`
   {

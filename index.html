@@ -217,12 +217,12 @@
   #loading:after{background:radial-gradient(ellipse 43% 67% at center,#091617 22%,#091617de 44%,transparent 98%),
     radial-gradient(ellipse at center,transparent 48%,#060e10bf 105%)}
   #loading.done{opacity:0;visibility:hidden;pointer-events:none}
-  .intro{width:min(332px,82vw);padding:22px 0 38px}
-  .city{position:relative;width:min(100%,36dvh);margin:auto}
-  .city:before{content:"";position:absolute;inset:-28%;background:radial-gradient(ellipse,#85ce8c24,transparent 66%)}
+  .intro{display:flex;flex-direction:column;width:min(332px,82vw);padding:22px 0 38px}
+  .city{position:relative;align-self:center;width:min(94vw,64dvh,510px)}
+  .city:before{content:"";position:absolute;inset:-28% 0;background:radial-gradient(ellipse,#85ce8c24,transparent 70%)}
   .city img{position:relative;width:100%;height:auto;display:block;filter:drop-shadow(0 15px 13px #0006);animation:floatCity 5s ease-in-out infinite}
   @keyframes floatCity{50%{transform:translateY(-6px)}}
-  .wordmark{font:900 min(12.7vw,7.2dvh,51px)/1 system-ui,sans-serif;letter-spacing:-.062em;margin:.16em 0 0}
+  .wordmark{align-self:center;font:900 min(12.7vw,7.2dvh,51px)/1 system-ui,sans-serif;letter-spacing:-.062em;margin:.16em 0 0}
   .wordmark span,#percent{color:var(--lime)}
   .edition{display:flex;align-items:center;justify-content:center;gap:15px;color:#b5cac4;margin:13px 0 clamp(25px,5dvh,46px);
     font:600 11px/1.4 monospace;letter-spacing:.32em}
@@ -246,7 +246,7 @@
   @media(max-height:370px){.map-source{position:static;margin-bottom:6px}}
   @media(max-width:650px){#loading:after{background:radial-gradient(ellipse 85% 48%,#091617 20%,#091617da 55%,#0916174d)}}
   @media(max-height:480px){
-    .intro{padding:12px 0}.city{width:min(35dvh,160px)}.wordmark{font-size:min(12vw,35px)}.edition{margin:8px 0 18px}
+    .intro{padding:12px 0}.city{width:min(94vw,56dvh)}.wordmark{font-size:min(12vw,35px)}.edition{margin:8px 0 18px}
   }
   @media(prefers-reduced-motion:reduce){#loading,#loadbar i{transition:none}.city img,#loadbar i:after{animation:none}}
   @media(max-width:1120px){
@@ -521,7 +521,7 @@
 </section>
 <div id="loading" aria-label="Diorama Jabodetabek" role="region">
   <div class="intro">
-    <div class="city"><img src="assets/monas.svg" width="360" height="286" alt="" fetchpriority="high"></div>
+    <div class="city"><img src="assets/jabodetabek.svg" width="560" height="330" alt="Miniatur Jakarta, Bogor, Depok, Tangerang, dan Bekasi dengan kereta komuter" fetchpriority="high"></div>
     <div class="wordmark">JABODE<span>TABEK</span></div>
     <div class="edition">DIORAMA 3D</div>
     <div id="loadbar" role="progressbar" aria-label="Pemuatan diorama" aria-valuenow="0"><i></i></div>
