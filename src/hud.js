@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 const $ = id => document.getElementById(id);
 const icons = {
+  train:'M6 3h12q2 0 2 3v10q0 2-2 2H6q-2 0-2-2V6q0-3 2-3M4 11h16M12 3v8M8 15h.2M16 15h.2M8 18l-3 3M16 18l3 3M7 21h10',
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4m-9 7h1m4 0h1m4 0h.1M7 17h1m4 0h1',
   sliders:'M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 0-6 0 3 3 0 1 0 6 0M18 17a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
   expand:'M14 3h7v7m0-7-7 7M3 14v7h7m-7 0 7-7',
@@ -111,7 +112,14 @@ export function setupPanel(state) {
     syncPressed(button);
     observer.observe(button,{attributes:true,attributeFilter:['class']});
   }
-  $('density').addEventListener('input',e=>{ $('dval').value=e.target.value+'%'; });
+  $('density').addEventListener('input',e=>{
+    $('dval').value=e.target.value+'%';
+    for(const b of $('trafficPresets').children)b.classList.toggle('on',b.dataset.level===e.target.value);
+  });
+  group('trafficPresets',({level})=>{
+    $('density').value=level;
+    $('density').dispatchEvent(new Event('input'));
+  });
   function group(id, select) {
     $(id).onclick = e => {
       const btn = e.target.closest('button');
@@ -173,15 +181,16 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   const W = base.width = map.width, H = base.height = map.height;
   const ctx = base.getContext('2d'), out = map.getContext('2d');
   let scale, cx, cz;
-  let islands = null;
+  let islands = null, regional = false;
   function transform(c) {
     c.setTransform(scale, 0, 0, -scale, W / 2 - cx * scale, H / 2 - cz * scale);
   }
-  function redraw(north) {
+  function redraw(north,suburban) {
     islands = north;
-    scale = north ? H / 117000 : W / 45000;
-    cx = north ? -22300 : -640;
-    cz = north ? -59400 : 4900;
+    regional = suburban;
+    scale = north ? H / 117000 : W / (regional ? 120000 : 45000);
+    cx = north ? -22300 : regional ? -14000 : -640;
+    cz = north ? -59400 : regional ? 19000 : 4900;
     ctx.resetTransform();
     ctx.fillStyle = '#102f35';
     ctx.fillRect(0,0,W,H);
@@ -194,7 +203,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     ctx.stroke();
     transform(ctx);
-    for (const poly of data.land) {
+    for (const poly of regional ? [...data.land,...data.railLand] : data.land) {
       ctx.beginPath();
       for (let i = 0; i < poly.length; i += 2) ctx.lineTo(poly[i], poly[i + 1]);
       ctx.closePath(); ctx.fillStyle = '#306059'; ctx.fill();
@@ -233,7 +242,8 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     if (key === last) return;
     last = key;
     const width = height * innerWidth / innerHeight, depth = height / Math.max(.1, Math.cos(polar));
-    if (islands !== (z < -12000)) redraw(z < -12000);
+    const suburban=z>=-12000 && Math.hypot(x+640,z-4900)>21700;
+    if (islands !== (z < -12000) || regional!==suburban) redraw(z < -12000,suburban);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
     transform(out); out.translate(x,-z); out.rotate(angle);
     out.fillStyle = '#d6ef573b'; out.strokeStyle = '#e3ff67'; out.lineWidth = 3 / scale;
@@ -254,12 +264,12 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     ray.setFromCamera(cursor, camera);
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
     $('coords').textContent = coordinates(p);
-    let name = islands ? 'Kepulauan Seribu' : 'DKI Jakarta', best = 1500;
+    let name = islands ? 'Kepulauan Seribu' : regional ? 'Lintas regional' : 'DKI Jakarta', best = 1500;
     for (const [label, point] of labels) {
       const d = Math.hypot(point.x - x, point.z - z);
       if (d < best) { best = d; name = label; }
     }
-    $('area').textContent = height > 5200 ? (islands && height < 110000 ? 'Kepulauan Seribu' : 'DKI Jakarta') :
+    $('area').textContent = height > 5200 ? (islands && height < 110000 ? 'Kepulauan Seribu' : regional ? 'Lintas regional' : 'DKI Jakarta') :
       Math.hypot(x+561,z+1002) < 240 ? 'Gambir  ›  Medan Merdeka' :
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
       name === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : name;

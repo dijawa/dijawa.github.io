@@ -224,6 +224,19 @@ export function roadMaterial(color, kind, layer) {
   const m = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
   const body = {
     minor: /* glsl */`diffuseColor.rgb *= 0.9 + 0.2 * fbm(vWPos.xz * 0.5);`,
+    flyover: /* glsl */`
+      if (vRd.z < .5) {
+        diffuseColor.rgb = vec3(.42,.40,.36);
+      } else {
+        diffuseColor.rgb *= .86 + .27 * fbm(vWPos.xz * .6);
+        float lane = (vRd.y + 1.) * .5 * vRd.z;
+        float edge = min(lane, vRd.z - lane);
+        float stripe = abs(fract(lane + .5) - .5);
+        float aa = max(.001, fwidth(lane) * .55);
+        float paint = 1. - smoothstep(.022-aa, .022+aa, edge < .22 ? abs(edge-.13) : stripe);
+        if (edge >= .22) paint *= step(fract(vRd.x / 9.), .47);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82), paint * .75);
+      }`,
     major: /* glsl */`
   diffuseColor.rgb *= 0.78 + 0.36 * fbm(vWPos.xz * 0.6);
   vec3 asphalt = diffuseColor.rgb;
@@ -245,14 +258,14 @@ export function roadMaterial(color, kind, layer) {
   }`,
     rail: /* glsl */`
   {
-    float a = vRd.x, ac = abs(vRd.y);
+    float a = vRd.x, ac = ${kind==='dualRail' ? 'abs(abs(vRd.y)-2.05)' : 'abs(vRd.y)'};
     diffuseColor.rgb *= 0.8 + 0.4 * h21(floor(vWPos.xz * 3.0));
     float sleeper = step(fract(a / 0.65), 0.4) * step(ac, 1.35);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .26, .2), sleeper);
     float rails = step(abs(ac - .72), .16);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .8, .83), rails);
   }`,
-  }[kind];
+  }[kind==='dualRail' ? 'rail' : kind];
   if(kind==='minor') return patch(m,{color:body});
   const major=kind==='major';
   const vary='varying vec3 vRd;'+(major?'varying float vPaint;':'');

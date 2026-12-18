@@ -2021,7 +2021,7 @@ export const PED_BAT_DEPTH_POS_CHUNK = `#include <begin_vertex>
   transformed = _pedApplyPosture(transformed, clamp(aAnim1.z, -0.35, 0.35), clamp(aAnim1.w, -0.35, 0.35), clamp(_pedProne, 0.0, 1.0));
   transformed *= _pedZoomK * _pedBagVis;`;
 
-export const PED_BAT_COLOR_CHUNK = `vColor = vec3(1.0); vColor *= color;
+export const PED_BAT_COLOR_CHUNK = `vColor = vec4(color, 1.0);
   #ifdef USE_INSTANCING_COLOR
   vPedInstCol = instanceColor.xyz;
   #else

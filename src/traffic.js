@@ -1,0 +1,223 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { stitchLines, splitLines } from './ribbons.js';
+import { mapBounds, commitInstances } from './viewport.js';
+import { createFleet } from './models/fleet.js';
+import { deckHeight, roadLevel } from './flyovers.js';
+
+const widths = [22,20,16,12,9,6,4.5];
+const capacity = 12000;
+const weights=[.98,1,1,.84,.62,.23];
+const palette = ['#e9ecef','#22262b','#9aa3ab','#c0392b','#2e86de','#f1f2f6','#7f8c8d','#1f3a5f','#3a9ad9','#111',
+  '#2fa84f','#2fa84f','#1d1d1d','#c0392b','#e9c46a','#3a6ea5','#00aa13'].map(c=>new THREE.Color(c));
+
+export function trafficLevel(density, hour, day) {
+  const rush = Math.max(0,1-Math.abs(hour-8)/3,1-Math.abs(hour-17.5)/3);
+  const time = hour<5 || hour>=23 ? .42 : .78+.22*rush;
+  const factor = day==='cfd' ? .58 : day==='friday' ? .91 : 1;
+  // At the maximum setting users can force gridlock even outside rush hour.
+  return density*(1-(1-time*factor)*(1-density*density));
+}
+
+// Vehicles occupy evenly spaced slots along each lane. A moving queue slows
+// and releases the whole lane without trailing vehicles running into leaders.
+export function laneSpeed(level, seconds, phase) {
+  const release = THREE.MathUtils.smoothstep(Math.sin(seconds*.48+phase),-.22,.8);
+  return (1-level)**1.45 * 14 + 2.6*release;
+}
+
+export function* deckLanes({sections,lanes,twoWay}) {
+  if(!lanes)return;
+  const heights=Float32Array.from(sections,p=>p[2]);
+  for(let i=0;i<lanes;i++) {
+    const side=1-(2*i+1)/lanes;
+    const p=new Float32Array(sections.length*2);
+    sections.forEach(([x,n,,dx,dn],j)=>{
+      p[j*2]=x+side*dx;
+      p[j*2+1]=n+side*dn;
+    });
+    const seed=(Math.imul(Math.round(p[0]),73856093)^Math.imul(Math.round(p[1]),19349663)^Math.imul(i,3812015801))>>>0;
+    yield {p,heights,seed,dir:twoWay && i>=lanes/2 ? -1 : 1};
+  }
+}
+
+function roadCells(roads,flyovers) {
+  const lines = stitchLines(roads.filter(r=>r.cls<=5).map(r=>({pts:r.pts,w:widths[r.cls]})));
+  for(const row of lines) row.seed=(Math.imul(Math.round(row.pts[0]),73856093)^Math.imul(Math.round(row.pts[1]),19349663))>>>0;
+  const cells = new Map();
+  for (const row of splitLines(lines,320)) {
+    const p=row.pts, cls=widths.indexOf(row.w);
+    const box=mapBounds(p,4,14);
+    const key=Math.floor(box.min.x/360)+','+Math.floor(box.min.z/360);
+    if(!cells.has(key)) cells.set(key,{box:new THREE.Box3(),rows:[]});
+    const cell=cells.get(key);
+    cell.box.union(box);
+    // splitLines duplicates its seam segment. Assign it to the earlier piece.
+    const start=row.cutStart ? 2 : 0;
+    const offset=(row.offset||0)+(start ? Math.hypot(p[2]-p[0],p[3]-p[1]) : 0);
+    const seed=row.seed;
+    cell.rows.push({p,start,cls,w:row.w,offset,seed,box});
+  }
+  for(const path of flyovers) {
+    for(const {p,heights,seed,dir} of deckLanes(path)) {
+      // Keep the phase and distance across cells on long elevated toll roads.
+      let start=0,total=0,offset=0;
+      for(let j=2;j<p.length;j+=2) {
+        total+=Math.hypot(p[j]-p[j-2],p[j+1]-p[j-1]);
+        if(total-offset<320 && j<p.length-2)continue;
+        const pts=p.subarray(start,j+2), rise=heights.subarray(start/2,j/2+1);
+        const box=mapBounds(pts,Math.max(...rise)+roadLevel,4);
+        const key='deck'+Math.floor(box.min.x/360)+','+Math.floor(box.min.z/360);
+        if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),rows:[],scaled:true});
+        const cell=cells.get(key);
+        cell.box.union(box);
+        cell.rows.push({p:pts,heights:rise,dir,box,seed,start:0,offset,cls:0});
+        start=j;
+        offset=total;
+      }
+    }
+  }
+  return [...cells.values()];
+}
+
+function simpleVehicle(moto) {
+  const box=(l,h,w,y)=>new THREE.BoxGeometry(l,h,w).translate(0,y,0);
+  const parts=moto ? [box(2,.8,.65,.54),box(.65,1,.55,1.28)] :
+    [box(4.6,1.05,1.95,.73),box(2.7,.67,1.75,1.52)];
+  const mesh=new THREE.InstancedMesh(mergeGeometries(parts),new THREE.MeshLambertMaterial(),capacity);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count=0;
+  return mesh;
+}
+
+// Reserve bus lanes only on parallel road sections. Cross traffic may
+// still traverse the corridor at a junction. Elevated BRT has its own deck.
+export function busLaneIndex(routes) {
+  const grid=new Map();
+  const key=(x,n)=>Math.floor(x/60)*10000+Math.floor(n/60);
+  for(const route of routes) {
+    if(route.mode!=='tj'||route.id==='tj:13')continue;
+    for(const {points:p} of route.paths) for(let i=2;i<p.length;i+=2) {
+      const x=p[i-2],n=p[i-1],dx=p[i]-x,dn=p[i+1]-n;
+      const length=Math.hypot(dx,dn);
+      if(!length)continue;
+      const row={x,n,dx:dx/length,dn:dn/length,length};
+      for(let a=Math.min(x,p[i])-3;a<Math.max(x,p[i])+63;a+=60)
+        for(let b=Math.min(n,p[i+1])-3;b<Math.max(n,p[i+1])+63;b+=60) {
+          const id=key(a,b);
+          if(!grid.has(id))grid.set(id,[]);
+          grid.get(id).push(row);
+        }
+    }
+  }
+  return (x,n,ux,un)=>{
+    const segments=grid.get(key(x,n));
+    if(!segments)return false;
+    for(const seg of segments) {
+      if(Math.abs(ux*seg.dx+un*seg.dn)<.9)continue;
+      const a=x-seg.x,b=n-seg.n,t=a*seg.dx+b*seg.dn;
+      if(t>=-1 && t<=seg.length+1 && Math.abs(a*seg.dn-b*seg.dx)<2.5)return true;
+    }
+    return false;
+  };
+}
+
+export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
+  const reserved=busLaneIndex(routes);
+  const cells=roadCells(roads,flyovers), nearby=[];
+  const fleet=createFleet(world), car=simpleVehicle(false), bike=simpleVehicle(true);
+  const lights=new THREE.BufferGeometry(), hp=new Float32Array(capacity*6), hc=new Float32Array(hp.length);
+  for(let i=0;i<hc.length;i+=6) hc.set([1,.93,.75,1,.12,.06],i);
+  lights.setAttribute('position',new THREE.BufferAttribute(hp,3).setUsage(THREE.DynamicDrawUsage));
+  lights.setAttribute('color',new THREE.BufferAttribute(hc,3));
+  const head=new THREE.PointsMaterial({size:6,map:glow,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  const points=new THREE.Points(lights,head);
+  points.frustumCulled=false;
+  world.add(points,car,bike);
+  const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
+  const phases=new Float64Array(16);
+  let time=0;
+  function update(view,changed,target,dt,density,hour,day,rain,transit) {
+    time+=dt;
+    const level=trafficLevel(density,hour,day);
+    for(let i=0;i<phases.length;i++) phases[i]+=dt*rain*laneSpeed(level,time,i*.87);
+    if(changed) {
+      nearby.length=0;
+      for(const cell of cells) {
+        const frustum=cell.scaled ? view.tall : view.world;
+        if(!frustum.intersectsBox(cell.box))continue;
+        for(const row of cell.rows) if(frustum.intersectsBox(row.box)) {
+          row.dist=row.box.distanceToPoint(target);
+          nearby.push(row);
+        }
+      }
+      // A dense foreground street can exhaust the instance budget before
+      // the far end of a visible flyover is reached. Fill the decks first.
+      nearby.sort((a,b)=>Number(!!b.heights)-Number(!!a.heights) || a.dist-b.dist);
+    }
+    car.count=bike.count=0;
+    fleet.reset();
+    let count=0, detail=0, hk=0;
+    const limit=view.eco ? 2600 : capacity;
+    const lod=Math.max(1,Math.floor(view.height/1800));
+    if(level>0 && view.height<12000) outer: for(const {p,start,cls,w,offset,seed,heights,dir:flow} of nearby) {
+      if(view.height>3600 && cls>2) continue;
+      const fill=level*weights[cls];
+      const lanes=heights ? 1 : cls===0 ? 4 : cls<=2 ? 6 : cls<=4 ? 4 : 2;
+      let before=offset;
+      for(let j=start;j<p.length-2;j+=2) {
+        const ax=p[j], an=p[j+1], dx=p[j+2]-ax, dn=p[j+3]-an, len=Math.hypot(dx,dn);
+        if(!len) continue;
+        const ux=dx/len, un=dn/len;
+        const base=heights ? deckHeight(heights[j/2],view.scale) : cls===5 ? .92 : roadLevel;
+        const slope=heights ? (deckHeight(heights[j/2+1],view.scale)-base)/len : 0;
+        for(let lane=0;lane<lanes;lane++) {
+          const dir=flow ?? (lane%2 ? -1 : 1);
+          const moto=cls!==0 && lane>=2 && lane<4;
+          const gap=moto ? 3.25 : 6.9;
+          const off=heights ? 0 : dir*w*(lane>=4 ? .087 : moto ? .424 : cls<=2 ? .267 : .215);
+          const shift=(phases[(seed+lane*3)%16]*(moto ? 1.16 : 1)*dir + seed%67 + lane*1.91);
+          const first=Math.ceil((before-shift)/gap/lod)*lod;
+          for(let k=first,s=k*gap+shift-before;s<len;k+=lod,s+=gap*lod) {
+            const id=(Math.imul(k,1597334677)^seed^Math.imul(lane,3812015801))>>>0;
+            if(((id^(id>>>16))>>>0)/4294967296>fill)continue;
+            const x=ax+ux*s-un*off, z=-(an+un*s+ux*off);
+            const y=base+s*slope;
+            if(!view.visible(x,y+.8,z,4,false))continue;
+            if(!heights && (reserved(x,-z,ux,un)||onDeck?.(x,-z,ux,un)))continue;
+            if(day==='cfd' && Math.abs(x+1340)<75 && z>-250 && z<3300)continue;
+            matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y,z);
+            if(slope)matrix.multiply(pitch.makeRotationZ(Math.atan(slope*dir)));
+            v.i=id%100003;
+            v.color=palette[moto ? 10+v.i%7 : v.i%10];
+            v.type=moto ? 'moto' : cls>=3 && id%39===1 ? 'bajaj' : cls>=2 && id%29===3 ? 'angkot' : 'car';
+            if(!view.eco && view.height<1050 && detail<620 && fleet.draw(v,matrix)) detail++;
+            else {
+              const im=moto ? bike : car;
+              im.setColorAt(im.count,v.color);
+              im.setMatrixAt(im.count++,matrix);
+            }
+            if(head.opacity>0 && (!moto || id%2)) {
+              const d=dir*(moto ? 1 : 2.32)/Math.sqrt(1+slope*slope);
+              hp[hk++]=x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-un*d;
+              hp[hk++]=x-ux*d;hp[hk++]=y+.8-slope*d;hp[hk++]=z+un*d;
+            }
+            if(++count>=limit)break outer;
+          }
+        }
+        before+=len;
+      }
+    }
+    transit.update(dt,fleet);
+    fleet.commit();
+    commitInstances(car);commitInstances(bike);
+    lights.setDrawRange(0,hk/3);
+    points.visible=hk>0;
+    if(hk) {
+      const pos=lights.attributes.position;
+      pos.clearUpdateRanges();pos.addUpdateRange(0,hk);pos.needsUpdate=true;
+    }
+    return count;
+  }
+  return {head,update};
+}

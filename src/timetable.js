@@ -1,0 +1,95 @@
+// Times are seconds from midnight of the service day, including GTFS 24:xx.
+const DAY=86400;
+export function clockText(seconds) {
+  const m=Math.floor(((seconds%DAY)+DAY)%DAY/60);
+  return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+}
+
+export function calendarDays(day,live,holidays,now=Date.now()) {
+  if(!live)return day==='cfd' ? ['weekend','weekend'] : ['weekday','weekday'];
+  return [0,1].map(back=>{
+    const date=new Date(now+(7-back*24)*3600000);
+    const key=date.toISOString().slice(0,10).replaceAll('-','');
+    return date.getUTCDay()%6===0 || holidays.includes(key) ? 'weekend' : 'weekday';
+  });
+}
+
+export function compileTrips(route,path,stops) {
+  const runs=[];
+  for(const [id,day,times] of path.trips) {
+    const calls=times.map(([index,a,d],i)=>{
+      const [key,at]=path.calls[index];
+      const scheduledArrival=a;
+      // Most rail feeds give just one timestamp. End a brief estimated
+      // dwell at departure, keeping the published terminal arrival intact.
+      if(i && i<times.length-1 && a===d) a-=Math.min(18,(a-times[i-1][2])*.1);
+      return {index,at,name:stops[key].name,scheduledArrival,arrive:a,depart:d};
+    });
+    const first=calls[0], last=calls.at(-1);
+    const dir=last.at>first.at?1:-1;
+    const direction=route.mode==='tj'?route.paths.indexOf(path):Number(dir<0);
+    function add(shift) {
+      runs.push({route,path,id,day,calls,dir,direction,shift,
+        start:first.arrive+shift,end:last.depart+shift,
+        from:first.name,to:last.name});
+    }
+    if(path.frequencies) {
+      for(const [start,end,interval] of path.frequencies)
+        for(let t=start;t<end;t+=interval)add(t-first.depart);
+    } else add(0);
+  }
+  return runs;
+}
+
+// Index once so a frame only visits trips in the current quarter-hour.
+// After midnight the service calendar of the preceding date still applies.
+export function timetable(routes) {
+  const slots=Array.from({length:96},()=>[]);
+  for(const route of routes)for(const run of route.runs) {
+    for(let i=Math.floor(run.start/900);i<=Math.floor(run.end/900);i++) {
+      slots[(i+96)%96].push({run,offset:Math.floor(i/96)*DAY});
+    }
+  }
+  return (now,days,visit)=>{
+    for(const {run,offset} of slots[Math.floor(now/900)]) {
+      if(run.day!=='daily' && run.day!==days[offset>0?1:0])continue;
+      const t=now+offset;
+      if(t>=run.start && t<=run.end)visit(run,t);
+    }
+  };
+}
+
+// Integrate a trapezoidal speed profile. Its area equals the exact distance
+// between calls, even for express patterns or decreasing chainage.
+export function tripPosition(run,time,out={}) {
+  const t=time-run.shift, calls=run.calls;
+  for(let i=0;i<calls.length;i++) {
+    const next=calls[i];
+    if(t>next.depart && i<calls.length-1)continue;
+    out.call=next;
+    if(!i || t>=next.arrive) {
+      out.distance=next.at;
+      out.speed=0;
+      out.stopped=true;
+    } else {
+      const prev=calls[i-1], duration=next.arrive-prev.depart;
+      const u=(t-prev.depart)/duration;
+      const ramp=Math.min(.15,20/duration);
+      const fraction=u<ramp ? u*u/(2*ramp) : u>1-ramp ? 1-ramp-(1-u)**2/(2*ramp) : u-ramp/2;
+      const delta=next.at-prev.at;
+      out.distance=prev.at+delta*fraction/(1-ramp);
+      out.speed=3.6*Math.abs(delta)/duration/(1-ramp)*Math.min(1,u/ramp,(1-u)/ramp);
+      out.stopped=false;
+    }
+    return out;
+  }
+}
+
+export function serviceName(run) {
+  switch(run.route.mode) {
+    case 'tj': return 'TJ '+run.route.routeId;
+    case 'krl': return 'KRL '+run.id.slice(4);
+    case 'mrt': return 'MRT';
+    case 'lrt': return run.route.id==='lrt:jakarta'?'LRT Jakarta':'LRT Jabodebek';
+  }
+}

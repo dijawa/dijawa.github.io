@@ -68,7 +68,7 @@ function vegetation(region, tile, trees, inside) {
   }
 }
 
-export function addDistricts(region, viewport, world, tall, mats, surfaces, makeRail, inside, {minor,major,rivers}) {
+export function addDistricts(region, viewport, world, tall, mats, surfaces, makeRail, inside, {minor,major,rivers,onDeck}) {
   addPgn(viewport, tall);
   const geo = blockGeometry(), material = fallbackMaterial(districtMaterial());
   const rail = makeRail();
@@ -104,7 +104,7 @@ export function addDistricts(region, viewport, world, tall, mats, surfaces, make
       }
       vegetation(region,tile,trees,inside);
       const mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length);
-      mesh.userData.trees=trees;
+      mesh.userData.trees=trees.filter(([x,n])=>!onDeck(x,n));
       mesh.position.set(x,0,-y);
       mesh.receiveShadow=true;
       return mesh;

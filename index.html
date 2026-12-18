@@ -116,7 +116,47 @@
   #attr{right:21px;pointer-events:auto}
   a{color:inherit}
   #labels-layer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-  .tag{position:absolute;left:0;top:0;pointer-events:auto;height:20px;font-size:10px;background:#10150f99;border-radius:999px;padding:2px 7px;will-change:transform}
+  .tag{position:absolute;left:0;top:0;pointer-events:auto;height:23px;max-width:202px;gap:6px;
+    font:600 11px system-ui;background:#102322de;box-shadow:0 1px 4px #0005;border-radius:12px;padding:2px 9px}
+  .tag:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--dot)}
+  .tag span{overflow:hidden;text-overflow:ellipsis}
+  .vehicle-label{position:absolute;left:0;top:0;width:250px;padding:6px 9px;border-radius:10px;
+    background:#102322f2;border:1px solid #ffffff38;box-shadow:0 2px 8px #0005;
+    font:600 11px/17px system-ui;font-variant-numeric:tabular-nums}
+  .vehicle-label:after{content:"";position:absolute;top:100%;left:var(--pin);height:18px;border-left:2px solid var(--route)}
+  .vehicle-label:before{content:"";position:absolute;top:calc(100% + 15px);left:calc(var(--pin) - 3px);
+    width:6px;height:6px;background:var(--route);border:1px solid white;border-radius:50%}
+  .vehicle-label div{display:flex;align-items:center;gap:6px}
+  .vehicle-label b{border-left:4px solid var(--route);padding-left:5px;flex:none}
+  .vehicle-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vehicle-label div+div{color:#c4d9d5;font-weight:500}
+  .vehicle-label time,.vehicle-label strong{flex:none;color:var(--lime)}
+  .vehicle-label strong{margin-left:auto;color:white}
+  .tag:hover:before{background:#143d38}
+  #modes{display:grid;grid-template-columns:repeat(4,1fr)}
+  #modes button:nth-last-child(-n+2){grid-column:span 2}
+  #trafficPresets{margin-top:6px}
+  #trafficPresets button,#modes button{height:32px}
+  #route{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--rule);padding:9px;border-radius:10px}
+  #routeSummary{display:flex;align-items:center;justify-content:space-between;min-height:40px;font-size:12px;font-weight:600}
+  #reverseRoute{color:#166658;padding:7px}
+  #exitTransit{position:fixed;left:16px;top:69px;z-index:3;background:var(--lime);color:var(--ink);font:600 12px system-ui;padding:7px 12px;border-radius:16px;max-width:min(310px,85vw);box-shadow:0 2px 8px #10232235}
+  #exitTransit span{overflow:hidden;text-overflow:ellipsis}
+  #routeActions{display:flex;align-items:center;gap:5px;justify-content:space-between}
+  #routeDestination:not(:empty){margin:0 0 5px 6px;font-size:12px;font-weight:650}
+  #findVehicle{padding:6px 10px;margin:0 0 5px;background:var(--ink);color:white;font-size:11px}
+  #findVehicle:disabled{opacity:.45;cursor:default}
+  #serviceSummary:not(:empty){font-size:12px;margin:4px 0 6px;padding:8px;border-radius:9px;background:#e0eee7}
+  #stopList time{margin-left:auto;font-variant-numeric:tabular-nums;color:#216350}
+  #stopList button:has(time):after{margin-left:0}
+  #stopList{max-height:min(29dvh,230px);overflow:auto;scrollbar-width:thin}
+  #stopList button{display:flex;width:100%;text-align:left;justify-content:flex-start;padding:8px 6px;gap:11px;white-space:normal;font-size:12px}
+  #stopList button:before{content:"";width:8px;height:8px;flex:none;background:white;border:3px solid var(--route);border-radius:50%}
+  #stopList button[aria-current]{background:#d8efdc}
+  #stopList button:after{content:"›";margin-left:auto}
+  #transitSheet small{display:block;color:#536a66;margin:7px 0 1px;line-height:1.5}
+  #labelCategory{font:inherit;color:var(--ink);max-width:66%;background:#1733300b;border:1px solid var(--rule);border-radius:9px;padding:6px}
+  #labelCategory:disabled{opacity:.5}
   .tag:hover{background:var(--lime);color:black}
   #loading{
     position:fixed;inset:0;z-index:5;display:grid;place-items:center;text-align:center;
@@ -171,7 +211,7 @@
   @media(max-width:1420px){
     #mapbox.expanded{bottom:calc(var(--bottom) + 88px);--diameter:min(300px,calc(100dvh - 240px))}
   }
-  @media(max-width:925px){
+  @media(max-width:980px){
     #ui{width:min(390px,calc(100vw - 24px));left:50%}
     .dock{padding:11px 12px 7px;display:block}
     .transport{padding-right:38px;gap:10px}
@@ -228,6 +268,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="labels-layer"></div>
+<button id="exitTransit" hidden aria-label="Keluar dari tampilan rute" title="Kembali ke semua lokasi"><span></span> ×</button>
 <header><h1>JAKA<span>RTA</span></h1><div><label id="jump"><span id="area">Gambir</span><select id="region" aria-label="Pilih kawasan">
     <option value="">Pilih kawasan…</option>
     <option value="all">DKI Jakarta &amp; Kepulauan Seribu</option>
@@ -240,6 +281,13 @@
       <option value="banteng">Lapangan Banteng</option><option value="dukuh">Dukuh Atas</option>
       <option value="gbk">Gelora Bung Karno</option><option value="scbd">SCBD</option>
       <option value="senayan">Senayan</option><option value="grogol">Grogol</option>
+    </optgroup>
+    <optgroup label="Aktivitas pejalan kaki">
+      <option value="monas">Pelataran Monas</option>
+      <option value="gbkRun">Lari di GBK</option>
+      <option value="gondangdia">Pasar Jaya Gondangdia</option>
+      <option value="plaza">Plaza Indonesia</option>
+      <option value="borobudur">Hotel Borobudur</option>
     </optgroup>
     <optgroup label="Kepulauan Seribu"><option value="seribu">Pulau Pramuka</option>
     <option value="tidung">Pulau Tidung</option><option value="pari">Pulau Pari</option><option value="sebira">Pulau Sebira</option></optgroup>
@@ -265,7 +313,7 @@
 <section id="ui" aria-label="Panel diorama">
   <div class="dock">
     <div class="transport">
-      <button id="play" data-icon="play" title="Jalankan waktu"></button>
+      <button id="play" data-icon="pause" title="Jeda waktu"></button>
       <div class="time-display">
         <div id="clock">07:41</div>
         <div id="phase">Pagi</div>
@@ -279,6 +327,7 @@
     <div id="body">
       <button id="climate" data-icon="auto" aria-controls="climateSheet" aria-expanded="false">Cuaca</button>
       <button id="calendar" data-icon="calendar" aria-controls="daySheet" aria-expanded="false">Hari</button>
+      <button id="network" data-icon="train" aria-controls="transitSheet" aria-expanded="false">Transit</button>
       <button id="layers" data-icon="layers" aria-controls="viewSheet" aria-expanded="false">Tampilan</button>
       <button id="settings" data-icon="sliders" aria-controls="options" aria-expanded="false">Setelan</button>
       <button id="sound" data-icon="sound" title="Suara kota" class="on">Suara</button>
@@ -300,14 +349,34 @@
     <div class="choices" id="days" role="group" aria-label="Pilih hari">
       <button class="on" data-mode="work">Hari kerja</button><button data-mode="friday">Jumat</button><button data-mode="cfd" title="Hari bebas kendaraan">CFD</button>
     </div>
-    <label for="density">Kepadatan lalu lintas<output id="dval" for="density">60%</output></label>
+    <label for="density">Kepadatan mobil &amp; motor<output id="dval" for="density">60%</output></label>
     <input id="density" type="range" min="0" max="100" value="60">
+    <div class="choices" id="trafficPresets" role="group" aria-label="Kemacetan">
+      <button data-level="20">Lancar</button><button data-level="60" class="on">Padat</button><button data-level="100">Macet</button>
+    </div>
+    <label for="pedestrians">Kepadatan pejalan kaki<output id="pedestrianValue" for="pedestrians">75%</output></label>
+    <input id="pedestrians" type="range" min="0" max="100" value="75">
+  </section>
+  <section class="sheet" id="transitSheet" aria-labelledby="transitTitle" hidden>
+    <h2 id="transitTitle">Transportasi umum</h2>
+    <div class="choices" id="modes" role="group" aria-label="Moda transportasi">
+      <button data-mode="" class="on">Semua</button><button data-mode="krl">KRL</button>
+      <button data-mode="mrt">MRT</button><button data-mode="lrt">LRT</button>
+      <button data-mode="kai">KA jarak jauh</button><button data-mode="tj">TransJakarta</button>
+    </div>
+    <select id="route" aria-label="Pilih rute"></select>
+    <div id="routeSummary"><span id="stopCount"></span><button id="reverseRoute" hidden>Balik arah</button></div>
+    <div id="routeActions"><div id="routeDestination"></div><button id="findVehicle" hidden>Lihat armada</button></div>
+    <div id="serviceSummary"></div>
+    <div id="stopList" aria-label="Pemberhentian"></div>
+    <small id="scheduleInfo">Simulasi jadwal WIB · Posisi dan kecepatan merupakan estimasi.</small>
   </section>
   <section class="sheet" id="viewSheet" aria-labelledby="viewTitle" hidden>
     <h2 id="viewTitle">Tampilan</h2>
     <button id="ortho" data-icon="cube" class="switch">Kamera ortografis</button>
     <button id="real" data-icon="spark" class="switch">Mode realistis</button>
     <button id="labels" data-icon="tag" class="switch on">Label lokasi</button>
+    <label for="labelCategory">Kategori<select id="labelCategory"><option value="">Semua lokasi</option></select></label>
     <button id="pointer" data-icon="pointer" class="switch">Koordinat kursor</button>
     <label for="hscale">Skala tinggi gedung<output id="hval" for="hscale">1.0×</output></label>
     <input id="hscale" type="range" min="1" max="3" step="0.1" value="1">
@@ -316,7 +385,7 @@
     <h2 id="settingsTitle">Setelan</h2>
     <div class="caption">Kecepatan waktu</div>
     <div class="choices" id="speeds" role="group" aria-label="Kecepatan waktu">
-      <button data-speed="4" class="on">1×</button><button data-speed="24">6×</button><button data-speed="120">30×</button>
+      <button data-speed="1" class="on">1×</button><button data-speed="6">6×</button><button data-speed="30">30×</button>
     </div>
     <button id="shadow" data-icon="sun" class="switch on">Bayangan</button>
     <button id="tilt" data-icon="focus" class="switch on">Efek miniatur</button>

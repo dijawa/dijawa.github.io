@@ -18,7 +18,7 @@ export function createFleet(parent) {
   const material = new THREE.MeshLambertMaterial({vertexColors:true});
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute float aPaint;\n'+shader.vertexShader.replace(
-      '#include <color_vertex>', 'vColor.rgb = color * mix(vec3(1.),instanceColor,aPaint);');
+      '#include <color_vertex>', 'vColor = vec4(color * mix(vec3(1.),instanceColor,aPaint),1.);');
   };
   const meshes = new Map();
   for(const key of Object.keys(models))if(key.startsWith('_'))delete models[key];
@@ -56,14 +56,16 @@ export function createRailFleet(parent) {
     ['cliHead','cliMid','cliMidP','cliTail'],
     ['kaiLoco','kaiMid','kaiPanoramic','kaiTail'],
     ['kaiLoco203','kaiSsngMid','kaiPembangkit','kaiSsngTail'],
-    ['arsHead','arsMid','arsMidP','arsTail']
+    ['arsHead','arsMid','arsMidP','arsTail'],
+    ['mrtHead','mrtMid','mrtMidP','mrtTail'],
+    ['lrtHead','lrtMid','lrtMid','lrtTail']
   ];
   const cache = new Map();
   return (train,car,count) => {
     const series=sets[train%sets.length];
     const name=series[car===0 ? 0 : car===count-1 ? 3 : car===2 ? 2 : 1];
     if(!cache.has(name)){
-      const mesh = new THREE.InstancedMesh(G[name],material,count*2);
+      const mesh = new THREE.InstancedMesh(G[name],material,256);
       mesh.count=0;
       mesh.frustumCulled=false;
       mesh.castShadow=true;

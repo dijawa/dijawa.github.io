@@ -12,10 +12,39 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 ## Kontrol
 
 - Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke Gambir.
-- Aplikasi dimulai pada pukul 07.41. Tombol putar menjalankan jam simulasi. LIVE mengikuti jam Jakarta. Auto memakai jadwal cuaca simulasi, termasuk hujan sore.
+- Aplikasi dimulai pada pukul 07.41 dengan waktu berjalan 1?. Tombol jeda dan penggeser waktu menghentikan simulasi angkutan umum. Setelan menyediakan 1?, 6? dan 30?. Live mengikuti jam dan kalender Jakarta. Auto memakai jadwal cuaca simulasi, termasuk hujan sore.
 - Kerja, Jumat dan CFD mengatur kepadatan kendaraan simulasi. CFD mengosongkan sebagian koridor Thamrin–Sudirman. Kondisi lalu lintas dan cuaca tidak diambil dari layanan langsung.
 - Ortho memakai kamera ortografis. Realism memperlebar perspektif dan mematikan tilt-shift. Tombol lapisan membuka pengaturan tinggi gedung, lalu lintas, kecepatan jam, bayangan dan mode Hemat.
-- Ikon tag mengatur label lokasi. Ikon penunjuk menampilkan koordinat kursor. Ikon angin mengatur gerak pohon dan arah hujan. Suara latar sintetis mulai setelah interaksi pengguna.
+- Di **Tampilan**, aktifkan **Label lokasi** dan pilih kategori. Klik label untuk mendekat. Jumlah label menyesuaikan zoom dan ruang di layar. Ikon penunjuk menampilkan koordinat kursor. Ikon angin mengatur gerak pohon dan arah hujan. Suara latar sintetis mulai setelah interaksi pengguna.
+- Pilih **Aktivitas pejalan kaki** dari daftar kawasan kiri atas untuk melihat pelataran Monas, pelari di GBK, Pasar Jaya Gondangdia, Plaza Indonesia, atau Hotel Borobudur dari dekat. Di **Hari**, geser **Kepadatan pejalan kaki** dari 0% sampai 100%. Jam, jenis hari, dan cuaca memengaruhi jumlah orang. Pejalan kaki dan lalu lintas jalan biasa tetap bergerak saat jam simulasi dijeda.
+- Pilih **Lari di GBK** untuk melihat pelari mengitari Stadion Utama. Ada juga pelari di lintasan atletik dalam stadion. Keduanya paling ramai pada pagi dan sore hari dan hanya terlihat saat mode Hemat dimatikan.
+
+## Kemacetan dan transportasi umum
+
+- Mobil mengikuti ketinggian dan arah lajur jalan layang. Jalan di bawahnya tetap bisa dilintasi. Jalur khusus bus dan ruas tertutup untuk umum tidak diisi mobil. Tinggi dan jumlah lajur di luar cakupan model detail diperkirakan dari kelas dan tingkat jalan pada peta.
+- **Hari** menyediakan pilihan Lancar, Padat dan Macet serta penggeser kepadatan 0–100%. Jam sibuk, hari, hujan dan CFD memengaruhi arus. Pada 100% kendaraan bergerak dalam antrean berhenti-jalan. Angka pada Setelan menghitung kendaraan jalan biasa yang dirender dalam bidang kamera.
+- **Transit** menampilkan KRL, MRT, LRT Jakarta dan Jabodebek, KA jarak jauh, serta 14 koridor utama TransJakarta. Pilih moda atau rute untuk menyorot jalurnya. Klik nama pemberhentian untuk mendekat, **Balik arah** untuk membalik daftar, atau **Lihat armada** untuk mengikuti satu kendaraan simulasi. Geser peta untuk melepaskan kamera. Tombol × pada nama rute mengembalikan semua lokasi.
+- Kereta melambat dan berhenti di peron. Jalur MRT bawah tanah disorot saat dipilih, dengan akses stasiun di permukaan. Tinggi viaduk, halte, peron dan pergantian lajur adalah pendekatan visual. Kendaraan tidak memiliki sistem kendali persimpangan lengkap.
+- Panel menampilkan waktu per pemberhentian untuk armada terpilih atau perjalanan berikutnya. Tanda ? berarti armada itu tidak melayani pemberhentian tersebut. Perbesar peta untuk melihat label rute, waktu di pemberhentian berikutnya dan kecepatan. Saat berhenti, label menunjukkan nama pemberhentian saat ini dan waktu keberangkatan. Jumlah label dibatasi agar tidak bertumpuk.
+- Rute KRL mencakup Bogor, Nambo, Cikarang, Tangerang, Rangkasbitung dan Tanjung Priuk. LRT Jabodebek mencapai Harjamukti dan Jati Mulya. Di luar DKI hanya koridor rel dan stasiun yang dimodelkan. Dua pola KA jarak jauh dari Gambir dan Pasar Senen ke arah timur tetap memakai waktu sintetis.
+- Hari kerja dan Jumat memakai jadwal kerja, CFD memakai jadwal akhir pekan. Live menggunakan tanggal WIB, termasuk pengecualian hari libur yang tercantum dalam data. Posisi dan kecepatan dihitung dari jadwal statis. Keterlambatan, pembatalan mendadak dan GPS armada tidak tersedia.
+- TransJakarta memakai dua pola GTFS per koridor utama. Tanda ? menunjukkan perkiraan waktu dari interval keberangkatan. Jam operasi mengikuti masing-masing pola, sehingga beberapa arah hanya tampil pada jam tertentu. Rute pengumpan dan varian layanan lain belum disertakan.
+
+### Memperbarui data jalan layang
+
+Untuk menjalankan aplikasi cukup gunakan `data/flyovers.bin.gz` yang sudah disertakan. Untuk membuat ulang data, siapkan cache OpenFreeMap dari `tools/build_dki.py` dan salinan JakSim dengan dependensinya pada revisi yang tercantum di `assets/CREDITS.txt`. Jalankan `node tools/build-flyovers.mjs ../jaksim` lalu `python tools/build_flyovers.py` dari akar proyek. Tahap pertama mengambil penampang dari model detail. Tahap kedua menyambung ruas jembatan di seluruh DKI dan memperkirakan kemiringan dari titik sambungnya. Jalankan `node --test tools/flyovers.test.mjs` untuk memeriksa dek dan lajur.
+
+### Data jadwal
+
+Jalankan `python tools/build_transit.py` dengan Python 3.12, requests dan Shapely 2, kemudian `node --test tools/transit.test.mjs`. Aplikasi memakai hasil lokal `data/transit.bin.gz` tanpa meminta data operator saat dibuka.
+
+- [Sobat KRL](https://github.com/kangfarih/sobat-krl-master-data/tree/e53415e53097986ffa151246c84f689583e3c15b/data/gtfs) menyediakan GTFS hasil kompilasi untuk KRL Jabodetabek, MRT dan LRT Jabodebek. Kalender ketiganya mencakup 1 Desember 2026 sampai 30 Maret 2027. Di luar cakupan data, simulasi mengulang pola mingguan. Untuk memperbarui, sesuaikan `REV` di `tools/timetables.py` dan perbarui cache `raw/krl.zip`, `raw/mrt.zip` dan `raw/lrt.zip`.
+- [LRT Jakarta](https://www.lrtjakarta.co.id/schedule) menyediakan waktu tiba dan berangkat tiap stasiun untuk kedua arah Kelapa Gading?Manggarai. Pola ini diterapkan setiap hari. Cache disimpan di `raw/lj0.json` dan `raw/lj1.json`.
+- [GTFS TransJakarta](https://gtfs.transjakarta.co.id/files/file_gtfs.zip) menyediakan geometri, gerbang, waktu dan interval dalam `raw/tj.zip`. Periksa ID pola jika versi GTFS berubah. Geometri rel rinci dan stasiun berasal dari [OpenStreetMap](https://www.openstreetmap.org/copyright) melalui Overpass di `raw/rail-dki.json` dan `raw/rail-stations.json`. Jalur lanjutan memakai geometri GTFS.
+
+JSON versi 2 menyimpan koordinat meter timur dan utara di `routes[].paths[].points`, dan `calls` berupa `[stopKey, jarakMeter, gateId]`. Kunci `osm:?` menunjuk node OSM. Kunci lain berasal dari data layanan. Setiap entri `trips` berbentuk `[id, jenisHari, [[indeksPemberhentian, tiba, berangkat], ?]]`. Waktu dihitung dalam detik sejak tengah malam hari layanan dan dapat melampaui 24 jam. Bus juga menyimpan `frequencies` berisi waktu awal, batas akhir eksklusif dan selang keberangkatan dalam detik.
+
+`src/timetable.js` menghitung posisi dan kecepatan sepanjang jalur dengan fase percepatan, kecepatan konstan dan pengereman. Jika sumber hanya memberi satu waktu di stasiun antara, kereta berhenti selama 10% selang antarstasiun hingga maksimum 18 detik sebelum waktu itu. `src/transit.js` memetakan jarak ke koordinat rel atau jalur bus. Untuk memeriksa Green Line, pilih 05.02 pada hari kerja lalu pilih KRL Tanah Abang?Rangkasbitung. KA 1608 menuju Pondok Ranji dan berhenti di sana pada 05.08.
 
 ## Model dan material
 
@@ -23,7 +52,7 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 
 - `assets/landmarks/tiles.json` mencatat 117 petak berukuran 768 m. Awalan `m` menandai model khusus, `b` menandai bangunan dari tapak, dan `d` menandai detail jarak dekat. Geometri terkompresi Meshoptimizer dan gzip berukuran total sekitar 84 MB. Aplikasi hanya mengambil petak di sekitar kamera.
 - `src/details.js` memuat petak dan menggunakan `coverage.bin.gz` untuk menyembunyikan tapak yang tergantikan. Kawasan di luar cakupan model rinci tetap memakai data dasar DKI. Bentuk, ketinggian, dan detail tiap wilayah bisa berbeda dari kondisi sebenarnya.
-- `src/models/` memuat pembuat geometri kendaraan, kereta, pejalan kaki, dan pesawat. Simulasi menggunakan sebagian kendaraan dan kereta. Model udara dan pejalan kaki tersedia sebagai modul terpisah.
+- `src/models/` memuat pembuat geometri kendaraan, kereta, pejalan kaki, dan pesawat. Simulasi pejalan kaki memakai animasi tulang dan satu mesh instans untuk orang dalam bidang pandang. Batasnya 720 orang, atau 170 dalam mode Hemat.
 - `src/materials/` memuat pembuat 16 jenis pohon, bahan fasad dan atap, serta shader air dan tanah. Tekstur rumput dan tanah ada di `assets/terrain/`.
 - Jalankan `npm run check:models` setelah `npm ci` untuk mendekode semua petak dan memeriksa geometri. Lihat [kredit sumber](assets/CREDITS.txt) dan [lisensi komponen](THIRD_PARTY_NOTICES.txt).
 
@@ -50,6 +79,7 @@ Jalankan `node --test tools/viewport.test.mjs` untuk menguji kamera dan pelepasa
 - `index.html` dan `src/hud.js` mengatur panel, pilihan kawasan, koordinat, kompas, skala dan peta navigasi.
 - `src/main.js`, `src/shaders.js` dan `src/details.js` mengatur dunia 3D, material, simulasi dan model khusus. Jalankan `npm ci` lalu `npm run build` untuk memperbarui `app.js`.
 - `data/jakpus.bin.gz` memuat 68.268 tapak di Jakarta Pusat dari Overture, termasuk detail bentuk atap dan podium.
+- `data/places.bin.gz` memuat label dan segmen jalur lokal. Nama dan posisi bersumber dari OpenStreetMap melalui OpenFreeMap dan Overpass. Sebagian tinggi label mengikuti estimasi tinggi gedung. Jalur di sisi jalan dihitung dari lebar jalan dan dipotong terhadap tapak gedung, air, rel, dan persimpangan. Beberapa pelataran memakai jalur khusus. Posisi dan keramaian merupakan perkiraan untuk simulasi.
 - `data/dki.bin.gz` menambah 725.596 model bangunan dalam 219 petak. `src/dki.js` memakai instancing dan membatasi detail jauh. Tapak di luar pusat disederhanakan ke persegi panjang berorientasi dan tinggi yang kosong diestimasi. Poligon pulau berasal dari garis pantai yang disaring berdasarkan lokasi dan luas. Hasilnya untuk visualisasi dan bisa berbeda dari batas administrasi resmi.
 - `v1-canvas.html` menyimpan versi isometrik awal.
 
@@ -62,7 +92,10 @@ Untuk memperbarui wilayah luar pusat saja, gunakan Python 3.12 dari direktori pr
 ```bash
 pip install numpy shapely mercantile mapbox-vector-tile requests
 python tools/build_dki.py
+python tools/build_places.py
 ```
+
+Untuk memperbarui lokasi saja, jalankan `python tools/build_places.py` setelah cache petak tersedia. Skrip menyimpan respons Overpass untuk bangunan apartemen dan kantor di `raw/poi-*.json`.
 
 Untuk membangun ulang Jakarta Pusat dari Overture, jalankan perintah berikut dahulu, lalu buat ulang lapisan DKI.
 ```bash

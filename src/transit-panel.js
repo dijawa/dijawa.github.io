@@ -1,0 +1,144 @@
+import { modes } from './transit.js';
+import { clockText, serviceName } from './timetable.js';
+
+const $=id=>document.getElementById(id);
+
+export function setupTransitPanel(transit,move,vista) {
+  const {data,filter,state}=transit;
+  const routes=$('route'), list=$('stopList'), reverse=$('reverseRoute');
+  let direction=0;
+  const selected=()=>data.routes.find(r=>r.id===state.route);
+  const summary=$('serviceSummary'),info=$('scheduleInfo'),find=$('findVehicle');
+  let displayed,previousSecond,previousDay;
+  function schedule(route) {
+    if(!route?.runs.length)return;
+    const moving=transit.current(route,direction);
+    const run=moving || transit.nextRun(route,direction);
+    find.disabled=!moving;
+    const day=previousDay==='weekend'?'Akhir pekan/libur':'Hari kerja';
+    info.textContent=(route.mode==='tj'?'Estimasi interval GTFS':day)+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.';
+    if(!run) {
+      summary.textContent='Tidak ada perjalanan lagi hari ini ke arah ini.';
+    } else {
+      const time=clockText(run.calls[0].depart+run.shift);
+      summary.textContent=(moving?'':'Berikutnya · ')+serviceName(run)+' · '+time+' '+run.from+' → '+run.to+
+        (moving?' · '+Math.round(run.speed)+' km/jam':'');
+    }
+    if(displayed===run)return;
+    displayed=run;
+    for(const b of list.children) {
+      const call=run?.calls.find(c=>c.index===Number(b.dataset.index));
+      b.querySelector('time').textContent=call?clockText(call.depart+run.shift):'—';
+    }
+  }
+  transit.tick=(second,day)=>{
+    if(previousSecond===second && previousDay===day)return;
+    previousSecond=second;previousDay=day;
+    if(!$('transitSheet').hidden)schedule(selected());
+  };
+  $('network').addEventListener('click',()=>schedule(selected()));
+  function jump(stop) {
+    const {x,n,y}=stop.anchor;
+    move(vista(x,-n,stop.routes[0].mode==='tj'?154:275,30,48,Math.max(3,y)));
+    if(!$('transitSheet').hidden)$('network').click();
+  }
+  function choose(mode,id='',focus=false) {
+    direction=0;
+    filter(mode,id);
+    const chip=$('exitTransit'), route=selected();
+    chip.hidden=!mode;
+    chip.firstElementChild.textContent=route ? (mode==='tj'?'TJ '+route.routeId:modes[mode])+' · '+route.name : modes[mode] || '';
+    for(const b of $('modes').children)b.classList.toggle('on',mode===b.dataset.mode);
+    routes.replaceChildren(new Option('Pilih rute…',''));
+    for(const r of data.routes) if(!mode || r.mode===mode) {
+      const code=r.mode==='tj'?'TJ '+r.routeId:modes[r.mode];
+      routes.add(new Option(code+' · '+r.name,r.id));
+    }
+    routes.value=id;
+    render();
+    if(focus) {
+      let west=Infinity,east=-Infinity,north=-Infinity,south=Infinity;
+      for(const path of route.paths) for(let i=0;i<path.points.length;i+=2) {
+        const x=path.points[i],n=path.points[i+1];
+        west=Math.min(west,x);east=Math.max(east,x);
+        north=Math.max(north,n);south=Math.min(south,n);
+      }
+      const size=Math.max(600,north-south,(east-west)*innerHeight/innerWidth)*1.35;
+      move(vista((west+east)/2,-(north+south)/2,size,0,68,0,false));
+    }
+  }
+  function render() {
+    const route=selected();
+    list.replaceChildren();
+    displayed=null;
+    summary.textContent='';
+    find.disabled=false;
+    info.textContent=route?.mode==='kai'?'KA jarak jauh memakai waktu simulasi.':
+      'Simulasi jadwal WIB untuk KRL, MRT, LRT dan 14 koridor TransJakarta. Posisi bukan data GPS.';
+    $('routeDestination').textContent='';
+    reverse.hidden=$('findVehicle').hidden=!route;
+    if(!route) {
+      const total=Object.values(data.stops).filter(stop=>stop.routes.some(transit.active)).length;
+      const count=data.routes.filter(transit.active).length;
+      $('stopCount').textContent=count+' rute · '+total+' pemberhentian';
+      return;
+    }
+    list.style.setProperty('--route',route.color);
+    const path=route.paths[direction] || route.paths[0];
+    const calls=direction && route.paths.length===1 ? [...path.calls].reverse() : path.calls;
+    $('stopCount').textContent=calls.length+(route.mode==='tj'?' halte':' stasiun')+' · '+(path.length/1000).toLocaleString('id-ID',{maximumFractionDigits:1})+' km';
+    $('routeDestination').textContent='Ke '+data.stops[calls.at(-1)[0]].name;
+    for(const [i,[key,,gate]] of calls.entries()) {
+      const stop=data.stops[key], button=document.createElement('button');
+      button.textContent=stop.name;
+      button.title=stop.name+(stop.code?' · '+stop.code:'');
+      button.dataset.stopId=key;
+      button.dataset.routeId=route.id;
+      if(route.runs.length) {
+        button.dataset.index=direction && route.paths.length===1?calls.length-1-i:i;
+        button.append(document.createElement('time'));
+      }
+      if(gate)button.dataset.platformId=gate;
+      button.onclick=()=>{ mark(key);jump(stop); };
+      list.append(button);
+    }
+    list.scrollTop=0;
+    schedule(route);
+  }
+  function mark(id) {
+    for(const b of list.children) {
+      if(b.dataset.stopId===id) {
+        b.setAttribute('aria-current','true');
+        list.scrollTop=b.offsetTop-list.firstElementChild.offsetTop-60;
+      } else b.removeAttribute('aria-current');
+    }
+  }
+  $('modes').onclick=e=>{
+    const button=e.target.closest('button');
+    if(button)choose(button.dataset.mode);
+  };
+  $('exitTransit').onclick=()=>choose('');
+  routes.onchange=()=>{
+    const r=data.routes.find(r=>r.id===routes.value);
+    choose(r?.mode ?? state.mode,r?.id,!!r);
+  };
+  $('findVehicle').onclick=()=>{
+    const run=transit.current(selected(),direction);
+    const p=transit.locate(run);
+    if(!p)return;
+    const bearing=Math.atan2(-p.dn,-p.dx)*180/Math.PI+22;
+    move(vista(p.x,-p.n,p.bus?135:190,bearing,p.bus?64:50,p.y));
+    if(run.calls)state.tracked=run;
+    $('network').click();
+  };
+  reverse.onclick=()=>{direction=1-direction;render();};
+  transit.selectStop=stop=>{
+    if(!state.mode)return jump(stop);
+    const route=stop.routes.find(transit.active) || stop.routes[0];
+    choose(route.mode,route.id);
+    if(!route.paths[0].calls.some(([key])=>key===stop.id)) {direction=1;render();}
+    mark(stop.id);
+    jump(stop);
+  };
+  choose('');
+}

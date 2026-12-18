@@ -1,0 +1,160 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import * as THREE from 'three';
+import { prepareNetwork, samplePath, simulatedMeters, elevation } from '../src/transit.js';
+import { busLaneIndex, createTraffic, laneSpeed, trafficLevel } from '../src/traffic.js';
+import { Viewport } from '../src/viewport.js';
+import { calendarDays, clockText, timetable, tripPosition } from '../src/timetable.js';
+
+const network=prepareNetwork(JSON.parse(gunzipSync(readFileSync(new URL('../data/transit.bin.gz',import.meta.url)))));
+const {routes,stops}=network;
+const get=id=>routes.find(r=>r.id===id);
+
+test('routes use stable station IDs and ordered calls close to the service path',()=>{
+  assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
+  for(const route of routes) for(const path of route.paths) {
+    assert(path.length>2000 && path.length<(route.mode==='krl'?75000:40000),route.id);
+    assert(path.calls.length>=2);
+    let prev=-1;
+    for(const [key,at] of path.calls) {
+      assert(stops[key].routes.includes(route));
+      assert(at>prev && at<=path.length+.1);
+      const p=samplePath(path,at,{});
+      assert(Math.hypot(stops[key].x-p.x,stops[key].n-p.n)<165,key);
+      assert(Math.abs(Math.hypot(p.dx,p.dn)-1)<1e-5);
+      prev=at;
+    }
+  }
+});
+
+test('GTFS retains both service patterns and individual gates on all 14 corridors',()=>{
+  for(let n=1;n<=14;n++) {
+    const route=get('tj:'+n);
+    assert.equal(route.routeId,String(n));
+    assert.equal(route.paths.length,2);
+    assert.notEqual(route.paths[0].tripId,route.paths[1].tripId);
+    for(const path of route.paths) {
+      assert(path.shapeId && path.tripId);
+      assert(path.calls.every(([key,,gate])=>key.startsWith('tj:') && gate));
+    }
+  }
+  assert(get('tj:1').paths.every(p=>p.calls.some(([k])=>stops[k].name.includes('Bundaran HI'))));
+});
+
+test('rail patterns distinguish commuter stops from passing trains and MRT tunnels',()=>{
+  const bogor=get('krl:bogor').paths[0];
+  assert(!bogor.calls.some(([k])=>stops[k].code==='GMR'));
+  assert.equal(stops[get('kai:gambir').paths[0].calls[0][0]].code,'GMR');
+  assert.equal(stops[get('kai:senen').paths[0].calls[0][0]].code,'PSE');
+  const mrt=get('mrt:ns');
+  const p=mrt.paths[0];
+  assert.equal(p.calls.length,13);
+  assert(p.length<17000 && p.length>14000);
+  assert.equal(p.calls.filter(([k])=>stops[k].anchor.y<0).length,6);
+  assert(elevation(get('lrt:jakarta'),0,0)>10);
+  assert(bogor.length>53000 && bogor.length<56000);
+  assert.equal(stops[bogor.calls.at(-1)[0]].name,'Bogor');
+});
+
+test('illustrative long-distance trains stop at their platforms',()=>{
+  for(const {paths} of routes.filter(r=>r.mode==='kai')) for(const path of paths) {
+    let last=0;
+    for(let t=0;t<path.duration;t+=3) {
+      const s=simulatedMeters(path,t);
+      assert(s>=last && s<=path.length);
+      last=s;
+    }
+    for(const leg of path.legs) {
+      assert.equal(simulatedMeters(path,(leg.arrive+leg.depart)/2),leg.at);
+    }
+  }
+});
+
+test('all timetabled services stop precisely, with speed matching along-track motion in both directions',()=>{
+  for(const route of routes.filter(r=>r.mode!=='kai')) {
+    assert(route.runs.some(r=>r.direction===0) && route.runs.some(r=>r.direction===1),route.id);
+    for(const run of route.runs) {
+      let prev;
+      for(const call of run.calls) {
+        const t=call.depart+run.shift;
+        assert(call.depart>=call.arrive);
+        assert.equal(tripPosition(run,t).distance,call.at);
+        assert.equal(tripPosition(run,t).speed,0);
+        if(prev) {
+          assert(call.arrive>prev.depart && (call.at-prev.at)*run.dir>0,run.id);
+          const mid=(prev.depart+call.arrive)/2+run.shift;
+          const pos=tripPosition(run,mid);
+          assert(Math.abs(pos.distance-(prev.at+call.at)/2)<.01,run.id);
+          const measured=Math.abs(tripPosition(run,mid+.05).distance-tripPosition(run,mid-.05).distance)*36;
+          assert(pos.speed>0 && Math.abs(pos.speed-measured)<.01,run.id);
+        }
+        prev=call;
+      }
+    }
+  }
+});
+
+test('Green Line 1608 crosses Kebayoran at 05:00 and reaches Rangkasbitung at 06:32',()=>{
+  const route=get('krl:rangkas'),run=route.runs.find(r=>r.id==='krl:1608');
+  assert.equal(run.calls.length,20);
+  assert.equal(run.to,'Rangkasbitung');
+  assert.equal(clockText(run.start),'04:48');
+  assert.equal(clockText(run.end),'06:32');
+  assert.equal(tripPosition(run,5*3600).call.name,'Kebayoran');
+  assert.equal(tripPosition(run,5*3600+120).call.name,'Pondok Ranji');
+  assert(route.runs.some(r=>r.to==='Serpong'));
+  assert(route.runs.some(r=>r.to==='Parung Panjang'));
+});
+
+test('schedule index honors service days, late trips, inactive hours and GTFS intervals',()=>{
+  const visit=timetable(routes);
+  const at=(time,days=['weekday','weekday'])=>{
+    const rows=[];
+    visit(time,days,(run,t)=>rows.push({run,t}));
+    return rows;
+  };
+  assert(at(2*3600).every(({run})=>run.route.mode==='tj'));
+  const late=at(600).find(({run})=>run.route.mode==='krl');
+  assert.equal(late.t,87000);
+  assert.equal(clockText(late.t),'00:10');
+  const wk=get('krl:rangkas').runs.find(r=>r.day==='weekday');
+  assert(at(wk.start).some(({run})=>run===wk));
+  assert(!at(wk.start,['weekend','weekday']).some(({run})=>run===wk));
+  assert.deepEqual(calendarDays('work',true,network.holidays,Date.parse('2026-12-24T17:01Z')),['weekend','weekday']);
+  assert.deepEqual(calendarDays('cfd',false,[]),['weekend','weekend']);
+  const buses=get('tj:1').runs.filter(r=>r.direction===0);
+  assert.equal(buses[1].start-buses[0].start,360);
+  assert.equal(tripPosition(buses[1],360).speed,0);
+  const lj=get('lrt:jakarta').runs[0];
+  assert.equal(clockText(lj.start),'05:30');
+  assert.equal(clockText(lj.end),'05:57');
+  assert.equal(tripPosition(lj,5*3600+34*60+30).speed,0);
+});
+
+test('congestion stops and releases traffic, preserving crossing traffic at bus lanes',()=>{
+  assert.equal(trafficLevel(0,8,'work'),0);
+  assert.equal(trafficLevel(1,8,'work'),1);
+  assert(trafficLevel(.6,8,'work')>trafficLevel(.6,1,'work'));
+  assert.equal(laneSpeed(1,0,-Math.PI/2),0);
+  assert(laneSpeed(1,0,Math.PI/2)>0);
+  assert(laneSpeed(.2,0,0)>laneSpeed(1,0,0));
+  const reserved=busLaneIndex([{mode:'tj',id:'tj:2',paths:[{points:[-300,12,300,12]}]}]);
+  assert(reserved(-33,13,1,0));
+  assert(!reserved(-33,13,0,1));
+  assert(!reserved(-33,20,1,0));
+});
+
+test('local traffic streams react to density and leave the frame when the camera moves',()=>{
+  const view=new Viewport(), world=new THREE.Group(), target=new THREE.Vector3();
+  const camera=new THREE.OrthographicCamera(-180,180,100,-100,1,2000);
+  camera.position.set(0,400,0);camera.lookAt(target);
+  const traffic=createTraffic(world,[{cls:2,pts:[-450,0,-110,0,190,0,450,0]}],null,[]);
+  const frame=d=>traffic.update(view,view.sync(camera,1,200,false,false),target,.1,d,8,'work',1,{update(){}});
+  const light=frame(.2), heavy=frame(1);
+  assert(heavy>light*3 && light>0);
+  assert.equal(frame(0),0);
+  camera.position.x+=3000;
+  assert.equal(frame(1),0);
+});
