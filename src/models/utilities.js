@@ -45,7 +45,7 @@ function batch(){
 }
 
 export function streets(rows){
-  const {box,beam,finish}=batch();
+  const {box,beam,wire,finish}=batch();
   streetLampPositions(rows,(x,n,dx,dn)=>{
     box(grey,x+dx,n+dn,3.85,.21,6.4,.21);
     beam(grey,x+dx,n+dn,6.6,x,n,7,.16);
@@ -66,6 +66,26 @@ export function streets(rows){
           if(row.w<=16)for(const side of [-1,1]){
             const d=side*(r+.76);
             box(concrete,u-d*Math.sin(a),v+d*Math.cos(a),1.01,l+.18,.58,1.65,a);
+            const drain=side*(r+.16);
+            if(l>5)box(dark,u-drain*Math.sin(a),v+drain*Math.cos(a),1.32,l,.05,.26,a);
+          }
+          // Local distribution lines follow one kerb and stop before junctions.
+          if(row.w<=12 && l>=28){
+            const spans=Math.ceil(l/43),s=Math.sin(a),c=Math.cos(a);
+            const x=u-(l/2-2)*c-(r+1.23)*s,n=v-(l/2-2)*s+(r+1.23)*c;
+            const step=(l-4)/spans;
+            for(let j=0;j<=spans;j++){
+              const e=x+j*step*c,b=n+j*step*s;
+              box(grey,e,b,5.23,.24,8.12,.24);
+              box(dark,e,b,8.76,.16,.19,1.8,a);
+              if(!j)continue;
+              for(const offset of [-.7,0,.7])for(let i=0;i<5;i++){
+                const m=e-offset*s-step*c*i/5,p=b+offset*c-step*s*i/5;
+                wire(m,p,8.93-.12*i*(5-i),m-step*c/5,p-step*s/5,8.93-.12*(i+1)*(4-i));
+              }
+            }
+            box(0x207057,x+2*c,n+2*s,1.87,.74,1.1,.65,a);
+            box(0xffbf34,x+2*c,n+2*s,2.46,.84,.16,.75,a);
           }
         };
         let start=prev.t;

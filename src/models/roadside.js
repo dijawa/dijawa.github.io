@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { builder, signPanel } from './venues.js';
+import { shop } from './shops.js';
 
 const silver=0xd3dadd, grey=0x657580, glass=0x264855, white=0xf8f3dd;
 const red=0xc93629, yellow=0xf1b62a, blue=0x1965a3;
@@ -31,21 +32,32 @@ export function roadside(rows,detail){
     const text=(label,bg,u,y,v,w,h,rotation=0)=>panel(m,label,bg,
       x+Math.cos(a)*u+Math.sin(a)*v,y,-n-Math.sin(a)*u+Math.cos(a)*v,w,h,a+rotation);
     if(kind==='lots'){
-      const rest=b==='rest',fuel=b!=='convenience';
-      const w=rest?66:fuel?26:14,d=rest?42:fuel?20:12;
+      if(b==='convenience'){
+        shop({box,light:m.frame(x,-n,a,true),text,detail},c);
+        continue;
+      }
+      const rest=b==='rest';
+      const w=rest?66:26,d=rest?42:20;
       box(0x999a94,0,.84,0,w,.55,d);
-      if(rest||!fuel){
-        const z=rest?-12:-1.6;
+      if(rest || Math.round(x)%4===0){
+        const offset=rest?25:-11.4;
+        box(grey,offset,6,-7,.55,12,.55);
+        box(blue,offset,11,-7,11,5,.46);
+        box(yellow,offset,9.1,-6.71,10.95,.58,.14);
+        if(detail)text('JELAJAH NUSANTARA','#1965a3',offset,11.4,-6.72,10.2,1.89);
+      }
+      if(rest){
+        const z=-12;
         box(white,0,3.4,z,w*.9,4.9,7);
         box(glass,0,3.15,z+3.56,w*.83,3.45,.16);
         for(const [i,color] of [red,yellow,blue].entries())box(color,0,5.85-i*.36,z+3.96,w*.94,.36,1.4);
         box(silver,0,6,z,w*.93,.28,8);
         if(detail){
           for(let i=-w*.4;i<=w*.41;i+=3)box(white,i,3,z+3.74,.15,3.7,.23);
-          text(rest?'REST AREA   •   MAKAN   •   MINIMARKET':'MINIMARKET','#175898',0,5.57,z+4.72,rest?26:8,1.38);
+          text('REST AREA   •   MAKAN   •   MINIMARKET','#175898',0,5.57,z+4.72,26,1.38);
         }
       }
-      if(fuel){
+      {
         const u=rest?-16:0,v=rest?6:1;
         box(white,u,7,v,21,.75,12);
         box(red,u,7.46,v,21.15,.55,12.1);

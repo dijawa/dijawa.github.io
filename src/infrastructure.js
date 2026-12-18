@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mapBounds } from './viewport.js';
 import { powerGrid } from './models/utilities.js';
 import { roadside, crossingModel, tollModel, signalModel } from './models/roadside.js';
+import { collections, lifeModel } from './models/street-life.js';
+import { destination } from './models/destinations.js';
 
 export async function loadInfrastructure(){
   const response=await fetch('data/infrastructure.bin.gz');
@@ -37,23 +39,81 @@ function index(grid,item,r){
 // sites to the landmark search menu or scanning every shop for every building.
 export function lotIndex(rows){
   const grid=new Map();
-  for(const [x,n,a,type] of rows){
-    const [w,d]=type==='rest'?[33,21]:type==='fuel'?[13,10]:[7,6];
-    index(grid,{x,n,w,d,c:Math.cos(a),s:Math.sin(a)},w+d);
+  for(const [x,n,a,type,width,depth] of rows){
+    const [w,d]=type==='rest'?[33,21]:type==='fuel'?[13,10]:depth?[width,depth]:[7,6];
+    index(grid,{x,n,w,d,c:Math.cos(a),s:Math.sin(a)},w+d+55);
   }
-  return (x,n)=>grid.get(cell(x,n))?.some(p=>{
+  return (x,n,w=0,d=0,a=0,split)=>grid.get(cell(x,n))?.some(p=>{
     const u=x-p.x,v=n-p.n;
-    return Math.abs(u*p.c+v*p.s)<p.w && Math.abs(u*p.s-v*p.c)<p.d;
+    const dx=Math.abs(u*p.c+v*p.s),dz=Math.abs(u*p.s-v*p.c);
+    if(!w)return dx<p.w && dz<p.d;
+    if(dx>p.w+w+d || dz>p.d+w+d)return false;
+    // Oriented low-rise footprints can intrude even with their centre outside.
+    const ca=Math.cos(a),sa=Math.sin(a);
+    const c=Math.abs(ca*p.c+sa*p.s),s=Math.abs(sa*p.c-ca*p.s);
+    const a1=-u*ca-v*sa,a2=u*sa-v*ca,hw=p.w*c+p.d*s,hd=p.w*s+p.d*c;
+    if(dx>=p.w+w*c+d*s-1 || dz>=p.d+w*s+d*c-1 ||
+       Math.abs(a1)>=w+hw-1 || Math.abs(a2)>=d+hd-1)return false;
+    if(split && w*d>160){
+      // Keep the rest of a long terrace when only one storefront is replaced.
+      const left=Math.max(-w,a1-hw),right=Math.min(w,a1+hw);
+      const piece=(lo,hi,bottom,top)=>{
+        if(hi-lo<3 || top-bottom<3)return;
+        const i=(lo+hi)/2,j=(bottom+top)/2;
+        split(x+i*ca-j*sa,n+i*sa+j*ca,hi-lo,top-bottom);
+      };
+      piece(-w,left,-d,d);
+      piece(right,w,-d,d);
+      piece(left,right,-d,a2-hd);
+      piece(left,right,a2+hd,d);
+    }
+    return true;
   })??false;
+}
+
+function mountLife(data,world,view,jumps){
+  const active=new Set(),examples=new Map();
+  for(const [x,n,a,id,w,d] of data.life){
+    const site={x,z:-n,angle:a,id,name:id,draw:k=>lifeModel(k,id,w,d)};
+    view.add(world,mapBounds([x,n],26,w+d),mode=>{
+      const model=destination(site,mode===2);
+      if(model.userData.ticks){
+        active.add(model);
+        model.addEventListener('removed',()=>active.delete(model));
+      }
+      return model;
+    },{level:v=>v.height>(v.eco?1150:2450)?0:v.height<(v.eco?310:670)?2:1});
+    if(!examples.has(id))examples.set(id,[]);
+    examples.get(id).push([x,n,a,w]);
+  }
+  for(const [x,n,a,kind,brand] of data.lots)if(kind==='convenience'){
+    if(!examples.has(brand))examples.set(brand,[]);
+    examples.get(brand).push([x,n,a,7]);
+  }
+  for(const [group,options] of collections)for(const [key,[name]] of Object.entries(options)){
+    const rows=examples.get(key);
+    if(!rows)continue;
+    const [east,north]=({indomaretpoint:[22372,-9667],alfamart:[-10657,-17488],jnt:[-2081,-25410]})[key]??[-9200,-18500];
+    const score=([x,n])=>Math.hypot(x-east,n-north);
+    const [x,n,a,w]=rows.reduce((a,b)=>score(a)<score(b)?a:b);
+    const view=[x,-n,Math.max(17,w*2.46),a*180/Math.PI+16,w>10?35:25,key==='hospital'?9:w>10?5:3];
+    jumps.set('life-'+key,{name:key==='mini'?'Minimarket lokal':name,group,view});
+  }
+  let elapsed=0;
+  return (dt,hour)=>{
+    elapsed+=dt;
+    for(const model of active)for(const tick of model.userData.ticks)tick(elapsed,hour);
+  };
 }
 
 export function infrastructure(data,world,view,network,jumps){
   powerGrid(world,view,data.power);
+  const updateLife=mountLife(data,world,view,jumps);
   const fixed=[];
   for(const kind of ['lots','sign','jpo'])for(const row of data[kind])fixed.push({kind,row});
   view.batch(world,fixed,({row:[x,n]})=>mapBounds([x,n],15,42),
     (items,mode)=>roadside(items,mode===2),
-    {level:v=>v.height>(v.eco?920:2600)?0:v.height<(v.eco?360:950)?2:1},680);
+    {level:v=>v.height>(v.eco?920:2600)?0:v.height<(v.eco?330:620)?2:1},420);
 
   const grid=new Map(),active=new Set();
   function add(kind,row,build,params={}){
@@ -145,7 +205,8 @@ export function infrastructure(data,world,view,network,jumps){
       }
     }
   }
-  function end(dt){
+  function end(dt,hour){
+    updateLife(dt,hour);
     for(const p of active)if(p.kind==='toll')p.model.arms.forEach((set,i)=>{
       p.open[i]=THREE.MathUtils.clamp(p.open[i]+dt*(p.seen[i]>0?3:-1.7),0,1);
       p.seen[i]=Math.max(0,p.seen[i]-dt);

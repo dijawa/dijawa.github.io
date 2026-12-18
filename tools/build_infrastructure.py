@@ -2,6 +2,7 @@
 import gzip
 import json
 import math
+import re
 from pathlib import Path
 from collections import defaultdict
 
@@ -10,6 +11,53 @@ from mapbox_vector_tile.decoder import TileData
 from walkways import core
 
 WIDTH = [22,20,16,12,9,6,4.5]
+
+
+def storefront(kind, name):
+    text = name.lower()
+    if kind == 'convenience':
+        compact = re.sub('[^a-z]', '', text)
+        for brand in ('indomaretpoint','indomaret','alfamart','alfamidi','familymart','lawson'):
+            if brand in compact:
+                return brand
+        return 'mini'
+    if kind == 'pharmacy':
+        if 'kimia farma' in text:
+            return 'kimia'
+        if re.search(r'k[- ]?24', text):
+            return 'k24'
+    if kind in ('restaurant','cafe','fast_food','food_court'):
+        for word,key in [('pecel lele','lele'),('angkring','angkringan'),('warteg','warteg'),
+                         ('padang','padang'),('warkop','warkop'),('kopi','kopi'),('coffee','kopi')]:
+            if word in text:
+                return key
+        if kind == 'fast_food':
+            return 'fastfood'
+    if kind in ('post_office','logistics','courier','company'):
+        for word,key in [('jne','jne'),('j&t','jnt'),('sicepat','sicepat')]:
+            if word in text.replace(' ',''):
+                return key
+    if 'puskesmas' in text and kind in ('hospital','clinic'):
+        return 'puskesmas'
+    if kind == 'police':
+        return 'polsek' if 'polsek' in text else 'pospol' if 'pos' in text else 'police'
+    if kind == 'school':
+        for level in ('sd','smp','sma'):
+            if re.search(r'\b'+level+r'(n|s|it)?\b',text):
+                return level
+    if kind == 'government':
+        if 'kelurahan' in text or 'kantor lurah' in text:
+            return 'lurah'
+        if 'kecamatan' in text or 'kantor camat' in text:
+            return 'camat'
+    if kind == 'marketplace':
+        return 'market'
+    if kind == 'recycling':
+        return 'tps'
+    if kind in ('shelter','taxi') and 'ojek' in text:
+        return 'ojek'
+    if kind in ('bank','atm','fire_station','hospital','clinic','bus_stop'):
+        return kind
 
 
 def project(lon, lat):
@@ -37,9 +85,13 @@ def features():
                 name = p.get("name","")
                 if "rest area" in name.lower() or "tempat istirahat" in name.lower():
                     kind = "rest"
+                if layer.name=='poi' and kind!='convenience':
+                    shop=storefront(kind,name)
+                    if shop:
+                        kind='life/'+shop
                 if f.type == 2 and p.get("brunnel")=="bridge" and kind in ("footway","pedestrian","path"):
                     kind="jpo"
-                elif f.type != 1 or kind not in ("toll_booth","fuel","convenience","rest","junction"):
+                elif f.type != 1 or (not str(kind).startswith('life/') and kind not in ("toll_booth","fuel","convenience","rest","junction")):
                     continue
                 geom = sh.geometry.shape(tile.parse_geometry(f.geometry,f.type,layer.extent,True,xy))
                 c = geom.centroid
@@ -126,6 +178,8 @@ def build(pois):
         return [*point(line.interpolate(s)),angle(line,s),WIDTH[cls[i]]]
 
     for kind,x,y,info in sorted(pois,key=lambda row:row[0]!='rest'):
+        if kind.startswith('life/'):
+            continue
         p=sh.Point(x,y)
         if kind in ('fuel','rest','convenience'):
             rest=kind=='rest'
@@ -149,7 +203,10 @@ def build(pois):
                     continue
                 if any(t.distance(sh.Point(u,v))<w+9 for _,_,t in paths):
                     continue
-                out['lots'].append([u,v,round(a,4),kind])
+                row=[u,v,round(a,4),kind]
+                if kind=='convenience':
+                    row.append(storefront(kind,info))
+                out['lots'].append(row)
                 break
             continue
         if kind=='jpo':
@@ -195,6 +252,49 @@ def build(pois):
                     out['sign'].append([u,v,a,info,1])
                 break
 
+
+    # Use actual POIs and orient the entrance toward the closest at-grade road.
+    # Reserve extra clearance at corners, by railway lines and near older lots.
+    lots=sh.STRtree([sh.Point(r[:2]) for r in out['lots']])
+    rail=sh.STRtree([t for _,_,t in paths])
+    used=defaultdict(list)
+    # Place general clinics last so they don't crowd out public health centres.
+    for kind,x,y,info in sorted((p for p in pois if p[0].startswith('life/')),key=lambda p:(p[0]=='life/clinic',p[0])):
+        key=kind[5:]
+        if not (-50000<x<51000 and -63000<y<12000):
+            continue
+        if key in ('hospital','sd','smp','sma','market'):
+            w,d=21,15
+        elif key in ('lurah','camat','puskesmas','police','fire_station','polsek'):
+            w,d=13,10
+        elif key in ('atm','pospol','bus_stop','ojek'):
+            w,d=4,3
+        else:
+            w,d=7,6
+        if not spaced('life',x,y,55) or any((u-x)**2+(v-y)**2<1900**2 for u,v in used[key]):
+            continue
+        p=sh.Point(x,y)
+        for i in nearby(p,d+28):
+            if cls[i]==0 or not flat(i,p):
+                continue
+            line=lines[i]
+            s=line.project(p)
+            q=line.interpolate(s)
+            a=angle(line,s)
+            if (x-q.x)*math.sin(a)-(y-q.y)*math.cos(a)>0:
+                a+=math.pi
+            distance=max(p.distance(q),WIDTH[cls[i]]/2+d+1.8)
+            u,v=round(q.x-distance*math.sin(a),1),round(q.y+distance*math.cos(a),1)
+            centre=sh.Point(u,v)
+            if p.distance(centre)>d+9 or len(lots.query(centre,'dwithin',w+28)) or len(rail.query(centre,'dwithin',w+9)):
+                continue
+            rect=sh.Polygon([(u+h*math.cos(a)-b*math.sin(a),v+h*math.sin(a)+b*math.cos(a))
+                             for h,b in [(-w,-d),(-w,d),(w,d),(w,-d)]])
+            if any(lines[j].distance(rect)<WIDTH[cls[j]]/2+.3 for j in nearby(centre,w+d+12)):
+                continue
+            used[key].append((u,v))
+            out['life'].append([u,v,round(a,4),key,w,d])
+            break
 
     for obj in json.load(open('raw/railway=level_crossing.json'))['elements']:
         p=sh.Point(project(obj['lon'],obj['lat']))

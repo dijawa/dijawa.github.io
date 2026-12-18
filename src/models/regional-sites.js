@@ -2,6 +2,7 @@
 import { parking, streetLife, housing } from './neighborhoods.js';
 import { halim, halimStrip } from './flights.js';
 import { freight, kelapa, pramuka } from './ports.js';
+import { industrialSites } from './industry.js';
 
 const white=0xfff5dd,teal=0x177778,blue=0x254c62,gold=0xf6b51e,red=0xc74a31;
 const dome=new THREE.SphereGeometry(.5,24,12,0,Math.PI*2,0,Math.PI/2);
@@ -163,6 +164,7 @@ function rice(k){
 }
 
 export const regionalSites=[
+  ...industrialSites,
   ['priok','Pelabuhan Tanjung Priok · Kapal kontainer',6174,-9020,1.53,149,163,56,freight,'transit'],
   ['kelapa','Pelabuhan Sunda Kelapa · Pinisi',-2680,-6720,Math.PI-.13,73,110,25,kelapa,'transit'],
   ['halim','Bandara Halim Perdanakusuma',5547,9284,.429,180,155,55,halim,'transit'],

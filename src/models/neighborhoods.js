@@ -1,5 +1,7 @@
 ﻿import * as THREE from 'three';
 
+import { flag } from './street-life.js';
+const tank=new THREE.CylinderGeometry(.83,.83,1.77,10);
 const cream=0xf7eed6,coal=0x34393d,glass=0x33536a,red=0xbb462b,gold=0xffb730;
 const round=new THREE.IcosahedronGeometry(.5,1);
 const tyre=new THREE.CylinderGeometry(.31,.31,.16,10).rotateZ(Math.PI/2);
@@ -98,6 +100,14 @@ function village(k,id){
   const {box,building,tree,shape}=k;
   box(0xbca98a,0,.66,0,54,.85,44);
   for(const s of [-1,1]){
+    box(cream,s*2,3.38,21,.74,4.62,.9);
+    box(red,s*2,5.77,21,1.16,.46,1.24);
+    box(coal,s*1.89,1.13,0,.41,.08,39);
+    if(k.detail)flag(k,s*3,20,5.4);
+  }
+  box(red,0,5.37,21,4.4,.96,.82);
+  k.text('SELAMAT DATANG',0,5.37,21.45,4.1);
+  for(const s of [-1,1]){
     box(0xd4c8ad,s*13,1.1,0,25,.12,2.8);
     for(const j of [s,2*s]){
       for(const i of [-2,-1,1,2]){
@@ -105,6 +115,23 @@ function village(k,id){
         const u=i*11.6-Math.sign(i)*4.6,z=j*10-Math.sign(j)*3.55;
         const h=3.4+.44*((i*j+5)%4);
         building(u,z,9.4,7.8,h,i%2?cream:0xe8bd91,[0x985438,0x904728,0xc66943][(i+j+5)%3],0,1);
+        if(k.detail){
+          if(i*j%2===0){
+            for(const side of [-1,1])box(coal,u+1.5+side*.61,h+2,z,.14,2.93,.14);
+            shape(tank,0xdc712d,u+1.5,h+4,z,1,1,1);
+          }else{
+            box(coal,u,h+3.1,z,.09,4.6,.09);
+            for(let b=-2;b<=2;b++)box(coal,u,h+5.36,z+b*.24,1.42,.06,.07);
+            box(coal,u,h+5.36,z,.07,.07,1.34);
+          }
+          box(cream,u-2,h,z-Math.sign(j)*4.16,1.38,.69,.44);
+          box(coal,u-2,h,z-Math.sign(j)*4.41,.86,.41,.06);
+          if(j===-1){
+            k.beam(coal,[u-3,3.04,-1.72],[u+3,3.04,-1.72],.035);
+            for(const t of [-1,1])box(0x804728,u+t*3,2,-1.72,.08,2.3,.09);
+            for(let t=0;t<5;t++)box([red,cream,glass,gold,0x41854e][t],u-2+t,2.59,-1.72,.74,.95,.09);
+          }
+        }
         if(k.detail)box(0x498077,u,3.5,z-Math.sign(j)*4.33,5,.17,1.25);
       }
     }

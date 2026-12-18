@@ -228,7 +228,7 @@ export async function cityDetails(parent, at, refresh) {
       queue.length=0;
       for(const tile of tiles){
         const distance=Math.hypot(tile.center.x-target.x,tile.center.z-target.z);
-        const near=view.eco && view.phone && nearLandmark(distance,view.height,tile.near);
+        const near=view.eco && (view.phone || view.height<650) && nearLandmark(distance,view.height,tile.near);
         tile.near=near;
         for(const part of tile.parts){
           const detail=part.k==='d';

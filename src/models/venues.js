@@ -74,7 +74,7 @@ export function builder(x,z) {
   function vertex(a,y,b,u=0,t=0,style=0) {
     pos.push(a,y,b);colors.push(c.r,c.g,c.b);facade.push(u,t,style);
   }
-  function shape(geo,color,a,y,b,w,h,d,angle=0,water=false) {
+  function shape(geo,color,a,y,b,w,h,d,angle=0,water=false,lit=false) {
     const start=pos.length/3;
     matrix.makeRotationY(angle).scale(v.set(w,h,d)).setPosition(a,y,b);
     c.setHex(color);
@@ -82,14 +82,14 @@ export function builder(x,z) {
     for(let i=0;i<p.count;i++){
       v.fromBufferAttribute(p,i).applyMatrix4(matrix);
       if(water)vertex(v.x,v.y,v.z,v.x,v.z,4);
-      else vertex(v.x,v.y,v.z);
+      else vertex(v.x,v.y,v.z,0,0,lit?5:0);
     }
     if(geo.index)for(const j of geo.index.array)indices.push(j+start);
     else for(let i=0;i<p.count;i++)indices.push(start+i);
   }
-  function frame(a,b,angle) {
+  function frame(a,b,angle,lit=false) {
     const cos=Math.cos(angle),sin=Math.sin(angle);
-    return (color,u,y,out,w,h,d)=>shape(box,color,a+cos*u+sin*out,y,b-sin*u+cos*out,w,h,d,angle);
+    return (color,u,y,out,w,h,d)=>shape(box,color,a+cos*u+sin*out,y,b-sin*u+cos*out,w,h,d,angle,false,lit);
   }
   function finish(){
     const geo=new THREE.BufferGeometry();

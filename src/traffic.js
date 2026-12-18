@@ -14,8 +14,15 @@ const jackets=colors('#273344','#474849','#16356c','#bd3430','#dec393','#6381a2'
 const liveries={
   taxi:colors('#54b9eb'),motoOjol:colors('#13a34d','#00a923','#ff6024'),
   andong:colors('#147051','#892823','#294784'),becak:colors('#159274','#258acb','#f5bc20'),
-  bajaj:colors('#175cc2'),bajajOrg:colors('#df5015'),angkot:colors('#38a85f','#63bbef','#d03129')
+  bajaj:colors('#175cc2'),bajajOrg:colors('#df5015'),
+  boxvan:colors('#24559d','#bd2c39','#e45034'),ambulance:colors('#faf7ef'),patwal:colors('#ededed')
 };
+const angkot=colors('#5cb5dd','#239358','#318ad0','#e1b32c','#da4837');
+// Regional liveries are illustrative. Use the road origin so colour stays
+// constant as a vehicle moves across a district boundary.
+export function angkotColor(x,z){
+  return angkot[z>30800?1:x>11100?4:x< -10200?3:z>17200?2:0];
+}
 
 // Keep a single speed per lane, including across tile cuts. Use only the
 // outer lane of tertiary roads or a neighbourhood street for slow traffic.
@@ -257,7 +264,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
             v.type=type;
             v.travel=travel+id%37;
             const palette=liveries[type] || (moto ? jackets : cars);
-            v.color=palette[(id>>>8)%palette.length];
+            v.color=type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length];
             if(close && detail<detailLimit && fleet.draw(v,matrix)) detail++;
             else {
               const im=moto || type==='becak' || bajaj ? bike : car;

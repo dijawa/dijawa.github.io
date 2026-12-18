@@ -16,6 +16,7 @@ export function roadModel(id,cls,moto,slow) {
     n<95?'bebek':n<98?'motoCargo':'motoSport';
   if(cls>=3 && id%17===1)return id%10?'bajaj':'bajajOrg';
   if(cls>=2 && id%29===3)return id%2?'angkot':'mikro';
+  if(cls>=2 && n>=79 && id%11===0)return ['boxvan','ambulance','patwal','truckFire','truckSampah'][Math.floor(id/11)%5];
   return n<30?'mpv':n<49?'car':n<66?'hatch':n<79?'suv':n<84?'sedan':n<88?'taxi':
     n<91?'pickup':n<94?'mpvLux':n<96?'evMicro':service[Math.floor(id/100)%service.length];
 }

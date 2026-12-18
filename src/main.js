@@ -388,7 +388,7 @@ function syncZoom() {
   const prev = reach;
   reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   camera.position.sub(controls.target).multiplyScalar(reach / prev).add(controls.target);
-  controls.minDistance = 170 * reach;
+  controls.minDistance = 22 * reach;
   controls.maxDistance = 540000 * reach;
 }
 const viewDistance = () => camera.position.distanceTo(controls.target) / reach;
@@ -396,7 +396,7 @@ const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = .08;
 controls.maxPolarAngle = 1.38;
-controls.minDistance = 170 * reach;
+controls.minDistance = 22 * reach;
 controls.maxDistance = 540000 * reach;
 controls.zoomToCursor = true;
 function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
@@ -618,7 +618,7 @@ async function build() {
   await raf();
 
   status('Menyusun bangunan…', 56);
-  const inLot=lotIndex(props.lots);
+  const inLot=lotIndex([...props.lots,...props.life]);
   D.buildings=D.buildings.filter(b=>{
     if(b.h>12)return true;
     const p=b.rings[0];
@@ -644,7 +644,7 @@ async function build() {
   status('Menanam pepohonan…', 65);
   await raf();
   const onDeck=deckIndex(flyovers);
-  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n));
+  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4));
   D.trees=null;
 
   status('Menyatukan kawasan Jabodetabek…', 72);
@@ -1211,7 +1211,7 @@ function loop(now) {
   const sound=cityAudio.sample();
   controlsRoad.begin(minutes*60,transit.running);
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound);
-  controlsRoad.end(dt);
+  controlsRoad.end(dt,minutes/60);
   updateSites(dt);
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity);

@@ -9,6 +9,7 @@ import { parkViews, parkSites } from '../src/models/parks.js';
 import { station } from '../src/models/terminals.js';
 import { flightPath } from '../src/models/flights.js';
 import { housing } from '../src/models/neighborhoods.js';
+import { governmentViews } from '../src/models/government.js';
 import { destination } from '../src/models/destinations.js';
 import { venueBuilding } from '../src/models/venues.js';
 import { designs } from '../src/models/retail.js';
@@ -29,13 +30,13 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,119);
+  assert.equal(jumps.size,143);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
     assert.ok(view.length===6 && view.every(Number.isFinite),id);
     const venue=id==='bintaroPlaza'?'Plaza Bintaro Jaya':name;
-    assert.ok(['cgk','ecopark'].includes(id)||Object.hasOwn(parkViews,id)||names.has(venue)||
+    assert.ok(['cgk','ecopark'].includes(id)||Object.hasOwn(parkViews,id)||Object.hasOwn(governmentViews,id)||names.has(venue)||
       sites.some(s=>s.id===(strip??id)),name);
   }
 });

@@ -58,11 +58,11 @@ function kit(m,detail){
     draw(kit(part,detail));
     const child=part.finish();
     m.group.add(child);
-    const tick=t=>animate(child,t);
+    const tick=(t,hour=8)=>animate(child,t,hour);
     (m.group.userData.ticks??=[]).push(tick);
     tick(0);
   }
-  return {box,beam,shape,building,tree,lake,text,detail,frame:m.frame,actor};
+  return {box,light:m.frame(0,0,0,true),beam,shape,building,tree,lake,text,detail,frame:m.frame,actor};
 }
 
 function heritage(k,id){

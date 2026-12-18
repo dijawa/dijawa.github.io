@@ -90,6 +90,16 @@ Coba **Tanjung Priok** untuk melihat derek kontainer dan kapal penumpang, **Sund
 
 Pintasan **Kampung**, **Kompleks perumahan** dan **Ruko** masing-masing membuka satu dari enam contoh pada tapak tepi jalan. **Puncak** dan **Persawahan** menampilkan kebun teh berbukit dan petak sawah di Bogor. Titik acuan dan bentuk lintasan Sentul memakai data peta lokal. Susunan rumah, lereng, bangunan, dermaga dan kegiatan di dalam kawasan merupakan interpretasi diorama.
 
+### Pemerintahan dan gedung perkantoran
+
+Kelompok **Pemerintahan** memiliki 21 pintasan. Cari **MPR**, **KPK**, **BUMN**, **Danantara**, **Kejaksaan Agung**, **Wali Kota** atau **Balai Kota**. Sembilan pintasan menggunakan model yang sudah ada di petak pusat Jakarta, termasuk Gedung Nusantara dan [Gedung BP BUMN](https://bumn.go.id/storage/file-pengadaan-barang-jasa/perencanaan/file-perencanaan-pengadaan-barang-jasa-1790223601.pdf#page=9) di Medan Merdeka Selatan No. 13. Dua belas lainnya memakai model atau fasad tambahan, termasuk Gedung Merah Putih KPK dan [Wisma Danantara Indonesia](https://www.danantaraindonesia.co.id/help-center) di Gatot Subroto Kav. 36–38. Pencarian juga mengenali **Kementerian BUMN** dan **Plaza Mandiri**.
+
+### Toko, fasilitas umum dan kawasan industri
+
+Pintasan tiap jenis usaha atau fasilitas membuka satu lokasi contoh. Dari 1.351 minimarket, 1.144 memakai merek yang dikenali dari nama di peta dan 207 memakai papan generik. Ada pula 3.286 titik kuliner, apotek, sekolah, klinik, pasar, ekspedisi dan fasilitas lainnya. Posisi disesuaikan dengan ruang di tepi jalan. Perbesar tampilan untuk melihat rak, gerobak, parkiran motor, papan toko dan kabel antartiang.
+
+Cari **Pasar pagi dan pasar malam** lalu geser jam simulasi. Pengunjung pagi muncul pukul 04.00–12.00 WIB. Lampu dan keramaian malam muncul pukul 17.00–01.00 WIB. Cari **MM2100**, **EJIP** atau **Delta Silicon** untuk melihat trailer, forklift dan cerobong pabrik. Warna angkot, jadwal kegiatan, kendaraan dan tata letak gudang merupakan ilustrasi.
+
 ## Infrastruktur jalan dan rel
 
 Cari **Perlintasan KRL**, atur hari kerja dan jalankan jam mulai 07.41 WIB. KRL 1634F melintas sekitar 07.41.49, disusul KRL 1645 dari arah sebaliknya sekitar 07.48.11. Palang mengikuti posisi dan panjang rangkaian, termasuk saat jam digeser. Cari **Depo KRL Depok** untuk melihat jalur parkir dan rangkaian statis. Jalur atas Manggarai juga bersifat visual.
@@ -104,7 +114,7 @@ Untuk memperbarui `data/infrastructure.bin.gz`, jalankan `python tools/build_inf
 | `raw/highway=traffic_signals.json` | `[out:json];node[highway=traffic_signals](-6.75,106.40,-6.0,107.32);out body;` |
 | `raw/railway=level_crossing.json` | `[out:json];node[railway=level_crossing](-6.75,106.40,-6.0,107.32);out body;` |
 
-Skrip mencocokkan objek dengan ruas yang tergambar, menyaring persilangan bertingkat dan mengurangi kepadatan model yang berdekatan. Cakupan bergantung pada data peta dan jalur yang disimulasikan. Jalankan `node --test tools/infrastructure.test.mjs tools/sites.test.mjs` untuk memeriksa perlintasan, gerbang, sinyal dan model stasiun.
+Skrip mencocokkan objek dengan ruas yang tergambar, menyaring persilangan bertingkat dan mengurangi kepadatan model yang berdekatan. Cakupan bergantung pada data peta dan jalur yang disimulasikan. Jalankan `node --test tools/infrastructure.test.mjs tools/sites.test.mjs tools/street-life.test.mjs` untuk memeriksa perlintasan, gerbang, sinyal, stasiun, toko dan animasi.
 
 ## Memori dan viewport
 
