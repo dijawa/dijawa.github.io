@@ -83,6 +83,7 @@ export function setupTransitPanel(transit,move,vista) {
       $('stopCount').textContent=count+' rute · '+total+' pemberhentian';
       return;
     }
+    find.textContent=route.mode==='tj'?'Lihat armada':'Ikuti kereta';
     list.style.setProperty('--route',route.color);
     const path=route.paths[direction] || route.paths[0];
     const calls=direction && route.paths.length===1 ? [...path.calls].reverse() : path.calls;
@@ -122,15 +123,15 @@ export function setupTransitPanel(transit,move,vista) {
     const r=data.routes.find(r=>r.id===routes.value);
     choose(r?.mode ?? state.mode,r?.id,!!r);
   };
-  $('findVehicle').onclick=()=>{
-    const run=transit.current(selected(),direction);
+  transit.follow=run=>{
     const p=transit.locate(run);
     if(!p)return;
     const bearing=Math.atan2(-p.dn,-p.dx)*180/Math.PI+22;
     move(vista(p.x,-p.n,p.bus?135:190,bearing,p.bus?64:50,p.y));
-    if(run.calls)state.tracked=run;
-    $('network').click();
+    transit.track(run);
+    if(!$('transitSheet').hidden)$('network').click();
   };
+  find.onclick=()=>transit.follow(transit.current(selected(),direction));
   reverse.onclick=()=>{direction=1-direction;render();};
   transit.selectStop=stop=>{
     if(!state.mode)return jump(stop);

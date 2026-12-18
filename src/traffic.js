@@ -144,9 +144,13 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
   const phases=new Float64Array(16);
   let time=0;
-  function update(view,changed,target,dt,density,hour,day,rain,transit) {
+  function update(view,changed,target,dt,density,hour,day,rain,transit,sound) {
     time+=dt;
     const level=trafficLevel(density,hour,day);
+    if (sound) {
+      sound.car=sound.moto=sound.pan=0;
+      sound.level=level;
+    }
     for(let i=0;i<phases.length;i++) phases[i]+=dt*rain*laneSpeed(level,time,i*.87);
     if(changed || dirty) {
       dirty=false;
@@ -194,6 +198,20 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
             if(!view.visible(x,y+.8,z,4,false))continue;
             if(!heights && (reserved(x,-z,ux,un)||onDeck?.(x,-z,ux,un)))continue;
             if(day==='cfd' && Math.abs(x+1340)<75 && z>-250 && z<3300)continue;
+            // Aggregate audible traffic during visibility testing, without
+            // creating an audio node for each vehicle.
+            if (sound && view.height<5000) {
+              const east=x-target.x, south=z-target.z;
+              const d2=east*east+south*south;
+              if (d2<640*640) {
+                const weight=(1-d2/(640*640))/(1+d2/(85*85));
+                if(moto)sound.moto+=weight;
+                else sound.car+=weight;
+                const m=view.previous.elements;
+                const clipW=x*m[3]+y*m[7]+z*m[11]+m[15];
+                sound.pan+=weight*(x*m[0]+y*m[4]+z*m[8]+m[12])/clipW;
+              }
+            }
             matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y,z);
             if(slope)matrix.multiply(pitch.makeRotationZ(Math.atan(slope*dir)));
             v.i=id%100003;

@@ -139,10 +139,15 @@ export function elevation(route,x,n,scale=1) {
 }
 
 export function createTransit(world,view,data) {
-  const state={mode:'',route:'',revision:0};
+  const state={mode:'',route:'',revision:0,tracked:null};
+  function track(run) {
+    if(state.tracked===run)return;
+    state.tracked=run;
+    panel.onTrack?.(run);
+  }
   const active=r=>state.route ? r.id===state.route : !state.mode || r.mode===state.mode;
   const filter=(mode,route='')=>{
-    state.tracked=null;
+    track(null);
     state.mode=mode;
     state.route=route;
     state.revision++;
@@ -202,12 +207,12 @@ export function createTransit(world,view,data) {
       s.distance=simulatedMeters(s.path,(s.dir===1?cycle%1:1-cycle%1)*s.path.duration);
       running.push(s);
     }
-    if(state.tracked && !running.includes(state.tracked))state.tracked=null;
+    if(state.tracked && !running.includes(state.tracked))track(null);
     panel.tick?.(Math.floor(now),days[0]);
   }
   function current(route,direction) {
     const tracked=state.tracked;
-    if(tracked?.route===route && tracked.direction===direction)return tracked;
+    if(tracked?.route===route && (!tracked.calls || tracked.direction===direction))return tracked;
     let best=null,score=-Infinity;
     for(const s of running) {
       if(s.route!==route || (s.calls && s.direction!==direction))continue;
@@ -221,7 +226,10 @@ export function createTransit(world,view,data) {
   function locate(s) {
     if(!s)return null;
     samplePath(s.path,s.distance,p);
-    return {...p,y:Math.max(1,elevation(s.route,p.x,p.n,view.scale)),bus:!s.cars};
+    // Follow the centre of the consist on its own track.
+    const off=s.cars?s.dir*2.05:0;
+    const x=p.x-p.dn*off, n=p.n+p.dx*off;
+    return {...p,x,n,y:Math.max(1,elevation(s.route,x,n,view.scale)),bus:!s.cars};
   }
   function nextRun(route,direction) {
     let best;
@@ -267,6 +275,6 @@ export function createTransit(world,view,data) {
     }
     for(const mesh of meshes)commitInstances(mesh);
   }
-  const panel={data,labels,markers,state,filter,active,setClock,update,locate,current,nextRun};
+  const panel={data,labels,markers,state,track,filter,active,setClock,update,locate,current,nextRun};
   return panel;
 }

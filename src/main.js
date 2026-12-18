@@ -13,7 +13,8 @@ import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
 import { createPedestrians } from './pedestrians.js';
-import { navigation, setupPanel } from './hud.js';
+import { navigation, setupPanel, reportWeather } from './hud.js';
+import { createLocalWeather } from './weather.js';
 import { createBotany } from './materials/botany.js';
 import { masonryTextures } from './materials/architecture.js';
 import { cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
@@ -894,7 +895,8 @@ function streetLights(roads=D.roads,scope=viewport) {
   },{scaled:true,level:view=>view.lights && view.height<=15000 ? 1 : 0},1200);
 }
 
-const state = { day:'work', weather:'auto', clock:'play', speed:1, wind:true, sound:true, ortho:false, pointer:false };
+const state = { day:'work', weather:'auto', clock:'play', speed:1, wind:true, ortho:false, pointer:false };
+const localWeather = createLocalWeather(reportWeather);
 const YA = new THREE.Vector3(0,1,0);
 let density=$('density').valueAsNumber / 100, rainSlow=1;
 
@@ -908,10 +910,10 @@ function makeRain() {
   rain.userData.d = Float32Array.from({length:RN*3},rnd);
   scene.add(rain);
 }
-function updateRain(t,storm) {
+function updateRain(t,storm,drops=1) {
   const dist = viewDistance(), R = clamp(dist * .7, 150, 5000), H = R * 1.2, len = R * .035;
   const p = rain.geometry.attributes.position.array, c = controls.target;
-  const data=rain.userData.d, limit=storm ? RN*3 : RN*1.5;
+  const data=rain.userData.d, limit=storm ? RN*3 : RN*1.5*drops;
   let n=0;
   for(let i=0;i<limit;i+=3){
     const x=c.x+(data[i]-.5)*2*R, z=c.z+(data[i+1]-.5)*2*R, s=data[i+2];
@@ -941,15 +943,19 @@ const PHASES = [[4, 'Dini hari'], [5.5, 'Subuh'], [10, 'Pagi'], [15, 'Siang'], [
 const phaseAt = h => PHASES.find(([e]) => h < e)[1];
 
 let minutes = 7 * 60 + 41, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
-function applyTime() {
+let lastCloud = -1;
+function applyTime(cloud) {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
   U.uNight.value = night;
   U.uHour.value = h; U.uWet.value = raining ? 1 : 0;
-  if (Math.abs(minutes - lastSky) > .5) {
+  if (Math.abs(minutes - lastSky) > .5 || cloud!==lastCloud) {
     lastSky = minutes;
+    lastCloud = cloud;
     const [top, bot] = skyAt(h);
     G.uZenith.value.set('#' + top); G.uHorizon.value.copy(bot);
-    scene.fog.color.copy(bot);
+    G.uZenith.value.lerp(new THREE.Color('#7d8b99'),cloud*.6);
+    G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'),cloud*.5);
+    scene.fog.color.copy(G.uHorizon.value);
   }
   // matahari: terbit di timur (06:00) terbenam di barat (18:00); bulan di malam hari
   const a = (h - 6) / 12 * Math.PI, el = Math.sin(a);
@@ -966,8 +972,9 @@ function applyTime() {
   hemi.groundColor.setRGB(.22, .29, .48);
   G.uSunDir.value.copy(dir);
   G.uSunCol.value.copy(sun.color);
-  G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (raining ? .1 : 1) : 0;
-  if (raining) { sun.intensity *= .35; hemi.intensity *= .8; G.uZenith.value.lerp(new THREE.Color('#7d8b99'), .6); G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'), .5); lastSky = -99; }
+  G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (1-.9*cloud) : 0;
+  sun.intensity *= 1-.65*cloud;
+  hemi.intensity *= 1-.2*cloud;
   mats.street.opacity = night * .9;
   mats.major.emissive.setRGB(.2 * night, .12 * night, .05 * night);
   mats.minor.emissive.setRGB(.07 * night, .05 * night, .03 * night);
@@ -977,17 +984,24 @@ function applyTime() {
 
 let fly = null;
 function flyTo(tgt, dist) {
-  transit.state.tracked=null;
+  transit.track(null);
   const dir = camera.position.clone().sub(controls.target).normalize();
   fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: tgt.clone().addScaledVector(dir, dist * reach) };
 }
 
 // ------------------------------------------------------------------ UI
-let updateAudio, updateMap;
+let cityAudio, updateMap;
 function ui() {
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
-  updateAudio = setupPanel(state);
+  cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
+  // Orbit and zoom around the vehicle until the user releases the camera.
+  transit.onTrack = run => {
+    if (!run) fly = null;
+    controls.zoomToCursor = controls.enablePan = !run;
+    controls.mouseButtons.LEFT = run ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    controls.touches.ONE = run ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+  };
   $('real').onclick = () => {
     const real = $('real').classList.toggle('on');
     tiltOn = !real;
@@ -1013,7 +1027,7 @@ function ui() {
   $('eco').onclick = e => { eco = !eco; setPR(); sizeAll(); e.currentTarget.classList.toggle('on', eco); };
   $('tilt').onclick = e => { tiltOn = !tiltOn; e.currentTarget.classList.toggle('on', tiltOn); };
   function move({pos, tgt}) {
-    transit.state.tracked=null;
+    transit.track(null);
     fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
   }
   $('home').onclick = () => move(gambir());
@@ -1041,7 +1055,7 @@ function ui() {
     }
     e.target.value = '';
   };
-  controls.addEventListener('start', () => { fly = null; transit.state.tracked=null; });
+  controls.addEventListener('start', () => { fly = null; });
   const areasForHud = labels.slice();
   for (const option of $('region').options) {
     const preset = icons[option.value]?.view ?? venueViews[option.value] ?? pedestrianViews[option.value];
@@ -1075,13 +1089,14 @@ function loop(now) {
   const dt = Math.min(ms / 1000, .1);
   if (state.clock === 'live') minutes = (Date.now() / 60000 + 420) % 1440;
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
-  const weather = state.weather === 'auto' ? (minutes >= 840 && minutes < 970 ? 'rain' : 'sun') : state.weather;
-  updateAudio(weather);
+  const reading = localWeather(state.weather==='realtime',LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live');
+  const automatic = minutes >= 840 && minutes < 970 ? 'rain' : 'sun';
+  const weather = reading?.mode ?? (state.weather==='auto' || state.weather==='realtime' ? automatic : state.weather);
   const storm = weather === 'storm';
-  if (raining !== (weather !== 'sun')) lastSky = -99;
   raining = rain.visible = weather !== 'sun';
   rainSlow = storm ? .32 : raining ? .55 : 1;
-  G.uWind.value = state.wind ? (storm ? 3 : 1) : 0;
+  const wind = Number.isFinite(reading?.wind) ? clamp(reading.wind/12,0,3) : storm ? 3 : 1;
+  G.uWind.value = state.wind ? wind : 0;
   transit.setClock(minutes,state.day,state.clock==='live');
   if(transit.state.tracked) {
     const p=transit.locate(transit.state.tracked);
@@ -1098,8 +1113,9 @@ function loop(now) {
   controls.update();
   const dist = camera.position.distanceTo(controls.target);
   camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
-  scene.fog.near = dist * 1.4 + 2000; scene.fog.far = dist * 4 + 16000;
-  applyTime();
+  scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
+  scene.fog.far = reading?.fog ? dist*1.5+800 : dist*4+16000;
+  applyTime(reading?.cloud ?? (raining ? 1 : 0));
   if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
 
   G.uTime.value = now / 1000;
@@ -1119,10 +1135,12 @@ function loop(now) {
   const tilesChanged=districts(viewport,controls.target,changed,fly && fly.t<.85);
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed);
-  const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,state.day,rainSlow,transit);
+  const sound=cityAudio.sample();
+  const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,state.day,rainSlow,transit,sound);
+  if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,state.day,weather,pedestrianDensity);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
-  if (raining) updateRain(now / (storm ? 580 : 1000),storm);
+  if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops);
   shadowCam();
   renderPass.camera = active;
   const nt = G.uNight.value;
@@ -1135,7 +1153,7 @@ function loop(now) {
   updateLabels(viewport,changed||tilesChanged,showLabels);
   const m = Math.floor(minutes);
   $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  $('phase').textContent = storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
+  $('phase').textContent = reading?.name==='Gerimis' ? 'Gerimis' : storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
   if (state.clock !== 'paused' || +$('time').value !== m) $('time').value = m;
   fN++; fT += ms;
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }

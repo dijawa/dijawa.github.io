@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
-import { prepareNetwork, samplePath, simulatedMeters, elevation } from '../src/transit.js';
+import { createTransit, prepareNetwork, samplePath, simulatedMeters, elevation } from '../src/transit.js';
 import { busLaneIndex, createTraffic, laneSpeed, trafficLevel } from '../src/traffic.js';
 import { Viewport } from '../src/viewport.js';
 import { calendarDays, clockText, timetable, tripPosition } from '../src/timetable.js';
@@ -11,6 +11,33 @@ import { calendarDays, clockText, timetable, tripPosition } from '../src/timetab
 const network=prepareNetwork(JSON.parse(gunzipSync(readFileSync(new URL('../data/transit.bin.gz',import.meta.url)))));
 const {routes,stops}=network;
 const get=id=>routes.find(r=>r.id===id);
+
+test('camera tracks the selected train across a station stop and releases on arrival or filter change',()=>{
+  const transit=createTransit(new THREE.Group(),{scale:1,batch(){}},network);
+  const route=get('krl:cikarang-s');
+  const run=route.runs.find(r=>r.id==='krl:5036');
+  const stop=run.calls.find(c=>c.name==='Tanah Abang');
+  const at=seconds=>transit.setClock(seconds/60,'work',false);
+  at(stop.arrive-30);
+  transit.track(run);
+  const before=transit.locate(run);
+  at(stop.arrive+1);
+  const station=transit.locate(run);
+  assert.notDeepEqual(station,before);
+  assert.equal(run.stopped,true);
+  at(stop.depart-1);
+  assert.deepEqual(transit.locate(run),station);
+  at(stop.depart+30);
+  assert.equal(transit.state.tracked,run);
+  assert.equal(transit.current(route,run.direction),run);
+  assert.notDeepEqual(transit.locate(run),station);
+  at(run.end+1);
+  assert.equal(transit.state.tracked,null);
+  at(stop.depart+30);
+  transit.track(run);
+  transit.filter('mrt');
+  assert.equal(transit.state.tracked,null);
+});
 
 test('routes use stable station IDs and ordered calls close to the service path',()=>{
   assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
@@ -151,10 +178,14 @@ test('local traffic streams react to density and leave the frame when the camera
   const camera=new THREE.OrthographicCamera(-180,180,100,-100,1,2000);
   camera.position.set(0,400,0);camera.lookAt(target);
   const traffic=createTraffic(world,[{cls:2,pts:[-450,0,-110,0,190,0,450,0]}],null,[]);
-  const frame=d=>traffic.update(view,view.sync(camera,1,200,false,false),target,.1,d,8,'work',1,{update(){}});
+  const sound={};
+  const frame=d=>traffic.update(view,view.sync(camera,1,200,false,false),target,.1,d,8,'work',1,{update(){}},sound);
   const light=frame(.2), heavy=frame(1);
   assert(heavy>light*3 && light>0);
+  assert(sound.car>0 && sound.moto>0 && Number.isFinite(sound.pan));
   assert.equal(frame(0),0);
+  assert.equal(sound.car+sound.moto,0);
   camera.position.x+=3000;
   assert.equal(frame(1),0);
+  assert.equal(sound.car+sound.moto,0);
 });

@@ -1,0 +1,220 @@
+const random = (a,b) => a + (b-a)*Math.random();
+const pan = x => Math.max(-1,Math.min(1,x));
+const channels = ['car','moto','horn','bird','night','rain'];
+
+export function soundMix(roads,weather,hour,height,drops=1) {
+  const total=roads.car+roads.moto;
+  const distance=Math.max(0,1-height/5000)/(1+height/1900);
+  const day=hour>=5 && hour<18.5;
+  const dawn=hour>=5 && hour<9;
+  const wet=weather==='storm' ? 1.6 : weather==='rain' ? drops : 0;
+  const nature=distance/(1+total/180);
+  return {
+    car:distance*Math.sqrt(roads.car/(roads.car+6)),
+    moto:distance*Math.sqrt(roads.moto/(roads.moto+5)),
+    horn:distance*Math.min(1,total/8),
+    bird:day && !wet ? nature*(dawn ? 1 : .7) : 0,
+    night:!day && weather!=='storm' ? nature*(wet ? .55 : 1) : 0,
+    rain:wet,
+    side:total ? pan(roads.pan/total) : 0,
+    jam:roads.level,
+    storm:weather==='storm'
+  };
+}
+
+// A small number of shared layers for the city. Short voices stop themselves
+// on the audio clock so their pitch and rhythm are independent of frame rate.
+export function createCityMixer(ctx) {
+  const master=ctx.createGain();
+  master.gain.value=0;
+  master.connect(ctx.destination);
+  const buses={}, next={};
+  for (const key of channels) {
+    const bus=buses[key]=ctx.createGain();
+    bus.gain.value=0;
+    bus.connect(master);
+    next[key]=0;
+  }
+  next.horn=ctx.currentTime+random(3,6);
+  next.moto=ctx.currentTime+.85;
+  next.bird=ctx.currentTime+.45;
+  const noise=ctx.createBuffer(2,ctx.sampleRate*4,ctx.sampleRate);
+  for (let i=0;i<2;i++) {
+    const data=noise.getChannelData(i);
+    for (let j=0;j<data.length;j++) data[j]=random(-1,1);
+  }
+  function noiseLayer(bus,type,hz,q,volume) {
+    const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+    source.buffer=noise;
+    source.loop=true;
+    filter.type=type;
+    filter.frequency.value=hz;
+    filter.Q.value=q;
+    gain.gain.value=volume;
+    source.connect(filter).connect(gain).connect(bus);
+    source.start(0,random(0,4));
+    return gain.gain;
+  }
+  // Tyre hiss and distant engines underneath individual passing vehicles.
+  noiseLayer(buses.car,'lowpass',210,.8,.22);
+  noiseLayer(buses.car,'bandpass',850,.85,.054);
+  noiseLayer(buses.moto,'bandpass',245,1.25,.12);
+  noiseLayer(buses.rain,'lowpass',3800,.55,.074);
+  const rumble=noiseLayer(buses.rain,'lowpass',105,1.1,0);
+
+  function harmonics(values) {
+    return ctx.createPeriodicWave(new Float32Array(values.length),Float32Array.from(values));
+  }
+  const engine=harmonics([0,.64,1,.44,.54,.19,.13,.07,.05]);
+  const bike=harmonics([0,.75,.61,1,.43,.62,.3,.23,.18,.14,.12,.08,.05,.04,.02]);
+  const horn=harmonics([0,1,.72,.49,.23,.27,.13,.08]);
+  const frog=harmonics([0,.4,1,.26,.49,.09]);
+  function note(bus,wave,start,duration,hz,volume,left,right=left,attack=.12) {
+    const osc=ctx.createOscillator(), gain=ctx.createGain(), stereo=ctx.createStereoPanner();
+    if (wave!=='sine') osc.setPeriodicWave(wave);
+    osc.frequency.setValueAtTime(hz[0],start);
+    for (let i=1;i<hz.length;i++) osc.frequency.exponentialRampToValueAtTime(hz[i],start+duration*i/(hz.length-1));
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(volume,start+duration*attack);
+    gain.gain.linearRampToValueAtTime(volume*.82,start+duration*.65);
+    gain.gain.linearRampToValueAtTime(0,start+duration);
+    stereo.pan.setValueAtTime(pan(left),start);
+    stereo.pan.linearRampToValueAtTime(pan(right),start+duration);
+    osc.connect(gain).connect(stereo).connect(bus);
+    osc.start(start);
+    osc.stop(start+duration);
+  }
+  function passing(t,isBike,mix) {
+    const bus=isBike ? buses.moto : buses.car;
+    const rpm=(isBike ? random(54,82) : random(35,53))*(1.35-.62*mix.jam);
+    const sweep=(Math.random()<.5 ? -1 : 1)*(.78-.58*mix.jam);
+    const length=random(2.2,3.6)+mix.jam;
+    const pitch=isBike ? [1,1.34,1.53,1.19,1.32,1.12,.86] : [1,1.15,1.21,1.09,.94,.83];
+    const side=mix.side*.6;
+    note(bus,isBike?bike:engine,t,length,pitch.map(v=>v*rpm),isBike ? .072 : .1,side-sweep,side+sweep,.43);
+    // Slightly detuned exhaust pulsation breaks up a steady oscillator tone.
+    note(bus,engine,t,length,pitch.map(v=>v*rpm*.508),.047,side-sweep,side+sweep,.39);
+  }
+  function honk(t,mix) {
+    const side=mix.side+random(-.45,.45), base=random(370,455);
+    const duration=random(.12,.28);
+    const repeat=Math.random()<.32 ? 2 : 1;
+    for(let i=0;i<repeat;i++) for(const hz of [base,base*1.225]) {
+      note(buses.horn,horn,t+i*(duration+.1),duration,[hz*.966,hz,hz*.994],.033,side);
+    }
+  }
+  function chirps(t) {
+    const base=random(1450,2750), side=random(-.86,.86);
+    const song=Math.random()<.5 ? [1,1.35,1.2,.87] : [.8,1,1.55,1.37];
+    const count=Math.floor(random(2,6));
+    for(let i=0;i<count;i++) {
+      const hz=base*random(.89,1.09);
+      note(buses.bird,'sine',t+i*.21,random(.085,.19),song.map(p=>hz*p),random(.014,.028),side);
+    }
+  }
+  function animals(t) {
+    const side=random(-.95,.95), hz=random(3700,4900);
+    for(let i=0;i<8;i++) {
+      note(buses.night,'sine',t+i*.042+(i>3 ? .19 : 0),.032,[hz,hz*1.04,hz],.013,side);
+    }
+    if(Math.random()<.28) {
+      const base=random(195,290);
+      for(let i=0;i<2;i++) note(buses.night,frog,t+i*.32,.21,[base,base*1.22,base*.8],.035,-side);
+    }
+  }
+  function update(mix,settings) {
+    const t=ctx.currentTime;
+    for (const key of channels) {
+      const level=settings[key] ? mix[key] : 0;
+      buses[key].gain.setTargetAtTime(level,t,level ? .18 : .025);
+      if (!level || t<next[key]) continue;
+      let delay;
+      switch(key) {
+        case 'car': passing(t,false,mix); delay=random(3.2,6); break;
+        case 'moto': passing(t,true,mix); delay=random(2.6,5.4); break;
+        case 'horn':
+          honk(t,mix);
+          delay=random(7,18)*(1-.7*mix.jam);
+          break;
+        case 'bird': chirps(t); delay=random(2.6,6.5); break;
+        case 'night': animals(t); delay=random(.9,2.2); break;
+        case 'rain':
+          if (!mix.storm) continue;
+          rumble.setTargetAtTime(.45,t,.09);
+          rumble.setTargetAtTime(0,t+.35,.85);
+          delay=random(9,22);
+          break;
+      }
+      next[key]=t+delay;
+    }
+  }
+  return {update,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+}
+
+export function setupCityAudio(icon) {
+  const master=document.getElementById('masterSound'), toggle=document.getElementById('sound');
+  const volume=document.getElementById('volume'), value=document.getElementById('volumeValue');
+  const buttons=document.querySelectorAll('[data-audio]');
+  const key='diorama.audio';
+  let saved;
+  try { saved=JSON.parse(localStorage.getItem(key)); } catch { /* Storage may be disabled. */ }
+  const settings={master:saved?.master!==false};
+  if (Number.isFinite(saved?.volume)) volume.value=saved.volume;
+  for (const name of channels) settings[name]=saved?.[name]!==false;
+
+  let ctx, mixer, suspendTimer, nextSample=0;
+  const roads={};
+  const audible=()=>settings.master && settings.volume>0 && channels.some(name=>settings[name]);
+  function sync() {
+    if (!ctx) return;
+    clearTimeout(suspendTimer);
+    const playing=audible() && !document.hidden;
+    mixer.volume(playing ? settings.volume/100 : 0);
+    if (playing) {
+      if (ctx.state!=='running') ctx.resume().catch(()=>{});
+    } else {
+      suspendTimer=setTimeout(()=>ctx.suspend().catch(()=>{}),120);
+    }
+    nextSample=0;
+  }
+  function unlock() {
+    if (!audible() || document.hidden || !window.AudioContext) return;
+    if (!ctx) {
+      ctx=new AudioContext();
+      mixer=createCityMixer(ctx);
+      sync();
+    } else if (ctx.state==='suspended') sync();
+  }
+  function refresh(save=true) {
+    settings.volume=volume.valueAsNumber;
+    value.value=settings.volume+'%';
+    master.classList.toggle('on',settings.master);
+    icon(master,settings.master?'sound':'mute');
+    icon(toggle,audible()?'sound':'mute');
+    for (const button of buttons) button.classList.toggle('on',settings[button.dataset.audio]);
+    if (save) {
+      try { localStorage.setItem(key,JSON.stringify(settings)); } catch { /* In-memory settings still work. */ }
+    }
+    sync();
+  }
+  master.onclick=()=>{settings.master=!settings.master;refresh();};
+  for (const button of buttons) button.onclick=()=>{
+    const name=button.dataset.audio;
+    settings[name]=!settings[name];
+    refresh();
+  };
+  volume.oninput=()=>{refresh();unlock();};
+  refresh(false);
+  document.addEventListener('click',unlock);
+  document.addEventListener('visibilitychange',sync);
+  return {
+    sample() {
+      if (!ctx || ctx.state!=='running' || ctx.currentTime<nextSample || !audible() || document.hidden) return;
+      nextSample=ctx.currentTime+.12;
+      return roads;
+    },
+    update(traffic,weather,hour,height,drops) {
+      mixer.update(soundMix(traffic,weather,hour,height,drops),settings);
+    }
+  };
+}

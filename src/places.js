@@ -42,36 +42,54 @@ const regionalNames=new Set(['Jakarta','Kota Bogor','Kota Tangerang','Serpong','
 // Keep moving labels separate from the cached spatial index of fixed places.
 function vehicleLabels(wrap,transit,places) {
   const pool=[], point=new THREE.Vector3();
+  const release=document.getElementById('releaseCamera');
+  release.onclick=()=>transit.track(null);
   const compact=s=>s.replace(/ (Bank Syariah Indonesia|Bank Jakarta|Summarecon Mall|Headquarters|Indomaret|Mastercard|BCA|TUKU|VISA)$/,'');
   return (view,enabled,category)=>{
-    const w=innerWidth,h=innerHeight, focused=transit.state.mode;
+    const w=innerWidth,h=innerHeight, {mode:focused,tracked}=transit.state;
     const candidates=[], placed=[];
     if(enabled && view.height<(focused?6500:1700))for(const run of transit.markers) {
       if(!focused && category && category!==(run.cars?'station':'busway'))continue;
       point.set(run.x,run.y,run.z).applyMatrix4(view.previous);
       const x=Math.round((1+point.x)*w/2),y=Math.round((1-point.y)*h/2);
       if(Math.abs(point.z)>1 || x<12 || x>w-12 || y<92 || y>h-(w<=980?142:96))continue;
-      const left=Math.max(8,Math.min(w-258,x-125));
-      if(y<(focused?173:134) && (left<320 || left+250>w-180))continue;
-      candidates.push({run,x,y,left,score:run===transit.state.tracked?-1:point.x**2+point.y**2});
+      const width=Math.min(w-16,run.cars?302:250);
+      const left=Math.max(8,Math.min(w-8-width,x-width/2));
+      if(y<(focused?173:134) && (left<320 || left+width>w-180))continue;
+      candidates.push({run,x,y,left,width,score:run===tracked?-1:point.x**2+point.y**2});
     }
     candidates.sort((a,b)=>a.score-b.score);
     for(const c of candidates) {
-      if(placed.some(p=>Math.abs(p.left-c.left)<258 && Math.abs(p.y-c.y)<72))continue;
-      const {run:r,x,y,left}=c, i=placed.length;
+      if(placed.some(p=>p.left<c.left+c.width+8 && c.left<p.left+p.width+8 && Math.abs(p.y-c.y)<72))continue;
+      const {run:r,x,y,left,width}=c, i=placed.length;
       placed.push(c);
       if(!pool[i]) {
         const el=document.createElement('div');
         el.className='vehicle-label';
-        el.innerHTML='<div><b></b><span></span></div><div><time></time><span></span><strong></strong></div>';
+        el.innerHTML='<div><b></b><span></span></div><div><time></time><span></span><strong></strong></div>'+
+          '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg><span></span></button>';
+        el.lastChild.onclick=()=>{
+          if(el.run===transit.state.tracked)transit.track(null);
+          else transit.follow(el.run);
+        };
         wrap.append(el);
         pool.push(el);
       }
-      const el=pool[i], [top,info]=el.children;
+      // Keep a moving button on the same DOM node when priorities change.
+      const slot=pool.findIndex((el,j)=>j>=i && el.run===r);
+      if(slot>i)[pool[i],pool[slot]]=[pool[slot],pool[i]];
+      const el=pool[i], [top,info,button]=el.children;
       el.hidden=false;
+      el.style.width=width+'px';
       el.style.transform='translate('+left+'px,'+(y-66)+'px)';
       el.style.setProperty('--pin',x-left+'px');
-      if(el.run!==r) {
+      const following=r===tracked;
+      if(el.run!==r || el.following!==following) {
+        el.following=following;
+        el.classList.toggle('following',following);
+        button.hidden=!r.cars;
+        button.lastChild.textContent=following?'Lepas':'Ikuti';
+        button.setAttribute('aria-label',button.lastChild.textContent+' '+serviceName(r)+' ke '+r.to);
         el.run=r;
         el.dataset.tripId=r.id;
         el.dataset.routeId=r.route.id;
@@ -90,7 +108,13 @@ function vehicleLabels(wrap,transit,places) {
       if(placed.length>=(focused?12:5))break;
     }
     for(let i=placed.length;i<pool.length;i++)pool[i].hidden=true;
-    for(const [r,el] of places)el.hidden=placed.some(p=>Math.abs(p.left+125-r.left)<130+r.width/2 &&
+    // Keep the exit reachable even underground, zoomed out or with labels off.
+    release.hidden=!tracked || placed.some(p=>p.run===tracked && tracked.cars);
+    if(!release.hidden && release.run!==tracked) {
+      release.run=tracked;
+      release.firstElementChild.textContent=serviceName(tracked) || 'KA jarak jauh';
+    }
+    for(const [r,el] of places)el.hidden=placed.some(p=>Math.abs(p.left+p.width/2-r.left)<(p.width+r.width)/2+5 &&
       r.top>p.y-71 && r.top<p.y+24);
   };
 }

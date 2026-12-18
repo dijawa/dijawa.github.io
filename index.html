@@ -15,13 +15,16 @@
   header{display:flex;align-items:center;gap:15px;top:19px;left:21px}
   h1{margin:0;font-size:24px;letter-spacing:-1.35px;font-weight:850}
   h1 span,#area{color:var(--lime)}
-  header div{border-left:1px solid #fff5;padding-left:14px;font:11px/1.65 monospace}
-  #area{display:block;font-weight:bold}
-  #jump{display:block;position:relative;pointer-events:auto}
-  #area:after{content:' ⌄';color:white}
-  #jump:focus-within{outline:1px solid var(--lime)}
-  #region{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-  #region option,#region optgroup{color:#111;background:white}
+  header div{border-left:1px solid #fff5;padding-left:14px;font:11px/1.65 monospace;max-width:calc(100vw - 425px)}
+  #coords{display:block;margin-top:4px;white-space:nowrap}
+  #area{overflow:hidden;text-overflow:ellipsis;font-weight:bold}
+  #jump{pointer-events:auto;width:max-content;max-width:calc(100% + 12px);text-shadow:inherit;justify-content:flex-start;gap:5px;
+    margin:-3px -6px;padding:3px 6px;border-radius:7px}
+  #jump svg{width:13px;height:13px;flex:none;filter:drop-shadow(0 1px 2px #0009)}
+  #jump:after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+    transform:translateY(-2px) rotate(45deg);flex:none;margin-left:2px}
+  #jump[aria-expanded=true]:after{transform:translateY(1px) rotate(225deg)}
+  #jump:is(:hover,:focus-visible,[aria-expanded=true]){background:#102322ed;outline:1px solid var(--lime)}
   header,#scale{z-index:3}
   #scale{right:23px;top:20px;display:flex;gap:18px;align-items:center;font:11px monospace;text-align:right}
   #bar{border:solid white;border-width:0 1px 1px;display:block;height:6px;margin-top:5px}
@@ -72,10 +75,34 @@
   .sheet h2{font-size:16px;letter-spacing:-.025em;margin:1px 0 14px;font-weight:700}
   .dismiss{position:absolute;right:13px;top:11px;width:32px;height:32px;background:#1239310b}
   .dismiss svg{width:16px}
+  #regionMenu{position:fixed;z-index:6;width:min(332px,100vw - 24px);display:flex;flex-direction:column;
+    background:var(--paper);color:var(--ink);padding:10px;border:1px solid white;border-radius:18px;
+    font:500 13px/1.35 system-ui;box-shadow:var(--panel-shadow)}
+  #regionMenu label{display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:11px;
+    background:white;border:1px solid #216454;color:#216454;box-shadow:0 0 0 2px #21645414}
+  #regionMenu svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:2;fill:none}
+  #regionSearch{width:100%;min-width:0;height:40px;outline:none;border:0;background:none;color:inherit;font:inherit}
+  #regionSearch::placeholder{color:#607571}
+  #regionOptions{margin-top:8px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #regionOptions [role=group]>span{display:block;padding:12px 10px 5px;color:#536c67;
+    font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+  #regionOptions [role=option]{padding:9px 11px;cursor:pointer;border-radius:9px}
+  #regionOptions [aria-selected=true]{background:var(--ink);color:var(--lime)}
+  #regionEmpty{text-align:center;padding:16px 6px;color:#536c67}
+  @media(pointer:coarse){#regionSearch{font-size:16px}#regionOptions [role=option]{padding-block:13px}}
   .choices{gap:5px;margin:0 0 10px}
   .choices button{background:#1733300b;flex:1;height:37px;font-size:12px;font-weight:600;border-radius:11px}
+  #weather{flex-wrap:wrap}
   #weather button{height:66px;flex-direction:column;font-size:11px}
   #weather svg{width:22px;height:22px}
+  #weather #realtime{flex:1 0 100%;height:auto;min-height:57px;flex-direction:row;justify-content:flex-start;
+    text-align:left;font-size:13px;gap:10px;padding:10px 12px;white-space:normal}
+  #realtime svg{flex:none}
+  #realtime small{display:block;font-weight:500;font-size:11px;line-height:1.5;margin-top:2px}
+  #realtime.on:after{content:"✓";margin-left:auto;font-size:16px}
+  #weatherDetails{font-size:11px;color:#47615d;line-height:1.6;padding:0 3px 8px;border-bottom:1px solid var(--rule)}
+  #weatherDetails a{color:inherit}
+  #weatherNow{float:right;color:#175f50;font-weight:650;padding:3px 6px;background:#21645412}
   .choices button.on{background:var(--lime)}
   .switch{width:100%;height:42px;gap:11px;justify-content:flex-start;border-radius:8px;position:relative}
   .switch+.switch{border-top:1px solid var(--rule);border-radius:0}
@@ -84,6 +111,13 @@
   .switch:after{right:17px;width:14px;height:14px;background:white;box-shadow:0 1px 2px #0c282747}
   .switch.on:before{background:#216656}
   .switch.on:after{right:4px;background:var(--lime)}
+  #soundSheet h2{margin-bottom:6px}
+  #soundSheet label{margin-top:5px}
+  #soundSheet h3{margin:12px 0 2px;font-size:10px;color:#526965;text-transform:uppercase;letter-spacing:.09em}
+  #soundSheet .switch svg{color:#397267}
+  #soundSheet .switch:not(.on) svg{color:#788986}
+  #soundSheet #masterSound{font-weight:650}
+  #soundSheet #masterSound+.caption{margin-bottom:3px}
   .sheet label,.caption{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px}
   .sheet input{height:24px}
   .sheet output{font-weight:700;font-variant-numeric:tabular-nums}
@@ -120,7 +154,7 @@
     font:600 11px system-ui;background:#102322de;box-shadow:0 1px 4px #0005;border-radius:12px;padding:2px 9px}
   .tag:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--dot)}
   .tag span{overflow:hidden;text-overflow:ellipsis}
-  .vehicle-label{position:absolute;left:0;top:0;width:250px;padding:6px 9px;border-radius:10px;
+  .vehicle-label{position:absolute;left:0;top:0;padding:6px 9px;border-radius:10px;
     background:#102322f2;border:1px solid #ffffff38;box-shadow:0 2px 8px #0005;
     font:600 11px/17px system-ui;font-variant-numeric:tabular-nums}
   .vehicle-label:after{content:"";position:absolute;top:100%;left:var(--pin);height:18px;border-left:2px solid var(--route)}
@@ -132,6 +166,16 @@
   .vehicle-label div+div{color:#c4d9d5;font-weight:500}
   .vehicle-label time,.vehicle-label strong{flex:none;color:var(--lime)}
   .vehicle-label strong{margin-left:auto;color:white}
+  .vehicle-label:has(button:not([hidden])){padding-right:61px}
+  .vehicle-label button{pointer-events:auto;position:absolute;right:4px;top:3px;width:48px;height:40px;
+    flex-direction:column;gap:1px;line-height:14px;border-radius:7px;background:#d6ef571c;color:var(--lime)}
+  .vehicle-label button svg{width:16px;height:16px}
+  .vehicle-label.following{border-color:var(--lime)}
+  .vehicle-label.following button,.vehicle-label button:is(:hover,:focus-visible){background:var(--lime);color:var(--ink)}
+  #releaseCamera{position:fixed;top:69px;left:16px;z-index:3;gap:12px;padding:8px 13px;border-radius:18px;
+    font:600 12px system-ui;background:#102322f2;color:var(--lime);border:1px solid var(--lime);box-shadow:0 2px 8px #0005}
+  #releaseCamera span{color:white}
+  #exitTransit:not([hidden])+#releaseCamera{top:106px}
   .tag:hover:before{background:#143d38}
   #modes{display:grid;grid-template-columns:repeat(4,1fr)}
   #modes button:nth-last-child(-n+2){grid-column:span 2}
@@ -226,7 +270,7 @@
   }
   @media(max-width:680px),(max-height:480px){
     #bar,#metres,#fps{display:none}
-    header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px}
+    header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px;max-width:calc(100vw - 212px)}
     h1{font-size:min(4.6vw,20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
     #mapbox{--diameter:102px;left:12px}
     #mapToggle{width:32px;height:32px;bottom:-3px;right:-4px}
@@ -241,7 +285,7 @@
     body.sheet-open :is(#mapbox,#cameraTools),#mapbox.expanded+#cameraTools{visibility:hidden}
   }
   @media(max-width:375px){
-    header div{max-width:calc(100vw - 204px)}#area{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#coords{font-size:9px}
+    header div{max-width:calc(100vw - 204px)}#coords{font-size:9px}
     .transport{gap:6px;padding-right:33px}#play{width:36px;height:36px}
     #clock{font-size:18px}.time-display{width:48px}#live{min-width:46px}
     .timeline div{font-size:9px}.timeline div span:nth-child(even){display:none}
@@ -269,7 +313,10 @@
 <canvas id="c"></canvas>
 <div id="labels-layer"></div>
 <button id="exitTransit" hidden aria-label="Keluar dari tampilan rute" title="Kembali ke semua lokasi"><span></span> ×</button>
-<header><h1>JABODE<span>TABEK</span></h1><div><label id="jump"><span id="area">Gambir</span><select id="region" aria-label="Pilih kawasan">
+<button id="releaseCamera" hidden title="Berhenti mengikuti (Esc)"><span></span> Lepas ×</button>
+<header><h1>JABODE<span>TABEK</span></h1><div>
+    <button id="jump" data-icon="search" aria-label="Cari kawasan" aria-expanded="false" aria-controls="regionMenu" title="Cari kawasan"><span id="area">Gambir</span></button>
+    <select id="region" aria-label="Pilih kawasan" hidden>
     <option value="">Pilih kawasan…</option>
     <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
     <option value="metro">Jabodetabek · Daratan</option>
@@ -328,7 +375,15 @@
     </optgroup>
     <optgroup label="Kepulauan Seribu"><option value="seribu">Pulau Pramuka</option>
     <option value="tidung">Pulau Tidung</option><option value="pari">Pulau Pari</option><option value="sebira">Pulau Sebira</option></optgroup>
-    </select></label><span id="coords"></span></div></header>
+    </select><span id="coords"></span></div></header>
+<section id="regionMenu" aria-label="Pilih kawasan" hidden>
+  <label data-icon="search">
+    <input id="regionSearch" type="search" role="combobox" autocomplete="off" spellcheck="false" enterkeyhint="go"
+      aria-label="Cari kawasan atau lokasi" placeholder="Cari kawasan atau lokasi…" aria-autocomplete="list" aria-expanded="false" aria-controls="regionOptions">
+  </label>
+  <div id="regionOptions" role="listbox" aria-label="Kawasan dan lokasi"></div>
+  <div id="regionEmpty" role="status" hidden>Lokasi tidak ditemukan.</div>
+</section>
 <div id="scale"><div><span id="metres"></span><i id="bar"></i></div><div id="compass" title="Arah utara"><i id="needle"></i></div></div>
 <aside id="mapbox" aria-label="Navigasi peta">
   <div class="atlas">
@@ -367,7 +422,7 @@
       <button id="network" data-icon="train" aria-controls="transitSheet" aria-expanded="false">Transit</button>
       <button id="layers" data-icon="layers" aria-controls="viewSheet" aria-expanded="false">Tampilan</button>
       <button id="settings" data-icon="sliders" aria-controls="options" aria-expanded="false">Setelan</button>
-      <button id="sound" data-icon="sound" title="Suara kota" class="on">Suara</button>
+      <button id="sound" data-icon="sound" title="Suara kota" aria-controls="soundSheet" aria-expanded="false">Suara</button>
     </div>
     <button id="collapse" data-icon="down" title="Ringkas panel" aria-expanded="true" aria-controls="body"></button>
   </div>
@@ -378,6 +433,12 @@
       <button data-icon="sun" data-mode="sun">Cerah</button>
       <button data-icon="rain" data-mode="rain">Hujan</button>
       <button data-icon="storm" data-mode="storm">Badai</button>
+      <button id="realtime" data-icon="realtime" data-mode="realtime"><span>Realtime<small id="weatherSummary" role="status">Ikuti lokasi kamera dan waktu WIB</small></span></button>
+    </div>
+    <div id="weatherDetails" hidden>
+      <button id="weatherNow">Gunakan jam Live</button>
+      <span id="weatherTime"></span><br>
+      Data <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
     </div>
     <button id="wind" data-icon="wind" class="switch on">Angin</button>
   </section>
@@ -417,6 +478,20 @@
     <button id="pointer" data-icon="pointer" class="switch">Koordinat kursor</button>
     <label for="hscale">Skala tinggi gedung<output id="hval" for="hscale">1.0×</output></label>
     <input id="hscale" type="range" min="1" max="3" step="0.1" value="1">
+  </section>
+  <section class="sheet" id="soundSheet" aria-labelledby="soundTitle" hidden>
+    <h2 id="soundTitle">Suara kota</h2>
+    <button id="masterSound" data-icon="sound" class="switch on">Suara utama</button>
+    <label class="caption" for="volume">Volume<output id="volumeValue" for="volume">65%</output></label>
+    <input id="volume" type="range" min="0" max="100" value="65">
+    <h3>Lalu lintas</h3>
+    <button class="switch on" data-icon="car" data-audio="car">Mobil</button>
+    <button class="switch on" data-icon="moto" data-audio="moto">Motor</button>
+    <button class="switch on" data-icon="horn" data-audio="horn">Klakson</button>
+    <h3>Alam dan cuaca</h3>
+    <button class="switch on" data-icon="bird" data-audio="bird">Kicau burung</button>
+    <button class="switch on" data-icon="moon" data-audio="night">Jangkrik dan katak</button>
+    <button class="switch on" data-icon="storm" data-audio="rain">Hujan dan guntur</button>
   </section>
   <section class="sheet" id="options" aria-labelledby="settingsTitle" hidden>
     <h2 id="settingsTitle">Setelan</h2>

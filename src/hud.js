@@ -1,7 +1,16 @@
 import * as THREE from 'three';
+import { setupRegionPicker } from './region-picker.js';
+import { setupCityAudio } from './city-audio.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
+  car:'M3 11l2-6h14l2 6v7H3zM3 11h18M5 18v2m14-2v2M6 14.5h2m8 0h2',
+  moto:'M8 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 16l4-6h7l-5 6H5m14 0-5-11h-3M6 8h4l2 3',
+  horn:'M3 10h5l8-5v14l-8-5H3zM6 14l2 6h3l-2-5M19 9q3 3 0 6M8 10v4',
+  bird:'M3 18q6-2 7-9a5 5 0 0 1 10-1l2 2-3 1q-2 10-16 7zM6 16l-4-4 6 1M11 15l3-3M16 8h.1M12 18l-1 3',
+  moon:'M21 14A9.2 9.2 0 1 1 10 3a8 8 0 0 0 11 11ZM17 3v6m-3-3h6',
+  search:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M15.5 15.5 21 21',
+  realtime:'M13 18H7a4 4 0 1 1 0-8 6 6 0 0 1 11.5-1M22 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0M17 12v3l2 1',
   train:'M6 3h12q2 0 2 3v10q0 2-2 2H6q-2 0-2-2V6q0-3 2-3M4 11h16M12 3v8M8 15h.2M16 15h.2M8 18l-3 3M16 18l3 3M7 21h10',
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4m-9 7h1m4 0h1m4 0h.1M7 17h1m4 0h1',
   sliders:'M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 0-6 0 3 3 0 1 0 6 0M18 17a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
@@ -30,11 +39,12 @@ function icon(button, name) {
   button.querySelector('svg')?.remove();
   const fill = ['play','pause'].includes(name) ? 'currentColor' : 'none';
   button.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="'+fill+'" d="'+icons[name]+'"/></svg>');
-  if (!button.textContent.trim()) button.setAttribute('aria-label', button.title);
+  if (button.title && !button.textContent.trim()) button.setAttribute('aria-label', button.title);
 }
 
-export function setupPanel(state) {
+export function setupPanel(state, stopFollowing) {
   document.querySelectorAll('[data-icon]').forEach(b => icon(b, b.dataset.icon));
+  setupRegionPicker();
   const ui=$('ui'), atlas=$('mapbox');
   let active=null;
   function sheet(trigger) {
@@ -93,7 +103,7 @@ export function setupPanel(state) {
     } else if(atlas.classList.contains('expanded')){
       mapSize(false);
       $('mapToggle').focus();
-    }
+    } else stopFollowing();
   });
   $('collapse').onclick = () => {
     sheet(null);
@@ -108,7 +118,7 @@ export function setupPanel(state) {
   const observer=new MutationObserver(changes=>{
     for(const change of changes) syncPressed(change.target);
   });
-  for(const button of ui.querySelectorAll('.choices button,.switch,#live,#sound')){
+  for(const button of ui.querySelectorAll('.choices button,.switch,#live')){
     syncPressed(button);
     observer.observe(button,{attributes:true,attributeFilter:['class']});
   }
@@ -130,50 +140,44 @@ export function setupPanel(state) {
   }
   function clock(mode) {
     state.clock = mode;
+    $('weatherNow').hidden = mode==='live';
     $('live').classList.toggle('on', mode === 'live');
     $('play').title = mode === 'paused' ? 'Jalankan waktu' : 'Jeda waktu';
     icon($('play'), mode === 'paused' ? 'play' : 'pause');
   }
   $('play').onclick = () => clock(state.clock === 'paused' ? 'play' : 'paused');
   $('live').onclick = () => clock(state.clock === 'live' ? 'paused' : 'live');
+  $('weatherNow').onclick = () => clock('live');
   $('time').addEventListener('input', () => clock('paused'));
   group('speeds', ({speed}) => { state.speed = +speed; clock('play'); });
   group('weather', ({mode}) => {
     state.weather=mode;
+    $('weatherDetails').hidden=mode!=='realtime';
+    if (mode!=='realtime') $('weatherSummary').textContent='Ikuti lokasi kamera dan waktu WIB';
     icon($('climate'),mode);
   });
   group('days', ({mode}) => { state.day = mode; });
-  for (const id of ['wind','pointer','ortho','sound']) {
+  for (const id of ['wind','pointer','ortho']) {
     $(id).onclick = () => {
       state[id] = $(id).classList.toggle('on');
-      if(id==='sound') icon($(id),state.sound?'sound':'mute');
     };
   }
 
-  // Aktifkan derau suasana setelah interaksi pertama.
-  let audio, gain, filter, previous;
-  function start() {
-    if (!state.sound || !window.AudioContext) return;
-    audio = new AudioContext();
-    const noise = audio.createBuffer(1, audio.sampleRate * 4, audio.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    const src = audio.createBufferSource();
-    src.buffer = noise; src.loop = true;
-    filter = audio.createBiquadFilter();
-    gain = audio.createGain(); gain.gain.value = 0;
-    src.connect(filter).connect(gain).connect(audio.destination);
-    src.start();
-    document.removeEventListener('click', start);
+  return setupCityAudio(icon);
+}
+
+export function reportWeather(reading,live,loading) {
+  let summary=loading?'Memuat cuaca…':'Cuaca tidak tersedia';
+  let timing=loading?'Lokasi kamera':'Memakai mode Otomatis';
+  if (reading) {
+    const parts=[reading.name];
+    if (Number.isFinite(reading.temperature)) parts.push(Math.round(reading.temperature)+' °C');
+    if (Number.isFinite(reading.wind)) parts.push('Angin '+Math.round(reading.wind)+' km/jam');
+    summary=parts.join(' · ');
+    timing=(live?'Terkini':'Prakiraan')+' · '+reading.time+' WIB';
   }
-  document.addEventListener('click', start);
-  return weather => {
-    if (!audio || previous === weather + state.sound) return;
-    previous = weather + state.sound;
-    const wet = weather === 'rain' || weather === 'storm';
-    filter.frequency.setTargetAtTime(wet ? 3800 : 300, audio.currentTime, .3);
-    gain.gain.setTargetAtTime(state.sound ? (weather === 'storm' ? .076 : .034) : 0, audio.currentTime, .12);
-  };
+  if ($('weatherSummary').textContent!==summary) $('weatherSummary').textContent=summary;
+  if ($('weatherTime').textContent!==timing) $('weatherTime').textContent=timing;
 }
 
 export function navigation(data, labels, controls, state, coordinates, go) {
