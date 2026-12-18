@@ -4,7 +4,7 @@ import {cityLife,cityPresets} from './city-life.js';
 import { junctions } from './junctions.js';
 import { respond } from './incidents.js';
 import { boardingPresets, doors, exchange, platformSide } from './boarding.js';
-import { CLIP_SIT, CLIP_JOG, CLIP_STAIR_UP, CLIP_STAIR_DN, UPPER_CHAT, UPPER_PHONE, UPPER_TAP_CARD } from './models/human-rig-bat.js';
+import { CLIP_SIT, CLIP_JOG, PROFILE_JOGGER, CLIP_STAIR_UP, CLIP_STAIR_DN, UPPER_CHAT, UPPER_PHONE, UPPER_TAP_CARD } from './models/human-rig-bat.js';
 
 const pi=Math.PI,ease=THREE.MathUtils.smoothstep;
 const feeders=[
@@ -59,13 +59,13 @@ function pedestrians(a,kind,width,t){
 
 function leisure(a,t){
   for(const side of [-1,1]){
-    a.box(-6,.54,side*4,0,3.6,.14,.76,0x9f643f);
-    a.box(-6,.93,side*4.33,0,3.6,.82,.13,0xaf7547);
-    for(const x of [-7.35,-4.65])a.box(x,.22,side*4,0,.19,.5,.65,0x364350);
+    a.box(-6,.38,side*4,0,3.6,.14,.76,0x9f643f);
+    a.box(-6,.79,side*4.33,0,3.6,.82,.13,0xaf7547);
+    for(const x of [-7.35,-4.65])a.box(x,.16,side*4,0,.19,.32,.65,0x364350);
     for(let i=0;i<3;i++)a.person(200+4*side+i,-7+i,.04,side*3.87,side*pi/2,null,i?UPPER_CHAT:UPPER_PHONE,undefined,CLIP_SIT);
     for(let j=0;j<3;j++){
       const f=t*.41+(2*j+Number(side>0))*pi/3;
-      a.person(400+j+4*side,3+Math.sin(f)*5.6,0,Math.cos(f)*4.2,f,t*2.1,0,undefined,CLIP_JOG);
+      a.person(400+j+4*side,3+Math.sin(f)*5.6,0,Math.cos(f)*4.2,f,t*2.1,0,PROFILE_JOGGER,CLIP_JOG);
     }
   }
 }

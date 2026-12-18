@@ -5,7 +5,7 @@ import { commitInstances } from './viewport.js';
 import { umbrellas } from './street-props.js';
 import { G } from './shaders.js';
 import {
-  createMesoHumanGeometry, createHumanMaterials, createPedContactShadowResources, deterministicSeedHash,
+  createHumanGeometry, createMesoHumanGeometry, createHumanMaterials, createPedContactShadowResources, deterministicSeedHash,
   generateContinuousHumanTraits, packAgeBuildRain, CLIP_IDLE, CLIP_WALK, CLIP_JOG,
   CLIP_STRIDE_CYCLE_M, UPPER_CHAT, UPPER_PHONE, UPPER_UMBRELLA, PROFILE_OFFICE, PROFILE_RESIDENT,
   PROFILE_TOURIST, PROFILE_STUDENT, PROFILE_JOGGER
@@ -98,7 +98,7 @@ function population(r, friday) {
       const seed = r.id*3571+i;
       const t = generateContinuousHumanTraits(seed,0,PROFILE_JOGGER,.5,friday);
       // Kecepatan per lajur menjaga jarak antarpelari saat menyalip.
-      return {...t,clip:CLIP_JOG,scale:t.scaleY*1.1,speed:r.speed,upper:0,
+      return {...t,clip:CLIP_JOG,scale:t.scaleY,speed:r.speed,upper:0,
         offset:(start+(i+deterministicSeedHash(seed,12)*.72)/r.count)%1,
         phase:deterministicSeedHash(seed,21),threshold:deterministicSeedHash(seed,7)};
     });
@@ -115,7 +115,7 @@ function population(r, friday) {
       r.kind==='campus' ? PROFILE_STUDENT : plaza ? PROFILE_TOURIST : PROFILE_RESIDENT;
     const t = generateContinuousHumanTraits(seed++,0,profile,.5,friday);
     const clip = idle ? CLIP_IDLE : jog ? CLIP_JOG : CLIP_WALK;
-    const scale = t.scaleY * 1.1;
+    const scale = t.scaleY;
     const speed = (jog ? 2.65 : 1.04 + random()*.53) * t.speedMul;
     const offset = idle ? (Math.floor(i/7)*7+2.5)/count : random();
     return { ...t, clip, scale, speed, idle, offset:Math.min(.96,offset),
@@ -142,7 +142,7 @@ export function createPedestrians(world, routes) {
   const loops = gbkLanes(), pose = {};
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   const visible = new Set();
-  let batch, rainGear, time = 0, lastDay, wasActive = false;
+  let batch, nearGeometry, farGeometry, rainGear, time = 0, lastDay, wasActive = false;
   function update(view,changed,dt,hour,day,weather,density,events) {
     time += dt;
     const active = density>0 && view.height < (view.eco ? 420 : 1150);
@@ -181,6 +181,16 @@ export function createPedestrians(world, routes) {
     rainGear?.reset();
     const {people,shadows,attrs} = batch;
     const [anim,upper,meta] = attrs;
+    // Reuse instance buffers so zooming does not reset identities or gait phases.
+    farGeometry ??= people.geometry;
+    const close = view.height < (view.eco ? 45 : 90);
+    if (close && !nearGeometry) {
+      nearGeometry = createHumanGeometry();
+      for (const name of ['aAnim0','aAnim1','aMeta']) {
+        nearGeometry.setAttribute(name,farGeometry.getAttribute(name));
+      }
+    }
+    people.geometry = close ? nearGeometry : farGeometry;
     const factor = density*(weather==='storm' ? .16 : weather==='rain' ? .47 : 1)*(view.eco ? .5 : 1);
     let n = 0;
     outer: for (const r of visible) {
@@ -209,13 +219,13 @@ export function createPedestrians(world, routes) {
         const umbrella=wet&&p.clip!==CLIP_JOG&&p.seed24%4!==0;
         if(umbrella)rainGear.draw(x,y,z,heading,p.scale,p.seed24);
         matrix.makeRotationY(heading);
-        matrix.scale(scale.set(p.scaleX*1.18,p.scale,p.scaleZ*1.18)).setPosition(x,y,z);
+        matrix.scale(scale.set(p.scaleX,p.scale,p.scaleZ)).setPosition(x,y,z);
         people.setMatrixAt(n,matrix);
         people.setColorAt(n,color.fromArray(p.rgb));
         const phase = p.phase+(p.idle ? time*.4 : travel/(CLIP_STRIDE_CYCLE_M[p.clip]*p.scale));
         anim.setXYZW(n,p.clip,phase%1,0,0);
         upper.setXYZW(n,umbrella?UPPER_UMBRELLA:p.upper,umbrella?1:p.upper ? .85 : 0,0,0);
-        meta.setXYZW(n,p.seed24,packAgeBuildRain(p.ageNorm,p.buildNorm,weather==='sun' ? 0 : 1),p.traitWord,p.speed*.8);
+        meta.setXYZW(n,p.seed24,packAgeBuildRain(p.ageNorm,p.buildNorm,wet ? 1 : 0),p.traitWord,p.speed*.8);
         shadows.setMatrixAt(n,matrix.makeScale(1.6,1,1.05).setPosition(x,y+.015,z));
         n++;
       }

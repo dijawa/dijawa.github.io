@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {frame} from './street-actors.js';
-import {CLIP_JOG,CLIP_SIT,PROFILE_CHILD,PROFILE_OFFICE,PROFILE_PKL,PROFILE_PARKING,
+import {CLIP_JOG,CLIP_SIT,PROFILE_JOGGER,PROFILE_CHILD,PROFILE_OFFICE,PROFILE_PKL,PROFILE_PARKING,
   PROFILE_MUSICIAN,PROFILE_CONSTRUCTION,UPPER_DINE,UPPER_CHAT,UPPER_HAIL_WAVE} from './models/human-rig-bat.js';
 import {basins} from './runoff.js';
 
@@ -205,8 +205,7 @@ function show(a,t,id){
     for(const side of [-1,1])for(let i=0;i<11;i++){
       const x=i===0?bx+side*1.3:i===10?bx*.18:(i%3-1)*17+bx*.34;
       const z=i===0?bz:i===10?side*50:side*(Math.floor((i-1)/3)*13+2)+bz*.42;
-      a.person(520+side*19+i,x,0,z,Math.atan2(z-bz,bx-x),t*3,0,PROFILE_OFFICE,CLIP_JOG,false,side>0?red:0x2374fb);
-      a.light(x,1.23,z,Math.atan2(z-bz,bx-x),.38,.53,.54,side>0?0xff3929:0x388dfc);
+      a.person(520+side*19+i,x,0,z,Math.atan2(z-bz,bx-x),t*3,0,PROFILE_JOGGER,CLIP_JOG,false,side>0?red:0x2374fb);
     }
     return;
   }

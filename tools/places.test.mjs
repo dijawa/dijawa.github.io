@@ -60,6 +60,13 @@ test('walkers move, stay in view, respond to weather and disappear at zero densi
     assert(view.visible(p.x,p.y+1,p.z,1.3,false));
   }
   assert(frame(1,'storm').count<count);
+  const far = mesh.geometry;
+  const near = frame(1,'sun',30).geometry;
+  assert(near.index.count > far.index.count);
+  for (const name of ['aAnim0','aAnim1','aMeta']) {
+    assert.equal(near.getAttribute(name),far.getAttribute(name));
+  }
+  assert.equal(frame().geometry,far);
   assert.equal(frame(0).visible,false);
   assert.equal(frame().count,count);
   assert.equal(frame(1,'sun',4000).visible,false);
