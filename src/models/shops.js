@@ -28,9 +28,19 @@ export function shop({box,light,text,detail},key){
   const pharmacy=key==='kimia'||key==='k24';
   const cafe=key==='indomaretpoint'||key==='familymart'||key==='lawson';
   box(0xaaa39a,0,.79,0,14,.7,12);
-  box(white,0,3.6,-2,13,5,7.5);
+  if(detail){
+    box(white,0,3.6,-2.86,13,5,5.78);
+    for(const s of [-1,1]){
+      box(white,s*3.6,3.6,.87,5.8,5,1.76);
+      box(glass,s*3.35,3.12,1.78,5.3,3.78,.16);
+    }
+    box(coal,0,2.89,.07,1.4,3.52,.06);
+    box(white,0,5.4,.87,1.4,1.4,1.76);
+  }else{
+    box(white,0,3.6,-2,13,5,7.5);
+    box(glass,0,3.12,1.78,12,3.78,.16);
+  }
   box(0x646c71,0,6.11,-2,13.2,.22,7.65);
-  box(glass,0,3.12,1.78,12,3.78,.16);
   box(white,0,5.08,2.56,13.6,.27,2);
   for(let i=0;i<3;i++)light(bands[i],0,6.12-i*.34,3.49,13.58,.34,.21);
   box(coal,5.5,4.04,5.16,.18,6,.18);

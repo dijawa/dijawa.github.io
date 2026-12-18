@@ -5,6 +5,7 @@ import { jakartaDate, todayMode } from './timetable.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
+  explore:'M3 7h4l2-3h6l2 3h4v12H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   car:'M3 11l2-6h14l2 6v7H3zM3 11h18M5 18v2m14-2v2M6 14.5h2m8 0h2',
   moto:'M8 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 16l4-6h7l-5 6H5m14 0-5-11h-3M6 8h4l2 3',
   horn:'M3 10h5l8-5v14l-8-5H3zM6 14l2 6h3l-2-5M19 9q3 3 0 6M8 10v4',
@@ -332,6 +333,10 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     const region=islands?'Kepulauan Seribu':height>40000?'Jabodetabek':
       district || (regional?'Jabodetabek':'DKI Jakarta');
     let name=region, best=1500;
+    for(const site of state.events?.active??[]){
+      const distance=Math.hypot(site.x-controls.target.x,site.z-controls.target.z);
+      if(distance<Math.min(best,55)){name=site.location;best=distance;}
+    }
     for (const [label, point] of labels) {
       const d = Math.hypot(point.x - x, point.z - z);
       if (d < best) { best = d; name = label; }

@@ -11,7 +11,8 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ## Kontrol
 
-- **Tampilan → Simulasi Acara** menyediakan demo damai di Monas, Bundaran HI dan DPR/MPR, upacara 17 Agustus, HUT Jakarta dan Festival Kuliner Betawi. Aktifkan beberapa sakelar sekaligus atau pilih **Lihat** untuk memusatkan kamera. Semua acara fiktif, tanpa jadwal atau dampak pada lalu lintas. Saat halaman dimuat ulang semua sakelar acara kembali mati.
+- **Tampilan → Simulasi Acara** menyediakan demo damai di pelataran selatan Monas, teras Plaza Indonesia di Bundaran HI dan sisi luar gerbang DPR/MPR di Gatot Subroto. Pilih **Lihat** untuk mengaktifkan acara sekaligus memusatkan kamera. Gunakan sakelar untuk menyalakan beberapa acara atau mematikannya satu per satu.
+- Lihat barisan dan pengibaran bendera saat **Upacara 17 Agustus**, panggung **HUT Jakarta** di Lapangan Banteng, serta deretan kios **Festival Kuliner Betawi** di Monas. Gerakan peserta berulang secara mandiri, terpisah dari jam simulasi. Semua acara fiktif. Demo memperlambat arus kendaraan di sekitar lokasi. Saat halaman dimuat ulang semua acara kembali mati.
 - Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke Gambir.
 - Aplikasi dimulai pada pukul 07.41 dengan waktu berjalan 1×. Tombol jeda dan penggeser waktu menghentikan simulasi angkutan umum. Setelan menyediakan 1×, 6× dan 30×. Live mengikuti jam dan kalender Jakarta. Auto memakai jadwal cuaca simulasi, termasuk hujan sore.
 - **Cuaca → Realtime** mengikuti pusat kamera. Pilih **BMKG** (pilihan awal) atau **Open-Meteo**. Tekan **Gunakan jam Live** untuk mengikuti waktu Jakarta. Jam simulasi memakai tanggal hari ini dalam WIB.
@@ -26,6 +27,22 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 - Buka **Suara** untuk mengatur volume atau mematikan semua suara. Mobil, motor, klakson, kicau burung, jangkrik dan katak, serta hujan dan guntur memiliki sakelar masing-masing. Suara kendaraan mengikuti lalu lintas di sekitar kamera. Burung terdengar pada pagi dan siang yang kering, sedangkan jangkrik dan katak terdengar malam hari. Pengaturan tersimpan di peramban.
 - Pilih **Aktivitas pejalan kaki** dari daftar kawasan kiri atas untuk melihat pelataran Monas, pelari di GBK, Pasar Jaya Gondangdia, Plaza Indonesia, atau Hotel Borobudur dari dekat. Di **Hari**, geser **Kepadatan pejalan kaki** dari 0% sampai 100%. Jam, jenis hari, dan cuaca memengaruhi jumlah orang. Pejalan kaki dan lalu lintas jalan biasa tetap bergerak saat jam simulasi dijeda.
 - Pilih **Lari di GBK** untuk melihat pelari mengitari Stadion Utama. Ada juga pelari di lintasan atletik dalam stadion. Keduanya paling ramai pada pagi dan sore hari. Di HP, pelari juga terlihat dari dekat dalam Mode hemat. Di desktop, matikan Mode hemat untuk melihat pelari.
+
+## Aktivitas jalan dan penumpang
+
+- Di pencarian kawasan kiri atas, pilih **Zebra cross** untuk melihat antrean per kendaraan, lampu rem dan sein, motor menyelinap, kendaraan berbelok atau berputar balik, serta polisi yang memberi isyarat. Simpang dengan setidaknya tiga lengan yang dipetakan memakai simulasi ini saat dilihat dari dekat. Pejalan kaki menunggu fase khusus saat kedua arah kendaraan mendapat lampu merah.
+- Cari **Jembatan penyeberangan**, **ATM Center**, **Alfamart**, **Halte Angkot**, atau **Bangku taman dan olahraga**. Pilih cuaca **Hujan** untuk melihat payung. Kepadatan nol menyembunyikan pejalan kaki dinamis.
+- Cari **Naik turun** lalu pilih KRL, MRT, LRT atau TransJakarta. Pintasan memilih kedatangan sesuai kalender, menutup filter transit dan menjalankan jam simulasi pada 1×. Animasi pintu dan penumpang mengikuti waktu berhenti di peron permukaan dan layang. Saat kamera dekat, bagian atas halte dan stasiun generik disembunyikan agar peron terlihat.
+- Cari **Mikrotrans JakLingko**, **Bus pengumpan**, **Angkot mengetem** atau **Ojol** untuk melihat contoh penjemputan. Keempatnya memakai lintasan pendek berulang dengan waktu ilustratif.
+- Di **Tampilan → Kejadian di jalan**, tekan **Lihat** untuk menjalankan simulasi kecelakaan di Jakarta Timur, kebakaran gedung di Depok, ambulans melintas di Bogor atau perbaikan jalan di Bekasi. Kendaraan di sekitar kejadian berpindah lajur. Atur **Sirene darurat** dari panel **Suara**. Sakelar kejadian memulihkan arus biasa ketika dimatikan.
+
+## Jelajah dan aktivitas kota
+
+- Klik ikon kamera di atas tombol zoom. Pilih **Jalan kaki** atau **Drone bebas**, lalu seret untuk melihat sekeliling. Gunakan WASD atau tombol arah pada layar. Drone naik dengan E dan turun dengan Q. **Keluar** atau Esc kembali ke peta. Mode ini bebas melewati objek, dengan tinggi mata tetap untuk jalan kaki.
+- **Ikuti mobil** dan **Ikuti motor** memilih kendaraan yang terlihat. Saat ruasnya berakhir kamera bisa berpindah ke kendaraan sejenis di dekatnya. **Kabin kereta** memprioritaskan kereta yang sedang diikuti di Transit, lalu mencari kereta yang tersedia di atas tanah. Jalankan jam untuk melihat perjalanan. Kamera keluar ketika kereta memasuki terowongan atau perjalanannya selesai.
+- **Tur landmark** berpindah lokasi setiap tujuh detik. Untuk menyimpan sudut pandang peta, beri nama dan klik **Simpan** di panel Jelajah. Favorit tersimpan di browser pada alamat aplikasi yang sama.
+- Cari **Banjir** untuk melihat contoh genangan ketika badai. Pintasan mengaktifkan Badai dan mengisi genangan. Pilih Cerah untuk melihat air surut. Zona, kedalaman, dan waktu surut merupakan ilustrasi untuk diorama, bukan data bencana aktual.
+- Cari **Kehidupan kota** dan **Khas Jabodetabek** untuk memilih adegan. Pintasan mengatur jam simulasi dan menampilkan acara musiman tanpa harus menunggu tanggalnya. Mode Live keluar dari pratinjau musiman. Pilih **Hari ini** untuk siklus hari sesuai kalender Jakarta. Ramadan mengikuti kalender Hijriah sipil di browser. Jadwal pertandingan GBK, konser JIS dan aktivitas warga merupakan simulasi.
 
 ## Kemacetan dan transportasi umum
 

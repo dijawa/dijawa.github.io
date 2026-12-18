@@ -4,6 +4,8 @@ import { powerGrid } from './models/utilities.js';
 import { roadside, crossingModel, tollModel, signalModel } from './models/roadside.js';
 import { collections, lifeModel } from './models/street-life.js';
 import { destination } from './models/destinations.js';
+import { streetActivity } from './street-activity.js';
+import { signalPhase } from './junctions.js';
 
 export async function loadInfrastructure(){
   const response=await fetch('data/infrastructure.bin.gz');
@@ -144,7 +146,8 @@ export function infrastructure(data,world,view,network,jumps){
   }
   for(const [x,n,arms] of data.signals)for(const row of arms){
     const phase=Math.abs(Math.cos(row[2]-arms[0][2]))<.7?28:0;
-    add('signal',row,signalModel,{width:row[3],phase:phase+Math.floor(Math.abs(x+n))%56});
+    add('signal',row,signalModel,{width:row[3],phase:phase+Math.floor(Math.abs(x+n))%56,
+      junction:arms.length>=3?[x,n,Number(phase>0)]:null});
   }
 
   function jump(id,name,rows,x,n,height,angle=0){
@@ -154,7 +157,7 @@ export function infrastructure(data,world,view,network,jumps){
   }
   jump('gateRail','Perlintasan KRL',data.cross,-11200,-11500,66,42);
   jump('gateTol','Gerbang tol',data.toll.filter(r=>r[3]===3),-11500,-11000,73,-56);
-  jump('jpo','Jembatan penyeberangan',data.jpo,-14200,-10300,65,43);
+  jump('jpo','Jembatan penyeberangan',data.jpo,-14200,-10300,44,58);
   jump('apill','Simpang dan lampu lalu lintas',data.signals.filter(r=>r[2].length>=4).map(([x,n])=>[x,n,0]),-2200,-23000,90,41);
   jump('restArea','Rest area',data.lots.filter(r=>r[3]==='rest'),1600,-40500,96,18);
   jump('spbu','SPBU',data.lots.filter(r=>r[3]==='fuel'),18000,-6800,58,18);
@@ -171,7 +174,7 @@ export function infrastructure(data,world,view,network,jumps){
         lamps.forEach((lamp,i)=>lamp.visible=p.stopped && (i+Math.floor(seconds*2))%2===0);
       }else if(p.kind==='signal'){
         const t=(seconds+p.phase)%56;
-        const color=t<23?2:t<26?1:0;
+        const color=p.junction?signalPhase(seconds,...p.junction).color:t<23?2:t<26?1:0;
         p.stopped=color===0;
         lamps.forEach((lamp,i)=>lamp.visible=i===color);
       }
@@ -180,7 +183,7 @@ export function infrastructure(data,world,view,network,jumps){
 
   // Return a stop only for an approaching lane. A second road underneath a
   // flyover, or a side road perpendicular to the barrier, must remain free.
-  function vehicle(x,n,dx,dn,y){
+  function vehicle(x,n,dx,dn,y,lookAhead=false){
     if(y>2 || y<.75)return;
     const controls=grid.get(cell(x,n));
     if(!controls)return;
@@ -201,6 +204,7 @@ export function infrastructure(data,world,view,network,jumps){
         if(p.kind==='signal' && dir>0)continue;
         const distance=p.kind==='cross'?-along*Math.sign(dir)-p.offset:along-.55;
         if(distance>=3 && distance<5.2)return p;
+        if(lookAhead&&distance>=5.2&&distance<25)return distance;
         if(p.kind==='cross' && distance<3 && distance>-2*p.offset-3)return false;
       }
     }
@@ -213,6 +217,6 @@ export function infrastructure(data,world,view,network,jumps){
       set(p.open[i]);
     });
   }
-  return {begin,vehicle,end};
+  return {begin,vehicle,end,activity:streetActivity(world,data,network,jumps)};
 }
 

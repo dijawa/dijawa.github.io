@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { BLD_ALBEDO_GLSL, NOISE } from './materials/architecture.js';
 import { GROUND_SAMPLERS, WATER_COLOR } from './materials/surface.js';
+import { floodShader } from './runoff.js';
 import { lampSpacing } from './ribbons.js';
 
 // uniform bersama, diperbarui tiap frame dari main.js
 export const G = {
-  uHour: { value: 7.68 }, uWet: { value: 0 },
+  uFlood:{value:0}, uHour: { value: 7.68 }, uWet: { value: 0 },
   uWind: { value: 1 },
   uTime: { value: 0 },
   uNight: { value: 0 },
@@ -17,7 +18,7 @@ export const G = {
   uSunAmt: { value: 1 },
 };
 
-const UNI = `uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
+const UNI = `uniform float uFlood; uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt;\n`;
 // pantulan langit + kilau matahari untuk permukaan mengilap (kaca, air)
 const REFLECT = /* glsl */`
@@ -190,6 +191,7 @@ export function waterMaterial(layer, color = '#2a5d6e', reflK = 1, biome = 1) {
   const m = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
   const river = biome === 0;
   return patch(m, {
+    vBegin: river ? 'transformed.y+=.37*uFlood+.05*uWet;' : '',
     vHead: river ? 'attribute vec3 aRd; varying vec3 vRd;' : '',
     vBody: river ? 'vRd = aRd;' : '',
     fHead: river ? 'varying vec3 vRd;' : '',
@@ -271,13 +273,32 @@ export function roadMaterial(color, kind, layer) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .8, .83), rails);
   }`,
   }[kind==='dualRail' ? 'rail' : kind];
-  if(kind==='minor') return patch(m,{color:body});
-  const major=kind==='major';
+  const major=kind==='major', street=major||kind==='minor';
+  const water=street?`
+    if(uWet+vDepth>0.){
+      vec2 p=vWPos.xz;
+      float puddle=smoothstep(.5,.67,vnoise(p*.36)+vnoise(p*1.7)*.12);
+      float wet=max(smoothstep(.012,.12,vDepth),uWet*(.13+.77*puddle));
+      vec3 normal=normalize(vec3(.045*sin(p.x*4.+uTime*6.),1.,.07*sin(p.y*5.-uTime*4.)));
+      float fres;
+      vec3 reflection=skyReflect(normal,fres);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.105,.13),.92*wet);
+      float ripple=sin(length(fract(p*1.55)-.5)*23.-uTime*8.);
+      totalEmissiveRadiance+=wet*reflection*(.12+.52*fres);
+      totalEmissiveRadiance+=vDepth*vec3(.10,.24,.29)*(.75+.25*ripple);
+    }`:'';
+  const lift=street?`float depth=0.;
+    if(uFlood>0.){ ${floodShader} }
+    vDepth=depth*.36*uFlood;
+    transformed.y+=vDepth;`:'';
+  const depth=street?'varying float vDepth;':'';
+  if(kind==='minor')return patch(m,{vHead:depth,vBegin:lift,fHead:depth,color:body,emissive:water});
   const vary='varying vec3 vRd;'+(major?'varying float vPaint;':'');
   return patch(m, {
-    vHead:'attribute vec3 aRd;'+(major?'attribute float aPaint;':'')+vary,
+    vBegin:lift,
+    vHead:depth+'attribute vec3 aRd;'+(major?'attribute float aPaint;':'')+vary,
     vBody:'vRd = aRd;'+(major?'vPaint = aPaint;':''),
-    fHead:vary, color:body,
+    fHead:depth+vary, color:body,
     emissive:major ? /* glsl */`
       // Alternate kerbs every half period. Modulate the painted asphalt so
       // markings catch more light than tar, and fade unresolved pools at scale.
@@ -288,6 +309,8 @@ export function roadMaterial(color, kind, layer) {
       vec2 pools = exp2(-.008 * (along*along + side*side));
       float pool = mix(pools.x + pools.y, .34, smoothstep(5., 20., fwidth(vRd.x)));
       totalEmissiveRadiance += uNight * diffuseColor.rgb * vec3(.88,.63,.4) * pool;
+      totalEmissiveRadiance+=uNight*uWet*vec3(.69,.4,.14)*dot(exp2(-.065*along*along-.24*side*side),vec2(1.));
+      ${water}
     ` : '',
   });
 }

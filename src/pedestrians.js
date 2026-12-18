@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { gbkLanes } from './gbk.js';
 import { spatialIndex } from './places.js';
 import { commitInstances } from './viewport.js';
+import { umbrellas } from './street-props.js';
 import { G } from './shaders.js';
 import {
   createMesoHumanGeometry, createHumanMaterials, createPedContactShadowResources, deterministicSeedHash,
   generateContinuousHumanTraits, packAgeBuildRain, CLIP_IDLE, CLIP_WALK, CLIP_JOG,
-  CLIP_STRIDE_CYCLE_M, UPPER_CHAT, UPPER_PHONE, PROFILE_OFFICE, PROFILE_RESIDENT,
+  CLIP_STRIDE_CYCLE_M, UPPER_CHAT, UPPER_PHONE, UPPER_UMBRELLA, PROFILE_OFFICE, PROFILE_RESIDENT,
   PROFILE_TOURIST, PROFILE_STUDENT, PROFILE_JOGGER
 } from './models/human-rig-bat.js';
 
@@ -58,7 +59,7 @@ export function courtyards() {
   return routes;
 }
 
-function makePeople(world) {
+function humanMaterial() {
   const {pedMat} = createHumanMaterials((mat,key,compile)=>{
     mat.onBeforeCompile = shader => {
       compile(shader);
@@ -68,17 +69,22 @@ function makePeople(world) {
     mat.customProgramCacheKey = () => key;
     return mat;
   });
-  const geo = createMesoHumanGeometry();
+  return pedMat;
+}
+
+let sharedMaterial;
+export function makePeople(world,limit=capacity,geo=createMesoHumanGeometry()) {
+  sharedMaterial ??= humanMaterial();
   const attrs = ['aAnim0','aAnim1','aMeta'].map(name=>{
-    const attr = new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4);
+    const attr = new THREE.InstancedBufferAttribute(new Float32Array(limit*4),4);
     geo.setAttribute(name,attr.setUsage(THREE.DynamicDrawUsage));
     return attr;
   });
-  const people = new THREE.InstancedMesh(geo,pedMat,capacity);
+  const people = new THREE.InstancedMesh(geo,sharedMaterial,limit);
   people.name = 'Pejalan kaki';
   people.receiveShadow = true;
   people.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const {mesh:shadows} = createPedContactShadowResources(capacity);
+  const {mesh:shadows} = createPedContactShadowResources(limit);
   shadows.layers.set(0);
   world.add(people,shadows);
   return {people,shadows,attrs};
@@ -136,8 +142,8 @@ export function createPedestrians(world, routes) {
   const loops = gbkLanes(), pose = {};
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   const visible = new Set();
-  let batch, time = 0, lastDay, wasActive = false;
-  function update(view,changed,dt,hour,day,weather,density) {
+  let batch, rainGear, time = 0, lastDay, wasActive = false;
+  function update(view,changed,dt,hour,day,weather,density,events) {
     time += dt;
     const active = density>0 && view.height < (view.eco ? 420 : 1150);
     if (!active && !wasActive) return;
@@ -170,6 +176,9 @@ export function createPedestrians(world, routes) {
     }
     if (!batch && !visible.size) return;
     batch ??= makePeople(world);
+    const wet=weather==='rain'||weather==='storm';
+    if(wet)rainGear??=umbrellas(world,capacity);
+    rainGear?.reset();
     const {people,shadows,attrs} = batch;
     const [anim,upper,meta] = attrs;
     const factor = density*(weather==='storm' ? .16 : weather==='rain' ? .47 : 1)*(view.eco ? .5 : 1);
@@ -195,19 +204,24 @@ export function createPedestrians(world, routes) {
         }
         const {x,z} = pose;
         if (!view.visible(x,y+1,z,1.3,false)) continue;
-        matrix.makeRotationY(Math.atan2(-pose.dz,pose.dx));
+        if (events?.occupied(x,z)) continue;
+        const heading=Math.atan2(-pose.dz,pose.dx);
+        const umbrella=wet&&p.clip!==CLIP_JOG&&p.seed24%4!==0;
+        if(umbrella)rainGear.draw(x,y,z,heading,p.scale,p.seed24);
+        matrix.makeRotationY(heading);
         matrix.scale(scale.set(p.scaleX*1.18,p.scale,p.scaleZ*1.18)).setPosition(x,y,z);
         people.setMatrixAt(n,matrix);
         people.setColorAt(n,color.fromArray(p.rgb));
         const phase = p.phase+(p.idle ? time*.4 : travel/(CLIP_STRIDE_CYCLE_M[p.clip]*p.scale));
         anim.setXYZW(n,p.clip,phase%1,0,0);
-        upper.setXYZW(n,p.upper,p.upper ? .85 : 0,0,0);
+        upper.setXYZW(n,umbrella?UPPER_UMBRELLA:p.upper,umbrella?1:p.upper ? .85 : 0,0,0);
         meta.setXYZW(n,p.seed24,packAgeBuildRain(p.ageNorm,p.buildNorm,weather==='sun' ? 0 : 1),p.traitWord,p.speed*.8);
         shadows.setMatrixAt(n,matrix.makeScale(1.6,1,1.05).setPosition(x,y+.015,z));
         n++;
       }
     }
     people.count=shadows.count=n;
+    rainGear?.commit();
     commitInstances(people);
     commitInstances(shadows);
     for (const attr of attrs) if (n) {

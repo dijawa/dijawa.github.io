@@ -108,6 +108,7 @@
   #weatherDetails a{color:inherit}
   #weatherNow{float:right;color:#175f50;font-weight:650;padding:3px 6px;background:#21645412}
   .choices button.on{background:var(--lime)}
+  .event-sites{display:grid;row-gap:8px;margin-top:6px}
   .event-sites>div{display:flex;gap:12px;align-items:center}
   .event-sites button{height:44px}
   .event-sites button+button{color:#216656;font-weight:700;padding:0 12px;background:#21665610;border-radius:12px}
@@ -329,6 +330,32 @@
     #mapbox,#cameraTools{bottom:calc(var(--bottom) + 138px)}
     #cameraTools{display:flex}#cameraTools i{width:1px;height:20px}
   }
+  #explorePanel,#ride,#pilot,#windscreen{position:fixed;z-index:5;font:600 13px system-ui}
+  #explorePanel{right:18px;bottom:var(--bottom);width:min(310px,calc(100vw - 28px));max-height:calc(100dvh - 100px);overflow:auto;
+    color:var(--ink);background:#fafcf4f7;border-radius:21px;padding:18px;box-shadow:0 5px 28px #00191640}
+  #explorePanel strong{font-size:16px}#closeExplore{float:right;width:30px;height:30px;font-size:21px;border-radius:50%;margin-top:-4px}
+  #modesCamera{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}
+  #modesCamera button,#saveView button,#favorites button{min-height:39px;border-radius:10px;background:#14332c0d;padding:7px}
+  #modesCamera button:hover,#saveView button,#stopRide{background:var(--lime);color:#112f2b}
+  #saveView,#favorites>div{display:flex;gap:6px;margin-top:6px}
+  #saveView input,#favorites button:first-child{flex:1;min-width:0;background:#fff;border:1px solid #19373025;border-radius:10px;padding:9px;overflow-wrap:anywhere}
+  #favorites button:last-child{width:38px}
+  #exploreNote{display:block;margin-top:8px}
+  #ride{left:50%;transform:translateX(-50%);top:15px;border-radius:24px;padding:6px 6px 6px 15px;background:#102e2beb;color:#fff;max-width:92vw;width:max-content}
+  #ride:not([hidden]){display:flex;align-items:center;gap:12px}
+  #stopRide{padding:9px 14px;border-radius:20px}
+  #pilot{left:18px;bottom:calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,44px);gap:5px}
+  #pilot:not([hidden]){display:grid}#pilot button{height:44px;background:#122e2ccf;color:white;border-radius:14px;touch-action:none;font-size:21px}
+  #pilot button:active{background:var(--lime);color:var(--ink)}
+  #pilot [data-key=KeyW]{grid-area:1/2}#pilot [data-key=KeyE]{grid-area:1/4}
+  #pilot [data-key=KeyA]{grid-area:2/1}#pilot [data-key=KeyS]{grid-area:2/2}#pilot [data-key=KeyD]{grid-area:2/3}
+  #pilot [data-key=KeyQ]{grid-area:2/4}
+  body[data-ride=walk] #pilot :is([data-key=KeyQ],[data-key=KeyE]){display:none}
+  body[data-ride] :is(#mapbox,#cameraTools,#ui,#labels-layer,header,#scale,#compass,#attr,#fps){visibility:hidden}
+  body[data-ride] .demo-pin{display:none}
+  #windscreen{inset:0;z-index:3;pointer-events:none;border:solid #263035;border-width:6vh 4vw 13vh;border-radius:11% 11% 0 0;box-shadow:inset 0 0 0 7px #101a1f,0 0 0 15vw #263035}
+  #cabDash{position:absolute;bottom:-10vh;left:50%;transform:translateX(-50%);padding:10px 22px;background:#10191c;color:#8ffad6;white-space:nowrap;font:600 16px monospace;border:3px solid #47575a;border-radius:9px}
+  @media(max-width:680px){#explorePanel{bottom:calc(var(--bottom) + 142px);max-height:calc(100dvh - 250px)}}
 </style>
 </head>
 <body>
@@ -418,7 +445,26 @@
     <button id="home">Monas</button><button id="hi">Bundaran HI</button><button id="overview">Daratan</button>
   </div>
 </aside>
+<section id="explorePanel" hidden aria-label="Jelajah">
+  <strong>Jelajah</strong><button id="closeExplore" aria-label="Tutup jelajah">&times;</button>
+  <div id="modesCamera">
+    <button data-view="walk">Jalan kaki</button><button data-view="drone">Drone bebas</button>
+    <button data-view="car">Ikuti mobil</button><button data-view="moto">Ikuti motor</button>
+    <button data-view="cab">Kabin kereta</button><button data-view="tour">Tur landmark</button>
+  </div>
+  <form id="saveView"><input aria-label="Nama favorit" maxlength="32" placeholder="Nama lokasi favorit"><button>Simpan</button></form>
+  <div id="favorites"></div><small id="exploreNote" role="status"></small>
+</section>
+<div id="ride" hidden><span id="rideName"></span><button id="stopRide">Keluar</button></div>
+<div id="pilot" hidden>
+  <button data-key="KeyW" aria-label="Maju">&uarr;</button>
+  <button data-key="KeyA" aria-label="Kiri">&larr;</button><button data-key="KeyS" aria-label="Mundur">&darr;</button>
+  <button data-key="KeyD" aria-label="Kanan">&rarr;</button>
+  <button data-key="KeyE" aria-label="Naik">+</button><button data-key="KeyQ" aria-label="Turun">&minus;</button>
+</div>
+<div id="windscreen" hidden><span id="cabDash"></span></div>
 <div id="cameraTools" role="group" aria-label="Kontrol kamera">
+  <button id="explore" data-icon="explore" title="Jelajah dan favorit" aria-controls="explorePanel" aria-expanded="false"></button><i></i>
   <button id="plus" data-icon="plus" title="Perbesar"></button>
   <button id="minus" data-icon="minus" title="Perkecil"></button>
   <i></i>
@@ -504,11 +550,13 @@
     <h2 id="viewTitle">Tampilan</h2>
     <section id="events" aria-labelledby="eventTitle">
       <h3 id="eventTitle">Simulasi Acara</h3>
-      <small>Semua acara fiktif. Pilih satu atau beberapa, lalu tekan Lihat untuk menuju lokasi.</small>
+      <small>Semua acara fiktif. Tekan Lihat untuk mengaktifkan acara dan menuju lokasi. Beberapa acara bisa berjalan bersamaan.</small>
       <h4>Simulasi Demo · Unjuk rasa damai</h4>
       <div class="event-sites" id="demoSites"></div>
       <h4>Upacara dan perayaan</h4>
       <div class="event-sites" id="otherSites"></div>
+      <h4>Kejadian di jalan</h4>
+      <div class="event-sites" id="incidentSites"></div>
     </section>
     <button id="ortho" data-icon="cube" class="switch">Kamera ortografis</button>
     <button id="real" data-icon="spark" class="switch">Mode realistis</button>
@@ -531,6 +579,7 @@
     <button class="switch on" data-icon="bird" data-audio="bird">Kicau burung</button>
     <button class="switch on" data-icon="moon" data-audio="night">Jangkrik dan katak</button>
     <button class="switch on" data-icon="storm" data-audio="rain">Hujan dan guntur</button>
+    <button class="switch on" data-icon="sound" data-audio="siren">Sirene darurat</button>
   </section>
   <section class="sheet" id="options" aria-labelledby="settingsTitle" hidden>
     <h2 id="settingsTitle">Setelan</h2>

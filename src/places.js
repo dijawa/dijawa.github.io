@@ -153,6 +153,8 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
         if (focused) {
           if(!r.stop || !r.stop.routes.some(transit.active))continue;
         } else {
+          // At platform level the moving vehicle label already names the stop.
+          if(!category&&r.stop&&view.height<60)continue;
           if(category ? r.kind!==category : r.rank>limit)continue;
           if(!category && view.height>40000 && !regionalNames.has(r.name))continue;
           if(view.height<=40000 && r.name==='Jakarta')continue;

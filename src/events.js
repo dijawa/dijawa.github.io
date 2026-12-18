@@ -1,70 +1,33 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
+import { eventScene } from './models/event-scenes.js';
+import { incidents, incidentScene } from './incidents.js';
 
-// Satu draw call per titik. Bentuk sederhana cukup untuk skala diorama.
-function buildEvent(kind) {
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial(), 180);
-  const matrix = new THREE.Matrix4();
-  const shirts = [0x21b9aa, 0xffbd53, 0xffffff, 0xfd8069, 0x6475bd];
-  let count = 0;
-  function part(x,y,z,w,h,d,color) {
-    mesh.setMatrixAt(count, matrix.makeScale(w,h,d).setPosition(x,y,z));
-    mesh.setColorAt(count++, new THREE.Color(color));
-  }
-  const ceremony = kind === 'ceremony';
-  const jitter = ceremony ? 0 : .35;
-  for (let i = 0; i < 36; i++) {
-    const x = (i % 6 - 2.5) * 1.6 + jitter * Math.sin(i);
-    const z = (Math.floor(i / 6) - 2.5) * 1.6 + jitter * Math.cos(i);
-    part(x,.45,z,.44,.8,.32,0x26364d);
-    part(x,1.2,z,.58,.76,.38,ceremony ? 0xffffff : shirts[i % shirts.length]);
-    part(x,1.74,z,.34,.36,.34,0xbf835d);
-    if (kind === 'demo' && i % 7 === 0) {
-      part(x+.34,1.86,z,.06,1.55,.06,0x694634);
-      part(x+.34,2.62,z,1.1,.65,.08,shirts[i % 2 + 1]);
-    }
-  }
-  if (ceremony) {
-    part(0,5,-7,.16,10,.16,0xc5cbd0);
-    part(1.6,9.4,-7,3.2,1,.1,0xe31c28);
-    part(1.6,8.4,-7,3.2,1,.1,0xffffff);
-  } else if (kind === 'birthday') {
-    part(0,.5,-8,13,1,5,0x453066);
-    part(0,3,-10,12,5,.3,0xbe2360);
-    part(0,6,-8,14,.5,6,0x158c82);
-    for (const x of [-6,6]) part(x,3,-6,.3,6,.3,0xffc737);
-    // Lis segitiga bergaya gigi balang di tepi panggung.
-    for (let x = -6; x <= 6; x++) {
-      part(x,5.6,-5,.7,.7,.2,0xffcf30);
-      mesh.setMatrixAt(count - 1, matrix.makeRotationZ(Math.PI / 4)
-        .scale(new THREE.Vector3(.7,.7,.2)).setPosition(x,5.6,-5));
-    }
-  } else if (kind === 'food') {
-    for (const z of [-7,7]) for (const x of [-5,0,5]) {
-      part(x,.65,z,3.8,1.3,2.4,0xbf6831);
-      for (const dx of [-1.7,1.7]) part(x+dx,2,z,.14,2,.14,0x714328);
-      for (let j = -2; j <= 2; j++) {
-        part(x+j*.84,3,z,.84,.4,3,j % 2 ? 0xffffff : 0xed6924);
-      }
-    }
-  }
-  mesh.count = count;
-  return mesh;
-}
+// Scene metres, local +Z faces the street. Ground heights are measured on
+// the landmark tiles, independently of the unscaled height of each person.
+export const eventSites=[
+  // South plaza, Plaza Indonesia terrace, then the apron between the
+  // Senayan entrance divider and the cycle lane along Gatot Subroto.
+  ['monas','demo','Monas',-884,-578,1.406,0,12,3.6,18,19,27,'Pelataran selatan'],
+  ['hi','demo','Bundaran HI',-1379.55,1445.34,1.406,44,9.3,2.3,16,24,29,'Teras Plaza Indonesia'],
+  ['dpr','demo','DPR/MPR',-3544.52,2953.39,1.391,130,12,3.6,17,-16,26,'Depan gerbang Gatot Subroto'],
+  ['august','ceremony','Upacara 17 Agustus',-884,-699,1.406,180,10,9,25,24,24,'Monas'],
+  ['hut','birthday','HUT Jakarta',6.8,-1217.85,1.625,25,10,10,26,16,23,'Lapangan Banteng'],
+  ['betawi','food','Festival Kuliner Betawi',-824,-640,1.406,90,10,9,24,35,33,'Monas']
+].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location],i)=>({
+  id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
+  bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207'})[kind]
+}));
 
-export function setupEvents(scene, at, flyTo) {
-  const sites = [
-    ['demo', 'Monas', at(106.82716, -6.17595), '#833e91'],
-    ['demo', 'Bundaran HI', at(106.82238, -6.19428), '#833e91'],
-    ['demo', 'DPR/MPR', at(106.80000, -6.21000), '#833e91'],
-    ['ceremony', 'Upacara 17 Agustus', at(106.82716, -6.17480), '#ac2635', 'Monas'],
-    ['birthday', 'HUT Jakarta', at(106.8352, -6.1701), '#006862', 'Lapangan Banteng'],
-    ['food', 'Festival Kuliner Betawi', at(106.82776, -6.17539), '#954207', 'Monas']
-  ];
+export function setupEvents(scene, focusSite) {
   const active = new Set();
-  let revision = 0;
+  let revision = 0, elapsed = 0;
   const screen = new THREE.Vector3();
   const placed = [];
-  for (const [kind, name, point, color, location] of sites) {
+  const incidentList=document.getElementById('incidentSites');
+  for (const config of [...eventSites,...(incidentList?incidents:[])]) {
+    const {kind,name,x,z,base,angle,color,location}=config;
+    const point=new THREE.Vector3(x,base+.025,z);
     const row = document.createElement('div');
     const toggle = document.createElement('button');
     toggle.className = 'switch';
@@ -79,28 +42,33 @@ export function setupEvents(scene, at, flyTo) {
     focus.setAttribute('aria-label', 'Lihat ' + name);
     focus.onclick = () => {
       document.getElementById('layers').click();
-      flyTo(point, 100);
+      if (!active.has(site)) toggle.onclick();
+      focusSite(site);
     };
     row.append(toggle, focus);
-    document.getElementById(kind === 'demo' ? 'demoSites' : 'otherSites').append(row);
+    const container=kind==='incident'?incidentList:document.getElementById(kind === 'demo' ? 'demoSites' : 'otherSites');
+    container.append(row);
 
     const marker = document.createElement('span');
     marker.className = 'demo-pin';
     marker.style.background = color;
     marker.textContent = (kind === 'demo' ? 'Demo fiktif' : 'Simulasi') + ' · ' + name;
-    let group;
-    const site = { point, marker, color };
+    const site = {...config,point,marker,c:Math.cos(angle),s:Math.sin(angle)};
+    toggle.setAttribute('aria-pressed','false');
     toggle.onclick = () => {
       revision++;
-      if (toggle.classList.toggle('on')) {
-        group ??= buildEvent(kind);
-        group.position.copy(point);
-        scene.add(group);
+      const enabled=toggle.classList.toggle('on');
+      toggle.setAttribute('aria-pressed',String(enabled));
+      if (enabled) {
+        site.model ??= kind==='incident'?incidentScene(site):eventScene(site);
+        site.elapsed=0;
+        site.model.group.position.copy(point);
+        scene.add(site.model.group);
         active.add(site);
         marker.hidden = true;
         document.body.append(marker);
       } else {
-        scene.remove(group);
+        scene.remove(site.model.group);
         active.delete(site);
         marker.remove();
       }
@@ -109,28 +77,44 @@ export function setupEvents(scene, at, flyTo) {
   return {
     active,
     get revision() { return revision; },
-    update(camera) {
+    occupied(x,z) {
+      for(const site of active){
+        const dx=x-site.x,dz=z-site.z;
+        if(Math.abs(dx*site.c-dz*site.s)<site.w && Math.abs(dx*site.s+dz*site.c)<site.d)return true;
+      }
+      return false;
+    },
+    update(camera,view,dt) {
+      elapsed+=dt;
       placed.length = 0;
       for (const site of active) {
-        const {point, marker} = site;
-        screen.copy(point).setY(13).project(camera);
+        const {point,marker,model}=site;
+        site.elapsed+=dt;
+        point.y=site.kind==='incident'?site.base:site.base*view.scale+.025;
+        model.group.position.y=point.y;
+        model.group.visible=view.height<900 && view.visible(point.x,point.y+5,point.z,18,false);
+        if(model.group.visible)model.update(elapsed,view.eco);
+        const close=view.height<45;
+        screen.copy(point).setY(point.y+Math.min(13,view.height*.36)).project(camera);
         marker.hidden = Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) > 1;
         if (marker.hidden) continue;
         const x = (1 + screen.x) * innerWidth / 2;
         const y = (1 - screen.y) * innerHeight / 2;
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
-        site.x = THREE.MathUtils.clamp(x, site.half + 4, innerWidth - site.half - 4);
-        site.y = y < 50 ? y + 14 : y - 14;
+        // Keep the flag and stage in view at close range.
+        const shift=(site.id==='fire'||close && (site.kind==='ceremony'||site.kind==='birthday')) ? -.22*innerWidth : 0;
+        site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, innerWidth - site.half - 4);
+        site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;
-        while (placed.some(p => Math.abs(p.x - site.x) < p.half + site.half + 4 &&
-          Math.abs(p.y - site.y) < 34)) site.y += 34 * direction;
+        while (placed.some(p => Math.abs(p.screenX - site.screenX) < p.half + site.half + 4 &&
+          Math.abs(p.screenY - site.screenY) < 34)) site.screenY += 34 * direction;
         placed.push(site);
-        marker.style.left = site.x + 'px';
-        marker.style.top = site.y + 'px';
-        marker.style.setProperty('--anchor', (x - site.x) + 'px');
-        marker.style.setProperty('--line', Math.abs(y - site.y) + 'px');
-        marker.classList.toggle('below', site.y > y);
+        marker.style.left = site.screenX + 'px';
+        marker.style.top = site.screenY + 'px';
+        marker.style.setProperty('--anchor', (x - site.screenX) + 'px');
+        marker.style.setProperty('--line', (shift ? 0 : Math.abs(y - site.screenY)) + 'px');
+        marker.classList.toggle('below', site.screenY > y);
       }
     }
   };

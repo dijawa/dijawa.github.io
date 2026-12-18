@@ -84,7 +84,8 @@ export function roadside(rows,detail){
     }else if(kind==='jpo'){
       const side=b/2+2;
       box(silver,0,7.65,0,3.7,.75,side*2+3);
-      box(blue,0,10.8,0,4,.46,side*2+3);
+      if(!detail)box(blue,0,10.8,0,4,.46,side*2+3);
+      else for(const s of [-1,1])box(blue,s*1.76,10.8,0,.48,.46,side*2+3);
       for(const s of [-1,1]){
         box(grey,0,4,s*side,1.3,7,1.4);
         box(white,s*1.76,8.56,0,.14,1.1,side*2+3);

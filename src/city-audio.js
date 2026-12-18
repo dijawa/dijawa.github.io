@@ -1,6 +1,6 @@
 const random = (a,b) => a + (b-a)*Math.random();
 const pan = x => Math.max(-1,Math.min(1,x));
-const channels = ['car','moto','horn','bird','night','rain'];
+const channels = ['car','moto','horn','bird','night','rain','siren'];
 
 export function soundMix(roads,weather,hour,height,drops=1) {
   const total=roads.car+roads.moto;
@@ -13,6 +13,7 @@ export function soundMix(roads,weather,hour,height,drops=1) {
     car:distance*Math.sqrt(roads.car/(roads.car+6)),
     moto:distance*Math.sqrt(roads.moto/(roads.moto+5)),
     horn:distance*Math.min(1,total/8),
+    siren:distance*(roads.siren||0),
     bird:day && !wet ? nature*(dawn ? 1 : .7) : 0,
     night:!day && weather!=='storm' ? nature*(wet ? .55 : 1) : 0,
     rain:wet,
@@ -130,6 +131,10 @@ export function createCityMixer(ctx) {
       if (!level || t<next[key]) continue;
       let delay;
       switch(key) {
+        case 'siren':
+          note(buses.siren,'sine',t,1.25,[590,1120,590],.065,mix.side);
+          delay=1.12;
+          break;
         case 'car': passing(t,false,mix); delay=random(3.2,6); break;
         case 'moto': passing(t,true,mix); delay=random(2.6,5.4); break;
         case 'horn':

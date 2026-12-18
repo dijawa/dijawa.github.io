@@ -3,6 +3,7 @@ import { createRailFleet } from './models/fleet.js';
 import { commitInstances } from './viewport.js';
 import { buildTransitLayer } from './transit-layer.js';
 import { deckHeight } from './flyovers.js';
+import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
 
 export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', kai:'KA jarak jauh', tj:'TransJakarta'};
@@ -198,6 +199,7 @@ export function createTransit(world,view,data) {
     running.length=0;
     schedules(now,days,(run,t)=>{
       tripPosition(run,t,run);
+      run.atTime=t-run.shift;
       running.push(run);
     });
     for(const s of express) {
@@ -239,7 +241,7 @@ export function createTransit(world,view,data) {
     return best;
   }
 
-  function update(dt,fleet) {
+  function update(dt,fleet,actors) {
     markers.length=0;
     for(const mesh of meshes)mesh.count=0;
     for(const s of running) {
@@ -265,6 +267,10 @@ export function createTransit(world,view,data) {
         const y=elevation(route,x,n,view.scale);
         if(y<1 || !view.visible(x,y+2,-n,12,false))continue;
         matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)).setPosition(x,y,-n);
+        if(actors&&s.stopped&&view.height<240){
+          const stop=data.stops[path.calls[s.call.index][0]];
+          passengers(actors,s,stop,x,y,-n,Math.atan2(dir*p.dn,dir*p.dx),i);
+        }
         if(bus)fleet.draw(vehicle,matrix);
         else {
           const mesh=cars[i];

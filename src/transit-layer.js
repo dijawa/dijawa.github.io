@@ -8,7 +8,7 @@ const cube=new THREE.BoxGeometry();
 const finish=new THREE.MeshLambertMaterial({color:0xffffff});
 
 // Platforms face the tangent of their actual track. Local X runs along it.
-function structure(parts,p) {
+function structure(parts,p,cutaway) {
   const {x,n,dx,dn,y,mode,color}=p, bus=mode==='tj', underground=y<0;
   const angle=Math.atan2(dn,dx);
   const base=Math.max(1.38,y);
@@ -28,6 +28,7 @@ function structure(parts,p) {
   for(const d of sides) {
     block(len,1.05,width,0,-.08,d,0xc3c9c5);
     block(len,.13,.25,0,.5,d-Math.sign(d)*(width/2-.18),0xffcb55);
+    if(cutaway&&!underground)continue;
     block(len+.6,.43,width+.55,0,roof,d,0xe3e9e7);
     block(len+.7,.35,width+.62,0,roof-.31,d,color);
     const num=Math.ceil(len/8);
@@ -41,7 +42,7 @@ function structure(parts,p) {
       block(len*.42,2.1,.26,0,2.1,d+Math.sign(d)*1.54,0x7493a2);
     }
   }
-  if(!bus && !underground) {
+  if(!bus && !underground && !cutaway) {
     block(len*.44,1.1,8.2,0,roof,0,0xb8c5cd);
     block(len*.39,.5,4.8,0,roof+.73,0,0x52748b);
     for(const u of [-len*.38,len*.38])block(1.1,.5,14,u,roof-.36,0,0x6a7681);
@@ -49,9 +50,9 @@ function structure(parts,p) {
   }
 }
 
-function stationMesh(items) {
+function stationMesh(items,cutaway) {
   const parts=[];
-  for(const p of items)structure(parts,p);
+  for(const p of items)structure(parts,p,cutaway);
   // Clone the small cube so releasing a cell never disposes another cell's buffers.
   const mesh=new THREE.InstancedMesh(cube.clone(),finish,parts.length);
   const tint=new THREE.Color();
@@ -152,6 +153,6 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
   }
   view.batch(world,structures,p=>mapBounds([p.x,p.n],24,p.pier?7:65),
     (items,scale)=>stationMesh(items.map(p=>p.elevated ?
-      {...p,y:elevation(p.elevated,p.x,p.n,scale)} : p)),
-    {level:v=>v.height<5200?v.scale:0},650);
+      {...p,y:elevation(p.elevated,p.x,p.n,Math.abs(scale))} : p),scale<0),
+    {level:v=>v.height<5200?(v.height<60?-v.scale:v.scale):0},650);
 }

@@ -183,7 +183,7 @@ function publicBuilding(k,id,w,d){
       box(wood,0,1.53,-1,6,.93,.66);
       for(let j=-1;j<=1;j++){
         if(id==='ojek')motorcycle(box,j*1.91,.96,green);
-        person(k,j*1.91+.61,.03,id==='ojek'?green:white);
+        if(id==='ojek')person(k,j*1.91+.61,.03,green);
       }
     }
     return;
@@ -231,7 +231,7 @@ function publicBuilding(k,id,w,d){
     if(fire)serviceVan(k,5,d*.68,id,color);
     if(courier)for(let j=0;j<5;j++)box(0xbc894f,2+j%3,1.49+.73*Math.floor(j/3),3.75,.89,.72,.86);
   }
-  if(!school)for(let i=0;i<2;i++)person(k,w*.6-i*.91,d*.52,i?white:blue,coal,.96,true);
+  if(!school&&id!=='atm'&&id!=='bank')for(let i=0;i<2;i++)person(k,w*.6-i*.91,d*.52,i?white:blue,coal,.96,true);
 }
 
 export function lifeModel(k,id,w,d){

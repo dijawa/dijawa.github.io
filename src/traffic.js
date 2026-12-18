@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { wheelWater,depthAt } from './runoff.js';
 import { stitchLines, splitLines } from './ribbons.js';
 import { mapBounds, commitInstances } from './viewport.js';
 import { createFleet, roadModel } from './models/fleet.js';
@@ -148,6 +149,7 @@ export function busLaneIndex(routes) {
 }
 
 export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,controls) {
+  const water=wheelWater(world);
   const reserved=busLaneIndex(routes);
   const cells=roadCells(roads,flyovers), nearby=[];
   const districts=new Map();
@@ -169,7 +171,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
   const phases=new Float64Array(16), slowPhases=new Float64Array(16);
   let time=0;
-  function update(view,changed,target,dt,density,hour,day,rain,transit,sound) {
+  const activity=controls?.activity;
+  function update(view,changed,target,dt,density,hour,day,rain,transit,sound,events,pedestrians=1,flood=0,preview) {
     time+=dt;
     const level=trafficLevel(density,hour,day);
     if (sound) {
@@ -197,7 +200,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       nearby.sort((a,b)=>Number(!!b.heights)-Number(!!a.heights) || a.dist-b.dist);
     }
     car.count=bike.count=0;
-    fleet.reset();
+    const follow=api.follow;
+    let best=Infinity,candidate;
+    fleet.reset();water.begin();
+    activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview);
     let count=0, detail=0, hk=0;
     const limit=view.eco ? 2600 : capacity;
     const close=view.height<(view.eco ? 380 : 1050);
@@ -222,7 +228,15 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           const off=heights ? 0 : dir*w*(lane>=4 ? .087 : moto ? .424 : slow && cls===4 ? .405 : cls<=2 ? .267 : .215);
           const phase=(seed+lane*3)%16;
           const raw=slow ? slowPhases[phase] : phases[phase]*(moto ? 1.16 : 1);
-          const wait=queue?.[lane];
+          let wait=queue?.[lane];
+          if(activity && queue && view.height<1250 && wait?.tick!==time){
+            const factor=Math.min(activity.slowdown(ax,-an),wait?.approach??1);
+            if(factor<1 || wait){
+              wait??=queue[lane]={delay:0};
+              if(!wait.stop)wait.delay+=Math.min(dt*19,Math.max(0,raw-(wait.raw??raw)))*(1-factor);
+              wait.tick=time;wait.raw=raw;wait.approach=1;
+            }
+          }
           if(wait?.stop){
             wait.delay=raw-wait.at;
             if(!wait.stop.stopped)wait.stop=null;
@@ -238,14 +252,47 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
             if(!view.visible(x,y+.8,z,4,false))continue;
             if(!heights && (reserved(x,-z,ux,un)||onDeck?.(x,-z,ux,un)))continue;
             if(day==='cfd' && Math.abs(x+1340)<75 && z>-250 && z<3300)continue;
+            if(activity && !heights && view.height<650 && activity.covers(x,z))continue;
             if(controls && view.height<1250){
-              const stop=controls.vehicle(x,-z,ux*dir,un*dir,y);
+              const stop=controls.vehicle(x,-z,ux*dir,un*dir,y,!!activity);
               if(stop===false)continue;
-              if(stop && queue && !queue[lane]?.stop)queue[lane]={stop,at:travel,delay:raw-travel};
+              if(typeof stop==='number'&&queue){
+                // Limit the next increment once per lane, even across tile seams.
+                wait??=queue[lane]={delay:0,raw,tick:time};
+                wait.approach=Math.min(wait.approach??1,Math.sqrt((stop-4)/21));
+              }else if(stop && queue && !queue[lane]?.stop)queue[lane]={stop,at:travel,delay:raw-travel};
+              if(activity&&stop&&view.height<330){
+                for(const side of [-1,1]){
+                  const rear=moto ? .96:2.28,edge=side*(moto ? .14:.68);
+                  activity.actors.light(x+dir*(edge*un-rear*ux),y+.84,z+dir*(edge*ux+rear*un),
+                    Math.atan2(un*dir,ux*dir),.15,.16,.27,0xff1714);
+                }
+              }
             }
             // Aggregate audible traffic during visibility testing, without
             // creating an audio node for each vehicle.
             const type=roadModel(id,cls,moto,slow);
+            if(!heights && (rain<1||flood) && view.height<500){
+              const depth=depthAt(x,z,flood);
+              if(depth>.01 && queue){
+                wait??=queue[lane]={delay:0,raw,tick:time};
+                wait.approach=Math.min(wait.approach??1,1-depth*1.85);
+              }
+              if(depth>.01||rain<1)water.draw(x,y,z,Math.atan2(un*dir,ux*dir),moto,id,time,depth,!wait?.stop,head.opacity-.3);
+            }
+            if(follow && (moto?type.startsWith('moto'):['mpv','car','suv','hatch','sedan','taxi','mpvLux'].includes(type)) && moto===follow.moto){
+              // Prefer a long, uninterrupted stretch. If the lane ends at a
+              // junction, transfer to the next visible vehicle going the same way.
+              const left=dir>0?len-s:s, prev=follow.last;
+              const distance=Math.hypot(x-target.x,z-target.z);
+              const score=!prev ? distance+Math.max(0,125-left)*2.8 :
+                id===prev.id?0:prev.missed<2||distance>160?Infinity:
+                distance+1+45*(1-dir*(ux*prev.dx-un*prev.dz));
+              if(score<best){
+                best=score;
+                candidate={id,x,y,z,dx:ux*dir,dz:-un*dir,missed:0};
+              }
+            }
             const bajaj=type==='bajaj'||type==='bajajOrg';
             if (!slow && sound && view.height<5000) {
               const east=x-target.x, south=z-target.z;
@@ -282,8 +329,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         before+=len;
       }
     }
-    transit.update(dt,fleet);
-    fleet.commit();
+    if(candidate)follow.last=candidate;
+    else if(follow?.last)follow.last.missed++;
+    transit.update(dt,fleet,activity?.actors);
+    activity?.end();
+    fleet.commit();water.end();
     commitInstances(car);commitInstances(bike);
     lights.setDrawRange(0,hk/3);
     points.visible=hk>0;
@@ -293,5 +343,6 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     }
     return count;
   }
-  return {head,update,addRoads};
+  const api={head,update,addRoads,follow:null};
+  return api;
 }
