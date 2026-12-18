@@ -81,6 +81,7 @@ function roadCells(roads,flyovers) {
         if(total-offset<320 && j<p.length-2)continue;
         const pts=p.subarray(start,j+2), rise=heights.subarray(start/2,j/2+1);
         const box=mapBounds(pts,Math.max(...rise)+roadLevel,4);
+        box.min.y+=Math.min(0,...rise);
         const key='deck'+Math.floor(box.min.x/360)+','+Math.floor(box.min.z/360);
         if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),rows:[],scaled:true});
         const cell=cells.get(key);
@@ -141,8 +142,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck) {
   const cells=roadCells(roads,flyovers), nearby=[];
   const districts=new Map();
   let dirty=false;
-  function addRoads(id,roads) {
-    districts.set(id,roadCells(roads,[]));
+  function addRoads(id,roads,decks=[]) {
+    districts.set(id,roadCells(roads,decks));
     dirty=true;
     return ()=>{ districts.delete(id);dirty=true; };
   }

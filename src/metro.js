@@ -11,7 +11,7 @@ async function unpack(url,signal) {
 }
 
 export async function loadRegion() {
-  const [{meta,raw,offset},venues]=await Promise.all([
+  const [{meta,raw,offset},venues,grades]=await Promise.all([
     unpack('data/metro.bin.gz'),
     fetch('data/venues.bin.gz').then(response=>{
       if(!response.ok)throw Error('Gagal memuat tapak bangunan');
@@ -19,9 +19,16 @@ export async function loadRegion() {
     }).catch(error=>{
       console.warn('Menggunakan bangunan dasar untuk lokasi regional',error);
       return {};
+    }),
+    fetch('data/grades.bin.gz').then(response=>{
+      if(!response.ok)throw Error('Gagal memuat elevasi jalan regional');
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
     })
   ]);
-  for(const tile of meta.tiles)tile.venues=venues[tile.id];
+  for(const tile of meta.tiles) {
+    tile.venues=venues[tile.id];
+    tile.grades=grades[tile.id];
+  }
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks Jabodetabek salah');
   meta.mask=new Uint8Array(raw,offset);

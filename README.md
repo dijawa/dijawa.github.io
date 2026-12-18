@@ -28,7 +28,7 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ## Kemacetan dan transportasi umum
 
-- Di DKI, mobil mengikuti ketinggian dan arah lajur jalan layang. Jalan di luar DKI masih dimodelkan pada permukaan datar. Jalan di bawahnya tetap bisa dilintasi. Jalur khusus bus dan ruas tertutup untuk umum tidak diisi mobil. Tinggi dan jumlah lajur di luar cakupan model detail diperkirakan dari kelas dan tingkat jalan pada peta.
+- Mobil mengikuti elevasi jalan layang di DKI dan wilayah sekitarnya. Di Bogor, Depok, Tangerang, Tangerang Selatan, dan Bekasi, jembatan, simpang susun, dan jalan bawah tanah mengikuti penanda tingkat pada peta. Jalan yang melintasi bagian bawah jembatan rel diturunkan agar KRL tetap tersambung. Tinggi, kedalaman, panjang tanjakan, serta jumlah lajur merupakan perkiraan. Terowongan digambarkan sebagai jalur terbuka dengan dinding penahan dan jalan atau rel yang melintas di atasnya. Ruas tanpa informasi tingkat bisa tetap datar.
 - **Hari** menyediakan pilihan Lancar, Padat dan Macet serta penggeser kepadatan 0–100%. Jam sibuk, hari, hujan dan CFD memengaruhi arus. Pada 100% kendaraan bergerak dalam antrean berhenti-jalan. Angka pada Setelan menghitung kendaraan jalan biasa yang dirender dalam bidang kamera.
 - **Transit** menampilkan KRL, MRT, LRT Jakarta dan Jabodebek, KA jarak jauh, serta 14 koridor utama TransJakarta. Pilih moda atau rute untuk menyorot jalurnya. Klik nama pemberhentian untuk mendekat, **Balik arah** untuk membalik daftar, atau **Lihat armada** untuk mengikuti satu kendaraan simulasi. Geser peta untuk melepaskan kamera. Tombol × pada nama rute mengembalikan semua lokasi.
 - Kereta melambat dan berhenti di peron. Jalur MRT bawah tanah disorot saat dipilih, dengan akses stasiun di permukaan. Tinggi viaduk, halte, peron dan pergantian lajur adalah pendekatan visual. Kendaraan tidak memiliki sistem kendali persimpangan lengkap.
@@ -40,7 +40,11 @@ Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` su
 
 ### Memperbarui data jalan layang
 
-Untuk menjalankan aplikasi cukup gunakan `data/flyovers.bin.gz` yang sudah disertakan. Untuk membuat ulang data, siapkan cache OpenFreeMap dari `tools/build_dki.py` dan salinan JakSim dengan dependensinya pada revisi yang tercantum di `assets/CREDITS.txt`. Jalankan `node tools/build-flyovers.mjs ../jaksim` lalu `python tools/build_flyovers.py` dari akar proyek. Tahap pertama mengambil penampang dari model detail. Tahap kedua menyambung ruas jembatan di seluruh DKI dan memperkirakan kemiringan dari titik sambungnya. Jalankan `node --test tools/flyovers.test.mjs` untuk memeriksa dek dan lajur.
+Data siap pakai tersedia di `data/flyovers.bin.gz` untuk DKI dan `data/grades.bin.gz` untuk wilayah sekitarnya.
+
+- Untuk DKI, siapkan cache OpenFreeMap dari `tools/build_dki.py` dan salinan JakSim dengan dependensinya pada revisi yang tercantum di `assets/CREDITS.txt`. Jalankan `node tools/build-flyovers.mjs ../jaksim` lalu `python tools/build_flyovers.py` dari akar proyek.
+- Setelah membuat ulang petak regional dengan `tools/build_metro.py`, jalankan `python tools/build_grades.py` dengan cache OpenFreeMap yang sama. Profil elevasi mengacu pada urutan ruas dalam setiap petak. Perbarui berkas profil bersama petaknya.
+- Jalankan `node --test tools/flyovers.test.mjs tools/grades.test.mjs` untuk memeriksa sambungan jalan, dek, lajur, dan jalur bawah rel.
 
 ### Data jadwal
 

@@ -1,4 +1,5 @@
 import { streamDistricts } from './metro.js';
+import { addFlyovers, regionalDeck } from './flyovers.js';
 import { addIcons } from './models/regional-icons.js';
 import { fitSites } from './models/sites.js';
 import { addShore } from './models/ancol.js';
@@ -123,9 +124,14 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const inIcon=addIcons(tile,slot,viewport,tall);
     const inSite=fitSites(tile,sites,inside);
     replacePgnBlocks(tile);
-    const roads=[], lines=[[],[],[],[]];
+    const roads=[], lines=[[],[],[],[]], decks=[];
     const { blocks, count, x, y } = tile;
-    for (const [cls,pts] of tile.roads) {
+    for (const [i,[cls,pts]] of tile.roads.entries()) {
+      const profile=slot.entry.grades?.[i];
+      if(profile) {
+        decks.push(regionalDeck(pts,profile));
+        continue;
+      }
       const layer = cls <= 4 ? 0 : cls <= 6 ? 1 : cls - 5;
       lines[layer].push({pts,w:widths[cls]});
       if (cls < 5) roads.push({pts,cls});
@@ -138,7 +144,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     surfaces.lines(lines[3],.5,mats.river,false,viewport);
     surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
     surfaces.flat(tile.water.map(p=>[p]),.6,mats.water,viewport);
-    const removeRoads=traffic.addRoads(slot.entry.id,roads);
+    if(decks.length)addFlyovers(world,viewport,decks);
+    const removeRoads=traffic.addRoads(slot.entry.id,roads,decks);
     const removePlaces=tile.places && addPlaces(tile.places);
     const removeWalks=tile.walks && addWalks(tile.walks);
     const detach=()=>{removeRoads();removePlaces?.();removeWalks?.();};

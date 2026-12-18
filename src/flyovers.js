@@ -5,7 +5,50 @@ export const roadLevel = 1.2;
 
 // Anchor the ramps at grade when the height slider stretches the landmark tiles.
 export function deckHeight(rise,scale) {
+  // The cut below ground stays inside the land slab, above the sea plane.
+  if(rise<0)return roadLevel+rise;
   return roadLevel+rise*scale+roadLevel*(scale-1)*Math.min(1,rise/2);
+}
+
+// Regional profiles store only distance/height knots. Reuse the exact tile
+// alignment, retaining bends and inserting samples along long straight spans.
+export function regionalDeck(pts,[signedLanes,closed,profile,blocked]) {
+  const lanes=Math.abs(signedLanes), radius=(lanes*3.5+(lanes===1?1.5:1))/2;
+  const sections=[];
+  let distance=0,k=2;
+  for(let i=2;i<pts.length;i+=2) {
+    const x=pts[i-2],n=pts[i-1],dx=pts[i]-x,dn=pts[i+1]-n;
+    const len=Math.hypot(dx,dn);
+    if(!len)continue;
+    const end=distance+len;
+    let s=distance;
+    while(s<end) {
+      while(k<profile.length-2 && profile[k]<=s+.005)k+=2;
+      const t=THREE.MathUtils.clamp((s-profile[k-2])/(profile[k]-profile[k-2]),0,1);
+      const h=THREE.MathUtils.lerp(profile[k-1],profile[k+1],t);
+      const f=(s-distance)/len;
+      sections.push([x+dx*f,n+dn*f,h]);
+      const stop=k<profile.length-2 ? Math.min(end,profile[k]) : end;
+      const step=h || profile[k+1] ? 9 : 80;
+      s=stop-s>step ? s+(stop-s)/Math.ceil((stop-s)/step) : stop;
+      if(end-s<.01)s=end;
+    }
+    distance=end;
+  }
+  sections.push([pts.at(-2),pts.at(-1),profile.at(-1)]);
+  // Miter each shared cross section once for the pavement and lane centres.
+  const normal=(a,b)=>{
+    const dx=b[0]-a[0],dn=b[1]-a[1],len=Math.hypot(dx,dn);
+    return [-dn/len,dx/len];
+  };
+  for(let i=0;i<sections.length;i++) {
+    const p=sections[i];
+    const a=i ? normal(sections[i-1],p) : normal(p,sections[1]);
+    const b=i+1<sections.length ? normal(p,sections[i+1]) : a;
+    const m=radius/Math.max(.85,1+a[0]*b[0]+a[1]*b[1]);
+    p.push((a[0]+b[0])*m,(a[1]+b[1])*m);
+  }
+  return {sections,lanes:closed?0:lanes,twoWay:signedLanes<0,regional:true,outer:true,blocked};
 }
 
 export async function loadFlyovers() {
@@ -34,21 +77,32 @@ export function deckGeometry(paths,scale=1,detail=true) {
       idx.push(a,a+1,b,b,a+1,b+1);
     }
   }
-  for(const {sections,lanes,regional} of paths) {
-    let distance=0,prev,nextPier=20,back;
-    const profile=!detail ? surface : regional ? guarded : slab;
+  for(const {sections,lanes,regional,outer,blocked=[]} of paths) {
+    let distance=0,prev,nextPier=20,back,exclusion=0;
+    const flat=outer && sections.every(p=>p[2]===0);
+    const profile=!detail || flat ? surface : regional ? guarded : slab;
     for(const p of sections) {
       const [x,n,h,dx,dn]=p, y=deckHeight(h,scale);
       if(prev)distance+=Math.hypot(x-prev[0],n-prev[1]);
       const start=pos.length/3;
       for(let j=0;j<profile.length;j++) {
-        const [side,offset]=profile[j];
+        let [side,offset]=profile[j];
+        if(outer && h<=0 && j>=2) {
+          // Fold the underside up into two retaining walls around the cut.
+          side=j<=4 ? 1 : j<=7 ? -1 : side;
+          offset=j===3 || j===6 ? roadLevel-y : 0;
+        }
         pos.push(x+side*dx,y+offset,-n-side*dn);
         rd.push(distance,side,j<2 ? Math.max(1,lanes) : 0);
-        if(prev && j%2===0)idx.push(back+j,start+j,start+j+1,back+j,start+j+1,back+j+1);
+        if(prev && j%2===0) {
+          if(outer && j>=2 && h<=0 && prev[2]<=0 && (j!==2 && j!==6 || !h && !prev[2]))continue;
+          idx.push(back+j,start+j,start+j+1,back+j,start+j+1,back+j+1);
+        }
       }
       // Detailed tiles already supply the original parapets and pillars.
-      if(detail && regional && h>3 && distance>=nextPier) {
+      while(exclusion<blocked.length && distance>blocked[exclusion+1])exclusion+=2;
+      if(detail && regional && h>3 && distance>=nextPier &&
+          (exclusion===blocked.length || distance<blocked[exclusion])) {
         pier(x,n,y);
         nextPier=distance+36;
       }
@@ -95,20 +149,56 @@ export function deckIndex(paths) {
   };
 }
 
+// Cut just the ground and vegetation surfaces. The crossing road, rail bed
+// and traffic above the opening still participate in normal depth testing.
+const opening=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,
+  stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp});
+export function cutGround(material) {
+  material.stencilWrite=true;
+  material.stencilRef=1;
+  material.stencilFunc=THREE.NotEqualStencilFunc;
+  return material;
+}
+
+function cutGeometry(paths) {
+  const pos=[],idx=[];
+  for(const {sections} of paths) {
+    for(let i=1;i<sections.length;i++) {
+      const a=sections[i-1],b=sections[i];
+      if(a[2]>=0 && b[2]>=0)continue;
+      const j=pos.length/3;
+      for(const [x,n,,dx,dn] of [a,b])pos.push(x-dx,0,-n+dn,x+dx,0,-n-dn);
+      idx.push(j,j+2,j+3,j,j+3,j+1);
+    }
+  }
+  if(!idx.length)return null;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geometry.setIndex(idx);
+  return geometry;
+}
+
+const asphalt=roadMaterial('#484b50','flyover',2);
 export function addFlyovers(world,view,paths) {
-  const asphalt=roadMaterial('#484b50','flyover',2);
+  const limit=paths[0]?.outer ? 15001 : 12000;
   const bounds=({sections})=>{
     const box=new THREE.Box3(),v=new THREE.Vector3();
     for(const [x,n,h,dx,dn] of sections) {
       box.expandByPoint(v.set(x+dx,h,-n-dn));
       box.expandByPoint(v.set(x-dx,h,-n+dn));
     }
-    box.min.y=0;
+    box.min.y=Math.min(0,box.min.y);
     return box.expandByScalar(3);
   };
   view.batch(world,paths,bounds,(rows,mode)=>{
     const mesh=new THREE.Mesh(deckGeometry(rows,Math.abs(mode),mode>0),asphalt);
     mesh.castShadow=mesh.receiveShadow=true;
+    const cut=cutGeometry(rows);
+    if(cut) {
+      const mask=new THREE.Mesh(cut,opening);
+      mask.renderOrder=-10;
+      mesh.add(mask);
+    }
     return mesh;
-  },{scaled:true,level:v=>v.height>=12000 ? 0 : v.height>3400 ? -v.scale : v.scale},800);
+  },{scaled:true,level:v=>v.height>=limit ? 0 : v.height>3400 ? -v.scale : v.scale},800);
 }

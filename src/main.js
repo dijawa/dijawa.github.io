@@ -5,7 +5,7 @@ import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPosit
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { phoneProfile, renderRatio } from './performance.js';
 import { createTraffic } from './traffic.js';
-import { addFlyovers, deckIndex, loadFlyovers } from './flyovers.js';
+import { addFlyovers, cutGround, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
 import { icons } from './models/regional-icons.js';
@@ -368,7 +368,7 @@ function glowTexture() {
 // ------------------------------------------------------------------ renderer, kamera
 const canvas = $('c');
 const phone = phoneProfile(matchMedia('(pointer: coarse)').matches, innerWidth, innerHeight);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, stencil:true, powerPreference: 'high-performance' });
 renderer.toneMapping = phone ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.26;
 let eco = phone;
@@ -464,6 +464,7 @@ const sizeAll = () => {
   }
   if(!composer){
     composer=new EffectComposer(renderer);
+    composer.renderTarget1.stencilBuffer=composer.renderTarget2.stencilBuffer=true;
     renderPass=new RenderPass(scene,camera);
     bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.4,.35,.92);
     tilt=new ShaderPass(TiltShiftShader);
@@ -550,7 +551,7 @@ async function build() {
   grid.needsUpdate=true;
   SURF.uMetro.value=grid;
   SURF.uMetroXf.value.set(west,south,gridWidth*step,gridHeight*step);
-  mats.land=texGroundMaterial(groundTex,'#8f8a80','land');
+  mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
   mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
   function landBase(rings,offset=0) {
     viewport.batch(world,rings,ring=>{
@@ -588,7 +589,7 @@ async function build() {
   // ruang hijau, air, jalan, rel
   status('Menggambar jalan dan sungai…', 48);
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
-  mats.park = texGroundMaterial(groundTex,GREENC[0],'green',1);
+  mats.park = cutGround(texGroundMaterial(groundTex,GREENC[0],'green',1));
   const byCls = {};
   for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
   for (const k in byCls) {
