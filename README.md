@@ -58,6 +58,12 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 
 ## Memori dan viewport
 
+Buka daftar kawasan **Tangerang dan Tangerang Selatan** untuk melihat Paradise Walk Serpong, Paradise Dreamland, atau AEON Mall BSD City. Dua mal mengikuti tapak OpenStreetMap. Taman air memakai titik lokasi dari peta dengan tata letak perkiraan. Fasad, tinggi, dan fasilitas merupakan interpretasi diorama.
+
+Pintasan lain di daftar kawasan mencakup Istana Bogor, Margo City, Masjid Raya Al-A'zhom, Piramida Terbalik Summarecon, serta Stadion Pakansari, Patriot Candrabhaga, Wibawa Mukti dan Benteng. Bentuk stadion mengikuti orientasi lapangan di peta. Ornamen, tribun, warna dan ukuran merupakan perkiraan visual. Saat memperbarui petak, periksa kembali pusat blok pengganti di `src/models/regional-icons.js` dengan pengujian lokasi.
+
+Data `data/venues.bin.gz` memetakan tapak mal, hotel, dan bangunan wisata ke indeks blok serta label di petak regional. Model rinci dimuat saat kamera mendekat dan berganti bentuk sederhana saat menjauh atau saat mode Hemat aktif.
+
 Indeks awal `data/metro.bin.gz` berisi batas wilayah, daftar petak dan kisi 40 meter untuk menampilkan kepadatan bangunan, jalan utama, rel dan air dari jauh. Data rinci disimpan dalam 1.430 berkas di `assets/metro/`. Aplikasi tetap memuat Jakarta Pusat dan jaringan transit saat dibuka.
 
 `src/metro.js` memilih petak yang memotong bidang pandang dan mengutamakan yang terdekat dengan titik fokus kamera. Maksimal 48 petak aktif atau 20 pada mode Hemat. Ada empat unduhan regional paralel dan maksimal satu petak dipasang per bingkai. Saat petak keluar dari cakupan, aplikasi membatalkan unduhan yang masih berjalan dan melepas geometri serta indeks lalu lintas, label dan pejalan kaki.
@@ -96,14 +102,15 @@ Berkas peta dasar dan petak model tersedia di repositori. Perintah di bawah hany
 Untuk memperbarui wilayah luar pusat saja, gunakan Python 3.12 dari direktori proyek. Skrip mengambil petak OpenFreeMap, menyimpan cache di `raw/dki/`, lalu memotong wilayah Jakarta Pusat berdasarkan `data/jakpus.bin.gz` yang sudah ada. Untuk rilis peta baru gunakan cache kosong.
 
 ```bash
-pip install numpy shapely mercantile mapbox-vector-tile requests pillow
+pip install numpy "shapely>=2.1" mercantile mapbox-vector-tile requests pillow
 python tools/build_dki.py
 python tools/build_places.py
 python tools/build_metro.py
-node --test tools/metro.test.mjs
+python tools/build_venues.py
+node --test tools/metro.test.mjs tools/venues.test.mjs
 ```
 
-Jika berkas dasar DKI dan transit sudah tersedia, cukup jalankan `python tools/build_metro.py`. Skrip memakai petak OpenFreeMap dari `raw/dki/` dan `raw/metro/`, serta batas di `raw/adm2.json`. Jalankan ulang setelah perubahan jalur Rangkasbitung atau data DKI. Petak baru memuat label dan jalur pejalan kaki masing-masing.
+Jika berkas dasar DKI dan transit sudah tersedia, jalankan `python tools/build_metro.py` lalu `python tools/build_venues.py` agar indeks tapak sesuai dengan petak baru. Skrip memakai petak OpenFreeMap dari `raw/dki/` dan `raw/metro/`, serta batas di `raw/adm2.json`. Jalankan ulang setelah perubahan jalur Rangkasbitung atau data DKI. Petak baru memuat label dan jalur pejalan kaki masing-masing.
 
 Untuk memperbarui lokasi di DKI saja, jalankan `python tools/build_places.py` setelah cache petak tersedia. Skrip menyimpan respons Overpass untuk bangunan apartemen dan kantor di `raw/poi-*.json`.
 

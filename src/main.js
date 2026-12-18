@@ -7,6 +7,8 @@ import { createTraffic } from './traffic.js';
 import { addFlyovers, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
+import { icons } from './models/regional-icons.js';
+import { venueViews } from './models/venues.js';
 import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
@@ -1024,6 +1026,11 @@ function ui() {
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
     else if (id === 'main') move(overview());
     else if (id === 'hi') move(thamrin());
+    else if (icons[id] || venueViews[id]) {
+      const [x,z,height,bearing,elevation,y]=icons[id]?.view ?? venueViews[id];
+      // Leave clearance for the two-row dock on compact screens.
+      move(vista(x,z,height*(innerWidth<=980?1.16:1),bearing,elevation,y));
+    }
     else if (pedestrianViews[id]) move(vista(...pedestrianViews[id],false));
     else if (id === 'pgn') move(vista(-2197,-2386,128,20,26,17));
     else if (id === 'pusat') move(gambir());
@@ -1037,7 +1044,7 @@ function ui() {
   controls.addEventListener('start', () => { fly = null; transit.state.tracked=null; });
   const areasForHud = labels.slice();
   for (const option of $('region').options) {
-    const preset = pedestrianViews[option.value];
+    const preset = icons[option.value]?.view ?? venueViews[option.value] ?? pedestrianViews[option.value];
     if (preset && option.value!=='monas') areasForHud.push([option.text,new THREE.Vector3(preset[0],0,preset[1])]);
   }
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,

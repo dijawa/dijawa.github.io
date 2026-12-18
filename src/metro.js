@@ -11,7 +11,17 @@ async function unpack(url,signal) {
 }
 
 export async function loadRegion() {
-  const {meta,raw,offset}=await unpack('data/metro.bin.gz');
+  const [{meta,raw,offset},venues]=await Promise.all([
+    unpack('data/metro.bin.gz'),
+    fetch('data/venues.bin.gz').then(response=>{
+      if(!response.ok)throw Error('Gagal memuat tapak bangunan');
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    }).catch(error=>{
+      console.warn('Menggunakan bangunan dasar untuk lokasi regional',error);
+      return {};
+    })
+  ]);
+  for(const tile of meta.tiles)tile.venues=venues[tile.id];
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks Jabodetabek salah');
   meta.mask=new Uint8Array(raw,offset);

@@ -1,4 +1,6 @@
 import { streamDistricts } from './metro.js';
+import { addIcons } from './models/regional-icons.js';
+import { addVenues } from './models/venues.js';
 import { addPgn, replacePgnBlocks } from './models/pgn.js';
 import { commitInstances } from './viewport.js';
 import * as THREE from 'three';
@@ -59,6 +61,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
   const widths = [22,20,16,12,9,6,4.5,4.2,9];
   return streamDistricts(region.tiles,(tile,viewport,slot)=>{
+    addVenues(tile,slot,viewport,tall);
+    const inIcon=addIcons(tile,slot,viewport,tall);
     replacePgnBlocks(tile);
     const roads=[], lines=[[],[],[],[]];
     const { blocks, count, x, y } = tile;
@@ -94,7 +98,9 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       }
       vegetation(region,tile,trees,inside);
       const mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length);
-      mesh.userData.trees=trees.filter(([x,n])=>!onDeck(x,n));
+      const footprints=slot.entry.venues?.map(row=>row[4]) ?? [];
+      mesh.userData.trees=trees.filter(([x,n])=>!onDeck(x,n) && !inIcon(x,-n) &&
+        !footprints.some(([outer,...holes])=>inside(outer,x,-n) && !holes.some(h=>inside(h,x,-n))));
       mesh.position.set(x,0,-y);
       mesh.receiveShadow=true;
       return mesh;
