@@ -5,6 +5,7 @@ import {cityLife,cityPresets} from './city-life.js';
 import { junctions } from './junctions.js';
 import { respond } from './incidents.js';
 import { boardingPresets, doors, exchange, platformSide } from './boarding.js';
+import { entrances } from './models/districts.js';
 import { CLIP_SIT, CLIP_JOG, PROFILE_JOGGER, CLIP_STAIR_UP, CLIP_STAIR_DN, UPPER_CHAT, UPPER_PHONE, UPPER_TAP_CARD } from './models/human-rig-bat.js';
 
 const pi=Math.PI,ease=THREE.MathUtils.smoothstep;
@@ -108,6 +109,27 @@ function localService(site,actors,t){
   for(let i=0;i<4;i++)a.person(813+i,doorX-1.5-i*.84,.03,-9.82, -pi/2,null,i%2?UPPER_CHAT:UPPER_PHONE);
 }
 
+function visitors(cast,view,time,hour,level,peds){
+  for(const {kind,x,z,angle,w} of entrances){
+    if(!view.visible(x,2,z,w/2+17,false))continue;
+    const park=kind==='park',hospital=kind==='health',hotel=kind==='hotel';
+    if((hour<5||hour>22)&&!hospital&&!hotel)continue;
+    const a=frame(cast,x,park?.49:.41,z,angle);
+    if(!park && level && w>=9){
+      const type=hospital?'ambulance':hotel?'taxi':kind==='campus'?'motoOjol':'mpv';
+      a.vehicle(type,0,0,10,0,hospital?0xffffff:hotel?0x58addb:kind==='campus'?0x17a650:0x8d969f,true);
+    }
+    if(!peds||view.height>260)continue;
+    const span=w*.84;
+    for(let i=0;i<(park?6:4);i++){
+      const run=park&&i%2===0,travel=time*(run?2.6:1.13);
+      const t=(travel+span*i*.37)%(span*2),forward=t<span;
+      a.person(480+i,(forward?t:2*span-t)-span/2,0,(park?0:5.6)+(forward?.39:-.39),
+        forward?0:pi,travel,0,run?PROFILE_JOGGER:undefined,run?CLIP_JOG:undefined,park);
+    }
+  }
+}
+
 export function streetActivity(world,data,network,jumps){
   const parking=parkingActivity(data.lots,jumps);
   const city=cityLife(world);
@@ -140,6 +162,7 @@ export function streetActivity(world,data,network,jumps){
     city.update(view,cast,time,seconds/3600,day,level,preview);
     intersections.begin(view,cast,dt,time,seconds,level,peds,wet,day,slowdown,following);
     if(view.height>600)return;
+    visitors(cast,view,time,seconds/3600,level,peds);
     for(const s of areas)if(s.kind==='incident'&&view.visible(s.x,2,s.z,100,false)){
       roads.push(s);
       respond(s,cast,sound,target,level);

@@ -151,7 +151,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       surfaces.flat(a.walk,.84,mats.paving,viewport);
       surfaces.flat(a.pier,1.4,mats.pier,viewport);
     }
-    addVenues(tile,slot,viewport,tall);
+    addVenues(tile,slot,viewport,tall,sites);
     const inIcon=addIcons(tile,slot,viewport,tall);
     const inSite=fitSites(tile,sites,inside,inLot);
     replacePgnBlocks(tile);

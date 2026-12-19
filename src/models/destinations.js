@@ -62,7 +62,7 @@ function kit(m,detail){
     (m.group.userData.ticks??=[]).push(tick);
     tick(0);
   }
-  return {box,light:m.frame(0,0,0,true),beam,shape,building,tree,lake,text,detail,frame:m.frame,actor};
+  return {m,box,light:m.frame(0,0,0,true),beam,shape,building,tree,lake,text,detail,frame:m.frame,actor};
 }
 
 function heritage(k,id){

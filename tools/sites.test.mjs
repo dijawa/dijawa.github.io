@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { prepareNetwork } from '../src/transit.js';
 import { siteCatalog,fitSites } from '../src/models/sites.js';
+import { districts, entrances } from '../src/models/districts.js';
 import { parkViews, parkSites } from '../src/models/parks.js';
 import { station } from '../src/models/terminals.js';
 import { flightPath } from '../src/models/flights.js';
@@ -30,7 +31,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,148);
+  assert.equal(jumps.size,211);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
@@ -39,6 +40,19 @@ test('camera presets cover each site and match regional venue data',()=>{
     assert.ok(['cgk','ecopark'].includes(id)||Object.hasOwn(parkViews,id)||Object.hasOwn(governmentViews,id)||names.has(venue)||
       sites.some(s=>s.id===(strip??id)),name);
   }
+});
+
+test('district footprints preserve streets, existing towers and separate campus presets',()=>{
+  for(const d of districts){
+    assert.equal(sites.filter(s=>s.id===d.id).length,1,d.id);
+    if(d.name)assert.equal(jumps.get(d.id).name,d.name);
+    if(d.overlay)assert.equal(sites.find(s=>s.id===d.id).contains(d.x,d.z),false);
+  }
+  assert.equal(jumps.get('baranang').name,'Terminal Baranangsiang · Bogor');
+  const towers=sites.filter(s=>/^meik\d+$/.test(s.id));
+  assert.equal(towers.length,10);
+  assert.ok(towers.every(s=>s.contains(s.x,s.z)&&!s.contains(36618,s.z)));
+  assert.ok(entrances.every(({x,z,angle,w})=>[x,z,angle,w].every(Number.isFinite)&&w>0));
 });
 
 test('aircraft descend, roll, exit the runway and reach a vacant apron stand',()=>{
@@ -72,15 +86,17 @@ test('all three flight cameras follow the actual aircraft through the full previ
 });
 
 test('motion stays in view bounds over a full cycle, including departure and sea level',()=>{
-  for(const id of ['northStrip','southStrip','halimStrip','priok','kelapa','pramuka','dryPort','jababeka']){
+  for(const id of ['northStrip','southStrip','halimStrip','priok','kelapa','pramuka','dryPort','jababeka','dairy','safari','jungle']){
     const site=sites.find(s=>s.id===id),g=destination(site,false);
     const ticks=g.userData.ticks;
     assert(ticks.length);
     const start=g.children[0].position.clone();
+    const rotation=g.children[0].quaternion.clone();
     for(let t=0;t<=504;t+=3){
       for(const tick of ticks)tick(t);
-      if(t===6)assert(g.children[0].position.distanceTo(start)>1,id);
-      assert(site.bounds.containsBox(new THREE.Box3().setFromObject(g)),id+' at '+t);
+      if(t===6)assert(g.children[0].position.distanceTo(start)>1||g.children[0].quaternion.angleTo(rotation)>.1,id);
+      const rotating=id==='dairy'||id==='jungle';
+      assert(site.bounds.containsBox(new THREE.Box3().setFromObject(g,rotating)),id+' at '+t);
     }
     release(g);
   }

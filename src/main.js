@@ -5,6 +5,7 @@ import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as 
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
+import { createHelicopter, pad } from './models/helicopter.js';
 import { phoneProfile, renderRatio } from './performance.js';
 import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, deckIndex, loadFlyovers } from './flyovers.js';
@@ -270,7 +271,8 @@ function buildingGeometry(B,mode) {
     const o = n <= 80 ? obb(outer) : null, rect = o ? A / (4 * o.a * o.b) : 0;
     cur.x = Math.round(o?.cx ?? outer[0]);
     cur.z = -Math.round(o?.cy ?? outer[1]);
-    if(coarse){
+    if(coarse||bi===pad.building){
+      // Leave the helipad clear of procedural rooftop equipment.
       walls(outer,0,h);
       flatCap(b.rings,h);
       return;
@@ -1011,7 +1013,7 @@ function applyTime(cloud) {
 
 }
 
-let fly = null, interacting = false, explore, cgk;
+let fly = null, interacting = false, explore, cgk, helicopter;
 function flyTo(tgt, dist) {
   transit.track(null);
   const dir = camera.position.clone().sub(controls.target).normalize();
@@ -1079,6 +1081,19 @@ function ui() {
     move(vista(p.x,p.z,132,-26,26,p.y));
     Object.assign(fly,{follow,elapsed:0,aircraft:true});
   });
+  helicopter=createHelicopter(world,tall,glowTex);
+  function watchHelicopter(){
+    const p=helicopter.position;
+    move(vista(p.x,p.z,52*Math.max(1,.9/camera.aspect),48,32,p.y,false));
+    Object.assign(fly,{helicopter:true,elapsed:0,follow:()=>helicopter.position.clone()});
+  }
+  $('heliWatch').onclick=()=>{
+    if(fly?.helicopter)fly=null;
+    else watchHelicopter();
+  };
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&fly?.helicopter)fly=null;
+  });
   $('home').onclick = () => move(homeView());
   $('hi').onclick = () => move(thamrin());
   $('overview').onclick = () => move(overview());
@@ -1099,7 +1114,11 @@ function ui() {
       G.uFlood.value=1;
     }
     preset?.onVisit?.();
-    if (preset?.boarding) {
+    if(id==='helicopter'||id==='helipad'){
+      helicopter.replay(id==='helipad');
+      watchHelicopter();
+    }
+    else if (preset?.boarding) {
       const day=calendarDays(state.day,false,transit.data.holidays)[0];
       const trip=boardingTarget(transit.data,preset.boarding,day,minutes*60);
       if(!trip)return;
@@ -1225,6 +1244,30 @@ function drawMap(now) {
   requestAnimationFrame(drawMap);
 }
 
+const heliScreen=new THREE.Vector3();
+const heliButton=$('heliWatch'),heliTitle=heliButton.querySelector('span'),heliAction=heliButton.querySelector('strong');
+function helicopterLabel(active,height,lens){
+  const following=!!fly?.helicopter;
+  if(!following&&(helicopter.ended||!showLabels||lens||fly||transit.state.tracked||transit.state.mode||height>3000)){
+    if(!heliButton.hidden)heliButton.hidden=true;
+    return;
+  }
+  heliScreen.copy(helicopter.position).project(active);
+  const x=following?innerWidth/2:(1+heliScreen.x)*innerWidth/2;
+  const y=following?98:(1-heliScreen.y)*innerHeight/2-19-4*innerHeight/height;
+  const hidden=!following&&(Math.abs(heliScreen.z)>1||x<70||x>innerWidth-70||y<76||y>innerHeight-150);
+  if(heliButton.hidden!==hidden)heliButton.hidden=hidden;
+  if(hidden)return;
+  heliButton.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
+  const title=following?helicopter.phase:'Helikopter';
+  if(heliTitle.textContent!==title)heliTitle.textContent=title;
+  if(heliButton.classList.contains('following')!==following){
+    heliButton.classList.toggle('following',following);
+    heliAction.textContent=following?'Lepas ×':'Ikuti';
+    heliButton.title=following?'Berhenti mengikuti helikopter (Esc)':'Ikuti helikopter dari Monas ke Bundaran HI';
+  }
+}
+
 function loop(now, first=false) {
   requestAnimationFrame(loop);
   const ms = now - last;
@@ -1251,6 +1294,7 @@ function loop(now, first=false) {
   const day=updateDay(state.day,minutes,transit.data.holidays,time);
   transit.setClock(minutes,state.day,state.clock==='live',time);
   const lens=explore.update(dt);
+  helicopter.update(dt);
   if(!fly?.aircraft)cgk.release();
   cgk.update(controls.target,minutes,time,fly?.strip);
   if(transit.state.tracked) {
@@ -1269,7 +1313,7 @@ function loop(now, first=false) {
     }
     fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t * fly.t * (3 - 2 * fly.t);
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
-    if (fly.t >= 1 && !fly.aircraft && (!fly.follow || fly.elapsed>=16)) fly = null;
+    if (fly.t >= 1 && !fly.aircraft && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
   }
   const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm);
   cgk.camera(active);
@@ -1295,6 +1339,7 @@ function loop(now, first=false) {
   drawScene(now,active,height,lens);
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);
+  helicopterLabel(active,height,lens);
   const m = Math.floor(minutes);
   if(m!==displayedMinute){
     displayedMinute=m;

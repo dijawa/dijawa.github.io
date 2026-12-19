@@ -100,6 +100,12 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 
 ## Tujuan diorama
 
+Pencarian kawasan mencakup 63 pintasan tambahan di Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan dan BSD, serta Bekasi. Coba **Menara Astra**, **JungleLand**, **Dramaga**, **Crystal of Knowledge**, **Margonda**, **Cisadane Walk**, **ICE BSD**, **Meikarta** atau **Grand Wisata**. Beberapa pintasan menampilkan bagian tertentu dari sebuah kompleks. Di Taman Safari, misalnya, tersedia jalur gajah dan kolam buaya.
+
+Model memakai 207 denah bangunan OpenStreetMap dari petak OpenFreeMap. Kontur dan halaman dalam mengikuti data peta yang disederhanakan. Model menara Jakarta mempertahankan geometri yang telah ada dan menambahkan detail di mahkota gedung. Bentuk fasad, warna, ketinggian yang tidak tercatat, papan nama, jalur masuk, taman, pencahayaan dan aktivitas merupakan interpretasi untuk diorama. Papan nama menggunakan teks dan simbol sederhana. Tata letak wahana dan aktivitas pengunjung bersifat ilustratif.
+
+Referensi bentuk mencakup [atap ICE BSD](https://www.archify.com/id/product/lysaght/updates/detail/take-a-closer-look-at-indonesia-convention-exhibition-s-ice-futuristic-roof), [Perpustakaan UI](https://simak.ui.ac.id/perpustakaan/), [rancangan kampus UI Depok](https://feb.ui.ac.id/uploads/2022/09/FEB_11.4.8_2021_rencana-kampus-baru-ui-depok.pdf), [wahana JungleLand](https://jungleland.id/wahana/), [jembatan Grand Wisata](https://www.grandwisata.info/), [Revo Town](https://bentuk.com/project/revo-town/) dan [Menara Astra](https://www.nikken.jp/en/projects/office/menaraastra.html).
+
 Gunakan pencarian di kiri atas untuk membuka lokasi seperti JIS, Dufan, Museum Fatahillah, Keong Emas, Pantjoran PIK, Ragunan, Kebun Raya Bogor, mal, hotel, dan kampus. Beberapa lokasi memiliki pilihan terpisah untuk tiap gedung, seperti Pondok Indah Mall 1–3 dan Bintaro Xchange 1–2.
 
 Pilih **Jakarta Utara · Ancol** untuk melihat kawasan pesisir atau cari **Ancol** untuk menuju tiap lokasi. Garis pantai, kolam, jalur pejalan kaki dan dermaga mengikuti petak OpenFreeMap. Bentuk wahana, bangunan, perahu dan kabin gondola merupakan perkiraan visual. Petak tambahan Ancol dimuat sesuai bidang pandang.
@@ -129,6 +135,10 @@ Dimensi landasan mengacu pada [Ditjen Hubud](https://hubud.kemenhub.go.id/bandar
 Model adalah interpretasi diorama. Detail fasad, atap, wahana, kebun, terminal dan peron bersifat perkiraan. Tujuh mal Jakarta memakai poligon tapak yang disederhanakan dari OpenStreetMap melalui OpenFreeMap. Untuk memperbaruinya dari cache lokal, jalankan `python tools/build_mall_plans.py` setelah menyiapkan dependensi pengolah petak. Model lain memakai tapak regional atau susunan bagian yang dibuat di sekitar lokasi POI.
 
 ### Pelabuhan, bandara dan kehidupan sehari-hari
+
+Saat diorama siap, helikopter melintas sekali di atas Monas, mengikuti koridor Thamrin, lalu mendarat sekitar detik ke-83 di helipad yang ditambahkan pada atap gedung di sebelah barat Bundaran HI. Tekan **Ikuti** di atas helikopter untuk mengikutinya. Tekan **Lepas**, tekan Esc, atau geser peta untuk melepas kamera. Helikopter tetap terparkir setelah rotor berhenti.
+
+Cari **Helikopter** untuk mengulang perjalanan dari Monas atau **Helipad** untuk langsung mengikuti pendekatan akhir. Animasi ini mengikuti waktu tampilan, terpisah dari jam simulasi dan data penerbangan CGK. Helipad dan rute merupakan bagian dari diorama.
 
 Cari **Pesawat** untuk mengikuti pendaratan di Halim, lepas landas di Soekarno-Hatta atau perjalanan ke Terminal 2. Pintasan ini memutar adegan ilustratif selama 16 detik secara terpisah dari papan penerbangan. Geser peta atau gunakan kontrol zoom untuk berhenti mengikuti. Pilih kembali pintasan untuk memutar ulang. Gerak kapal dan derek menggunakan siklus ilustratif.
 
@@ -202,6 +212,8 @@ Jalankan `node --test tools/viewport.test.mjs` untuk menguji kamera dan pelepasa
 - `v1-canvas.html` menyimpan versi isometrik awal.
 
 ## Membuat ulang data
+
+Jalankan `python tools/build_districts.py` dari akar proyek setelah petak OpenFreeMap tersimpan di `raw/metro` dan `raw/dki`. Skrip memakai dependensi pengolah data yang sama dengan `tools/build_venues.py`, lalu menulis ulang `src/models/district-plans.js`. Jalankan `node --test tools/sites.test.mjs` dan `npm run build` setelah memperbarui denah.
 
 Berkas peta dasar dan petak model tersedia di repositori. Perintah di bawah hanya memperbarui peta dasar. Agar browser dapat membacanya, sajikan berkas .gz sebagai data biner tanpa header HTTP Content-Encoding tambahan.
 

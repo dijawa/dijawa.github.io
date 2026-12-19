@@ -361,7 +361,7 @@ export function dreamland(detail) {
   return m.finish();
 }
 
-export function addVenues(tile,slot,viewport,tall) {
+export function addVenues(tile,slot,viewport,tall,sites=[]) {
   const {id,venues=[]}=slot.entry;
   const level=view=>slot.tier===1 && !view.eco && view.height<2400 ? 2 : 1;
   if(id==='13047-8481'){
@@ -375,6 +375,10 @@ export function addVenues(tile,slot,viewport,tall) {
   for(const row of venues){
     const [i,kind,block,h,[outline],,forecourtBlocks=[]]=row;
     const place=tile.places[i];
+    if(sites.some(s=>s.upgrade && s.contains(row[5][0],row[5][1]))){
+      if(block>=0)replaced.add(block);
+      continue;
+    }
     const extra=designs[place[0]] ? 20 : 0;
     if(kind==='aeon')place[0]='AEON Mall BSD City';
     place[5]=Math.max(place[5],place[0]==='Margo City'?46:h+6+extra);

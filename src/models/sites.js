@@ -8,6 +8,7 @@ import { islandBridge, parkSites, parkViews } from './parks.js';
 import { ancolSites, gondola, reserveGarden } from './ancol.js';
 import { regionalSites, onCircuit } from './regional-sites.js';
 import { governmentSites, governmentViews } from './government.js';
+import { districts } from './districts.js';
 import { cgkPoint } from '../cgk-layout.js';
 import { facilities, skytrain } from './airfield.js';
 import { airportStrip, flightViews, halimStrip } from './flights.js';
@@ -134,6 +135,25 @@ export function siteCatalog(network){
   jumps.get('ruko2').view=[-3421,22868,44,368,27,5];
   jumps.get('sawah').view=[2122,50142,58,24,48,2];
 
+  for(const district of districts){
+    const {id,name,kind,x,z,angle,w,d,h,draw,region,mask,overlay,scaled,zoom,bearing,pitch,portrait}=district;
+    const s=add(id,name,x,z,angle,w,d,h,draw,kind);
+    s.fixed=!scaled;
+    s.upgrade=!overlay;
+    s.crown=overlay&&region==='Jakarta';
+    if(overlay)s.contains=()=>false;
+    if(mask){
+      const c=Math.cos(angle),sin=Math.sin(angle),within=s.contains;
+      s.contains=(a,b)=>within(a,b)&&mask((a-x)*c-(b-z)*sin,(a-x)*sin+(b-z)*c);
+    }
+    if(!name)continue;
+    const jump=jumps.get(id);
+    jump.group=region;
+    if(zoom)jump.view[2]=zoom;
+    if(bearing!==undefined)jump.view[3]=bearing;
+    if(pitch)jump.view[4]=pitch;
+    if(portrait)jump.portrait=[x,z,...portrait,h*.33,false];
+  }
   for(const row of parkSites){
     const site=add(...row,'culture');
     if(site.id==='cove')site.bounds.min.y=-6;
@@ -221,8 +241,15 @@ export function mountSites(catalog,viewport,tall,world,places,select){
   const animated=[];
   for(const s of catalog.sites){
     const fixed=s.fixed || s.draw===station || s.draw===islandBridge || s.draw===depot;
+    const level=view=>{
+      // The roof trim must disappear with the Jakarta landmark tiles.
+      if(s.crown&&view.height>=(view.eco?650:3400))return 0;
+      if(view.height>15000)return 0;
+      if(s.upgrade)return view.height<(view.eco?320:1050)?2:1;
+      return view.height<(view.eco?(s.kind==='office'?540:0):2400)?2:1;
+    };
     const layer=viewport.add(fixed?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
-      {scaled:!fixed,level:v=>v.height>15000?0:v.height<(v.eco?(s.kind==='office'?540:0):2400)?2:1});
+      {scaled:!fixed,level});
     if(s.fixed)animated.push({layer,id:s.id,elapsed:0});
     if(!s.name || s.stop)continue;
     if(s.draw===skytrain){

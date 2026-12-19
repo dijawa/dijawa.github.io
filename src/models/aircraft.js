@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colorize } from './paint.js';
-export function buildAircraft() {
+function airframe() {
   const _xA = new THREE.Vector3(1,0,0), _zA = new THREE.Vector3(0,0,1);
   const slab = (c, off) => {
     const pos = [];
@@ -110,6 +110,11 @@ export function buildAircraft() {
     return g;
   };
 
+  return {airfoilLoft,loftHull,strutBetween};
+}
+
+export function buildAircraft() {
+  const {airfoilLoft}=airframe();
   const jetGeo = (() => {
     const parts = [];
     const fin = (geo, uvFn) => {
@@ -237,6 +242,11 @@ export function buildAircraft() {
     return mergeGeometries(gs);
   })();
 
+  return {jetGeo,jetLightGeo,...buildHelicopter()};
+}
+
+export function buildHelicopter() {
+  const {airfoilLoft,loftHull,strutBetween}=airframe();
   const heliGeo = (() => {
     const parts = [];
     const fin = (geo, uvFn) => {
@@ -394,5 +404,5 @@ export function buildAircraft() {
     return mergeGeometries(gs);
   })();
 
-  return {jetGeo,jetLightGeo,heliGeo,heliRotorGeo,heliRotorDiscGeo,heliTailRotorGeo};
+  return {heliGeo,heliRotorGeo,heliRotorDiscGeo,heliTailRotorGeo};
 }
