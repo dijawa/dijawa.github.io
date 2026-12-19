@@ -13,6 +13,7 @@ export function slowLane(cls,lane,seed) {
 // '+' and '-' follow or reverse the source, '>' and '<' are one-way ramps.
 export function* streetLanes(roads) {
   const groups={street:[],oneWay:[],ramp:[],twoWayRamp:[]};
+  const endpoints=new Map(),junctions=new Set();
   for(const {pts,cls,flow} of roads) {
     if(cls>5 || flow==='x')continue;
     const group=flow==='>'||flow==='<' ? groups.ramp :
@@ -26,11 +27,18 @@ export function* streetLanes(roads) {
       }
     }
     group.push({pts:path,w:roadWidths[cls]});
+    // A ramp and the main road can meet in the middle of two otherwise
+    // stitchable segments. Preserve that node for trip planning.
+    for(const j of [0,path.length-2]){
+      const key=Math.round(path[j]*2)*1000000+Math.round(path[j+1]*2);
+      if(endpoints.has(key) && endpoints.get(key)!==group)junctions.add(key);
+      endpoints.set(key,group);
+    }
   }
   for(const rows of Object.values(groups)){
     const oneWay=rows===groups.oneWay || rows===groups.ramp;
     const ramp=rows===groups.ramp || rows===groups.twoWayRamp;
-    for(const row of stitchLines(rows,oneWay))yield* lanesFor(row,oneWay,ramp);
+    for(const row of stitchLines(rows,oneWay,junctions))yield* lanesFor(row,oneWay,ramp);
   }
 }
 
@@ -41,16 +49,16 @@ function* lanesFor(row,oneWay,ramp){
   const cars=ramp ? 1 : cls===0 ? 3 : cls<=3 ? 2 : 1;
   const bike=oneWay && !ramp && cls>0 && cls<5;
   const lanes=oneWay ? cars+Number(bike) : ramp ? 2 : cls===0 ? 4 : cls<=2 ? 6 : cls<=4 ? 4 : 2;
-  const radius=oneWay ? (cars*3.35+(bike?1.8:0))/2 : ramp ? 3.5 : w/2;
+  const radius=oneWay ? (cars*3.6+(bike?1.8:0))/2 : ramp ? 3.5 : w/2;
   const paths=Array.from({length:lanes},(_,lane)=>{
     const dir=oneWay || lane%2===0 ? 1 : -1;
     const slow=slowLane(cls,lane,seed);
     const moto=oneWay ? lane===cars : !slow && cls!==0 && lane>=2 && lane<4;
-    const off=oneWay ? (moto?radius-.9:(lane-(cars-1)/2)*3.35-(bike ? .9 : 0)) :
+    const off=oneWay ? (moto?radius-.9:(lane-(cars-1)/2)*3.6-(bike ? .9 : 0)) :
       ramp ? dir*1.75 :
       cls===0 ? dir*(lane<2 ? 1.8 : 5.4) :
       dir*w*(lane>=4 ? .087 : moto ? .424 : slow && cls===4 ? .405 : cls<=2 ? .267 : .215);
-    return {dir,cls,seed,lane,slow,moto,off,side:off/radius,p:[]};
+    return {dir,cls,seed,lane,slow,moto,off,side:off/radius,p:[],axis:pts,ramp,oneWay,carsPerDirection:cars};
   });
   // Use the same rounded cross sections as the pavement, without end caps.
   sections(row,radius,'rail',(_,x,n,dx,dn)=>{
@@ -61,6 +69,7 @@ function* lanesFor(row,oneWay,ramp){
   });
   for(const path of paths)if(path.p.length>=4){
     path.p=Float32Array.from(path.p);
+    path.parallel=paths.filter(q=>q!==path && q.dir===path.dir && !q.slow && !q.moto && q.p.length>=4);
     yield path;
   }
 }

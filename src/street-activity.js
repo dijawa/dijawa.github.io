@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { streetActors, frame } from './street-actors.js';
+import { parkingActivity } from './parking.js';
 import {cityLife,cityPresets} from './city-life.js';
 import { junctions } from './junctions.js';
 import { respond } from './incidents.js';
@@ -108,6 +109,7 @@ function localService(site,actors,t){
 }
 
 export function streetActivity(world,data,network,jumps){
+  const parking=parkingActivity(data.lots,jumps);
   const city=cityLife(world);
   cityPresets(jumps);
   const intersections=junctions(data.signals);
@@ -127,22 +129,23 @@ export function streetActivity(world,data,network,jumps){
   jump('zebra','Zebra cross · Polisi dan antrean',[-657.4,11587.9,58,41,40,2]);
   const stops=Object.values(network.stops).filter(s=>s.anchor?.y>=1);
   let cast,areas=[],roads=[],time=0;
-  function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview){
+  function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false){
     time+=dt;
     areas=[];roads=[];
     if(sound)sound.siren=0;
     for(const s of events?.active??[])if(s.kind==='incident'||s.kind==='demo')areas.push(s);
     cast??=streetActors(world);
     cast.begin(view,fleet,time,wet<1,peds);
+    parking(cast,view,time,level,target);
     city.update(view,cast,time,seconds/3600,day,level,preview);
-    intersections.begin(view,cast,dt,time,seconds,level,peds,wet,day,slowdown);
+    intersections.begin(view,cast,dt,time,seconds,level,peds,wet,day,slowdown,following);
     if(view.height>600)return;
     for(const s of areas)if(s.kind==='incident'&&view.visible(s.x,2,s.z,100,false)){
       roads.push(s);
       respond(s,cast,sound,target,level);
     }
     for(const f of localRoutes){
-      if(!level||!view.visible(f.x,2,f.z,94,false)||areas.some(s=>s.kind==='incident'&&Math.hypot(f.x-s.x,f.z-s.z)<85))continue;
+      if(following||!level||!view.visible(f.x,2,f.z,94,false)||areas.some(s=>s.kind==='incident'&&Math.hypot(f.x-s.x,f.z-s.z)<85))continue;
       roads.push(f);localService(f,cast,time-(f.start??0));
     }
     if(!peds||view.height>260)return;

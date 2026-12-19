@@ -155,9 +155,9 @@ export function junctions(signals){
   const sites=signals.filter(([,,arms])=>arms.length>=3).map(junction);
   const active=[];
   return {
-    begin(view,actors,dt,time,seconds,level,peds,wet,day,slowdown){
+    begin(view,actors,dt,time,seconds,level,peds,wet,day,slowdown,following=false){
       active.length=0;
-      if(view.height>(view.eco?175:330))return;
+      if(following || view.height>(view.eco?175:330))return;
       for(const j of sites){
         if(!view.visible(j.x,2,-j.n,47,false))continue;
         if(active.some(o=>Math.hypot(o.x-j.x,o.n-j.n)<85))continue;

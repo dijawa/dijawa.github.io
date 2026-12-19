@@ -182,13 +182,22 @@ function buildCampus(mode) {
   }
 
   function garage(x,z,w,d,levels) {
-    box(trim,x,levels*1.6,z,w-1,levels*3.2,d-1);
-    for(let i=1;i<=levels;i++) box(i===levels?0xbbbbaf:silver,x,i*3.2,z,w,.98,d);
+    const access=x<0 && !far;
+    const floor=access?5.8:0;
+    box(trim,x,levels*1.6+floor/2,z,w-1,levels*3.2-floor,d-1);
+    if(access){
+      box(trim,x,2.9,z-8,w-1,5.8,3);
+      for(const u of [-65.2,-53.3]){
+        box(0x245172,u,4.92,z+d/2,5,1.12,.38);
+        box(0x6ce485,u,4.95,z+d/2+.24,1.32,.35,.16);
+      }
+    }
+    for(let i=access?2:1;i<=levels;i++) box(i===levels?0xbbbbaf:silver,x,i*3.2,z,w,.98,d);
     if(far) return;
     sides(x,z,w,d,(wall,len)=>{
       for(let i=0;i<=Math.floor(len/6);i++)
         wall(stone,(len-1)*(i/Math.floor(len/6)-.5),levels*1.6,-.4,.84,levels*3.2,1);
-      for(let i=1;i<levels;i++) wall(silver,0,i*3.2+1,-.15,len,.15,.22);
+      for(let i=access?2:1;i<levels;i++) wall(silver,0,i*3.2+1,-.15,len,.15,.22);
     });
     box(stone,x,levels*3.2+2,z-4,12,3.4,7);
   }
@@ -233,7 +242,7 @@ function buildCampus(mode) {
       box(ink,px+1.35,2.43,32,1.7,.55,2.6);
       box(color,px+1.35,2.75,32,1.65,.13,2.14);
     }
-    for(const [a,b,n] of [[-8,24,8],[7,24,7],[41,-17,9],[-41,15,24]]) {
+    for(const [a,b,n] of [[-8,24,8],[7,24,7],[41,-17,9],[-39,15,18]]) {
       box(0x456231,a,1.49,b,n,.58,2.3);
       for(let j=0;j<n;j++) place(leaf,solid,j%2?0x517034:0x638443,a+j-n/2+.5,2,b,1.8,1.2+.42*Math.sin(j),2.25,j);
     }

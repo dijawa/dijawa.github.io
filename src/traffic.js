@@ -3,6 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wheelWater,depthAt } from './runoff.js';
 import { TrafficSpace, footprint, overlaps, populate } from './traffic-space.js';
 import { streetLanes, distances, steer } from './lanes.js';
+import { roadWidths } from './jakpus.js';
+import { connect, integrateDecks, remaining } from './traffic-routes.js';
+import { arrive, drive, driver, position as steerVehicle, vehicleDetails } from './driving.js';
 import { mapBounds, commitInstances } from './viewport.js';
 import { createFleet, roadModel } from './models/fleet.js';
 import { deckHeight, roadLevel } from './flyovers.js';
@@ -35,8 +38,7 @@ export function trafficLevel(density, hour, day) {
   return density*(1-(1-time*factor)*(1-density*density));
 }
 
-// Vehicles occupy evenly spaced slots along each lane. A moving queue slows
-// and releases the whole lane without trailing vehicles running into leaders.
+// Baseline speed and arrival rate, before individual vehicle decisions.
 export function laneSpeed(level, seconds, phase) {
   const release = THREE.MathUtils.smoothstep(Math.sin(seconds*.48+phase),-.22,.8);
   return (1-level)**1.45 * 14 + 2.6*release;
@@ -55,7 +57,8 @@ export function* deckLanes({sections,lanes,twoWay}) {
     if(rise.length<2)continue;
     const p=Float32Array.from(points),heights=Float32Array.from(rise);
     const seed=(Math.imul(Math.round(p[0]),73856093)^Math.imul(Math.round(p[1]),19349663)^Math.imul(i,3812015801))>>>0;
-    yield {p,heights,seed,dir:twoWay && i>=lanes/2 ? -1 : 1};
+    yield {p,heights,seed,dir:twoWay && i>=lanes/2 ? -1 : 1,off:side,moto:false,slow:false,
+      axis:sections.flatMap(([x,n,h])=>[x,n])};
   }
 }
 
@@ -78,10 +81,19 @@ function roadCells(roads,flyovers) {
       start=end;
     }
   }
-  for(const path of streetLanes(roads))add(path);
-  for(const deck of flyovers)for(const path of deckLanes(deck)){
-    path.cls=path.lane=0;
+  const paths=[...streetLanes(roads)];
+  const integrated=integrateDecks(paths,flyovers);
+  for(const path of paths){
     add(path);
+    // Local two-way ramps accept bikes into the car lane without spawning a second stream.
+    if(path.ramp && !path.oneWay && path.cls>0)add({...path,moto:true,shared:true});
+  }
+  for(const deck of flyovers){
+    if(integrated.has(deck))continue;
+    for(const path of deckLanes(deck)){
+      path.cls=path.lane=0;
+      add(path);
+    }
   }
   return [...cells.values()];
 }
@@ -128,7 +140,7 @@ export function busLaneIndex(routes) {
   };
 }
 
-export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,controls) {
+export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,controls,space=new TrafficSpace()) {
   const water=wheelWater(world);
   const reserved=busLaneIndex(routes);
   const cells=roadCells(roads,flyovers), nearby=[];
@@ -152,13 +164,14 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const phases=new Float64Array(16), slowPhases=new Float64Array(16);
   let time=0;
   const activity=controls?.activity;
-  const pose={}, space=new TrafficSpace();
+  const pose={},transfers=[];
+  let detailed=false;
   let frame=0;
   function update(view,changed,target,dt,density,hour,day,rain,transit,sound,events,pedestrians=1,flood=0,preview) {
     time+=dt;
     const level=trafficLevel(density,hour,day);
     if (sound) {
-      sound.car=sound.moto=sound.pan=0;
+      sound.car=sound.moto=sound.pan=sound.siren=0;
       sound.level=level;
     }
     for(let i=0;i<phases.length;i++) {
@@ -166,8 +179,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       phases[i]+=dt*rain*speed;
       slowPhases[i]+=dt*rain*Math.min(3.2,speed);
     }
-    if(changed || dirty) {
+    const simulate=view.height<(view.eco?550:1250) || !!api.follow;
+    if(changed || dirty || detailed!==simulate) {
       dirty=false;
+      const before=nearby.slice();
       for(const path of nearby)path.first=undefined;
       nearby.length=0;
       for(const group of [cells,...districts.values()])for(const cell of group) {
@@ -188,130 +203,181 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       // A dense foreground street can exhaust the instance budget before
       // the far end of a visible flyover is reached. Fill the decks first.
       nearby.sort((a,b)=>Number(!!b.heights)-Number(!!a.heights) || a.dist-b.dist);
+      let rebuild=detailed!==simulate || before.length!==nearby.length;
+      for(const path of before)if(path.first===undefined){
+        rebuild=true;
+        path.cars=path.arrivals=path.exits=null;
+        path.inbound=false;
+      }
+      if(rebuild && simulate)connect(nearby);
+      if(!simulate && detailed)for(const path of nearby){
+        path.inbound=false;path.exits=null;
+      }
+      detailed=simulate;
     }
     car.count=bike.count=0;
     const follow=api.follow;
     let best=Infinity,candidate;
     fleet.reset();water.begin();
-    activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview);
+    activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview,!!follow);
     let count=0, detail=0, hk=0;
     const limit=view.eco ? 2600 : capacity;
     const close=view.height<(view.eco ? 380 : 1050);
     const detailLimit=view.eco ? 100 : 620;
     const lod=Math.max(1,Math.floor(view.height/(view.eco ? 1050 : 1800)));
     frame++;
+    const interval=space.previous.length>1200?.22:space.previous.length>500?.14:.09;
+    space.entries.clear();
+    if(simulate)for(const car of space.previous)space.reserve(car,remaining(car.owner,car.s));
     space.begin();
     if(level>0 && view.height<5500 && transit.running){
       for(const run of transit.running)if(!run.cars && transit.active(run.route)){
         const bus=transit.locate(run);
         if(!view.visible(bus.x,bus.y,-bus.n,15,false))continue;
         const [l,w]=footprint('bus');
-        space.insert({x:bus.x,n:bus.n,y:bus.y,ux:bus.dx,un:bus.dn,dir:run.dir,l,w,bus:true});
+        space.insert({x:bus.x,n:bus.n,y:bus.y,ux:bus.dx,un:bus.dn,dir:run.dir,l,w,bus:true,
+          speed:run.stopped?0:(run.speed??18)/3.6});
       }
     }
     if(level>0 && view.height<12000) outer: for(const path of nearby) {
       const {p,d,cls,seed,lane,heights,dir,slow,moto}=path;
       if(view.height>3600 && cls>2)continue;
       const fill=level*weights[cls];
-      const ax=p[path.first*2], an=p[path.first*2+1];
       const phase=(seed+lane*3)%16;
       const raw=slow ? slowPhases[phase] : phases[phase]*(moto ? 1.16 : 1);
-      let wait=path.wait;
-      if(activity && !heights && view.height<1250 && wait?.tick!==time){
-        const factor=Math.min(activity.slowdown(ax,-an),wait?.approach??1);
-        if(factor<1 || wait){
-          wait??=path.wait={delay:0};
-          if(!wait.stop)wait.delay+=Math.min(dt*19,Math.max(0,raw-(wait.raw??raw)))*(1-factor);
-          wait.tick=time;wait.raw=raw;wait.approach=1;
-        }
-      }
-      if(wait?.stop){
-        wait.delay=raw-wait.at;
-        if(!wait.stop.stopped)wait.stop=null;
-      }
-      const travel=raw-(wait?.delay??0);
+      const travel=raw;
       const step=path.frame===frame-1 ? Math.max(0,travel-path.travel) : 0;
       path.travel=travel;
       const vehicles=populate(path,frame,travel,fill,lod);
       for(const vehicle of vehicles){
         const {id}=vehicle;
         const existing=vehicle.drawn===frame-1;
-        const advance=dt>0 ? Math.min(step,vehicle.speed*dt+4*dt*dt) : 0;
+        if(!vehicle.type)driver(vehicle,roadModel(id,cls,moto,slow));
+        const type=vehicle.type;
+        let advance=step;
+        vehicle.nextShift=vehicle.shift;
+        if(existing && simulate && dt>0){
+          const factor=heights?1:Math.min(activity?.slowdown(vehicle.x,-vehicle.n)??1,vehicle.wet??1);
+          advance=drive(vehicle,path,space,step/dt*factor,dt,level,interval);
+        }else if(!existing){
+          const flow=rain*laneSpeed(level,time,phase*.87);
+          vehicle.speed=slow?Math.min(flow,3.2):flow*(moto?1.16:1)*vehicle.factor;
+          vehicle.check=0;
+        }else if(dt>0)vehicle.speed=step/dt;
         const prevS=vehicle.s;
         let s=prevS+(vehicle.segment===undefined ? 0 : advance*dir);
+        if(vehicle.exit && remaining(path,s)<=0)s=dir>0?d.at(-1)-.00001:.00001;
         if(s<d[path.first] || s>=d[path.last]){vehicle.done=true;continue;}
         let j=vehicle.segment??path.first;
         while(j+1<path.last && d[j+1]<=s)j++;
         while(j>path.first && d[j]>s)j--;
         vehicle.segment=j;
         steer(path,j,s,moto?3:5,pose);
+        if(simulate)steerVehicle(vehicle,path,s,pose);
         const base=heights ? deckHeight(heights[j],view.scale) : cls===5 ? .92 : roadLevel;
         const slope=heights ? (deckHeight(heights[j+1],view.scale)-base)/(d[j+1]-d[j]) : 0;
         pose.y=base+(s-d[j])*slope;
-        const type=vehicle.type??=roadModel(id,cls,moto,slow);
-        if(!vehicle.l)[vehicle.l,vehicle.w]=footprint(type);
         pose.l=vehicle.l;pose.w=vehicle.w;
         if(!existing)vehicle.cell=undefined;
-        vehicle.s=s;
-        if(!view.visible(pose.x,pose.y+.8,-pose.n,5,false))continue;
+        if(!view.visible(pose.x,pose.y+.8,-pose.n,5,false)){vehicle.s=s;continue;}
         // Test the road centre too. Outside lanes can extend past the width
         // of the flyover, creating duplicate traffic underneath the deck.
         if(!heights && (reserved(pose.x,pose.n,pose.ux,pose.un) ||
           onDeck?.(pose.x+pose.un*path.off,pose.n-pose.ux*path.off,pose.ux,pose.un) ||
-          onDeck?.(pose.x,pose.n,pose.ux,pose.un)))continue;
-        if(day==='cfd' && Math.abs(pose.x+1340)<75 && -pose.n>-250 && -pose.n<3300)continue;
-        if(activity && !heights && view.height<650 && activity.covers(pose.x,-pose.n))continue;
-        const blocked=space.blocker(pose,vehicle);
+          onDeck?.(pose.x,pose.n,pose.ux,pose.un))){vehicle.s=s;continue;}
+        if(day==='cfd' && Math.abs(pose.x+1340)<75 && -pose.n>-250 && -pose.n<3300){vehicle.s=s;continue;}
+        if(activity && !heights && view.height<650 && activity.covers(pose.x,-pose.n)){vehicle.s=s;continue;}
+        let blocked=space.blocker(pose,vehicle,!simulate);
+        if(blocked && existing && simulate && vehicle.wait>.6 && advance>0 && !heights &&
+          !vehicle.change && !vehicle.stop && !path.ramp){
+          // Edge away from a stationary neighbour on a tight bend only if
+          // both the new footprint and the kerb allow it.
+          const side=Math.sign(((pose.x-blocked.x)*-pose.un+(pose.n-blocked.n)*pose.ux)*dir);
+          const shift=vehicle.shift+side*dt*.55;
+          if(Math.abs(shift)<1.25 && Math.abs(path.off+dir*shift)+vehicle.w<roadWidths[cls]/2){
+            pose.x-=pose.un*(shift-vehicle.nextShift)*dir;
+            pose.n+=pose.ux*(shift-vehicle.nextShift)*dir;
+            if(!space.blocker(pose,vehicle,false)){
+              blocked=null;vehicle.nextShift=shift;
+              vehicle.clearance=vehicle.mileage+5;
+            }
+          }
+        }
         if(blocked){
-          if(!existing || (blocked.bus && overlaps(vehicle,blocked)) || space.locked(vehicle,blocked,dt)){
+          if(!existing || (blocked.bus && overlaps(vehicle,blocked))){
             vehicle.done=true;
             continue;
           }
-          s=vehicle.s=prevS;
-          vehicle.speed=0;
+          if(space.locked(vehicle,blocked,dt)){
+            // Let the vehicle with rear clearance yield a little, then
+            // wait while the other clears. Every step is collision tested.
+            const retreat=(car)=>{
+              if(!car.owner || car.hold>0 || car.back>0)return false;
+              let r=Math.min(2.4,car.owner.d.at(-1)-remaining(car.owner,car.s)-.1);
+              const back={...car};
+              while(r>.15){
+                back.x=car.x-car.ux*car.dir*r;
+                back.n=car.n-car.un*car.dir*r;
+                if(!space.blocker(back,car,false))break;
+                r*=.5;
+              }
+              if(r<=.15)return false;
+              car.back=r;
+              car.wait=0;
+              return true;
+            };
+            if(!retreat(vehicle))retreat(blocked);
+          }
+          if(advance<0){vehicle.back=0;vehicle.hold=.45;}
+          if(vehicle.change && vehicle.wait>.7 && Math.abs(vehicle.shift)<Math.abs(vehicle.change.offset)*.6){
+            vehicle.change=null;
+            vehicle.nextChange=vehicle.mileage+25;
+          }
+          s=prevS;
+          vehicle.speed=0;vehicle.brake=true;
         }else{
           vehicle.wait=0;
-          if(dt>0 && existing)vehicle.speed=advance/dt;
         }
         const position=blocked?vehicle:pose;
         const {x,n,ux,un,y}=position,z=-n;
         if(controls && view.height<1250){
           const stop=controls.vehicle(x,-z,ux*dir,un*dir,y,!!activity);
-          if(stop===false)continue;
-          if(typeof stop==='number'&&!heights){
-            // Limit the next increment once per lane, even across tile seams.
-            wait??=path.wait={delay:0,raw,tick:time};
-            wait.approach=Math.min(wait.approach??1,Math.sqrt(Math.max(0,stop-4)/21));
-          }else if(stop && !heights && !path.wait?.stop)path.wait={stop,at:travel,delay:raw-travel};
-          if(activity&&stop&&view.height<330){
-            for(const side of [-1,1]){
-              const rear=moto ? .96:2.28,edge=side*(moto ? .14:.68);
-              activity.actors.light(x+dir*(edge*un-rear*ux),y+.84,z+dir*(edge*ux+rear*un),
-                Math.atan2(un*dir,ux*dir),.15,.16,.27,0xff1714);
-            }
+          if(stop===false){vehicle.s=s;continue;}
+          if(!heights){
+            vehicle.signal=typeof stop==='object'?stop:null;
+            vehicle.stopDistance=typeof stop==='number'?stop:null;
           }
         }
         space.commit(vehicle,position);
+        // New arrivals enter at the safe speed of their surroundings, even
+        // if the camera has just moved over a stationary queue.
+        if(!existing && simulate)vehicle.speed=space.pace(vehicle,vehicle.speed);
         vehicle.drawn=frame;
+        if(!blocked){
+          if(simulate && (vehicle.exit && remaining(path,s)<.0001 || vehicle.change?.to)){
+            transfers.push({vehicle,path,s});
+          }else arrive(vehicle,path,s);
+        }
+        if(vehicle.emergency && sound){
+          const range=Math.hypot(x-target.x,z-target.z);
+          sound.siren=Math.max(sound.siren,1-range/245);
+        }
+        if(activity && view.height<410 && (vehicle.brake||vehicle.turn||vehicle.emergency||vehicle.stop))
+          vehicleDetails(vehicle,activity.actors,time);
+        vehicle.wet=1;
         if(!heights && (rain<1||flood) && view.height<500){
           const depth=depthAt(x,z,flood);
-          if(depth>.01){
-            wait??=path.wait={delay:0,raw,tick:time};
-            wait.approach=Math.min(wait.approach??1,1-depth*1.85);
-          }
-          if(depth>.01||rain<1)water.draw(x,y,z,Math.atan2(un*dir,ux*dir),moto,id,time,depth,!wait?.stop,head.opacity-.3);
+          vehicle.wet=Math.max(0,1-depth*1.85);
+          if(depth>.01||rain<1)water.draw(x,y,z,Math.atan2(un*dir,ux*dir),moto,id,time,depth,vehicle.speed>.2,head.opacity-.3);
         }
         if(follow && (moto?type.startsWith('moto'):['mpv','car','suv','hatch','sedan','taxi','mpvLux'].includes(type)) && moto===follow.moto){
-          // Prefer a long, uninterrupted stretch. If the lane ends at a
-          // junction, transfer to the next visible vehicle going the same way.
-          const left=dir>0?d.at(-1)-s:s, prev=follow.last;
+          const left=remaining(path,s),prev=follow.last;
           const distance=Math.hypot(x-target.x,z-target.z);
-          const score=!prev ? distance+Math.max(0,125-left)*2.8 :
-            id===prev.id?0:prev.missed<2||distance>160?Infinity:
-            distance+1+45*(1-dir*(ux*prev.dx-un*prev.dz));
+          const score=prev ? (vehicle===prev.vehicle?0:Infinity) :
+            distance+Math.max(0,125-left)*2.8+(path.exits?0:120);
           if(score<best){
             best=score;
-            candidate={id,x,y,z,dx:ux*dir,dz:-un*dir,missed:0};
+            candidate={vehicle,id,x,y,z,dx:ux*dir,dz:-un*dir,missed:0};
           }
         }
         const bajaj=type==='bajaj'||type==='bajajOrg';
@@ -330,9 +396,9 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y,z);
         if(slope)matrix.multiply(pitch.makeRotationZ(Math.atan(slope*dir)));
         v.type=type;
-        v.travel=s*dir+id%37;
+        v.travel=vehicle.mileage+id%37;
         const palette=liveries[type] || (moto ? jackets : cars);
-        v.color=type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length];
+        v.color=vehicle.paint??=(type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length]);
         if(close && detail<detailLimit && fleet.draw(v,matrix)) detail++;
         else {
           const im=moto || type==='becak' || bajaj ? bike : car;
@@ -347,6 +413,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         if(++count>=limit)break outer;
       }
     }
+    for(const move of transfers)arrive(move.vehicle,move.path,move.s);
+    transfers.length=0;
     if(candidate)follow.last=candidate;
     else if(follow?.last)follow.last.missed++;
     transit.update(dt,fleet,activity?.actors);

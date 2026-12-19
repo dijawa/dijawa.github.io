@@ -23,6 +23,7 @@ export function overlaps(a,b,x=b.x-a.x,n=b.n-a.n) {
 export class TrafficSpace {
   grid=new Map();
   waiting=new Map();
+  entries=new Map();
   previous=[];
   begin(){
     this.grid.clear();
@@ -30,11 +31,30 @@ export class TrafficSpace {
     for(const v of this.previous)this.insert(v);
     this.previous.length=0;
   }
-  // At a completely locked merge, retire one ambient vehicle in the cycle.
-  // A queue behind a red light or a stopped bus never forms such a cycle.
+  // Arbitrate before advancing any vehicle. A driver already inside the
+  // junction retains priority until the rear clears the merge.
+  reserve(v,left){
+    const key=v.owner.junction;
+    if(key==null || left>33 || !v.exit)return;
+    const old=this.entries.get(key);
+    const score=left<=v.l+6 ? left-30 :
+      left/Math.max(3,v.speed)-(v.emergency?2:0)-Math.min(2,v.queueTime||0);
+    if(!old || score<old.score || score===old.score && v.id<old.v.id)
+      this.entries.set(key,{score,v});
+  }
+  mustYield(v,left){
+    const entry=this.entries.get(v.owner.junction);
+    if(!entry || entry.v===v || Math.abs(v.y-entry.v.y)>2.6)return false;
+    const other=entry.v;
+    // Neighbouring lanes continuing side by side can proceed together.
+    if(other.owner.axis===v.owner.axis && other.exit?.path.axis===v.exit?.path.axis &&
+      other.exit?.path!==v.exit?.path)return false;
+    return left>v.l+3;
+  }
+  // Detect circular waits separately from ordinary queues.
   locked(v,other,dt){
     v.wait=(v.wait??0)+dt;
-    if(v.wait<4)return false;
+    if(v.wait<1.5)return false;
     for(let next=other;next;next=this.waiting.get(next)){
       if(next===v)return true;
     }
@@ -48,7 +68,55 @@ export class TrafficSpace {
     bucket.push(v);
     v.cell=key;
   }
-  blocker(p,self){
+  // Look ahead along the actual direction of travel. Crossing vehicles
+  // compare arrival windows before either nose reaches the conflict point.
+  pace(car,desired){
+    const dx=car.ux*car.dir,dn=car.un*car.dir;
+    const key=car.cell,speed=car.speed;
+    car.leader=null;car.gap=Infinity;car.yielding=false;
+    let limit=desired;
+    const radius=speed>6 || car.emergency?2:1;
+    for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++){
+      const bucket=this.grid.get(key+i*20000+j);
+      if(!bucket)continue;
+      for(const o of bucket){
+        if(o===car || Math.abs(car.y-o.y)>2.6)continue;
+        const x=o.x-car.x,n=o.n-car.n;
+        const a=x*dx+n*dn,b=n*dx-x*dn;
+        const u=o.ux*o.dir,v=o.un*o.dir,dot=dx*u+dn*v;
+        if(a<0){
+          if(o.emergency && !car.emergency && a> -28 && dot>.88 && Math.abs(b)<3.4)
+            car.yielding=true;
+          continue;
+        }
+        if(a>32)continue;
+        const cross=dx*v-dn*u;
+        const ahead=Number.isFinite(o.speed)?o.speed:desired;
+        if(dot>.84 && Math.abs(b)<car.w+o.w+Math.min(1.1,Math.abs(cross)*o.l)){
+          const gap=Math.max(0,a-car.l-o.l*dot-o.w*Math.abs(cross));
+          if(gap<car.gap){car.gap=gap;car.leader=o;}
+          const room=Math.max(0,gap-.95);
+          limit=Math.min(limit,Math.sqrt(ahead*ahead+5*room),
+            room/car.headway+ahead*.42);
+        }else if(Math.abs(cross)>.13 && Math.abs(b)<26){
+          const other=-b/cross,own=a+dot*other;
+          if(other< -o.l || own<0 || own>30 || other>29)continue;
+          const ta=own/Math.max(speed,2),tb=other/Math.max(ahead,2);
+          // The first arrival goes first. Do not enter behind a standing
+          // queue unless there is room to clear the intersection.
+          const busy=other<o.l+car.w+1;
+          if(!busy && (ahead<.5 || car.emergency && !o.emergency ||
+            !o.emergency && (ta<tb-.2 || Math.abs(ta-tb)<=.2 && car.id<o.id)))continue;
+          if(!busy && ta-tb>(car.l+o.l+3)/Math.max(2,ahead)+.7)continue;
+          const room=own-car.l-o.w-1.4;
+          if(room<0 && !busy)continue;
+          limit=Math.min(limit,Math.sqrt(7*Math.max(0,room)));
+        }
+      }
+    }
+    return limit;
+  }
+  blocker(p,self,predict=true){
     const key=Math.floor(p.x/14)*20000+Math.floor(p.n/14);
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       const bucket=this.grid.get(key+i*20000+j);
@@ -57,7 +125,7 @@ export class TrafficSpace {
         if(other===self || Math.abs(p.y-other.y)>2.6)continue;
         const x=other.x-p.x,n=other.n-p.n;
         if(overlaps(p,other,x,n))return other;
-        if(other.speed===0)continue;
+        if(!predict || other.speed===0)continue;
         // Predict a merge or crossing before both noses occupy the junction.
         // Give priority to the vehicle further along, breaking ties by ID.
         const dx=p.ux*self.dir,dn=p.un*self.dir;
@@ -92,11 +160,17 @@ export function populate(path,frame,travel,fill,lod) {
   const continuous=path.frame===frame-1 && path.lod===lod;
   let size=0;
   if(continuous)for(const car of cars){
-    if(car.done || car.chance>fill || car.s<d[first] || car.s>=d[last])continue;
+    if(car.done || car.owner!==path || (car.chance>fill && fill<path.fill) || car.s<d[first] || car.s>=d[last])continue;
     cars[size++]=car;
   }
   cars.length=size;
-  for(let k=lo;k<hi;k+=lod){
+  if(path.arrivals?.length){
+    for(const v of path.arrivals)if(v.drawn===frame-1){
+      cars.push(v);
+    }
+    path.arrivals.length=0;
+  }
+  for(let k=lo;!path.shared && k<hi;k+=lod){
     if(continuous && k>=path.lo && k<path.hi && fill<=path.fill){
       k=path.hi-lod;
       continue;
@@ -104,7 +178,9 @@ export function populate(path,frame,travel,fill,lod) {
     const id=(Math.imul(k,1597334677)^seed^Math.imul(lane,3812015801))>>>0;
     const chance=((id^(id>>>16))>>>0)/4294967296;
     if(chance>fill || (continuous && k>=path.lo && k<path.hi && chance<=path.fill))continue;
-    cars.push({id,chance,dir,s:k*gap+shift,speed:Infinity});
+    if(continuous && path.inbound && fill<=path.fill &&
+      (dir>0 ? first===0 && k<path.lo : last===d.length-1 && k>=path.hi))continue;
+    cars.push({id,chance,dir,owner:path,s:k*gap+shift,speed:Infinity});
   }
   path.frame=frame;path.lod=lod;path.lo=lo;path.hi=hi;path.fill=fill;
   return cars;
