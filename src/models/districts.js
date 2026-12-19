@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { footprints } from './district-plans.js';
 import { excursions } from './excursions.js';
 import { bsdSites } from './bsd.js';
+import { citySites } from './city-sites.js';
+import { recreation } from './recreation.js';
 import { parking } from './neighborhoods.js';
 
 const pi=Math.PI, white=0xf5f1e7, slate=0x475763, glass=0x346279, gold=0xe7ab49, tile=0xa34a36;
 const cylinder=new THREE.CylinderGeometry(.5,.5,1,24);
 const pyramid=new THREE.ConeGeometry(Math.SQRT1_2,1,4).rotateY(pi/4);
 const vault=new THREE.SphereGeometry(.5,32,10,0,2*pi,0,pi/2);
+const foliage=new THREE.IcosahedronGeometry(.5,0);
 export const districts=[], entrances=[];
 
 function site(region,id,name,kind,x,z,angle,w,d,h,draw,options={}){
@@ -52,7 +55,7 @@ function edges(path,visit){
   }
 }
 
-function shell(k,plan,h,paint,accent,type,roof,secondary=false){
+function shell(k,plan,h,paint,accent,type,roof,secondary=false,open=false){
   const {m,detail}=k,{paths}=plan;
   const mall=type==='mall',tower=type==='hotel'||type==='apartments';
   const floors=Math.max(1,Math.round(h/(tower?3.4:mall?5.6:4)));
@@ -62,6 +65,14 @@ function shell(k,plan,h,paint,accent,type,roof,secondary=false){
   for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(paths[0],paths.slice(1)))
     m.indices.push(start+c,start+b,start+a);
   for(const path of paths)edges(path,(p,q,len,x,z,yaw)=>{
+    if(open){
+      const frame=k.frame(x,z,yaw);
+      frame(accent,0,h-.28,0,len+.12,.63,.48);
+      const count=Math.ceil(len/8);
+      for(let j=0;j<count;j++)frame(white,len*(j/count-.5),h/2,0,.36,h,.36);
+      if(detail)k.frame(x,z,yaw,true)(gold,0,h-.66,0,len,.14,.18);
+      return;
+    }
     const i=m.next,spans=Math.max(1,Math.round(len/(tower?3.2:4)));
     m.c.setHex(paint);
     const style=mall?2:tower||type==='office'?1:3;
@@ -97,9 +108,17 @@ function door(plan,bearing){
   return best;
 }
 
-function arrival(k,entry,title,accent,h,kind){
+function arrival(k,entry,title,accent,h,kind,compact){
   const {x,z,yaw,width:w}=entry,front=k.frame(x,z,yaw);
   const lit=k.frame(x,z,yaw,true), c=Math.cos(yaw),s=Math.sin(yaw);
+  if(compact){
+    front(0x704833,0,2,.32,Math.min(w,4),4,.7);
+    front(accent,0,5,.71,w,1.9,.63);
+    lit(gold,0,4.14,1.06,w,.12,.16);
+    k.text(title,x+s*1.08,5,z+c*1.08,Math.min(11,w),yaw,'#62392b');
+    for(let i=0;i<3;i++)front(0xbbb3a3,0,.24+i*.13,1.94-i*.48,5,.48+i*.26,.72);
+    return;
+  }
   front(glass,0,3,.4,w,6,1.5);
   front(accent,0,5.2,3.8,w+2,1,8);
   lit(0xffda94,0,4.7,7.7,w+1,.23,.24);
@@ -135,27 +154,38 @@ function building(region,id,name,kind,title,paint,accent,height,bearing=0,extras
   const entry=title&&door(plan,bearing-angle);
   if(entry){
     const c=Math.cos(angle),s=Math.sin(angle);
-    entrances.push({kind,x:x+c*entry.x+s*entry.z,z:z-s*entry.x+c*entry.z,
+    const offset=extras.compact?3:0;
+    entrances.push({kind:extras.compact?'park':kind,x:x+c*entry.x+s*entry.z+offset*Math.sin(angle+entry.yaw),
+      z:z-s*entry.x+c*entry.z+offset*Math.cos(angle+entry.yaw),
       angle:angle+entry.yaw,w:entry.width});
   }
   const top=h+(extras.extra??5);
   site(region,id,name,kind,x,z,angle,w/2+16,d/2+16,top,k=>{
-    shell(k,plan,h,paint,accent,kind,extras.roof??0xa1a7a7);
-    if(entry)arrival(k,entry,title,accent,h,kind);
+    shell(k,plan,h,paint,accent,kind,extras.roof??0xa1a7a7,extras.secondary,extras.open);
+    if(entry)arrival(k,entry,title,accent,h,kind,extras.compact);
     if(extras.draw)extras.draw(k,plan,h,entry);
     else if(plan.mask(0,0)){
       k.box(slate,0,h+1.4,0,Math.min(w*.28,18),2.8,Math.min(d*.32,12));
       if(k.detail)for(const i of [-1,1])k.shape(cylinder,white,i*3,h+3.2,0,3,1.2,3);
     }
-  },{mask:plan.mask,bearing:entry?(angle+entry.yaw)*180/pi+20:undefined,...extras.camera});
+  },{mask:(u,v)=>plan.mask(u,v)||Math.hypot(u,v)<.5,
+    bearing:entry?(angle+entry.yaw)*180/pi+20:undefined,...extras.camera});
 }
 
 function roofGarden(k,plan,h){
   const {w,d}=plan;
+  if(!k.detail)return;
   for(let u=-w*.4;u<w*.4;u+=9)for(let v=-d*.4;v<d*.4;v+=9){
     if(!plan.mask(u-4,v-4)||!plan.mask(u+4,v+4)||!plan.mask(u-4,v+4)||!plan.mask(u+4,v-4))continue;
-    k.box(0x75984d,u,h+.25,v,8.4,.5,8.4);
-    if(k.detail&&Math.sin(u+v)>0)k.shape(vault,0x4a7d42,u,h+.45,v,5,4,5);
+    const walk=Math.abs(v-4*Math.cos(u/13))<5||Math.abs(u)<5;
+    k.box(walk?0xcdb992:0x75984d,u,h+.25,v,8.95,.5,8.95);
+    if(walk){
+      if(Math.sin(u+v)>0)k.light(0xffcd84,u+3,h+.91,v,.35,.82,.35);
+    }else if(Math.sin(u+v)>0){
+      k.box(0x664732,u,h+1.56,v,.36,2.3,.36);
+      k.shape(foliage,0x4a7d42,u,h+3.6,v,5,4,5);
+      k.shape(foliage,0x587e32,u+2,h+1.15,v+2,3,2,3);
+    }
   }
 }
 
@@ -179,7 +209,15 @@ function faculty(id,name,x,z,region){
     for(const b of blocks){
       const {w,d,angle,height:h}=b;
       const a=b.x-x,v=b.z-z,hip=b.mask(a,v)&&w*d<1900&&d<32;
-      shell(k,b,h,0xe4dbcc,region==='Bogor'?0x416886:0x99543a,'campus',hip?tile:0x997969,true);
+      const trim=region==='Bogor'?0x416886:0x99543a;
+      shell(k,b,h,0xe4dbcc,trim,'campus',hip?tile:0x997969,true);
+      if(k.detail)edges(b.paths[0],(p,q,len,u,z,yaw)=>{
+        if(len<12)return;
+        const face=k.frame(u,z,yaw);
+        for(let y=3.8;y<h;y+=3.8)face(white,0,y,.42,len,.29,1.15);
+        for(let j=2;j<len;j+=6)face(trim,j-len/2,h/2,.45,.47,h,1);
+        k.frame(u,z,yaw,true)(gold,0,3.42,.8,len,.12,.16);
+      });
       if(hip)k.shape(pyramid,tile,a,h+2.4,v,w+1,5,d+1,angle);
       else if(k.detail&&b.mask(a,v))k.frame(a,v,angle)(slate,0,h+.85,0,7,1.7,4);
     }
@@ -439,3 +477,5 @@ for(const [id,name,x,z,h,tint,title,points] of crowns){
   },{overlay:true,scaled:true,pitch:28,bearing:id==='thamrin'?110:18});
 }
 excursions(site,entrances);
+citySites(building,edges,roofGarden);
+recreation(site,entrances);

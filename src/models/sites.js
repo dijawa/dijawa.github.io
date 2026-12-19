@@ -216,6 +216,13 @@ export function siteCatalog(network){
   return {sites,jumps};
 }
 
+function samePlace(s,name,x,z){
+  if(!s.name||Math.abs(s.x-x)>220||Math.abs(s.z-z)>220||Math.hypot(s.x-x,s.z-z)>=220)return false;
+  const key=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const a=key(s.name),b=key(name);
+  return !!b&&(a.includes(b)||b.startsWith(a)&&a.length>=8);
+}
+
 export function mountSites(catalog,viewport,tall,world,places,select){
   // The base POIs also identify the whole resort and marine park as "Ancol".
   for(let i=places.length-1;i>=0;i--){
@@ -255,7 +262,7 @@ export function mountSites(catalog,viewport,tall,world,places,select){
       places.push([s.name,...cgkPoint(-642,1260),'transit',1,20]);
       continue;
     }
-    const existing=places.find(p=>s.name.includes(p[0]) && Math.hypot(p[1]-s.x,p[2]-s.z)<100);
+    const existing=places.find(([name,x,z])=>samePlace(s,name,x,z));
     const row=[s.name,s.x,s.z,s.kind,s.draw===terminal?0:1,s.h+3];
     if(existing)existing.splice(0,existing.length,...row);
     else places.push(row);
@@ -294,6 +301,8 @@ export function fitSites(tile,sites,inside,inLot){
     offset=i;
     if(nearby.some(s=>{
       if(s.plan || s.id==='novotel')return x===s.x && z===s.z;
+      // A mapped podium can contain the centres of separate high rises.
+      if(s.upgrade && tile.blocks[i+5]>10*(s.h+5) && Math.hypot(x-s.x,z-s.z)>.5)return false;
       if(s.id.endsWith('Strip') || s.draw===station && tile.blocks[i+5]>300)return false;
       return s.contains(x,z);
     }) || (tile.blocks[i+5]<=120 && inLot?.(x,-z,tile.blocks[i+2]/8,tile.blocks[i+3]/8,tile.blocks[i+4]/1000,split)))removed.add(i/6);
@@ -308,6 +317,6 @@ export function fitSites(tile,sites,inside,inLot){
     }
     tile.count=tile.blocks.length/6;
   }
-  if(tile.places)tile.places=tile.places.filter(([name,x,z])=>!nearby.some(s=>s.name.includes(name)&&Math.hypot(s.x-x,s.z-z)<220));
+  if(tile.places)tile.places=tile.places.filter(([name,x,z])=>!nearby.some(s=>samePlace(s,name,x,z)));
   return blocked;
 }

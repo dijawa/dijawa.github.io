@@ -45,12 +45,22 @@ function jungle(k){
     }
   },(g,t)=>{g.position.set(-29,29,-14);g.rotation.z=t*.055;});
   const n=detail?56:24;
-  const rail=a=>[30+27*Math.cos(a),9+6*Math.sin(a*3)+3*Math.cos(a*2),-8+33*Math.sin(a)];
+  const rail=a=>[30+27*Math.cos(a),11+6*Math.sin(a*3)+3*Math.cos(a*2),-10+28*Math.sin(a)];
   for(let i=0;i<n;i++){
     const p=rail(i*tau/n),q=rail((i+1)*tau/n);
     beam(red,p,q,.75);
     if(i%2===0)beam(steel,[p[0],0,p[2]],p,.41);
   }
+  if(detail)for(let i=0;i<3;i++)actor(w=>{
+    w.box(yellow,0,1.4,0,2.9,1.25,2.6);
+    w.box(blue,0,2,0,1.9,.64,2.2);
+  },(g,t)=>{
+    const a=t*.44-i*.13;
+    const p=rail(a),q=rail(a+.01);
+    g.position.set(...p);
+    const dx=q[0]-p[0],dz=q[2]-p[2];
+    g.rotation.set(0,Math.atan2(-dz,dx),Math.atan2(q[1]-p[1],Math.hypot(dx,dz)),'YXZ');
+  });
   shape(drum,0x8ea7a6,6,.4,34,26,.68,26);
   shape(drum,red,6,16,34,2.7,32,2.7);
   shape(cone,yellow,6,34,34,7,6,7);
@@ -58,6 +68,28 @@ function jungle(k){
     w.shape(drum,blue,0,0,0,8,2.6,8);
     for(let i=0;i<10;i++)w.frame(0,0,i*tau/10)(yellow,3.7,.56,0,1.5,1.45,1.4);
   },(g,t)=>g.position.set(6,4+23*Math.pow(.5+.5*Math.sin(.56*t),.45),34));
+  // Air Race. Aircraft bank with the spokes around the central mast.
+  shape(drum,0xbcb8a3,44,.48,32,28,.66,28);
+  shape(drum,blue,44,4,32,3,8,3);
+  actor(w=>{
+    for(let i=0;i<6;i++){
+      const a=i*tau/6,row=w.frame(0,0,a);
+      row(steel,5,0,0,10,.53,.5);
+      row(i%2?red:yellow,10,0,0,1.7,1.55,5.6);
+      row(white,10,.21,0,6.8,.26,1.68);
+      row(blue,10,.91,.61,1.4,.65,2);
+      row(red,10,.93,-2,.26,1.4,1.15);
+    }
+  },(g,t)=>{g.position.set(44,6,32);g.rotation.set(.18*Math.sin(t),t*.55,.12);});
+  // Ship Adventure rotates about the axle, keeping the hull below it.
+  for(const s of [-1,1])for(const v of [-1,1])
+    beam(blue,[-57+7*s,.4,19+4*v],[-57,14,19+4*v],.45);
+  actor(w=>{
+    for(const v of [-1,1])for(const s of [-1,1])
+      w.beam(steel,[0,0,3*v],[s*5,-10,3*v],.18);
+    w.box(wood,0,-10,0,14,2.7,6.7);
+    for(let i=-3;i<=3;i++)w.box(i%2?red:yellow,2*i,-8.55,0,1.27,.65,5.9);
+  },(g,t)=>{g.position.set(-57,14,19);g.rotation.z=.91*Math.sin(t*.97);});
   if(!detail)return;
   arc(k,0,0,67,52,0,tau,0xd9c2a2,5,.38,48);
   for(let j=0;j<40;j++){
@@ -68,7 +100,7 @@ function jungle(k){
   box(0xc8b59d,-12,.31,21,5,.14,64);
   box(0xc8b59d,0,.32,32,26,.15,4);
   for(let i=0;i<4;i++){
-    const x=-23-i*9,z=22-i*1.5;
+    const x=-20-i*8,z=33-i*.9;
     box(wood,x,1.61,z,6,3,4);
     shape(cone,i%2?red:yellow,x,4.34,z,8,3,7);
     k.light(0xffdaa1,x,2.32,z+2.1,4.8,.42,.22);

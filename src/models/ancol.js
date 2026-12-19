@@ -14,7 +14,8 @@ const tau=2*Math.PI;
 export const reserveGarden={
   dufan:(x,z)=> (x>62 && z<0) || Math.hypot(x+96,z+139)<40 ||
     (Math.abs(x-38)<64 && Math.abs(z+14)<54) || (x>145 && z>80) ||
-    (x< -180 && z< -66) || Math.hypot(x+175,z+38)<25 || Math.hypot(x+48,z-82)<22,
+    (x< -180 && z< -66) || Math.hypot(x+175,z+38)<25 || Math.hypot(x+48,z-82)<22 ||
+    Math.hypot(x+111,z+12)<16,
   atlantis:(x,z)=>z< -82 || Math.hypot(x+36,z+47)<26 || Math.hypot(x-52,z-6)<27 || Math.hypot(x-2,z-72)<24
 };
 
@@ -76,8 +77,21 @@ function dufan(k){
   shape(cone,clay,-48,12,82,34,11,34);
   for(const s of [-1,1])for(const t of [-1,1])
     beam(blue,[-175+s*10,1,-38+t*9],[-175,24,-38+t*9],1);
-  beam(gold,[-175,24,-38],[-155,10,-38],1.3);
-  box(clay,-155,10,-38,6,4,19);
+  for(let j=-4;j<=4;j++){
+    const a=j*.072;
+    const x=-175+20*Math.sin(a),y=24-20*Math.cos(a);
+    box(clay,x,y,-38,3.5,3,14);
+    box(ivory,x,y+1.6,-38,3.6,.58,14.3);
+    if(j%2===0)for(const s of [-1,1])beam(gold,[-175,24,-38+s*8],[x,y,-38+s*6],.36);
+  }
+  shape(cylinder,teal,-111,7,-12,3,14,3);
+  shape(cone,clay,-111,16,-12,23,6,23);
+  for(let j=0;j<16;j++){
+    const a=tau*j/16,c=Math.cos(a),s=Math.sin(a);
+    const seat=[-111+13*c,6,-12+13*s];
+    beam(ivory,[-111+9*c,13,-12+9*s],seat,.11);
+    k.frame(seat[0],seat[2],-a)(j%2?gold:teal,0,6,0,1.3,1,2);
+  }
   shape(cylinder,ivory,59,29,93,3,56,3);
   shape(cylinder,clay,59,43,93,9,3,9);
   shape(cone,gold,59,59,93,5,6,5);
@@ -165,6 +179,17 @@ function promenade(k){
     palm(k,x,z+9,8+i%3);
     k.shape(cylinder,ivory,x,1.6,z,.22,3,.22);
     k.shape(cone,i%2?gold:clay,x,3.5,z,5,2,5);
+    if(k.detail)for(const side of [-1,1]){
+      k.frame(x+side*1.4,z,.23)(ivory,0,.86,0,.84,.41,2.6);
+      k.frame(x+side*1.4,z,.23)(teal,0,1.15,.91,.79,.37,.61);
+    }
+  }
+  for(let j=-4;j<=4;j++){
+    const x=j*19;
+    k.box(0x905c3a,x,1.2,17,6,.5,1.1);
+    k.box(0x905c3a,x,1.75,17.5,6,.84,.18);
+    k.box(teal,x-4,3,17,.21,5,.21);
+    k.light(0xffd797,x-4,5.6,17,.87,.68,.87);
   }
 }
 

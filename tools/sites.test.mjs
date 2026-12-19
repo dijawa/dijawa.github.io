@@ -32,7 +32,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,216);
+  assert.equal(jumps.size,324);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
@@ -69,6 +69,43 @@ test('BSD destinations replace mapped blocks without clearing the lake and adjac
   assert.ok(!sites.find(s=>s.id==='breeze').contains(-20027,13278));
   assert.ok(!sites.find(s=>s.id==='bosgil').contains(-21393,11679));
   assert.ok(!sites.find(s=>s.id==='unilever').contains(-20505,13336));
+});
+
+test('regional destinations do not shadow built-in shortcuts or leave duplicate POIs',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  for(const d of districts)if(d.name)assert.ok(!html.includes('value="'+d.id+'"'),d.id);
+  assert.equal(jumps.get('bentengHeritage').name,'Museum Benteng Heritage');
+  const tile={x:-18551,y:-12648,bounds:[-18800,-12800,-18300,-12400],count:0,blocks:new Int16Array(),
+    places:[['Teraskota',-18551,12648],['Hotel Santika',-18460,12640],['Teraskota',-18800,12648]]};
+  fitSites(tile,sites,()=>false);
+  assert.deepEqual(tile.places,[['Hotel Santika',-18460,12640],['Teraskota',-18800,12648]]);
+});
+
+test('mapped destinations replace the original half-metre block centres and retain open spaces',()=>{
+  for(const s of sites){
+    if(!s.upgrade||!Object.hasOwn(footprints,s.id))continue;
+    const [x,z]=footprints[s.id];
+    assert(s.contains(Math.round(x*2)/2,Math.round(z*2)/2),s.id);
+  }
+  for(const id of ['meikPark','jaletreng','pengasinan','navapark','tamanBsd']){
+    const s=sites.find(s=>s.id===id);
+    assert(!s.contains(s.x,s.z),id);
+  }
+  const ocean=sites.find(s=>s.id==='ocean');
+  assert(ocean.contains(-18249,12229));
+  assert(!ocean.contains(-18370,12180));
+});
+
+test('animated attractions stay inside their bounds throughout a ride',()=>{
+  for(const id of ['jungle','valley']){
+    const s=sites.find(s=>s.id===id),g=destination(s,true);
+    assert(g.userData.ticks.length>=3);
+    for(let i=0;i<80;i++){
+      for(const tick of g.userData.ticks)tick(i*.91);
+      assert(s.bounds.containsBox(new THREE.Box3().setFromObject(g,true)),id+' '+i);
+    }
+    release(g);
+  }
 });
 
 test('aircraft descend, roll, exit the runway and reach a vacant apron stand',()=>{
@@ -170,8 +207,12 @@ test('scheduled stations align with rail tangents and CGK stays independent of t
 test('replacing the Novotel tower preserves its podium and the neighbouring tower',()=>{
   const tile={x:-22232.5,y:-1399.5,bounds:[-22400,-1600,-22000,-1200],count:3,
     blocks:Int16Array.from([0,0,194,76,-2675,900,-54,-34,523,599,2042,220,51,-106,150,59,404,810])};
-  fitSites(tile,sites,()=>false);
+  fitSites(tile,sites.filter(s=>s.id==='novotel'),()=>false);
   assert.equal(tile.count,2);
   assert.equal(tile.blocks[5],220);
   assert.equal(tile.blocks[11],810);
+  // Tangcity now replaces the podium separately, keeping the other tower.
+  fitSites(tile,sites,()=>false);
+  assert.equal(tile.count,1);
+  assert.equal(tile.blocks[5],810);
 });

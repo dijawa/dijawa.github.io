@@ -33,6 +33,8 @@ function path(k,points,width,y=.47,color=0xd9c7ac,rail=false){
 }
 
 function breeze(k,blocks,shell){
+  const tenants={breezeMarket:'RANCH MARKET',breezeFood:'FOOD COURT',breezeBar:'Q BILLIARD',
+    breezeBrew:'BREW & BARREL',breezeLake:'BEBEK BENGIL',breezeCinema:'XXI'};
   // The lake and Cisadane are already in the regional water layer.
   for(const [id,p] of blocks){
     const {w,d,angle}=p,x=p.x+20027,z=p.z-13278;
@@ -40,6 +42,17 @@ function breeze(k,blocks,shell){
     const cap=id==='breezeCinema'?0x626d75:id==='breezeCourt'?0x555f62:0x614636;
     shell(k,p,h,dining?0x795640:0xc5aa89,wood,'mall',cap,true);
     const frame=k.frame(x,z,angle);
+    if(k.detail&&tenants[id]){
+      const side=z<0?1:-1,reach=side*(d/2+.52),width=Math.min(15,w*.62);
+      frame(steel,0,3.55,reach,width,2.5,.68);
+      k.text(tenants[id],x+Math.sin(angle)*(reach+side*.4),3.55,z+Math.cos(angle)*(reach+side*.4),
+        width,side===1?angle:angle+pi,'#394c40');
+      for(let j=-2;j<=2;j++){
+        const u=j*width*.27;
+        frame(0x547d44,u,.96,reach+side*1.5,2.4,1.32,1.1);
+        k.frame(x,z,angle,true)(gold,u,2.14,reach+side*.43,1.9,.15,.22);
+      }
+    }
     if(dining||id==='breezeMarket'){
       k.shape(roof,cap,x,h+2.8,z,w+2,5.9,d+2,angle);
       frame(0x4c392e,0,h+5.11,0,w*.23,.67,.78);
