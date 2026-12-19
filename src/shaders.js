@@ -3,6 +3,7 @@ import { BLD_ALBEDO_GLSL, NOISE } from './materials/architecture.js';
 import { GROUND_SAMPLERS, WATER_COLOR } from './materials/surface.js';
 import { floodShader } from './runoff.js';
 import { lampSpacing } from './ribbons.js';
+import { cloudShader } from './clouds.js';
 
 // uniform bersama, diperbarui tiap frame dari main.js
 export const G = {
@@ -316,11 +317,11 @@ export function roadMaterial(color, kind, layer) {
 }
 
 // ------------------------------------------------------------------ kubah langit
-export function skyDome() {
+export function skyDome(uniforms) {
   const m = new THREE.ShaderMaterial({
-    uniforms: G, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     vertexShader: 'varying vec3 vDir;\nvoid main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: UNI + /* glsl */`
+    fragmentShader: UNI + cloudShader + /* glsl */`
 varying vec3 vDir;
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 void main(){
@@ -332,6 +333,11 @@ void main(){
   col += uSunCol * (pow(s, 900.0) * 6.0 + pow(s, 12.0) * .22) * uSunAmt;
   vec3 q = floor(d * 420.0);
   col += vec3(step(.9978, h31(q))) * uNight * smoothstep(.0, .25, d.y) * (.5 + .5 * sin(uTime * 2.0 + h31(q + 1.0) * 30.0));
+  if(uCover>0. && d.y>0.){
+    vec2 uv=cameraPosition.xz/2400.+d.xz*.28/(d.y+.08);
+    vec4 cloud=cloudAt(uv,0.);
+    col=mix(col,cloud.rgb,cloud.a*smoothstep(.0,.14,d.y));
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`,

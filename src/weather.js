@@ -3,6 +3,26 @@ import { bmkgAt, loadVillages } from './bmkg.js';
 const quarter = 15 * 60 * 1000;
 const fields = 'weather_code,temperature_2m,wind_speed_10m';
 
+// Keep cloud cover independent of precipitation. Both providers use 'sun'
+// for dry forecasts, including overcast skies and fog.
+export function sceneWeather(selection,minutes,reading){
+  let mode=selection,cloud;
+  if(selection==='realtime'){
+    mode=reading?.mode??'sun';
+    cloud=reading?.cloud;
+    if(mode==='sun'&&cloud>0&&!reading.fog)mode='cloud';
+  }else if(selection==='auto'){
+    if(minutes>=840&&minutes<970)mode='rain';
+    else if(minutes>=720&&minutes<1080)mode='cloud';
+    else{
+      mode='sun';
+      cloud=minutes>=360&&minutes<600 ? .32 : 0;
+    }
+  }
+  const wet=mode==='rain'||mode==='storm';
+  return {mode,wet,cloud:cloud ?? (wet ? 1 : mode==='cloud' ? .78 : 0)};
+}
+
 // Open-Meteo WMO codes. Cloud cover changes the light without wetting the roads.
 function condition(code) {
   if (code===0 || code===1) return {name:'Cerah',mode:'sun',cloud:0};

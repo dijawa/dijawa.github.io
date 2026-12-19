@@ -4,7 +4,9 @@ import { setImmediate } from 'node:timers/promises';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { bmkgAt, villageLookup } from '../src/bmkg.js';
-import { createLocalWeather, weatherAt } from '../src/weather.js';
+import { createLocalWeather, sceneWeather, weatherAt } from '../src/weather.js';
+import { cloudLayer } from '../src/clouds.js';
+import { G,skyDome } from '../src/shaders.js';
 
 const now=Date.parse('2026-12-18T00:04:00+07:00');
 const data={
@@ -14,6 +16,52 @@ const data={
     weather_code:[0,3,95],temperature_2m:[25,27,30],wind_speed_10m:[0,8,20]
   }
 };
+
+test('clouds stay dry, including scheduled periods on either side of the afternoon rain',()=>{
+  const cloudy=sceneWeather('cloud',900);
+  assert.equal(cloudy.wet,false);
+  assert.ok(cloudy.cloud>0&&cloudy.cloud<1);
+  assert.equal(sceneWeather('sun',900).cloud,0);
+  for(const mode of ['rain','storm'])assert.deepEqual(sceneWeather(mode,420),{mode,wet:true,cloud:1});
+  for(const minute of [720,839,970,1079])assert.deepEqual(sceneWeather('auto',minute),cloudy);
+  for(const minute of [840,969])assert.deepEqual(sceneWeather('auto',minute),sceneWeather('rain',minute));
+  assert.equal(sceneWeather('auto',1080).cloud,0);
+});
+
+test('dry real-time cloud cover follows both providers without triggering showers',()=>{
+  const open=weatherAt(data,now,539,false);
+  const bmkg=bmkgAt([{datetime:'2026-12-17T17:00:00Z',weather:4}],now,4,true);
+  for(const reading of [open,bmkg]){
+    assert.deepEqual(sceneWeather('realtime',900,reading),{mode:'cloud',wet:false,cloud:reading.cloud});
+  }
+  assert.deepEqual(sceneWeather('realtime',900,null),{mode:'sun',wet:false,cloud:0});
+  const drizzle=sceneWeather('realtime',4,weatherAt(data,now,4,true));
+  assert.equal(drizzle.wet,true);
+  assert.equal(drizzle.cloud,.85);
+});
+
+test('cloud motion stops with wind and aerial cover clears at street level and regional scale',()=>{
+  const lighting={...G,uWind:{value:1}};
+  const {layer,uniforms,update}=cloudLayer(lighting);
+  const sky=skyDome(uniforms);
+  const camera={position:{x:0,y:3000,z:0},far:25000};
+  update(camera,840,.78,false,.1);
+  assert.ok(layer.visible);
+  const drift=sky.material.uniforms.uDrift.value;
+  assert.ok(drift>0);
+  lighting.uWind.value=0;
+  update(camera,840,1,true,.1);
+  assert.equal(layer.material.uniforms.uDrift.value,drift);
+  assert.equal(uniforms.uStorm.value,1);
+  update(camera,840,0,false,.1);
+  assert.equal(layer.visible,false);
+  update(camera,35000,.78,false,.1);
+  assert.equal(layer.visible,false);
+  camera.position.y=3;
+  update(camera,35,.78,false,.1);
+  assert.equal(layer.visible,false);
+  assert.equal(sky.material.uniforms.uCover.value,.78);
+});
 
 test('Live uses current data while the simulation selects the displayed WIB hour',()=>{
   assert.equal(weatherAt(data,now,4,true).name,'Gerimis');

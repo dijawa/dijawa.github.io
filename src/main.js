@@ -24,7 +24,8 @@ import { setupEvents } from './events.js';
 import { boardingTarget } from './boarding.js';
 import { calendarDays } from './timetable.js';
 import { navigation, setupPanel, reportWeather, updateDay } from './hud.js';
-import { createLocalWeather } from './weather.js';
+import { createLocalWeather, sceneWeather } from './weather.js';
+import { cloudLayer } from './clouds.js';
 import { createBotany } from './materials/botany.js';
 import { masonryTextures } from './materials/architecture.js';
 import { cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
@@ -425,8 +426,9 @@ const pedestrianViews = {
 };
 const HOME = homeView();
 camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
-const sky = skyDome();
-scene.add(sky);
+const clouds=cloudLayer(G);
+const sky = skyDome(clouds.uniforms);
+scene.add(sky,clouds.layer);
 // bloom hanya dipakai saat malam (lampu jendela, jalan, Monas)
 const ortho = new THREE.OrthographicCamera();
 let composer,renderPass,bloom,tilt;
@@ -986,8 +988,8 @@ function applyTime(cloud) {
     lastCloud = cloud;
     const [top, bot] = skyAt(h);
     G.uZenith.value.set('#' + top); G.uHorizon.value.copy(bot);
-    G.uZenith.value.lerp(new THREE.Color('#7d8b99'),cloud*.6);
-    G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'),cloud*.5);
+    G.uZenith.value.lerp(new THREE.Color('#7d8b99'),cloud*.6*day);
+    G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'),cloud*.5*day);
     scene.fog.color.copy(G.uHorizon.value);
   }
   // matahari: terbit di timur (06:00) terbenam di barat (18:00); bulan di malam hari
@@ -1195,13 +1197,13 @@ function shadowCam(now) {
   c.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
-function prepareView(now,lens,reading,storm) {
+function prepareView(now,lens,reading,storm,cover=0) {
   if(!lens)controls.update();
   const dist = camera.position.distanceTo(controls.target);
   camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
   scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
   scene.fog.far = reading?.fog ? dist*1.5+800 : dist*4+16000;
-  applyTime(reading?.cloud ?? (raining ? 1 : 0));
+  applyTime(cover);
   if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
 
   G.uTime.value = now / 1000;
@@ -1282,12 +1284,10 @@ function loop(now, first=false) {
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
   const reading = localWeather(state.weather==='realtime' && state.weatherSource,
     LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live',time);
-  const automatic = minutes >= 840 && minutes < 970 ? 'rain' : 'sun';
-  const weather = state.weather==='realtime' ? reading?.mode ?? 'sun' :
-    state.weather==='auto' ? automatic : state.weather;
+  const {mode:weather,wet,cloud}=sceneWeather(state.weather,minutes,reading);
   const storm = weather === 'storm';
   G.uFlood.value=runoff(G.uFlood.value,storm||reading?.drops>1,dt);
-  raining = rain.visible = weather !== 'sun';
+  raining = rain.visible = wet;
   rainSlow = storm ? .32 : raining ? .55 : 1;
   const wind = Number.isFinite(reading?.wind) ? clamp(reading.wind/12,0,3) : storm ? 3 : 1;
   G.uWind.value = state.wind ? wind : 0;
@@ -1315,7 +1315,8 @@ function loop(now, first=false) {
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
     if (fly.t >= 1 && !fly.aircraft && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
   }
-  const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm);
+  const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud);
+  clouds.update(active,height,cloud,storm,dt);
   cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
   const changed=first || cameraChanged;
@@ -1346,7 +1347,8 @@ function loop(now, first=false) {
     $('clock').textContent = String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     $('time').value=m;
   }
-  const phase=reading?.name==='Gerimis' ? 'Gerimis' : storm ? 'Badai' : raining ? 'Hujan' : phaseAt(minutes / 60);
+  const phase=reading?.name==='Gerimis' ? 'Gerimis' : storm ? 'Badai' : raining ? 'Hujan' :
+    weather==='cloud' ? 'Berawan' : phaseAt(minutes / 60);
   if($('phase').textContent!==phase)$('phase').textContent=phase;
   fN++; fT += ms;
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
