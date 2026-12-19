@@ -59,6 +59,30 @@ test('camera tracks the selected train across a station stop and releases on arr
   assert.equal(transit.state.tracked,null);
 });
 
+test('following a TJ bus keeps its departure across a stop even when other buses share the trip ID',()=>{
+  const transit=createTransit(new THREE.Group(),{scale:1,batch(){}},network);
+  const route=get('tj:1');
+  const at=seconds=>transit.setClock(seconds/60,'work',false);
+  at(7*3600+41*60);
+  const buses=transit.running.filter(r=>r.route===route && r.direction===0);
+  const current=transit.current(route,0);
+  const bus=buses.find(r=>r!==current && r.end>8*3600);
+  assert.ok(bus);
+  assert.ok(buses.some(r=>r.id===bus.id && r.shift!==bus.shift));
+  transit.track(bus);
+  const stop=bus.calls.find(c=>c.arrive>bus.atTime && c.depart>c.arrive);
+  at(stop.arrive+bus.shift);
+  const position=transit.locate(bus);
+  assert.equal(position.bus,true);
+  at(stop.depart+bus.shift);
+  assert.deepEqual(transit.locate(bus),position);
+  at(stop.depart+bus.shift+10);
+  assert.equal(transit.current(route,0),bus);
+  assert.notDeepEqual(transit.locate(bus),position);
+  at(bus.end+1);
+  assert.equal(transit.state.tracked,null);
+});
+
 test('routes use stable station IDs and ordered calls close to the service path',()=>{
   assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
   for(const route of routes) for(const path of route.paths) {

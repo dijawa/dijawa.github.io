@@ -53,7 +53,7 @@ function vehicleLabels(wrap,transit,places) {
       point.set(run.x,run.y,run.z).applyMatrix4(view.previous);
       const x=Math.round((1+point.x)*w/2),y=Math.round((1-point.y)*h/2);
       if(Math.abs(point.z)>1 || x<12 || x>w-12 || y<92 || y>h-(w<=980?142:96))continue;
-      const width=Math.min(w-16,run.cars?302:250);
+      const width=Math.min(w-16,302);
       const left=Math.max(8,Math.min(w-8-width,x-width/2));
       if(y<(focused?173:134) && (left<320 || left+width>w-180))continue;
       candidates.push({run,x,y,left,width,score:run===tracked?-1:point.x**2+point.y**2});
@@ -87,7 +87,6 @@ function vehicleLabels(wrap,transit,places) {
       if(el.run!==r || el.following!==following) {
         el.following=following;
         el.classList.toggle('following',following);
-        button.hidden=!r.cars;
         button.lastChild.textContent=following?'Lepas':'Ikuti';
         button.setAttribute('aria-label',button.lastChild.textContent+' '+serviceName(r)+' ke '+r.to);
         el.run=r;
@@ -109,7 +108,7 @@ function vehicleLabels(wrap,transit,places) {
     }
     for(let i=placed.length;i<pool.length;i++)pool[i].hidden=true;
     // Keep the exit reachable even underground, zoomed out or with labels off.
-    release.hidden=!tracked || placed.some(p=>p.run===tracked && tracked.cars);
+    release.hidden=!tracked || placed.some(p=>p.run===tracked);
     if(!release.hidden && release.run!==tracked) {
       release.run=tracked;
       release.firstElementChild.textContent=serviceName(tracked) || 'KA jarak jauh';

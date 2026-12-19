@@ -83,7 +83,7 @@ export function setupTransitPanel(transit,move,vista) {
       $('stopCount').textContent=count+' rute · '+total+' pemberhentian';
       return;
     }
-    find.textContent=route.mode==='tj'?'Lihat armada':'Ikuti kereta';
+    find.textContent=route.mode==='tj'?'Ikuti bus':'Ikuti kereta';
     list.style.setProperty('--route',route.color);
     const path=route.paths[direction] || route.paths[0];
     const calls=direction && route.paths.length===1 ? [...path.calls].reverse() : path.calls;

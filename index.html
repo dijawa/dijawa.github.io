@@ -180,7 +180,7 @@
     font:600 11px system-ui;background:#102322de;box-shadow:0 1px 4px #0005;border-radius:12px;padding:2px 9px}
   .tag:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--dot)}
   .tag span{overflow:hidden;text-overflow:ellipsis}
-  .vehicle-label{position:absolute;left:0;top:0;padding:6px 9px;border-radius:10px;
+  .vehicle-label{position:absolute;left:0;top:0;padding:6px 61px 6px 9px;border-radius:10px;
     background:#102322f2;border:1px solid #ffffff38;box-shadow:0 2px 8px #0005;
     font:600 11px/17px system-ui;font-variant-numeric:tabular-nums}
   .vehicle-label:after{content:"";position:absolute;top:100%;left:var(--pin);height:18px;border-left:2px solid var(--route)}
@@ -192,7 +192,6 @@
   .vehicle-label div+div{color:#c4d9d5;font-weight:500}
   .vehicle-label time,.vehicle-label strong{flex:none;color:var(--lime)}
   .vehicle-label strong{margin-left:auto;color:white}
-  .vehicle-label:has(button:not([hidden])){padding-right:61px}
   .vehicle-label button{pointer-events:auto;position:absolute;right:4px;top:3px;width:48px;height:40px;
     flex-direction:column;gap:1px;line-height:14px;border-radius:7px;background:#d6ef571c;color:var(--lime)}
   .vehicle-label button svg{width:16px;height:16px}
@@ -565,7 +564,7 @@
     </div>
     <select id="route" aria-label="Pilih rute"></select>
     <div id="routeSummary"><span id="stopCount"></span><button id="reverseRoute" hidden>Balik arah</button></div>
-    <div id="routeActions"><div id="routeDestination"></div><button id="findVehicle" hidden>Lihat armada</button></div>
+    <div id="routeActions"><div id="routeDestination"></div><button id="findVehicle" hidden></button></div>
     <div id="serviceSummary"></div>
     <div id="stopList" aria-label="Pemberhentian"></div>
     <small id="scheduleInfo">Simulasi jadwal WIB · Posisi dan kecepatan merupakan estimasi.</small>
