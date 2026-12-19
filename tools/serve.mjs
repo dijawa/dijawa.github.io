@@ -2,6 +2,9 @@ import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
 
+import { aviationHandler } from './aviation.mjs';
+import { flightHistory } from './cgk-history.mjs';
+const aviation=aviationHandler(process.env.AERODATABOX_KEY,fetch,flightHistory(new URL('../raw/cgk-history.json',import.meta.url)));
 const root = new URL('../', import.meta.url);
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -24,6 +27,10 @@ createServer((req, res) => {
     return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
   }
   const path = req.url.split('?')[0];
+  if(path==='/api/cgk/live'||path==='/api/cgk/schedule'){
+    if(req.method!=='GET'||req.headers['sec-fetch-site']==='cross-site')return res.writeHead(403).end();
+    return aviation(path.split('/').pop(),res);
+  }
   const file = path === '/' ? 'index.html' : path.slice(1);
   if (!pages.has(file) && !asset.test(file) && !dataset.test(file)) {
     return res.writeHead(404).end();

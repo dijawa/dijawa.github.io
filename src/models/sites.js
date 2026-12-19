@@ -8,6 +8,8 @@ import { islandBridge, parkSites, parkViews } from './parks.js';
 import { ancolSites, gondola, reserveGarden } from './ancol.js';
 import { regionalSites, onCircuit } from './regional-sites.js';
 import { governmentSites, governmentViews } from './government.js';
+import { cgkPoint } from '../cgk-layout.js';
+import { facilities, skytrain } from './airfield.js';
 import { airportStrip, flightViews, halimStrip } from './flights.js';
 
 // Centre and rotation in scene metres/radians, half extents, maximum height.
@@ -27,11 +29,16 @@ const landmarks=[
   ['aston','Aston Hotel Bogor',-4340,50314,-.36,45,35,34,hotel],
   ['rector','Universitas Indonesia · Rektorat dan Danau Kenanga',-737.5,20523.5,0,24,24,54,campus],
   ['uiii','Universitas Islam Internasional Indonesia · UIII',2905.5,22927.5,.049,48,56,26,campus],
-  ['terminal1','Bandara Soekarno-Hatta · Terminal 1',-19847,-5530,.378,388,196,36,terminal],
-  ['terminal2','Bandara Soekarno-Hatta · Terminal 2',-20191,-6503,.378+Math.PI,388,196,39,terminal],
-  ['terminal3','Bandara Soekarno-Hatta · Terminal 3',-18760,-6965,.378+Math.PI,675,196,26,terminal],
-  ['northStrip','',-20060,-7310,.378,1826,640,2,airportStrip],
-  ['southStrip','',-19492,-4952,.378+Math.PI,1826,519,2,airportStrip]
+  ['terminal1','Bandara Soekarno-Hatta · Terminal 1',-19847,-5530,.378,388,242,36,terminal],
+  ['terminal2','Bandara Soekarno-Hatta · Terminal 2',-20191,-6503,.378+Math.PI,421,242,39,terminal],
+  ['terminal3','Bandara Soekarno-Hatta · Terminal 3',-18760,-6965,.378+Math.PI,691,242,26,terminal],
+  ['northStrip','',-20060,-7310,.378,2165,640,2,airportStrip],
+  ['southStrip','',-19492,-4952,.378+Math.PI,2195,519,2,airportStrip],
+  ['thirdStrip','Soekarno-Hatta · Landasan 06/24',...cgkPoint(591,-502),.378,1865,660,3,airportStrip],
+  ['cgkTower','Menara ATC Soekarno-Hatta',...cgkPoint(-1100,1210),.378,33,33,90,facilities],
+  ['cgkHangar','Hanggar GMF AeroAsia',...cgkPoint(-2030,1700),.378,384,172,54,facilities],
+  ['cgkCargo','Terminal Kargo Soekarno-Hatta',...cgkPoint(-1220,1690),.378,384,172,20,facilities],
+  ['skytrain','Kalayang · Skytrain Soekarno-Hatta',-20060,-7310,.378,1160,1690,24,skytrain]
 ];
 
 const malls=[
@@ -70,9 +77,12 @@ export function siteCatalog(network){
         || (v<0 && (Math.abs(u+560)<15 || (v>-146 && Math.abs(u-940)<15)));
       if(id==='sentul')return (Math.abs(u+121)<110 && Math.abs(v-440)<161) || onCircuit(a,b);
       if(id==='jababeka'||id==='dryPort')return v<3;
+      if(draw===skytrain)return false;
+      if(id==='thirdStrip')return Math.abs(v)<34||Math.abs(v-146)<24||
+        (v>0&&(v<150||Math.abs(u+1391)<25||Math.abs(u-1230)<25));
       if(draw===airportStrip)return Math.abs(v)<34 || Math.abs(v-146)<24 ||
         (v>0 && Math.abs(u-410*Math.round(u/410))<28);
-      if(draw===terminal)return v>-56;
+      if(draw===terminal)return v>-155;
       return true;
     }
     const site={id,name,kind,x,z,angle,h,draw,bounds,contains};
@@ -86,7 +96,9 @@ export function siteCatalog(network){
   for(const row of landmarks){
     const [id,,,,,,,,draw]=row;
     const kind=draw===hotel?'hotel':draw===campus?'campus':id==='breeze'?'mall':draw===terminal?'transit':'culture';
-    add(...row,kind);
+    const site=add(...row,kind);
+    if([terminal,facilities,skytrain].includes(draw))site.fixed=true;
+    if(draw===skytrain)jump(id,site.name,'transit',...cgkPoint(-642,1260),265,-30,38,10);
   }
   for(const [id,[name,...view]] of Object.entries(governmentViews))
     jumps.set(id,{name,group:'Pemerintahan',view});
@@ -155,7 +167,7 @@ export function siteCatalog(network){
   sites.push({id:'gondolaAncol',name:'',x:0,z:0,angle:0,draw:gondola,contains:()=>false,
     bounds:new THREE.Box3(new THREE.Vector3(-315,0,-6650),new THREE.Vector3(690,36,-6125))});
   jump('rector',landmarks.find(r=>r[0]==='rector')[1],'campus',-681,20514,230,-50,37,11);
-  jump('cgk','Bandara Soekarno-Hatta · Semua terminal','transit',-19830,-6110,2970,22,62);
+  jump('cgk','Bandara Soekarno-Hatta · Semua terminal','transit',...cgkPoint(0,930),3740,22,62);
   for(const [name,[[x,z],h,rings,center]] of Object.entries(plans)){
     const id='mall'+name.replaceAll(' ','');
     const site=add(id,name,x,z,0,1,1,h+15,null,'mall');
@@ -213,16 +225,23 @@ export function mountSites(catalog,viewport,tall,world,places,select){
       {scaled:!fixed,level:v=>v.height>15000?0:v.height<(v.eco?(s.kind==='office'?540:0):2400)?2:1});
     if(s.fixed)animated.push({layer,id:s.id,elapsed:0});
     if(!s.name || s.stop)continue;
+    if(s.draw===skytrain){
+      places.push([s.name,...cgkPoint(-642,1260),'transit',1,20]);
+      continue;
+    }
     const existing=places.find(p=>s.name.includes(p[0]) && Math.hypot(p[1]-s.x,p[2]-s.z)<100);
     const row=[s.name,s.x,s.z,s.kind,s.draw===terminal?0:1,s.h+3];
     if(existing)existing.splice(0,existing.length,...row);
     else places.push(row);
   }
-  return (dt,preset)=>{
+  return (dt,preset,preview)=>{
     for(const item of animated){
       if(item.id===preset?.strip)item.elapsed=preset.start;
       item.elapsed+=dt;
-      const ticks=item.layer.object?.userData.ticks;
+      const object=item.layer.object;
+      if(object && (item.id==='northStrip'||item.id==='southStrip'))
+        object.children[0].visible=preview===item.id;
+      const ticks=object?.userData.ticks;
       if(ticks)for(const tick of ticks)tick(item.elapsed);
     }
   };

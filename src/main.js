@@ -4,6 +4,7 @@
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
+import { airport } from './airport.js';
 import { phoneProfile, renderRatio } from './performance.js';
 import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, deckIndex, loadFlyovers } from './flyovers.js';
@@ -1010,7 +1011,7 @@ function applyTime(cloud) {
 
 }
 
-let fly = null, interacting = false, explore;
+let fly = null, interacting = false, explore, cgk;
 function flyTo(tgt, dist) {
   transit.track(null);
   const dir = camera.position.clone().sub(controls.target).normalize();
@@ -1072,6 +1073,12 @@ function ui() {
     transit.track(null);
     fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
   }
+  cgk=airport(world,canvas,state,follow=>{
+    if(!follow){if(fly?.aircraft)fly=null;return;}
+    const p=follow();
+    move(vista(p.x,p.z,132,-26,26,p.y));
+    Object.assign(fly,{follow,elapsed:0,aircraft:true});
+  });
   $('home').onclick = () => move(homeView());
   $('hi').onclick = () => move(thamrin());
   $('overview').onclick = () => move(overview());
@@ -1079,6 +1086,7 @@ function ui() {
     const id = e.target.value;
     if (!id) return;
     const preset=destinations.jumps.get(id);
+    if(id==='cgk')cgk.show();
     state.preview=preset?.scene;
     if(state.preview){
       minutes=preset.h*60;
@@ -1106,6 +1114,7 @@ function ui() {
       updateSites(0,preset);
       move(vista(...preset.view));
       fly.follow=preset.follow;
+      fly.strip=preset.strip;
       fly.elapsed=0;
     }
     else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
@@ -1242,6 +1251,8 @@ function loop(now, first=false) {
   const day=updateDay(state.day,minutes,transit.data.holidays,time);
   transit.setClock(minutes,state.day,state.clock==='live',time);
   const lens=explore.update(dt);
+  if(!fly?.aircraft)cgk.release();
+  cgk.update(controls.target,minutes,time,fly?.strip);
   if(transit.state.tracked) {
     const p=transit.locate(transit.state.tracked);
     const target=fly?.t1 ?? controls.target;
@@ -1258,9 +1269,10 @@ function loop(now, first=false) {
     }
     fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t * fly.t * (3 - 2 * fly.t);
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
-    if (fly.t >= 1 && (!fly.follow || fly.elapsed>=16)) fly = null;
+    if (fly.t >= 1 && !fly.aircraft && (!fly.follow || fly.elapsed>=16)) fly = null;
   }
   const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm);
+  cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
   const changed=first || cameraChanged;
   if((changed || transit.state.dirty) && viewport.update())lastShadow=null;
@@ -1275,7 +1287,7 @@ function loop(now, first=false) {
   state.events.update(active,viewport,dt);
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
-  updateSites(dt);
+  updateSites(dt,null,fly?.strip);
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity,state.events);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');

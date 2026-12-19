@@ -1,3 +1,4 @@
+import { apron } from './airfield.js';
 ﻿import * as THREE from 'three';
 
 const silver=0xd7dddf,white=0xf2f0e6,glass=0x315468,red=0xa34d30;
@@ -200,6 +201,18 @@ export function terminal(k,id){
       }
     }
   }
+  box(0x606970,0,.65,-106,w,.8,93);
+  box(white,0,10,-60,w*.86,1,24);
+  for(let i=-8;i<=8;i++){
+    const x=i*w/20;
+    box(silver,x,5,-66,1.4,10,1.4);
+    if(detail)for(let j=0;j<8;j++){
+      const u=x+(j-4)*3.2;
+      box(white,u,1.1,-130,.16,.1,19);
+      if((i+j)%3)box([white,glass,red,silver][(i+j+12)%4],u+1.5,1.94,-134,2,1.64,4.6);
+    }
+  }
+  apron(k,id);
   const gates=modern?16:9;
   for(let i=0;i<gates;i++){
     const x=((i+.5)/gates-.5)*w;
@@ -213,25 +226,11 @@ export function terminal(k,id){
       box(0xe9c95d,x,1.56,131,.6,.12,76);
       for(let j=-2;j<=2;j++)box(white,x+j*10,10,modern?-46:-32,1,20,2);
     }
-    if(i%3!==1)jet(k,x,118,i);
+    if(detail){
+      box(glass,x,6.8,95,7,5,9);
+      box(silver,x-3,4.4,100,2,7,2);
+      k.light(0xffefce,x,9.6,95,4,.6,1);
+    }
   }
   text('TERMINAL '+id.slice(-1),0,14,modern?46.8:32.8,47);
-}
-
-export function runway({box,detail},id){
-  const south=id==='southStrip';
-  box(0x555d63,0,.78,0,3650,1,60);
-  box(0x81878a,0,.71,146,3460,.91,32);
-  box(0xf1c859,0,1.23,146,3440,.1,1);
-  for(let i=-4;i<=4;i++){
-    const join=(south ? i>=0 && i<=1 : i>=-1 && i<=4);
-    const length=join ? (south ? 510 : i>0 ? 636 : 530) : 146;
-    box(0x737a7c,i*410,.69,length/2,30,.81,length);
-    box(0xf1c859,i*410,1.18,length/2,1,.08,length);
-  }
-  for(const s of [-1,1]){
-    box(white,0,1.34,s*28,3640,.12,.75);
-    if(detail)for(let i=0;i<10;i++)box(white,1785*s,1.35,(i-4.5)*4,27,.13,2);
-  }
-  for(let x=-1750;x<=1750;x+=50)box(white,x,1.35,0,25,.14,1.2);
 }

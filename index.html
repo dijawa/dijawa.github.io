@@ -360,10 +360,50 @@
   #windscreen{inset:0;z-index:3;pointer-events:none;border:solid #263035;border-width:6vh 4vw 13vh;border-radius:11% 11% 0 0;box-shadow:inset 0 0 0 7px #101a1f,0 0 0 15vw #263035}
   #cabDash{position:absolute;bottom:-10vh;left:50%;transform:translateX(-50%);padding:10px 22px;background:#10191c;color:#8ffad6;white-space:nowrap;font:600 16px monospace;border:3px solid #47575a;border-radius:9px}
   @media(max-width:680px){#explorePanel{bottom:calc(var(--bottom) + 142px);max-height:calc(100dvh - 250px)}}
+  #cgkPanel{position:fixed;z-index:4;right:20px;top:78px;width:min(336px,calc(100vw - 32px));color:var(--ink);
+    font:500 12px/1.4 system-ui,sans-serif;pointer-events:none}
+  #cgkPanel button,#cgkBody{pointer-events:auto}
+  #cgkToggle{margin-left:auto;background:#112e30f5;padding:10px 15px;color:var(--lime);border:1px solid #ffffff40;
+    box-shadow:var(--panel-shadow);font-weight:750;border-radius:20px}
+  #cgkBody{margin-top:7px;background:var(--paper);padding:14px;border-radius:17px;box-shadow:var(--panel-shadow);
+    max-height:calc(100dvh - 245px);overflow:auto;overscroll-behavior:contain}
+  #cgkModes{display:flex;background:#e1e7df;border-radius:12px;padding:3px;margin:10px 0 7px}
+  #cgkModes button{flex:auto;padding:8px 6px;font-weight:650}
+  #cgkModes [aria-pressed=true],#cgkFollow{background:var(--ink);color:var(--lime)}
+  #cgkNote,#cgkInfo{color:#48605e;font-size:11px}
+  #cgkList{max-height:28dvh;overflow:auto;overscroll-behavior:contain;margin-top:7px}
+  #cgkList button{display:grid;width:100%;grid-template-columns:46px 1fr auto;text-align:left;
+    padding:9px 5px;border-radius:0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+  #cgkList button:hover,#cgkList [aria-current=true]{background:#deebcc}
+  #cgkList span{overflow:hidden;text-overflow:ellipsis}
+  #cgkList small{color:#226259}
+  #cgkDetail{padding:10px;background:#e3ecdd;border-radius:12px;margin-top:8px}
+  #cgkFollow{padding:8px 12px;margin-top:6px;width:100%}
+  #cgkSource{display:inline-block;color:#27685f;margin-top:7px;font-size:11px}
+  @media(max-width:700px),(max-height:570px){
+    #cgkPanel{right:12px;top:61px}#cgkBody{max-height:max(110px,calc(100dvh - 242px))}
+  }
 </style>
 </head>
 <body data-start="initial">
 <canvas id="c"></canvas>
+<aside id="cgkPanel" aria-label="Penerbangan Soekarno-Hatta" hidden>
+  <button id="cgkToggle" aria-controls="cgkBody" aria-expanded="false">✈ CGK · Penerbangan</button>
+  <div id="cgkBody" hidden>
+    <strong>Soekarno-Hatta · CGK</strong>
+    <div id="cgkModes" role="group" aria-label="Sumber penerbangan">
+      <button data-feed="sim" aria-pressed="true">Simulasi</button>
+      <button data-feed="schedule" aria-pressed="false">Jadwal</button>
+      <button data-feed="live" aria-pressed="false">Live ADS-B</button>
+    </div>
+    <div id="cgkNote" role="status"></div>
+    <div id="cgkDetail" hidden><strong id="cgkName"></strong><div id="cgkInfo"></div>
+      <button id="cgkFollow">Ikuti pesawat</button>
+    </div>
+    <div id="cgkList" aria-label="Daftar penerbangan"></div>
+    <a id="cgkSource" target="_blank" rel="noopener noreferrer" hidden></a>
+  </div>
+</aside>
 <div id="baseMap" aria-hidden="true">
 <!-- monas:start -->
 <svg aria-hidden="true" viewBox="-420 -420 840 840"

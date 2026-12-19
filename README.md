@@ -108,13 +108,29 @@ Cari **PIK 1**, **PIK 2**, **Ragunan**, **Taman Mini**, **Scientia Square Park**
 
 Tujuh petak wisata tambahan memuat taman, perairan beserta pulau di dalamnya, jalur dan titik pohon sesuai bidang pandang. Bentuk pesisir PIK, danau, lokasi utama dan jalur berasal dari OpenStreetMap melalui OpenFreeMap. Model arsitektur, kandang, tanaman, hewan, letak wahana di dalam tapak dan sudut kamera merupakan interpretasi diorama. Kabin kereta gantung TMII bersifat statis.
 
-Pencarian **Bandara Soekarno-Hatta** mencakup tampilan kawasan, tiga terminal, dan stasiun bandara. Pesawat di apron dan kompleks stasiun bandara bersifat visual. Delapan belas stasiun KRL menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
+Pencarian **Bandara Soekarno-Hatta** mencakup tiga terminal, stasiun bandara, Kalayang, menara ATC, hanggar GMF dan terminal kargo. Delapan belas stasiun KRL menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
+
+### Penerbangan CGK
+
+Cari **CGK** dan pilih **Semua terminal** untuk membuka papan penerbangan. Di sekitar bandara, tombol **CGK · Penerbangan** membuka kembali panel. Pilih pesawat di peta atau baris yang sedang aktif lalu tekan **Ikuti pesawat**. Tekan **Lepas** atau geser peta untuk berhenti mengikuti. Jam pada panel menggunakan WIB.
+
+- **Simulasi** berjalan tanpa API mengikuti jam diorama, termasuk jeda dan percepatan. Nomor, rute, slot, parkir dan jadwal merupakan contoh.
+- **Jadwal** berjalan tanpa kunci API. Setiap 15 detik aplikasi memeriksa perkiraan waktu mendarat dan lepas landas dari [ADSB.lol](https://www.adsb.lol/docs/open-data/api/). Arah, kecepatan, ketinggian, dan posisi terhadap landasan dipakai untuk menyaring pesawat yang melintas. Panel menandai sumber perkiraan dan beralih ke contoh simulasi jika belum ada data yang cocok. Waktu ini dapat berbeda dari jadwal maskapai. Jalur, landasan, terminal dan parkir pesawat dianimasikan secara simulasi.
+- **Live ADS-B** menampilkan posisi teramati di sekitar bandara dari [ADSB.lol](https://www.adsb.lol/docs/open-data/api/) ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), termasuk pesawat yang melintas. Pembaruan sekitar 10 detik sekali selama berada di kawasan CGK. Posisi diproyeksikan hingga 12 detik dari pengamatan terakhir. Jejak lebih dari 45 detik dihapus. Cakupan darat, arah, tipe dan identitas maskapai dapat tidak lengkap.
+
+Saat **Jadwal** tanpa kunci atau **Live ADS-B** aktif di sekitar CGK, server lokal mencatat kode panggil, tipe pesawat, arah kedatangan atau keberangkatan, dan perkiraan waktu di landasan ke `raw/cgk-history.json`. Pada pembaruan berikutnya, server membuang catatan berumur lebih dari 14 hari. Pengamatan terbaru diutamakan. Jika tidak ada, server memakai median jam penerbangan yang teramati pada sedikitnya dua hari berbeda untuk kode panggil dan arah yang sama. Pola ini bersifat perkiraan. Tidak ada pengumpulan di latar belakang saat aplikasi ditutup.
+
+Sebagai opsi, jika variabel lingkungan `AERODATABOX_KEY` tersedia saat `npm start`, **Jadwal** menggunakan [AeroDataBox Direct](https://doc.aerodatabox.com/) dengan kuota akun dan cache lima menit. Data mencakup 90 menit sebelumnya hingga 120 menit berikutnya. Waktu revisi diutamakan jika tersedia. Penerbangan batal atau dialihkan tidak dianimasikan. Jangan sertakan kunci dalam JavaScript klien atau berkas publik.
+
+Kedua mode daring mengaktifkan jam Live. Mengubah waktu secara manual mengembalikan mode Simulasi. Gunakan `npm start` untuk kedua endpoint. Hosting statis dan `npm run dev` hanya menyediakan Simulasi tanpa server API pendamping.
+
+Dimensi landasan mengacu pada [Ditjen Hubud](https://hubud.kemenhub.go.id/bandara/222) dan posisi ujung landasan pada [OurAirports](https://ourairports.com/data/). Tata letak jalur taksi, bangunan, Kalayang, marka, armada dan corak maskapai disederhanakan untuk diorama. Model pesawat yang tidak dikenal memakai bentuk pengganti.
 
 Model adalah interpretasi diorama. Detail fasad, atap, wahana, kebun, terminal dan peron bersifat perkiraan. Tujuh mal Jakarta memakai poligon tapak yang disederhanakan dari OpenStreetMap melalui OpenFreeMap. Untuk memperbaruinya dari cache lokal, jalankan `python tools/build_mall_plans.py` setelah menyiapkan dependensi pengolah petak. Model lain memakai tapak regional atau susunan bagian yang dibuat di sekitar lokasi POI.
 
 ### Pelabuhan, bandara dan kehidupan sehari-hari
 
-Cari **Pesawat** untuk mengikuti pendaratan di Halim, lepas landas di Soekarno-Hatta atau perjalanan ke Terminal 2. Kamera mengikuti pesawat selama 16 detik. Geser peta atau gunakan kontrol zoom untuk berhenti mengikuti. Pilih kembali pintasan untuk memutar ulang. Gerak pesawat, kapal dan derek berjalan dalam siklus ilustratif, terpisah dari jam dan jadwal KRL.
+Cari **Pesawat** untuk mengikuti pendaratan di Halim, lepas landas di Soekarno-Hatta atau perjalanan ke Terminal 2. Pintasan ini memutar adegan ilustratif selama 16 detik secara terpisah dari papan penerbangan. Geser peta atau gunakan kontrol zoom untuk berhenti mengikuti. Pilih kembali pintasan untuk memutar ulang. Gerak kapal dan derek menggunakan siklus ilustratif.
 
 Coba **Tanjung Priok** untuk melihat derek kontainer dan kapal penumpang, **Sunda Kelapa** untuk pinisi, serta **Pulau Pramuka** untuk dermaga, resor, perahu nelayan dan mercusuar. **Jababeka** dan **Cikarang Dry Port** menampilkan bongkar muat. Cari **Pasar Modern BSD** atau **Ruko** untuk melihat gerobak makanan, pengemudi ojek dan kendaraan parkir.
 

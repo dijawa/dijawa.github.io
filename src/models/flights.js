@@ -1,12 +1,14 @@
 ﻿import * as THREE from 'three';
-import { jet, runway } from './terminals.js';
+import { jet } from './terminals.js';
+
+import { runway } from './airfield.js';
 
 const white=0xfff8e8,glass=0x324e60;
 const phase={northStrip:44,southStrip:450,halimStrip:65};
 
 export function airportStrip(k,id){
   runway(k,id);
-  flights(k,id);
+  if(id!=='thirdStrip')flights(k,id);
 }
 
 export function flightViews(sites,jumps){
