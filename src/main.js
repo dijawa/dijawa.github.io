@@ -1,6 +1,7 @@
 /*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
 // Diorama Jabodetabek — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
+import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { phoneProfile, renderRatio } from './performance.js';
@@ -38,18 +39,8 @@ import { runoff } from './runoff.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, TiltShiftShader, SURF } from './shaders.js';
 
 // ------------------------------------------------------------------ konstanta peta
-const LON0 = 106.83514670871315, LAT0 = -6.181184035345233, KX = 110672.82753326274, KY = 110540;
-const ll = (lon, lat) => [(lon - LON0) * KX, (lat - LAT0) * KY]; // -> [timur, utara] meter
 const SLAB = 260;           // tebal alas diorama (m)
 const $ = id => document.getElementById(id);
-// Persentase berdasarkan tonggak proses, termasuk empat sumber data paralel.
-function status(text, percent) {
-  if ($('loading').classList.contains('failed')) return;
-  $('loadtxt').textContent = text;
-  $('percent').textContent = percent + '%';
-  $('loadbar').setAttribute('aria-valuenow', percent);
-  $('loadbar').style.setProperty('--progress', percent / 100);
-}
 const raf = () => new Promise(r => requestAnimationFrame(r));
 
 let seed = 7;
@@ -63,29 +54,7 @@ async function loadData(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('Gagal memuat ' + url);
   const buf = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  let p = 0, lx = 0, ly = 0;
-  const vi = () => { let r = 0, s = 1, b; do { b = buf[p++]; r += (b & 127) * s; s *= 128; } while (b & 128); return r % 2 ? -(r + 1) / 2 : r / 2; };
-  const pts = () => {
-    const n = vi(), a = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) { lx += vi(); ly += vi(); a[i * 2] = lx / 2; a[i * 2 + 1] = ly / 2; }
-    return a;
-  };
-  const D = {};
-  D.boundary = pts();
-  let n = vi(); D.buildings = new Array(n);
-  for (let i = 0; i < n; i++) {
-    const kind = vi(), h = vi() / 10, nh = vi(), rings = [pts()];
-    for (let k = 0; k < nh; k++) rings.push(pts());
-    D.buildings[i] = { id:i, kind, h, rings };
-  }
-  for (const key of ['roads', 'rails']) { n = vi(); D[key] = []; for (let i = 0; i < n; i++) D[key].push({ cls: vi(), pts: pts() }); }
-  n = vi(); D.waterPolys = [];
-  for (let i = 0; i < n; i++) { const nh = vi(), rings = [pts()]; for (let k = 0; k < nh; k++) rings.push(pts()); D.waterPolys.push(rings); }
-  n = vi(); D.waterLines = []; for (let i = 0; i < n; i++) D.waterLines.push({ cls: vi(), pts: pts() });
-  n = vi(); D.greens = [];
-  for (let i = 0; i < n; i++) { const cls = vi(), nh = vi(), rings = [pts()]; for (let k = 0; k < nh; k++) rings.push(pts()); D.greens.push({ cls, rings }); }
-  D.trees = pts();
-  return D;
+  return decodeJakpus(buf);
 }
 
 // ------------------------------------------------------------------ triangulasi
@@ -385,7 +354,7 @@ renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfd9ee, 8000, 30000);
 // Telefoto untuk mempertahankan skala maket saat kamera diputar.
-const fov = 9;
+const fov = monasView.fov;
 let reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
 const camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 5, 160000);
 function syncZoom() {
@@ -406,11 +375,14 @@ controls.maxDistance = 540000 * reach;
 controls.zoomToCursor = true;
 function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
   const tgt = new THREE.Vector3(x, y, z);
-  const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * (fitWidth ? Math.max(1, 1.35 / camera.aspect) : 1);
+  const distance = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * (fitWidth ? Math.max(1, monasView.aspect / camera.aspect) : 1);
   const pos = new THREE.Vector3().setFromSphericalCoords(distance, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(bearing)).add(tgt);
   return { pos, tgt };
 }
-const gambir = () => vista(-540, -940, 840, 48, 35);
+function homeView() {
+  const {center:[x,north],height,bearing,elevation} = monasView;
+  return vista(x,-north,height,bearing,elevation);
+}
 const thamrin = () => vista(-1370, 1480, 765, 45, 32, 72);
 const overview = () => vista(-630, 4900, 34800, 0, 64);
 const regionalAreas = {
@@ -448,7 +420,7 @@ const pedestrianViews = {
   plaza: [-1413,1448,111,31,36,5],
   borobudur: [48,-1054,113,-143,38,7]
 };
-const HOME = gambir();
+const HOME = homeView();
 camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
 const sky = skyDome();
 scene.add(sky);
@@ -532,24 +504,40 @@ const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
 
-async function build() {
-  const mapStage = 'Memuat peta Jabodetabek…';
-  let sources = 0;
-  status(mapStage, 5);
-  Object.assign(G,masonryTextures(renderer));
-  let locations,network,flyovers,props;
-  [D, region, groundTex, updateDetails, locations, network, flyovers, props] = await Promise.all([
-    loadData('data/jakpus.bin.gz'), loadRegion(), phone ? null : loadGround(), cityDetails(tall, at, () => { lastShadow=null; }),
-    loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(), loadFlyovers(), loadInfrastructure()
-  ].map(async task => {
-    const result = await task;
-    status(mapStage, 5 + 4 * ++sources);
-    return result;
-  }));
-  await raf();
+async function buildStreets() {
+  $('stage').textContent = 'Memuat jalan dan sungai…';
+  D = await loadData('data/jakpus.bin.gz');
+  mats.water = waterMaterial(2,'#123444',.40,1);
+  mats.river = waterMaterial(2,'#284239',.35,0);
+  mats.pond = waterMaterial(2,'#183828',.32,2);
+  surfaces.flat(D.waterPolys,.6,mats.pond);
+  const rivers=D.waterLines.map(l=>({pts:l.pts,w:WW[l.cls]}));
 
+  const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
+  const major = D.roads.filter(r => r.cls < 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
+  mats.minor = roadMaterial(phone?'#55575a':'#66686a', 'minor', 3); mats.major = roadMaterial('#45484c', 'major', 4);
+
+  const tracks = D.rails.map(r => ({ pts:r.pts, w:4.2 }));
+  const viaduct = tracks.filter(r => r.pts.some((x,i,p) => !(i%2) && trackHeight(x,p[i+1]) > 1.3));
+  surfaces.lines(viaduct.map(r=>({pts:r.pts,w:6.2})),(x,n)=>trackHeight(x,n)-.18,lam('#b2b5b6',2),true);
+  surfaces.lines(tracks,trackHeight,roadMaterial('#645a51','rail',5));
+  surfaces.lines(rivers,.65,mats.river);
+  surfaces.lines(major,1.1,mats.major);
+  surfaces.lines(minor,.9,mats.minor);
+
+  // Gunakan kamera dan geometri jalan yang sama hingga simulasi berjalan.
+  sky.visible = false;
+  scene.background = new THREE.Color('#b3b49d');
+  drawMap(await raf());
+  if (!building) return;
+  document.body.dataset.start = 'map';
+  $('stage').textContent = 'Membentuk daratan dan taman…';
+  await raf();
+}
+
+async function buildTerrain() {
+  [, region, groundTex] = await Promise.all([buildStreets(), loadRegion(), phone ? null : loadGround()]);
   // Daratan dan pulau memakai proyeksi meter yang sama.
-  status('Membentuk daratan…', 40);
   const [gridWidth,gridHeight,west,south,step]=region.grid;
   const grid=new THREE.DataTexture(region.mask,gridWidth,gridHeight,THREE.RGFormat);
   grid.magFilter=THREE.LinearFilter;
@@ -591,10 +579,9 @@ async function build() {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000), waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
-  await raf();
+  scene.background = null;
+  sky.visible = true;
 
-  // ruang hijau, air, jalan, rel
-  status('Menggambar jalan dan sungai…', 48);
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
   mats.park = cutGround(texGroundMaterial(groundTex,GREENC[0],'green',1));
   const byCls = {};
@@ -604,25 +591,18 @@ async function build() {
       : texGroundMaterial(groundTex,GREENC[k],'green',1);
     surfaces.flat(byCls[k],.3+k*.05,mat);
   }
-  mats.water = waterMaterial(2,'#123444',.40,1);
-  mats.river = waterMaterial(2,'#284239',.35,0);
-  mats.pond = waterMaterial(2,'#183828',.32,2);
-  surfaces.flat(D.waterPolys,.6,mats.pond);
-  const WW=[16,10,3.5];
-  const rivers=D.waterLines.map(l=>({pts:l.pts,w:WW[l.cls]}));
-
-  const RW = [22, 20, 16, 12, 9, 6, 4.5];
-  const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
-  const major = D.roads.filter(r => r.cls < 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
-  mats.minor = roadMaterial(phone?'#55575a':'#66686a', 'minor', 3); mats.major = roadMaterial('#45484c', 'major', 4);
-
-  const tracks = D.rails.map(r => ({ pts:r.pts, w:4.2 }));
-  const viaduct = tracks.filter(r => r.pts.some((x,i,p) => !(i%2) && trackHeight(x,p[i+1]) > 1.3));
-  surfaces.lines(viaduct.map(r=>({pts:r.pts,w:6.2})),(x,n)=>trackHeight(x,n)-.18,lam('#b2b5b6',2),true);
-  surfaces.lines(tracks,trackHeight,roadMaterial('#645a51','rail',5));
   await raf();
+  $('stage').textContent = 'Menyusun gedung dan jembatan…';
+  await raf();
+}
 
-  status('Menyusun bangunan…', 56);
+async function buildMap() {
+  const [,details,flyovers,props] = await Promise.all([
+    buildTerrain(), cityDetails(tall, at, () => { lastShadow=null; }), loadFlyovers(), loadInfrastructure()
+  ]);
+  Object.assign(G,masonryTextures(renderer));
+  updateDetails = details;
+  addFlyovers(world,viewport,flyovers);
   const inLot=lotIndex([...props.lots,...props.life]);
   D.buildings=D.buildings.filter(b=>{
     if(b.h>12)return true;
@@ -643,22 +623,23 @@ async function build() {
     // Keep pitched roofs, skip small mechanical equipment and parapets.
     return view.eco && view.height>1500 ? 3 : 1;
   }},420);
+  B_COUNT += region.tiles.reduce((n,t)=>n+t.count,0);
   await raf();
 
-  // pohon
-  status('Menanam pepohonan…', 65);
+  $('stage').textContent = 'Menanam pepohonan…';
   await raf();
   const onDeck=deckIndex(flyovers);
   plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4));
   D.trees=null;
-
-  status('Menyatukan kawasan Jabodetabek…', 72);
   await raf();
-  surfaces.lines(rivers,.65,mats.river);
-  surfaces.lines(major,1.1,mats.major);
-  surfaces.lines(minor,.9,mats.minor);
-  addFlyovers(world,viewport,flyovers);
-  B_COUNT += region.tiles.reduce((n,t)=>n+t.count,0);
+  $('stage').textContent = 'Menyiapkan lalu lintas…';
+  return {flyovers,props,inLot,onDeck};
+}
+
+async function build() {
+  const [{flyovers,props,inLot,onDeck},locations,network] = await Promise.all([
+    buildMap(), loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit()
+  ]);
   landmarks();
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
@@ -676,7 +657,6 @@ async function build() {
   updatePedestrians = createPedestrians(world, routes);
   await raf();
 
-  status('Menyiapkan lalu lintas…', 84);
   traffic = createTraffic(world,D.roads,glowTex,network.routes,flyovers,onDeck,controlsRoad);
   mats.head = traffic.head;
   districts = addDistricts(region,viewport,world,tall,mats,{
@@ -705,7 +685,6 @@ function plantTrees(onDeck) {
     for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
     fillBox(x0, y0, x1, y1);
   }
-  const RW = [22, 20, 16, 12, 9, 6, 4.5];
   const stampLine = (a, hw) => {
     for (let i = 0; i < a.length / 2 - 1; i++) {
       const ax = a[i * 2], ay = a[i * 2 + 1], bx = a[i * 2 + 2], by = a[i * 2 + 3], L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 3);
@@ -1018,7 +997,7 @@ function applyTime(cloud) {
   sun.intensity *= 1-.65*cloud;
   hemi.intensity *= 1-.2*cloud;
   mats.street.opacity = night * .9;
-  mats.head.opacity = Math.min(1, night * 1.2 + (raining ? .3 : 0));
+  if (mats.head) mats.head.opacity = Math.min(1, night * 1.2 + (raining ? .3 : 0));
 
 }
 
@@ -1084,7 +1063,7 @@ function ui() {
     transit.track(null);
     fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
   }
-  $('home').onclick = () => move(gambir());
+  $('home').onclick = () => move(homeView());
   $('hi').onclick = () => move(thamrin());
   $('overview').onclick = () => move(overview());
   $('region').onchange = e => {
@@ -1134,7 +1113,7 @@ function ui() {
     }
     else if (pedestrianViews[id]) move(vista(...pedestrianViews[id],false));
     else if (id === 'pgn') move(vista(-2197,-2386,128,20,26,17));
-    else if (id === 'pusat') move(gambir());
+    else if (id === 'pusat') move(homeView());
     else if (id === 'utara') {
       // Frame the coast along the long edge of the screen.
       move(camera.aspect<.85 ? vista(210,-6280,2250,-72,51,0,false) :
@@ -1179,11 +1158,60 @@ function shadowCam(now) {
   c.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
-function loop(now) {
+function prepareView(now,lens,reading,storm) {
+  if(!lens)controls.update();
+  const dist = camera.position.distanceTo(controls.target);
+  camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
+  scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
+  scene.fog.far = reading?.fog ? dist*1.5+800 : dist*4+16000;
+  applyTime(reading?.cloud ?? (raining ? 1 : 0));
+  if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
+
+  G.uTime.value = now / 1000;
+  sky.position.copy((lens??camera).position); sky.scale.setScalar((lens??camera).far * .9);
+  if(lens){scene.fog.near=reading?.fog?45:lens.far*.36;scene.fog.far=reading?.fog?280:lens.far*.98;}
+  const height = lens ? Math.max(35,lens.position.y*1.8) : dist * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const active = lens ?? (state.ortho ? ortho : camera);
+  if (!lens && state.ortho) {
+    ortho.position.copy(camera.position);
+    ortho.quaternion.copy(camera.quaternion);
+    ortho.top = height / 2; ortho.bottom = -ortho.top;
+    ortho.right = ortho.top * camera.aspect; ortho.left = -ortho.right;
+    ortho.far = camera.far; ortho.updateProjectionMatrix();
+  }
+  const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0);
+  return {active,height,changed};
+}
+
+function drawScene(now,active,height,lens) {
+  shadowCam(now);
+  const nt = G.uNight.value;
+  if (!lens && composer && (tiltOn || nt > .05)) {
+    renderPass.camera = active;
+    bloom.enabled = nt > .05; bloom.strength = .5 * nt;
+    tilt.uniforms.uAmt.value = tiltOn ? 1 - THREE.MathUtils.smoothstep(height, 4000, 32000) : 0;
+    composer.render();
+  } else renderer.render(scene, active);
+}
+
+// Peta dasar sudah dapat digeser sebelum simulasi dan panel siap.
+let building = true, drawnLayers = 0;
+function drawMap(now) {
+  if (!building) return;
+  const {active,height,changed}=prepareView(now);
+  const refresh = changed || drawnLayers !== viewport.layers.length;
+  drawnLayers = viewport.layers.length;
+  if (refresh && viewport.update()) lastShadow=null;
+  updateDetails?.(controls.target,viewport,refresh);
+  if (refresh || lastShadow === null) drawScene(now,active,height);
+  requestAnimationFrame(drawMap);
+}
+
+function loop(now, first=false) {
   requestAnimationFrame(loop);
   const ms = now - last;
   // Carry over vsync jitter instead of skipping another full refresh on a
-  // late frame. The first frame must always draw before hiding the loader.
+  // late frame.
   if (eco && now < nextFrame-1) return;
   nextFrame=eco ? Math.max(now-8,nextFrame)+1000/30 : 0;
   last = now;
@@ -1223,27 +1251,9 @@ function loop(now) {
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
     if (fly.t >= 1 && (!fly.follow || fly.elapsed>=16)) fly = null;
   }
-  if(!lens)controls.update();
-  const dist = camera.position.distanceTo(controls.target);
-  camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
-  scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
-  scene.fog.far = reading?.fog ? dist*1.5+800 : dist*4+16000;
-  applyTime(reading?.cloud ?? (raining ? 1 : 0));
-  if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
-
-  G.uTime.value = now / 1000;
-  sky.position.copy((lens??camera).position); sky.scale.setScalar((lens??camera).far * .9);
-  if(lens){scene.fog.near=reading?.fog?45:lens.far*.36;scene.fog.far=reading?.fog?280:lens.far*.98;}
-  const height = lens ? Math.max(35,lens.position.y*1.8) : dist * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const active = lens ?? (state.ortho ? ortho : camera);
-  if (!lens && state.ortho) {
-    ortho.position.copy(camera.position);
-    ortho.quaternion.copy(camera.quaternion);
-    ortho.top = height / 2; ortho.bottom = -ortho.top;
-    ortho.right = ortho.top * camera.aspect; ortho.left = -ortho.right;
-    ortho.far = camera.far; ortho.updateProjectionMatrix();
-  }
-  const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0);
+  const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm);
+  // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
+  const changed=first || cameraChanged;
   if((changed || transit.state.dirty) && viewport.update())lastShadow=null;
   transit.state.dirty=false;
   const traveling=fly && fly.t<.85;
@@ -1261,14 +1271,7 @@ function loop(now) {
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity,state.events);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops,lens);
-  shadowCam(now);
-  const nt = G.uNight.value;
-  if (!lens && composer && (tiltOn || nt > .05)) {
-    renderPass.camera = active;
-    bloom.enabled = nt > .05; bloom.strength = .5 * nt;
-    tilt.uniforms.uAmt.value = tiltOn ? 1 - THREE.MathUtils.smoothstep(height, 4000, 32000) : 0;
-    composer.render();
-  } else renderer.render(scene, active);
+  drawScene(now,active,height,lens);
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);
   const m = Math.floor(minutes);
@@ -1283,20 +1286,10 @@ function loop(now) {
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }
 
-export const ready = build().then(async () => {
-  status('Menyiapkan tampilan 3D…', 92);
-  await raf();
+export const ready = build().finally(() => { building=false; }).then(async () => {
   ui();
   const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
   $('stats').innerHTML = `${B_COUNT.toLocaleString('id-ID')} gedung · ${roadCount.toLocaleString('id-ID')} ruas jalan · <span id="vehicleCount">0</span> kendaraan terlihat`;
-  // Mulai transisi setelah bingkai 3D pertama benar-benar digambar.
   last=performance.now();
-  loop(await raf());
-  status('Jabodetabek siap dijelajahi', 100);
-  await raf();
-  const loading = $('loading');
-  loading.classList.add('done');
-  await Promise.allSettled(loading.getAnimations().map(animation => animation.finished));
-  loading.hidden = true;
-  loading.querySelector('.city').remove();
+  loop(await raf(), true);
 });

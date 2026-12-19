@@ -5,7 +5,9 @@ Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi dan Kepulau
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
 ## Menjalankan
-Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Server lokal ini menyajikan halaman, bundel, data, dan gambar di dalam `assets/`, termasuk ilustrasi Monas, latar peta, dan logo PGN. Setelah mengubah JavaScript di `src/`, jalankan `npm run build` untuk memperbarui bundel.
+Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain.
+
+Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`.
 
 ## Publikasi ke GitHub Pages
 
@@ -19,7 +21,7 @@ Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan 
 
 - **Tampilan → Simulasi Acara** menyediakan demo damai di pelataran selatan Monas, teras Plaza Indonesia di Bundaran HI dan sisi luar gerbang DPR/MPR di Gatot Subroto. Pilih **Lihat** untuk mengaktifkan acara sekaligus memusatkan kamera. Gunakan sakelar untuk menyalakan beberapa acara atau mematikannya satu per satu.
 - Lihat barisan dan pengibaran bendera saat **Upacara 17 Agustus**, panggung **HUT Jakarta** di Lapangan Banteng, serta deretan kios **Festival Kuliner Betawi** di Monas. Gerakan peserta berulang secara mandiri, terpisah dari jam simulasi. Semua acara fiktif. Demo memperlambat arus kendaraan di sekitar lokasi. Saat halaman dimuat ulang semua acara kembali mati.
-- Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke Gambir.
+- Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke tampilan awal Monas.
 - Aplikasi dimulai pada pukul 07.41 dengan waktu berjalan 1×. Tombol jeda dan penggeser waktu menghentikan simulasi angkutan umum. Setelan menyediakan 1×, 6× dan 30×. Live mengikuti jam dan kalender Jakarta. Auto memakai jadwal cuaca simulasi, termasuk hujan sore.
 - **Cuaca → Realtime** mengikuti pusat kamera. Pilih **BMKG** (pilihan awal) atau **Open-Meteo**. Tekan **Gunakan jam Live** untuk mengikuti waktu Jakarta. Jam simulasi memakai tanggal hari ini dalam WIB.
 - [BMKG](https://www.bmkg.go.id/data/prakiraan-cuaca) menerima kode desa atau kelurahan. Aplikasi memilih prakiraan terdekat dengan selisih kurang dari tiga jam dan menampilkan waktu prakiraan tersebut. Prakiraan ini bisa berbeda dari bagian “Saat Ini” di situs BMKG. Klik tautan BMKG untuk membuka halaman wilayah. Batas indikatif desa dan kelurahan [BIG](https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_DESAKEL_AR/MapServer/0) disederhanakan dengan `tools/build_weather.py` dan dimuat secara lokal saat memilih BMKG.
