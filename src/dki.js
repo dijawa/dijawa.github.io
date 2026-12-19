@@ -169,7 +169,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       if(cls===7 && hasYard){
         for(const part of clipYard(pts,yard))lines[layer].push({pts:part,w:widths[cls]});
       }else lines[layer].push({pts,w:widths[cls]});
-      if (cls < 5) roads.push({pts,cls});
+      if (cls < 5) roads.push({pts,cls,flow:slot.entry.flow?.[i]});
     }
     const local={level:()=>slot.tier<3?1:0};
     surfaces.lines(lines[0],1.1,mats.major,false,viewport);

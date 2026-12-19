@@ -637,9 +637,18 @@ async function buildMap() {
 }
 
 async function build() {
-  const [{flyovers,props,inLot,onDeck},locations,network] = await Promise.all([
-    buildMap(), loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit()
+  const [{flyovers,props,inLot,onDeck},locations,network,flow] = await Promise.all([
+    buildMap(), loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(),
+    fetch('data/traffic.bin.gz').then(response=>{
+      if(!response.ok)throw Error('Gagal memuat arah jalan');
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    })
   ]);
+  D.roads.forEach((road,i)=>road.flow=flow.core[i]);
+  for(const tile of region.tiles)tile.flow=flow[tile.id];
+  for(const [i,codes] of Object.entries(flow.signals)){
+    props.signals[i][2].forEach((arm,j)=>arm[4]=codes[j]);
+  }
   landmarks();
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);

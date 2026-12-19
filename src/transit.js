@@ -3,6 +3,7 @@ import { createRailFleet } from './models/fleet.js';
 import { commitInstances } from './viewport.js';
 import { buildTransitLayer } from './transit-layer.js';
 import { deckHeight } from './flyovers.js';
+import { distances, steer } from './lanes.js';
 import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
 
@@ -44,9 +45,7 @@ export function prepareNetwork(data,flyovers=[]) {
     route.deck=flyovers.find(p=>p.corridor===route.id)?.sections;
     for(const path of route.paths) {
       if(route.deck)alignBusway(path,route.deck);
-      const pts=path.points, dist=new Float64Array(pts.length/2);
-      for(let i=2;i<pts.length;i+=2) dist[i/2]=dist[i/2-1]+Math.hypot(pts[i]-pts[i-2],pts[i+1]-pts[i-1]);
-      path.dist=dist;
+      const dist=path.dist=distances(path.points);
       path.length=dist.at(-1);
       for(const [key,at] of path.calls) {
         const stop=data.stops[key];
@@ -96,12 +95,17 @@ export function simulatedMeters(path,time) {
   return path.length;
 }
 
-export function samplePath(path,s,out) {
+export function samplePath(path,s,out,bus=false) {
   const {points:p,dist:d}=path;
   let a=0,b=d.length-1;
   while(b-a>1) {
     const m=(a+b)>>1;
     if(d[m]<=s)a=m;else b=m;
+  }
+  if(bus){
+    steer({p,d},a,s,6,out);
+    out.dx=out.ux;out.dn=out.un;
+    return out;
   }
   const length=d[b]-d[a] || 1;
   out.dx=(p[b*2]-p[a*2])/length;
@@ -226,7 +230,7 @@ export function createTransit(world,view,data) {
   }
   function locate(s) {
     if(!s)return null;
-    samplePath(s.path,s.distance,p);
+    samplePath(s.path,s.distance,p,!s.cars);
     // Follow the centre of the consist on its own track.
     const off=s.cars?s.dir*2.05:0;
     const x=p.x-p.dn*off, n=p.n+p.dx*off;
@@ -247,7 +251,7 @@ export function createTransit(world,view,data) {
     for(const s of running) {
       const {path,route,cars,spacing,dir,distance}=s, bus=!cars;
       if(!active(route) || view.height>(bus?5500:16000))continue;
-      samplePath(path,distance,p);
+      samplePath(path,distance,p,bus);
       const centerY=elevation(route,p.x,p.n,view.scale);
       if(!view.visible(p.x,Math.max(2,centerY),-p.n,bus?15:110,false))continue;
       if(s.calls && (centerY>=1 || state.mode==='mrt')) {
@@ -261,7 +265,7 @@ export function createTransit(world,view,data) {
         // Extrapolate the tangent at terminals so the full consist stays
         // centered on the scheduled platform, including short turns.
         const at=distance+dir*((count-1)/2-i)*spacing;
-        samplePath(path,at,p);
+        if(!bus)samplePath(path,at,p);
         const off=bus ? 0 : dir*2.05;
         const x=p.x-p.dn*off,n=p.n+p.dx*off;
         const y=elevation(route,x,n,view.scale);

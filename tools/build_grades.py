@@ -17,7 +17,7 @@ def roads(name):
     return json.loads(raw[4:4+int.from_bytes(raw[:4], "little")])["roads"]
 
 
-def attributes(t, clip):
+def attributes(t, clip, include_minor=False):
     name = "%s-%s-%s.pbf" % t
     path = Path("raw/dki") / name
     tile = TileData((path if path.exists() else CACHE / name).read_bytes())
@@ -40,7 +40,7 @@ def attributes(t, clip):
                 level = min(-1, level)
             elif p.get("brunnel") == "bridge":
                 level = max(1, level)
-            if cls > 7 or (not level and cls > 4):
+            if cls > 7 or (not level and cls > (5 if include_minor else 4)):
                 continue
             g = sh.geometry.shape(tile.parse_geometry(f.geometry, f.type, layer.extent, True, project))
             if not clip.contains(g):

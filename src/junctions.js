@@ -17,9 +17,11 @@ export function follow(speed,clearance,desired,dt){
   return Math.max(0,Math.min(clearance/dt,speed+THREE.MathUtils.clamp(target-speed,-5*dt,2.8*dt)));
 }
 
-function arm([x,n,a,w],i,rows){
+function arm([x,n,a,w,flow],i,rows){
   const c=Math.cos(a),s=Math.sin(a);
   return {x,z:-n,a,w,c,s,axis:Math.abs(Math.cos(a-rows[0][2]))<.7?1:0,
+    incoming:flow!=='+' && flow!=='>' && flow!=='x',
+    outgoing:flow!=='-' && flow!=='<' && flow!=='x',
     point:(u,v)=>new THREE.Vector2(x+c*u+s*v,-n-s*u+c*v)};
 }
 
@@ -35,7 +37,9 @@ function movement(from,to,moto){
 function junction([x,n,rows]){
   const arms=rows.map(arm);
   for(const r of arms){
-    r.moves=[false,true].map(m=>arms.map(to=>movement(r,to,m)));
+    r.moves=[false,true].map(m=>arms
+      .filter(to=>r.incoming && to.outgoing && (to!==r || (!m&&r.w>=12)))
+      .map(to=>({to,move:movement(r,to,m)})));
   }
   return {x,n,arms,queues:[],crossing:[],serial:0,next:0};
 }
@@ -47,18 +51,20 @@ function update(j,actors,dt,time,seconds,level,peds,wet){
   if(!level){queues.length=crossing.length=0;}
   function place(r,i,moto,progress){
     const id=j.serial++;
-    const out=arms.map((_,k)=>k).filter(k=>k!==i || (!moto&&r.w>=12));
-    const dest=out[(Math.floor(id/2)+i)%out.length];
-    return {id,from:r,to:arms[dest],moto,move:r.moves[+moto][dest],progress,speed:0};
+    const out=r.moves[+moto];
+    const {to,move}=out[(Math.floor(id/2)+i)%out.length];
+    return {id,from:r,to,moto,move,progress,speed:0};
   }
   function draw(v){
     const {from,to,moto,progress:d,move,id}=v;
     let p,a,drift=0;
     if(d<0){
       // Move into the turn lane before the stop line. Bikes filter outside it.
-      drift=!moto&&from.w>=15?1.85*smooth(-d,13,33):0;
+      const shift=!moto&&from.w>=15 ? Math.min(1.85,from.w*(.39-.197)-1.8) : 0;
+      drift=shift*smooth(-d,13,33);
       p=from.point(-d,from.w*(moto ? .39:.197)+drift);
-      a=from.a+pi;
+      const t=THREE.MathUtils.clamp((-d-13)/20,0,1);
+      a=from.a+pi-Math.atan(shift*6*t*(1-t)/20);
     }else if(d<move.length){
       const t=d/move.length,tan=move.curve.getTangentAt(t);
       p=move.curve.getPointAt(t);
@@ -110,7 +116,7 @@ function update(j,actors,dt,time,seconds,level,peds,wet){
     }
     if(!level)continue;
     for(const moto of j.bikesFirst?[true,false]:[false,true]){
-      if(moto&&r.w<11)continue;
+      if((moto&&r.w<11)||!r.moves[+moto].length)continue;
       const key=i*2+Number(moto);
       const lane=queues[key]??=[];
       const stop=moto?2.1:3.64,gap=moto?3.05:6.42;

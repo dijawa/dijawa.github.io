@@ -1,9 +1,108 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { createTraffic, slowLane } from '../src/traffic.js';
+import { streetLanes, distances, steer } from '../src/lanes.js';
+import { TrafficSpace, overlaps, footprint } from '../src/traffic-space.js';
+import { junctions } from '../src/junctions.js';
+import { decodeJakpus } from '../src/jakpus.js';
+import { deckIndex } from '../src/flyovers.js';
+import { Viewport } from '../src/viewport.js';
 import { roadModel } from '../src/models/fleet.js';
 import { carriageMotion } from '../src/models/carriages.js';
+
+test('one-way links stay directed at forks, two-way traffic keeps left and closed roads stay empty',()=>{
+  const link=(a,b,flow)=>({pts:[a,0,b,0],cls:2,flow});
+  const ramps=[...streetLanes([link(0,20,'>'),link(40,20,'<'),link(60,40,'>'),link(60,80,'x')])];
+  assert.deepEqual(ramps.map(({p,dir})=>[p[0],p.at(-2),dir]),[[0,40,1],[60,40,1]]);
+  const reverse=[...streetLanes([link(0,40,'-')])];
+  assert.equal(reverse.length,3);
+  assert(reverse.every(({p,dir})=>p[0]>p.at(-2)&&dir===1));
+  const street=[...streetLanes([link(0,40,'.')])];
+  assert.equal(new Set(street.map(l=>l.dir)).size,2);
+  assert(street.every(({p,dir})=>p[1]*dir>0));
+});
+
+test('steering stays continuous through short consecutive corners',()=>{
+  const p=[0,0,20,0,20,3,40,3],d=distances(p);
+  let prev;
+  for(let k=0;k<400;k++){
+    const s=12+k*.05;
+    const pose=steer({p,d},s<20?0:s<23?1:2,s,5,{});
+    assert(Math.abs(Math.hypot(pose.ux,pose.un)-1)<1e-8);
+    if(prev){
+      assert(Math.hypot(pose.x-prev.x,pose.n-prev.n)<=.05001);
+      assert(prev.ux*pose.ux+prev.un*pose.un>.9998);
+    }
+    prev=pose;
+  }
+});
+
+test('cross traffic yields across grid cells, clears after passage and ignores a separate deck',()=>{
+  const space=new TrafficSpace();
+  const car={id:1,x:13,n:0,y:1,ux:1,un:0,dir:1,l:2.72,w:1.16};
+  const truck={...car,id:2,x:18,n:-4,ux:0,un:1,l:4.6,w:1.45};
+  space.insert(truck);
+  assert(!overlaps(car,truck));
+  assert.equal(space.blocker(car,car),truck);
+  assert.equal(space.blocker({...car,y:8},car),null);
+  space.begin();
+  assert.equal(space.blocker(car,car),null);
+  assert(!space.locked(car,truck,5));
+  assert(space.locked(truck,car,5));
+});
+
+test('close-up junctions queue only at entrances and turn toward legal exits',()=>{
+  const rows=[[14,0,0,12,'-'],[-14,0,Math.PI,12,'+'],[0,14,Math.PI/2,12,'x']];
+  const scene=junctions([[0,0,rows]]);
+  let entered=0,exited=0;
+  const actors={box(){},light(){},person(){},vehicle(type,x,y,z,a){
+    assert(Math.cos(a)<-.99);
+    if(x>14)entered++;
+    if(x< -14)exited++;
+  }};
+  for(let i=0;i<300;i++)scene.begin({height:70,visible:()=>true},actors,.05,i/20,i/20,.4,0,1);
+  assert(entered&&exited);
+});
+
+test('DPR interchange uses mapped directions and distinct vehicle footprints while moving and paused',()=>{
+  const read=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
+  const {roads}=decodeJakpus(read('jakpus'));
+  const flow=JSON.parse(read('traffic')).core, decks=JSON.parse(read('flyovers'));
+  assert.equal(flow.length,roads.length);
+  for(const i of [2,6,41,44,49,50,53,223,224])assert.equal(flow[i],'+');
+  for(const i of [43,45,46,48,51,52,54])assert.equal(flow[i],'>');
+  assert.equal(flow[55],'r');
+  roads.forEach((r,i)=>r.flow=flow[i]);
+  const world=new THREE.Group(),target=new THREE.Vector3(-3100,0,3440);
+  const nearby=roads.filter(r=>r.cls<=3 && r.pts.some((x,i)=>i%2===0 && Math.hypot(x-target.x,r.pts[i+1]+target.z)<350));
+  const traffic=createTraffic(world,nearby,null,[],decks,deckIndex(decks));
+  const camera=new THREE.OrthographicCamera(-215,215,145,-145,1,2000),view=new Viewport();
+  camera.position.copy(target).setY(400);camera.lookAt(target);
+  view.sync(camera,1,290,false,false);
+  let initial;
+  for(let frame=0;frame<=150;frame++){
+    const count=traffic.update(view,frame===0,target,frame<2?0:1/30,.15,8,'work',1,{update(){}});
+    assert(count>60);
+    const vehicles=[];
+    for(const mesh of world.children)if(mesh.isInstancedMesh && mesh.name && mesh.count){
+      const m=mesh.instanceMatrix.array,[l,w]=footprint(mesh.name);
+      for(let k=0;k<mesh.count*16;k+=16){
+        const h=Math.hypot(m[k],m[k+2]);
+        const v={x:m[k+12],y:m[k+13],n:-m[k+14],ux:m[k]/h,un:-m[k+2]/h,l:l-.001,w:w-.001};
+        assert(Object.values(v).every(Number.isFinite));
+        for(const other of vehicles)assert(!overlaps(v,other));
+        vehicles.push(v);
+      }
+    }
+    assert.equal(vehicles.length,count);
+    if(frame===0)initial=vehicles;
+    if(frame===1)assert.deepEqual(vehicles,initial);
+    if(frame===150)assert.notDeepEqual(vehicles,initial);
+  }
+});
 
 test('commuter cars and scooters dominate and BBG is the common bajaj',()=>{
   const tally=new Map();

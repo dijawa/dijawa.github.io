@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Sambung sebelum pembagian viewport agar perbatasan petak bukan ujung jalan.
 // Kunci setengah meter mengikuti ketelitian data pusat dan regional.
 const key=(p,i)=>Math.round(p[i]*2)*1000000+Math.round(p[i+1]*2);
-export function stitchLines(rows) {
+export function stitchLines(rows, directed=false) {
   const ends=new Map(), used=new Uint8Array(rows.length), result=[];
   for(let i=0;i<rows.length;i++){
     const p=rows[i].pts;
@@ -11,7 +11,8 @@ export function stitchLines(rows) {
     for(const j of [0,p.length-2]){
       const k=key(p,j), prev=ends.get(k);
       if(prev===undefined) ends.set(k,i);
-      else if(typeof prev==='number' && prev!==i && rows[prev].w===rows[i].w)
+      else if(typeof prev==='number' && prev!==i && rows[prev].w===rows[i].w &&
+        (!directed || (key(rows[prev].pts,0)===k)!==(j===0)))
         ends.set(k,[prev,i]);
       else ends.set(k,null); // simpang, cincin atau perubahan lebar
     }
