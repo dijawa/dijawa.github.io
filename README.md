@@ -7,7 +7,13 @@ Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/
 ## Menjalankan
 Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Server lokal ini menyajikan halaman, bundel, data, dan gambar di dalam `assets/`, termasuk ilustrasi Monas, latar peta, dan logo PGN. Setelah mengubah JavaScript di `src/`, jalankan `npm run build` untuk memperbarui bundel.
 
-Deploy: unggah folder ini apa adanya ke Vercel/Netlify/GitHub Pages (`app.js` sudah dibuild).
+## Publikasi ke GitHub Pages
+
+Di **Settings → Pages → Build and deployment**, pilih **GitHub Actions** sebagai **Source**. Untuk repositori privat, pastikan paket GitHub mendukung Pages dan periksa siapa yang dapat mengakses situs sebelum menerbitkan.
+
+Setiap push ke `main` menjalankan [Publish GitHub Pages](.github/workflows/pages.yml). Untuk menerbitkan ulang secara manual, buka **Actions → Publish GitHub Pages → Run workflow** dan pilih `main`.
+
+Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan pengujian. Jika berhasil, GitHub Pages menerima kedua halaman HTML, bundel, pemberitahuan lisensi, serta folder `assets/` dan `data/`. Tautan situs tersedia di ringkasan deployment. Untuk Vercel atau Netlify, gunakan susunan berkas publik yang sama.
 
 ## Kontrol
 
