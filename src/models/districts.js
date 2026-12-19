@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { footprints } from './district-plans.js';
 import { excursions } from './excursions.js';
+import { bsdSites } from './bsd.js';
 import { parking } from './neighborhoods.js';
 
 const pi=Math.PI, white=0xf5f1e7, slate=0x475763, glass=0x346279, gold=0xe7ab49, tile=0xa34a36;
@@ -339,6 +340,7 @@ function revo(k,plan,h,entry){
 }
 
 const bsd='Tangerang Selatan dan BSD',dep='Depok',bog='Bogor',tng='Tangerang',bks='Bekasi';
+bsdSites(bsd,site,entrances,outline,shell,edges);
 building(bsd,'iceBsd','Indonesia Convention Exhibition · ICE BSD','culture','ICE',0x82a1ac,0x365979,12,pi*1.5,
   {extra:25,roof:0xe5e9eb,draw:convention,camera:{pitch:48,bearing:-54,zoom:775,portrait:[972,-23,48]}});
 building(bsd,'santikaIce','Hotel Santika Premiere · ICE BSD','hotel','SANTIKA',0xe9e6de,0x766454,41,-1.9);

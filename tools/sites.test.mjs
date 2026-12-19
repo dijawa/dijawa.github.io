@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { prepareNetwork } from '../src/transit.js';
 import { siteCatalog,fitSites } from '../src/models/sites.js';
 import { districts, entrances } from '../src/models/districts.js';
+import { footprints } from '../src/models/district-plans.js';
 import { parkViews, parkSites } from '../src/models/parks.js';
 import { station } from '../src/models/terminals.js';
 import { flightPath } from '../src/models/flights.js';
@@ -31,7 +32,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,211);
+  assert.equal(jumps.size,216);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
@@ -53,6 +54,21 @@ test('district footprints preserve streets, existing towers and separate campus 
   assert.equal(towers.length,10);
   assert.ok(towers.every(s=>s.contains(s.x,s.z)&&!s.contains(36618,s.z)));
   assert.ok(entrances.every(({x,z,angle,w})=>[x,z,angle,w].every(Number.isFinite)&&w>0));
+});
+
+test('BSD destinations replace mapped blocks without clearing the lake and adjacent shops',()=>{
+  for(const id of ['breeze','unilever','eka','bsdJunction','bosgil','bandarDjakarta']){
+    const s=sites.find(site=>site.id===id);
+    assert.equal(jumps.get(id).group,'Tangerang Selatan dan BSD');
+    const prefix=id==='bandarDjakarta'?'bandar':id;
+    const blocks=Object.entries(footprints).filter(([key])=>key.startsWith(prefix));
+    assert.ok(blocks.length>0);
+    for(const [key,[x,z]] of blocks)
+      assert.ok(s.contains(Math.round(x*2)/2,Math.round(z*2)/2),key);
+  }
+  assert.ok(!sites.find(s=>s.id==='breeze').contains(-20027,13278));
+  assert.ok(!sites.find(s=>s.id==='bosgil').contains(-21393,11679));
+  assert.ok(!sites.find(s=>s.id==='unilever').contains(-20505,13336));
 });
 
 test('aircraft descend, roll, exit the runway and reach a vacant apron stand',()=>{

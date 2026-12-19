@@ -142,15 +142,6 @@ function leisure(k,id){
       if(detail)shape(globe,brass,dir[0]*(w+6)/2,y+3,dir[1]*(w+6)/2,.85,1.2,.85);
     }
     shape(spire,brass,0,43,0,2,9,2);
-  }else if(id==='breeze'){
-    lake(0,-3,80,45);
-    for(const side of [-1,1])for(let i=-2;i<=2;i++){
-      const x=23*i,z=side*(35-1.4*i*i);
-      building(x,z,20,14,7+i%2,0xb69671,0x525758,-side*i*.09);
-      box(0xe7dcca,x,.85,z-side*9,22,1.1,5);
-    }
-    box(0x956037,-10,1.8,0,4,1,53);
-    text('THE BREEZE',0,7,43,16);
   }else if(id==='devoyage'){
     lake(0,0,72,24);
     for(let i=-4;i<=4;i++)building(i*8,-18,7.7,10,8+2*Math.cos(i),[0xe5bc68,0x83a6ab,0xd18468][(i+6)%3],tile);

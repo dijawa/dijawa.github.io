@@ -24,7 +24,6 @@ const landmarks=[
   ['pagoda','Pagoda Pantjoran Chinatown PIK',-10315,-10184,0,18,18,49,leisure],
   ['devoyage','Devoyage Bogor',-4428,50522,0,46,36,36,leisure],
   ['mekarsari','Mekarsari Amazing Tourism Park',16425,25939,0,73,55,22,leisure],
-  ['breeze','The Breeze BSD',-20007,13274,0,60,46,16,leisure],
   ['hilton','DoubleTree by Hilton Jakarta Bintaro Jaya',-11735,11601.5,.696,25,10,68,hotel],
   ['novotel','Novotel Tangerang',-22232.5,1399.5,.467+Math.PI,25,10,94,hotel],
   ['aston','Aston Hotel Bogor',-4340,50314,-.36,45,35,34,hotel],
@@ -96,7 +95,7 @@ export function siteCatalog(network){
   }
   for(const row of landmarks){
     const [id,,,,,,,,draw]=row;
-    const kind=draw===hotel?'hotel':draw===campus?'campus':id==='breeze'?'mall':draw===terminal?'transit':'culture';
+    const kind=draw===hotel?'hotel':draw===campus?'campus':draw===terminal?'transit':'culture';
     const site=add(...row,kind);
     if([terminal,facilities,skytrain].includes(draw))site.fixed=true;
     if(draw===skytrain)jump(id,site.name,'transit',...cgkPoint(-642,1260),265,-30,38,10);

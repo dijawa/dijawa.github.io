@@ -48,7 +48,9 @@ export function setupRegionPicker() {
   }
   function filter() {
     highlight(-1);
-    const words = normalize(input.value).replace(/\bpik([12])\b/g,'pik $1').replace(/\bscentia\b/g,'scientia').split(' ');
+    const words = normalize(input.value).replace(/\bpik([12])\b/g,'pik $1').replace(/\bscentia\b/g,'scientia')
+      .replace(/\bbeeze\b/g,'breeze').replace(/\bbossgil\b/g,'bosgil')
+      .replace(/\bbandar (?:jskarta|jakarta)\b/g,'bandar djakarta').split(' ');
     matches = items.filter(({key,row}) => {
       row.hidden = !words.every(word => key.includes(word));
       return !row.hidden;
