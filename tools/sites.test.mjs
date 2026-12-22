@@ -32,7 +32,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,388);
+  assert.equal(jumps.size,520);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
@@ -94,6 +94,23 @@ test('mapped destinations replace the original half-metre block centres and reta
   const ocean=sites.find(s=>s.id==='ocean');
   assert(ocean.contains(-18249,12229));
   assert(!ocean.contains(-18370,12180));
+});
+
+test('Bodetabek malls, hospitals, hotels and campuses replace their mapped blocks',()=>{
+  const regions=['Tangerang','Tangerang Selatan dan BSD','Depok','Bogor','Bekasi'];
+  const rows=districts.slice(districts.findIndex(d=>d.id==='ciputraTgr'));
+  const count=kind=>rows.filter(d=>d.name&&d.kind===kind).length;
+  assert.deepEqual(['mall','health','hotel','campus','office'].map(count),[37,31,30,18,7]);
+  for(const d of rows){
+    assert.ok(regions.includes(d.region),d.id);
+    assert.ok(!d.core,d.id);
+    const s=sites.find(s=>s.id===d.id);
+    // The temple, weir and Gedung Juang use their own rectangular grounds.
+    if(!d.mask)assert.ok(s.contains(d.x,d.z),d.id);
+  }
+  // Two egg towers and the older wing do not swallow each other.
+  const [a,b]=['umnEgg1','umnEgg2'].map(id=>sites.find(s=>s.id===id));
+  assert.ok(a.contains(a.x,a.z)&&b.contains(b.x,b.z)&&!a.contains(b.x,b.z)&&!b.contains(a.x,a.z));
 });
 
 test('animated attractions stay inside their bounds throughout a ride',()=>{

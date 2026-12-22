@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { footprints } from './district-plans.js';
-import { gable } from './roofs.js';
+import { gable, hip } from './roofs.js';
 
 const pi=Math.PI,rad=pi/180,white=0xf5f1e7,steel=0x46545c,glass=0x3a6579,gold=0xffcb7d,concrete=0xcfccc4;
 const drum=new THREE.CylinderGeometry(.5,.5,1,32);
 const dome=new THREE.SphereGeometry(.5,32,12,0,2*pi,0,pi/2);
-// Half cylinder with its axis along local X.
-const vault=new THREE.CylinderGeometry(.5,.5,1,18,1,false,0,pi).rotateZ(pi/2).rotateX(-pi/2);
+// Half cylinder on its flat side with the axis along local X.
+const vault=new THREE.CylinderGeometry(.5,.5,1,18,1,false,0,pi).rotateZ(pi/2);
 const foliage=new THREE.IcosahedronGeometry(.5,0);
 
 export const groups={mall:'Jakarta · Pusat belanja',office:'Jakarta · Perkantoran',health:'Jakarta · Rumah sakit',
@@ -85,7 +85,7 @@ const clusters=[
 ];
 
 // The shared block has windows on its long sides. Add them to both ends.
-function block(k,x,z,w,d,h,paint,base){
+export function block(k,x,z,w,d,h,paint,base){
   k.building(x,z,w,d,h,paint,null,0,base);
   const floors=Math.max(1,Math.round(h/4));
   if(k.detail)for(let i=0;i<floors;i++)k.box(glass,x,base+h*(i+.53)/floors,z,w+.3,h*.6/floors,d*.8);
@@ -93,7 +93,7 @@ function block(k,x,z,w,d,h,paint,base){
 }
 
 // Repeated vertical rhythm on every long face of an outline.
-function rhythm(edges,path,k,step,visit){
+export function rhythm(edges,path,k,step,visit){
   edges(path,(p,q,len,x,z,yaw)=>{
     if(len<4)return;
     const n=Math.max(1,Math.round(len/step));
@@ -215,31 +215,66 @@ const features={
   }
 };
 
-function citySite(site,building,outline,shell,edges,facade){
-  for(const [id,name,title,h,bearing,paint,accent,style] of malls){
+// Alternatives to the oval skylight. Each part needs roof below its corners.
+const covered=(p,x,z,a,b)=>[-1,1].every(s=>[-1,1].every(t=>p.mask(x+s*a,z+t*b)));
+const glazing={
+  barrel(k,p,h){
+    const step=Math.max(8,p.w*.07),d=Math.min(15,p.d*.22);
+    for(let i=-3;i<=3;i++){
+      const x=i*step;
+      if(!covered(p,x,0,step/2,d/2))continue;
+      k.shape(vault,0x8fb2ba,x,h-.1,0,step+.05,d*.9,d);
+      k.shape(vault,white,x-step/2,h-.05,0,.5,d*.93,d+.5);
+    }
+  },
+  saw(k,p,h,accent){
+    const d=Math.min(26,p.d*.4),step=Math.min(12,p.w*.09);
+    for(let i=-3;i<=3;i++){
+      const x=i*step;
+      if(!covered(p,x,0,step/2,d/2))continue;
+      k.shape(gable,0xdfe2df,x,h,0,d,3.4,step*.86,pi/2);
+      k.box(glass,x+step*.3,h+1,0,step*.28,1.7,d*.94);
+      k.box(accent,x,h+3.4,0,.5,.3,d);
+    }
+  },
+  lantern(k,p,h){
+    const r=Math.min(17,p.d*.26,p.w*.16);
+    for(const i of [-1,0,1]){
+      const x=i*p.w*.2;
+      if(!covered(p,x,0,r/2,r/2))continue;
+      k.box(white,x,h+.8,0,r+1,1.6,r+1);
+      k.shape(hip,0x86adb9,x,h+1.6+r*.22,0,r,r*.44,r);
+      if(k.detail)for(const s of [-1,1])for(const t of [-1,1])k.beam(white,[x+s*r/2,h+1.6,t*r/2],[x,h+1.6+r*.44,0],.2);
+    }
+  }
+};
+
+// Shared by the Jakarta and Bodetabek lists. Core sites also clear the city map.
+export function catalog(building,edges,facade,core=false){
+  function mall(group,[id,name,title,h,bearing,paint,accent,style],feature,extra=22,skylight='dome'){
     const [,,,w,d]=footprints[id];
-    const extra=({ciputraMall:60,itcMangdu:36,mangduSquare:44,cempakaMas:38,artha:26,tamini:32})[id]??22;
-    building(groups.mall,id,name,'mall',title,paint,accent,h,bearing*rad,{
-      extra,secondary:true,core:true,roof:0xa9aba6,
+    building(group,id,name,'mall',title,paint,accent,h,bearing*rad,{
+      extra,secondary:true,core,roof:0xa9aba6,
       camera:{zoom:Math.max(100,w*1.12,d*1.36),pitch:36},
       draw(k,p,h,entry){
-        facade(k,p,h,style,accent,edges);
-        features[id]?.(k,p,h,entry);
+        facade(k,p,h,style,accent,edges,skylight==='dome');
+        glazing[skylight]?.(k,p,h,accent);
+        feature?.(k,p,h,entry);
       }
     });
   }
-  for(const [id,name,title,h,bearing,paint,accent,crown] of offices){
+  function office(group,[id,name,title,h,bearing,paint,accent,crown]){
     const [,,,w]=footprints[id];
-    building(groups.office,id,name,'office',title,paint,accent,h,bearing*rad,{extra:14,secondary:h<45,core:true,
+    building(group,id,name,'office',title,paint,accent,h,bearing*rad,{extra:14,secondary:h<45,core,
       camera:{zoom:Math.max(96,h*1.75,w*1.6),pitch:27},draw(k,p,h,entry){
         tower(k,p,h,accent,crown,edges);
         const s=Math.sin(entry.yaw),c=Math.cos(entry.yaw),y=h-(crown==='indomaret'?13:4);
         k.text(title,entry.x+s*1.5,y,entry.z+c*1.5,Math.min(26,entry.width*1.05),entry.yaw,'#35505f');
       }});
   }
-  for(const [id,name,title,h,bearing,paint,accent] of hospitals){
+  function hospital(group,[id,name,title,h,bearing,paint,accent]){
     const [,,,w]=footprints[id];
-    building(groups.health,id,name,'health',title,paint,accent,h,bearing*rad,{extra:14,core:true,
+    building(group,id,name,'health',title,paint,accent,h,bearing*rad,{extra:14,core,
       camera:{zoom:Math.max(96,h*1.9,w*1.5),pitch:30},draw(k,p,h,entry){
         const {x,z,yaw,width}=entry,face=k.frame(x,z,yaw),lit=k.frame(x,z,yaw,true);
         const s=Math.sin(yaw),c=Math.cos(yaw);
@@ -258,20 +293,32 @@ function citySite(site,building,outline,shell,edges,facade){
         }
       }});
   }
-  for(const [prefix,paint,accent,crown] of clusters)for(let i=0;footprints[prefix+i];i++){
-    const id=prefix+i;
-    if(id==='kcTower13')continue; // Wing already covered by the next outline.
-    building(groups.mall,id,'','apartments','',paint,accent,footprints[id][5],0,{extra:9,core:true,draw(k,p,h){
-      rhythm(edges,p.paths[0],k,11,(face,n,len)=>{
-        for(let j=0;j<=n;j++)face(j%2?accent:paint,(j/n-.5)*len,h/2,.5,1.5,h+.6,1.1);
-        face(crown,0,h+.9,.2,len+.6,2.2,1);
-      });
-      if(p.mask(0,0)){
-        k.box(paint,0,h+2.6,0,p.w*.34,5,p.d*.34);
-        k.box(crown,0,h+5.5,0,p.w*.38,.9,p.d*.38);
-      }
-    }});
+  function flats(group,[prefix,paint,accent,crown]){
+    for(let i=0;footprints[prefix+i];i++){
+      const id=prefix+i;
+      if(id==='kcTower13')continue; // Wing already covered by the next outline.
+      building(group,id,'','apartments','',paint,accent,footprints[id][5],0,{extra:9,core,draw(k,p,h){
+        rhythm(edges,p.paths[0],k,11,(face,n,len)=>{
+          for(let j=0;j<=n;j++)face(j%2?accent:paint,(j/n-.5)*len,h/2,.5,1.5,h+.6,1.1);
+          face(crown,0,h+.9,.2,len+.6,2.2,1);
+        });
+        if(p.mask(0,0)){
+          k.box(paint,0,h+2.6,0,p.w*.34,5,p.d*.34);
+          k.box(crown,0,h+5.5,0,p.w*.38,.9,p.d*.38);
+        }
+      }});
+    }
   }
+  return {mall,office,hospital,flats};
+}
+
+const tops={ciputraMall:60,itcMangdu:36,mangduSquare:44,cempakaMas:38,artha:26,tamini:32};
+function citySite(building,edges,facade){
+  const add=catalog(building,edges,facade,true);
+  for(const row of malls)add.mall(groups.mall,row,features[row[0]],tops[row[0]]);
+  for(const row of offices)add.office(groups.office,row);
+  for(const row of hospitals)add.hospital(groups.health,row);
+  for(const row of clusters)add.flats(groups.mall,row);
 }
 
 // Tzu Chi: the tall ward block over a granite podium, under grey Tang-style roofs.
@@ -361,7 +408,7 @@ function saidah(building,edges){
 }
 
 // Hokkien roof: tiled gable with an upswept ridge.
-function swallow(k,x,z,w,d,y,r){
+export function swallow(k,x,z,w,d,y,r){
   k.shape(gable,0x7a3f2c,x,y,z,w+2,r,d+2.4);
   const n=k.detail?10:4,top=t=>[x+t*(w/2+1.8),y+r+.35+1.9*Math.abs(t)**3,z];
   for(let i=0;i<n;i++)k.beam(0xb9ad96,top(2*i/n-1),top(2*(i+1)/n-1),.32);
@@ -515,7 +562,7 @@ function marzuki(site,outline,shell,edges){
 }
 
 export function jakartaSites({site,building,outline,shell,edges,facade}){
-  citySite(site,building,outline,shell,edges,facade);
+  citySite(building,edges,facade);
   tzuChi(building);
   southQuarter(site,building,edges);
   saidah(building,edges);

@@ -4,6 +4,7 @@ import { excursions } from './excursions.js';
 import { bsdSites } from './bsd.js';
 import { citySites, facade } from './city-sites.js';
 import { jakartaSites } from './jakarta-sites.js';
+import { bodetabekSites } from './bodetabek-sites.js';
 import { recreation } from './recreation.js';
 import { parking } from './neighborhoods.js';
 
@@ -486,3 +487,4 @@ excursions(site,entrances);
 citySites(building,edges,roofGarden);
 recreation(site,entrances);
 jakartaSites({site,building,outline,shell,edges,facade});
+bodetabekSites({site,building,outline,edges,facade});
