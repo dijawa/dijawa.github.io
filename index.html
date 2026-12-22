@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=1ed3348d93">
+<link rel="modulepreload" href="./app.js?v=27a6d71fb4">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -197,9 +197,9 @@
     .sheet,#mapLinks{animation:reveal .16s ease-out}
     @keyframes reveal{from{opacity:0;transform:translateY(6px)}}
   }
-  #fps,#attr{bottom:7px;font:10px monospace;color:#fffd}
-  #fps{left:21px}
-  #attr{right:21px;pointer-events:auto}
+  #fps{bottom:7px;left:21px;font:10px monospace;color:#fffd}
+  #attr{top:64px;right:22px;pointer-events:auto}
+  body[data-start] #attr{display:none}
   a{color:inherit}
   #labels-layer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
   .tag{position:absolute;left:0;top:0;pointer-events:auto;height:23px;max-width:202px;gap:6px;
@@ -331,8 +331,9 @@
   }
   @media(max-width:680px),(max-height:480px){
     #bar,#metres,#fps{display:none}
+    :root{--bottom:max(12px,env(safe-area-inset-bottom))}
     header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px;max-width:calc(100*var(--vw) - 212px)}
-    h1{font-size:min(calc(4.6*var(--vw)),20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}#attr span{display:none}
+    h1{font-size:min(calc(4.6*var(--vw)),20px)}#scale{right:12px;top:10px}#attr{top:54px;right:11px}
     #mapbox{--diameter:102px;left:12px}
     #mapToggle{right:7px;bottom:7px}
     #cameraTools{right:12px}
@@ -508,7 +509,10 @@
   #dialog #dialogYes.danger{background:#ff9b7d;color:#3a0f06}
   #dialog :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #aboutOpen{width:100%;min-height:44px;margin-top:6px;color:var(--muted)}
-  #aboutLink{display:inline;font:inherit;color:inherit;text-shadow:inherit;text-decoration:underline;border-radius:3px}
+  /* A round icon under the compass, in the same style. */
+  #aboutLink{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;color:#fff}
+  #aboutLink svg{box-sizing:border-box;width:34px;height:34px;padding:6px;border:1px solid #fffa;border-radius:50%;background:#181c2180}
+  @media(hover:hover){#aboutLink:hover svg{background:#181c21c0}}
   #about{box-sizing:border-box;width:min(600px,calc(100*var(--vw) - 24px));max-height:min(780px,calc(100*var(--dvh) - 32px));margin:auto;padding:0;
     overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent;border:0;border-radius:22px;
     background:var(--panel);color:var(--text);box-shadow:0 14px 50px #0009;font:500 14px/1.55 "Segoe UI",system-ui,sans-serif;color-scheme:light}
@@ -878,7 +882,7 @@
     <div id="eventTab" hidden>
       <p>Semua acara fiktif. <b>Lihat</b> menyalakan acara dan membawa kamera ke sana.</p>
       <button id="eventLabels" data-icon="tag" class="switch" aria-pressed="false">Label simulasi</button>
-      <h3>Unjuk rasa damai</h3>
+      <h3>Unjuk rasa ricuh</h3>
       <div class="block event-sites" id="demoSites"></div>
       <h3>Upacara dan perayaan</h3>
       <div class="block event-sites" id="otherSites"></div>
@@ -905,6 +909,7 @@
     <button class="switch on" data-icon="moon" data-audio="night">Jangkrik dan katak</button>
     <button class="switch on" data-icon="storm" data-audio="rain">Hujan dan guntur</button>
     <button class="switch on" data-icon="sound" data-audio="siren">Sirene darurat</button>
+    <button class="switch on" data-icon="people" data-audio="crowd">Massa demo</button>
     <button class="switch on" data-icon="spark" data-audio="fireworks">Kembang api dan bedug</button>
     </div>
   </section>
@@ -959,7 +964,7 @@
   <span id="errorMessage"></span>
   <button id="retry" type="button">Coba lagi</button>
 </div>
-<div id="attr"><span><button id="aboutLink">Tentang</button> · </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></div>
+<div id="attr"><button id="aboutLink" data-icon="info" title="Tentang dan sumber data peta" aria-label="Tentang dan sumber data peta"></button></div>
 <div id="fps"></div>
 <script type="module">
   const controls = document.querySelectorAll('header,#ui,#cameraTools,#mapbox');
@@ -967,7 +972,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=1ed3348d93');
+    const app = await import('./app.js?v=27a6d71fb4');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

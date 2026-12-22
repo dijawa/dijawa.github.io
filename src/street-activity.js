@@ -155,21 +155,36 @@ export function streetActivity(world,data,network,jumps){
   function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false){
     time+=dt;
     areas=[];roads=[];closed=[];
-    if(sound)sound.siren=0;
+    if(sound)sound.siren=sound.crowd=0;
     for(const s of events?.active??[]){
       if(s.kind==='incident'||s.kind==='demo')areas.push(s);
       if(s.closure)closed.push(s);
     }
+    if(sound)for(const s of areas)if(s.kind==='demo'){
+      const near=1-ease(Math.hypot(target.x-s.x,target.z-s.z),50,330);
+      sound.crowd=Math.max(sound.crowd,near);
+      // The patrol cars sound their sirens in turns, with a pause to hear the crowd.
+      const u=time%24;
+      sound.siren=Math.max(sound.siren,.9*near*Math.min(ease(u,2,4),1-ease(u,13,15)));
+    }
     cast??=streetActors(world);
     cast.begin(view,fleet,time,wet<1,peds);
     parking(cast,view,time,level,target);
-    city.update(view,cast,time,seconds/3600,day,level,preview);
+    // Street performers and stalls leave when a protest takes their place.
+    city.update(view,cast,time,seconds/3600,day,level,preview,
+      (x,z)=>areas.some(s=>s.kind==='demo'&&Math.abs((x-s.x)*s.c-(z-s.z)*s.s)<s.w&&Math.abs((x-s.x)*s.s+(z-s.z)*s.c)<s.d));
     intersections.begin(view,cast,dt,time,seconds,level,peds,wet,day,slowdown,following);
     if(view.height>600)return;
     visitors(cast,view,time,seconds/3600,level,peds);
     for(const s of areas)if(s.kind==='incident'&&view.visible(s.x,2,s.z,100,false)){
       roads.push(s);
       respond(s,cast,sound,target,level);
+    }
+    // Patrol cars and ambulances wait behind the police line.
+    for(const s of events?.active??[])if(s.kind==='demo'&&view.height<500&&view.visible(s.x,2,s.z,70,false)){
+      const a=frame(cast,s.x,s.point.y,s.z,s.angle);
+      for(const [type,x,z,turn] of s.model.fleet)
+        a.vehicle(type,x,0,z,turn,type==='motoSport'?0x29394a:0xffffff,false,0,type==='patwal'?1.83:type==='ambulance'?2.55:0);
     }
     for(const s of events?.active??[])if(s.kind==='mudik'&&level&&view.height<330&&view.visible(s.x,2,s.z,55,false))
       restCrowd(frame(cast,s.x,1.14,s.z,s.angle),time);
@@ -195,12 +210,16 @@ export function streetActivity(world,data,network,jumps){
       }
     }
   }
-  function covers(x,z){
-    if(city.covers(x,z)||intersections.covers(x,z))return true;
+  // Streets taken by an event, for cars and for buses on the surface.
+  function shut(x,z){
     for(const f of closed){
       const u=(x-f.x)*f.c-(z-f.z)*f.s,v=(x-f.x)*f.s+(z-f.z)*f.c;
       if(Math.abs(u)<f.closure[0]&&Math.abs(v)<f.closure[1])return true;
     }
+    return false;
+  }
+  function covers(x,z){
+    if(city.covers(x,z)||intersections.covers(x,z)||shut(x,z))return true;
     for(const f of roads){
       const u=(x-f.x)*f.c-(z-f.z)*f.s,v=(x-f.x)*f.s+(z-f.z)*f.c;
       if(Math.abs(u)<83&&v<(f.kind==='incident'?0:f.type==='motoOjol'?-2:-3)&&v> -8.8)return true;
@@ -216,5 +235,5 @@ export function streetActivity(world,data,network,jumps){
     }
     return factor;
   }
-  return {begin,covers,slowdown,get actors(){return cast;},end(){cast.end();}};
+  return {begin,covers,shut,slowdown,get actors(){return cast;},end(){cast.end();}};
 }

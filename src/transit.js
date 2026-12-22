@@ -245,7 +245,7 @@ export function createTransit(world,view,data) {
     return best;
   }
 
-  function update(dt,fleet,actors) {
+  function update(dt,fleet,actors,shut) {
     markers.length=0;
     for(const mesh of meshes)mesh.count=0;
     for(const s of running) {
@@ -269,7 +269,7 @@ export function createTransit(world,view,data) {
         const off=bus ? 0 : dir*2.05;
         const x=p.x-p.dn*off,n=p.n+p.dx*off;
         const y=elevation(route,x,n,view.scale);
-        if(y<1 || !view.visible(x,y+2,-n,12,false))continue;
+        if(y<1 || !view.visible(x,y+2,-n,12,false) || bus&&y<4&&shut?.(x,-n))continue;
         matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)).setPosition(x,y,-n);
         if(actors&&s.stopped&&view.height<240){
           const stop=data.stops[path.calls[s.call.index][0]];

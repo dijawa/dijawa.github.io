@@ -50,6 +50,12 @@ test('city shortcuts reveal their scenes, with finite positions for people, prop
     assert.ok(scheduled(scene,h,'work',{},scene),scene);
     life.update(view,actors,5,h,'work',1,scene);
   }
+  let drawn=0;
+  const count={...actors,person(){drawn++;},box(){drawn++;}};
+  life.update(view,count,5,10,'work',1,'ondel',(x,z)=>x===-884&&z===-578);
+  const without=drawn;
+  life.update(view,count,5,10,'work',1,'ondel');
+  assert.ok(drawn-without>without,'a protest clears the performers');
   for(const type of ['truckDump','vanCommuter','patwal','mpvLux','moto'])assert.ok(types.has(type));
 });
 

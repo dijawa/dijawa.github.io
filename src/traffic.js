@@ -440,7 +440,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     transfers.length=0;
     if(candidate)follow.last=candidate;
     else if(follow?.last)follow.last.missed++;
-    transit.update(dt,fleet,activity?.actors);
+    transit.update(dt,fleet,activity?.actors,view.height<650?activity?.shut:undefined);
     activity?.end();
     fleet.commit();water.end();
     commitInstances(car);commitInstances(bike);

@@ -47,6 +47,8 @@ test('the about popup has a picture and a view for every city',async()=>{
   assert.deepEqual(cities,Object.keys(cityViews));
   for(const [,file] of html.matchAll(/(?:src|href)="((?!https:)[^"]+)"/g))assert.ok(existsSync(new URL(file,root)),file);
   for(const [tag] of html.matchAll(/<img[^>]+>/g))assert.match(tag,/loading="lazy"/);
+  // The map itself has no credit line, so the popup must name every source.
+  for(const source of ['openstreetmap.org/copyright','overturemaps.org','openfreemap.org','geoboundaries.org'])assert.ok(html.includes(source),source);
   // The README lists the same counts.
   const readme=read('README.md');
   for(const n of ['7.903','1.159'])assert.ok(html.includes(n)&&readme.includes(n),n);

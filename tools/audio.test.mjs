@@ -27,6 +27,13 @@ test('birds, night animals and weather effects follow the scene clock and rainfa
   assert.ok(storm.night===0 && storm.rain>drizzle.rain && storm.storm);
 });
 
+test('a protest is heard close by, and its sirens and crowd fade with distance',()=>{
+  const demo={...roads,crowd:1,siren:.6};
+  assert.ok(soundMix(demo,'sun',12,56).crowd>.9);
+  assert.ok(soundMix(demo,'sun',12,56).crowd>soundMix(demo,'sun',12,600).crowd);
+  assert.equal(soundMix(roads,'sun',12,56).crowd,0);
+});
+
 test('sound comes back on an iPhone after another app interrupted it',async()=>{
   const listeners={};
   const button=()=>({classList:{toggle(){}},dataset:{}});
