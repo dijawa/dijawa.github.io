@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { G } from '../shaders.js';
 import { pgnSign } from './pgn-sign.js';
+import { addGate } from './pgn-gate.js';
 
 // Pusat tapak di data DKI (X timur, Z selatan). Titik pertama menjadi asal model.
 const sites = [
   [-2222.5,-2372], [-2183,-2416.5], [-2220.5,-2414],
   [-2148.5,-2375.5], [-2161.5,-2421.5], [-2275.5,-2366]
 ];
-const bounds = new THREE.Box3(new THREE.Vector3(-2320,0,-2450),new THREE.Vector3(-2118,64,-2305));
+const bounds = new THREE.Box3(new THREE.Vector3(-2320,0,-2450),new THREE.Vector3(-2118,64,-2300));
 
 export function replacePgnBlocks(tile) {
   const [x0,y0,x1,y1] = tile.bounds;
@@ -360,10 +361,7 @@ function buildCampus(mode) {
       box(0xb62725,x+dx*16+1.1,8.6,34,2.2,.7,.08);
       box(0xf6f4e7,x+dx*16+1.1,7.9,34,2.2,.7,.08);
     }
-    box(stone,55,3,40,7,3.8,5);
-    box(trim,55,4,40,7.1,1.35,5.1);
-    box(stone,51,5.1,40,17,.45,6.3);
-
+    addGate(group,{box,pane,circle,clump:(...args)=>place(leaf,solid,...args)});
   }
 
   tower(0,0,33,40,false);

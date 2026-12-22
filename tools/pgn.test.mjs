@@ -64,7 +64,7 @@ test('the PGN sign is a coloured mesh without a texture',()=>{
   assert.ok(min.x>=-.5&&max.x<=.5&&min.y>=-.5&&max.y<=.5&&max.z>.01);
 });
 
-test('the detailed campus fits its bounds with a sign on Gedung C, the tower and the roundabout',()=>{
+test('the detailed campus fits its bounds with a sign on Gedung C, the tower and the roundabout, and a canopy at the gate',()=>{
   const viewport=new Viewport(),parent=new THREE.Group();
   addPgn(viewport,parent);
   const camera=new THREE.OrthographicCamera(-200,200,200,-200,1,8000);
@@ -75,4 +75,5 @@ test('the detailed campus fits its bounds with a sign on Gedung C, the tower and
   const campus=parent.children[0];
   assert.ok(viewport.layers[0].bounds.containsBox(new THREE.Box3().setFromObject(campus)));
   assert.equal(campus.children.filter(o=>o.name==='Papan PGN').length,3);
+  assert.equal(campus.children.filter(o=>o.name==='Tenda gerbang PGN').length,1);
 });
