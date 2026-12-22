@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { setupEvents, eventSites } from '../src/events.js';
 import { eventScene, countdownText, newYearNumber } from '../src/models/event-scenes.js';
+import { plans } from '../src/models/demo.js';
 import { createFireworks } from '../src/models/fireworks.js';
 import { Viewport } from '../src/viewport.js';
 
@@ -106,22 +107,28 @@ test('crowds keep moving inside their footprints through full walking circuits',
   }
 });
 
-test('Senayan demonstrators stay between the outer gate and the cycle lane',()=>{
-  const site=eventSites.find(s=>s.id==='dpr');
-  const {group,update}=eventScene(site);
-  group.position.set(site.x,site.base,site.z);
-  const crowd=group.getObjectByName('Pejalan kaki');
-  const m=new THREE.Matrix4(),p=new THREE.Vector3();
-  // Surveyed axes of the gate in the Jakarta tile. Positive depth faces the road.
-  for(let t=0;t<50;t+=.5){
-    update(t);
-    for(let i=0;i<crowd.count;i++){
-      crowd.getMatrixAt(i,m);
-      group.localToWorld(p.setFromMatrixPosition(m));
-      const dx=p.x+3560,dz=p.z-2958;
-      const depth=.784*dx-.621*dz,along=-.621*dx-.784*dz;
-      assert.ok(depth>11 && depth<20 && along>-19 && along<7);
+test('the crowd stays before the barricade and the police behind it, at every site',()=>{
+  for(const site of eventSites.filter(s=>s.kind==='demo')){
+    const {group,update,fleet}=eventScene(site),plan=plans[site.id];
+    const crowd=group.getObjectByName('Pejalan kaki'),helmets=group.getObjectByName('Helm'),shields=group.getObjectByName('Tameng');
+    assert.ok(crowd.count-helmets.count>420,site.name+' '+(crowd.count-helmets.count));
+    assert.ok(shields.count>=20&&helmets.count>shields.count);
+    const m=new THREE.Matrix4(),p=new THREE.Vector3(),read=(mesh,i)=>{mesh.getMatrixAt(i,m);return p.setFromMatrixPosition(m);};
+    // Police sit at the front of the batch, so economy mode never drops them.
+    for(let t=0;t<95;t+=1.7){
+      update(t);
+      for(let i=0;i<crowd.count;i++){
+        read(crowd,i);
+        assert.ok(Number.isFinite(p.x+p.y+p.z));
+        if(p.x>plan.front[0]&&p.x<plan.front[1]&&i>=crowd.count*.6)assert.ok(p.z>plan.line,site.name);
+      }
+      for(let i=0;i<shields.count;i++)assert.ok(read(shields,i).z<plan.line+.2||Math.abs(p.x)>plan.front[1]);
     }
+    update(3,true);
+    assert.ok(crowd.count<helmets.count+crowd.instanceMatrix.count*.6&&crowd.count>helmets.count);
+    for(const type of ['truck','cannon','armour','command'])assert.ok(plan.trucks.some(r=>r[0]===type),type);
+    for(const type of ['patwal','ambulance','motoSport'])assert.ok(fleet.some(r=>r[0]===type),type);
+    for(const [,x,z] of [...plan.trucks,...fleet])assert.ok(Math.abs(x)<=site.w+2&&Math.abs(z)<=(site.closure?.[1]??site.d)+9,site.name);
   }
 });
 

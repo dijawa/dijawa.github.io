@@ -7,11 +7,13 @@ import { calendarDay, exodus, seasons } from './lebaran.js';
 // Scene metres, local +Z faces the street. Ground heights are measured on
 // the landmark tiles, independently of the unscaled height of each person.
 export const eventSites=[
-  // South plaza, Plaza Indonesia terrace, then the apron between the
-  // Senayan entrance divider and the cycle lane along Gatot Subroto.
-  ['monas','demo','Monas',-884,-578,1.406,0,12,3.6,18,19,27,'Pelataran selatan'],
-  ['hi','demo','Bundaran HI',-1379.55,1445.34,1.406,44,9.3,2.3,16,24,29,'Teras Plaza Indonesia'],
-  ['dpr','demo','DPR/MPR',-3544.52,2953.39,1.391,130,12,3.6,17,-16,26,'Depan gerbang Gatot Subroto'],
+  // South plaza, the north-west roadway of the roundabout facing Thamrin,
+  // then the apron between the Senayan gate and the near lanes of Gatot Subroto.
+  ['monas','demo','Monas',-884,-578,1.406,0,58,16,56,22,33,'Pelataran selatan'],
+  ['hi','demo','Bundaran HI',-1367.94,1468.88,1.23,-46,13,44,58,24,36,'Jalan di depan Plaza Indonesia',
+    {road:true,closure:[14,44]}],
+  ['dpr','demo','DPR/MPR',-3544.52,2953.39,1.391,130,40,36,60,-16,33,'Depan gerbang Gatot Subroto',
+    {closure:[38,27.5]}],
   ['august','ceremony','Upacara 17 Agustus',-884,-699,1.406,180,10,9,25,24,24,'Monas'],
   ['hut','birthday','HUT Jakarta',6.8,-1217.85,1.625,25,10,10,26,16,23,'Lapangan Banteng'],
   ['betawi','food','Festival Kuliner Betawi',-824,-640,1.406,90,10,9,24,35,33,'Monas'],
@@ -134,7 +136,7 @@ export function setupEvents(scene, focusSite) {
         site.elapsed+=dt;
         point.y=site.kind==='incident'||site.road?site.base:site.base*view.scale+.025;
         model.group.position.y=point.y;
-        model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??18,false);
+        model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??(site.kind==='demo'?62:18),false);
         if(model.group.visible){
           if(view.height<900)model.update(elapsed,view.eco);
           const burst=model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});

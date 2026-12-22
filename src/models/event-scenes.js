@@ -3,6 +3,7 @@ import { makePeople } from '../pedestrians.js';
 import { destination } from './destinations.js';
 import { builder } from './venues.js';
 import { createFireworks } from './fireworks.js';
+import { plans, rally, turmoil } from './demo.js';
 import {
   CLIP_IDLE, CLIP_WALK, CLIP_STRIDE_CYCLE_M, UPPER_HAIL_WAVE, UPPER_CHAT, UPPER_DINE,
   UPPER_CARRY_TRAY, UPPER_PHONE, UPPER_WORK_GUARD, PROFILE_RESIDENT, PROFILE_MUSICIAN, PROFILE_PKL, PROFILE_EXECUTIVE,
@@ -33,49 +34,6 @@ function procession(add,half,radius,z,count,speed,uniform=false){
   const step=circuit(half,radius,z,count,speed);
   for(let i=0;i<count;i++){
     add(0,0,0,uniform?0:i%4===1?UPPER_CHAT:0,(p,t)=>step(p,t,i),uniform);
-  }
-}
-
-function rally(k,add,site){
-  const narrow=site.id==='hi',rows=narrow?2:4;
-  const gap=narrow ? .95 : 1.14, half=narrow?7:8;
-  const messages=['DAMAI','SUARA KAMI','DIALOG','ASPIRASI'];
-  let board=0;
-  for(let j=0;j<rows;j++)for(let i=-6;i<=6;i++){
-    const n=(i+6)+13*j,phase=random(n,41)*2*pi;
-    const x=i*1.09+.36*(random(n,3)-.5),z=(j-(rows-1)/2)*gap+.29*(random(n,4)-.5);
-    const sign=(i+6+2*j)%5===0 && j%2===0;
-    const heading=pi/2-.04*x+.3*Math.sin(phase);
-    const p=add(x,z,heading,sign||n%3===1?UPPER_HAIL_WAVE:UPPER_CHAT,(p,t)=>{
-      p.heading=heading+.16*Math.sin(t*1.4+phase);
-      p.lean=.08*Math.sin(t*2.7+phase);
-      if(!sign && n%3===1)p.weight=.55+.45*Math.sin(t*1.55+phase);
-    });
-    if(!sign)continue;
-    const num=board++,color=[0xa52c48,teal,0x514294,0xbd501c][num%4];
-    k.actor(panel=>{
-      panel.box(0x966537,0,.05,0,.055,1.42,.055);
-      panel.box(color,0,.78,0,1.23,.68,.07);
-      for(const side of [-1,1]){
-        panel.box(ivory,0,.54,side*.041,.91,.036,.01);
-        panel.text(messages[num%4],0,.82,.044*side,1.14,side>0?0:pi,'#'+color.toString(16).padStart(6,'0'));
-      }
-    },(g,t)=>{
-      g.position.set(p.x+.28,1.88*p.scale+.11*Math.sin(t*3+phase),p.z-.25);
-      g.rotation.set(.06*Math.cos(t*2+phase),p.heading-pi/2,.16*Math.sin(t*3+phase));
-    });
-  }
-  procession(add,half,narrow?1.78:3,0,narrow?21:30,1.04);
-  // The outer apron at Senayan has a low divider behind the assembly.
-  if(site.id==='dpr'){
-    k.box(0x284439,0,1.42,-5.06,8.7,1.12,.22);
-    k.text('DPR  •  MPR  RI',0,1.44,-4.935,5.35,0,'#284439');
-    for(const x of [-4.2,4.2])k.box(gold,x,1.42,-4.93,.08,1.08,.04);
-  }
-  for(const side of [-1,1]){
-    const x=side*7.64;
-    k.box(dark,x,.58,0,.49,1.16,.52);
-    for(const y of [.35,.83])k.shape(sphere,0x485266,x,y,.25,.35,.35,.09);
   }
 }
 
@@ -512,6 +470,9 @@ export function eventScene(site){
   const bearers=people.filter(p=>p.torch),fire=bearers.length?torches(group,bearers):null;
   const lights=site.kind==='takbiran'?illumination(site):null;
   if(lights)group.add(lights.group);
+  // In economy mode only the first part is drawn: police, then a thinner crowd.
+  if(site.kind==='demo')people.sort((a,b)=>(a.rank??0)-(b.rank??0));
+  const chaos=site.kind==='demo'?turmoil(site,group,people):null;
   const batch=makePeople(group,people.length,createHumanGeometry());
   const [anim,upper,meta]=batch.attrs,mesh=batch.people;
   const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(),color=new THREE.Color();
@@ -519,12 +480,13 @@ export function eventScene(site){
   mesh.frustumCulled=false;
   for(const [i,p] of people.entries()){
     const a=p.look;
-    mesh.setColorAt(i,p.uniform?color.setHex(0xffffff):color.fromArray(a.rgb));
+    mesh.setColorAt(i,p.uniform?color.setHex(0xffffff):p.tint?color.setHex(p.tint):color.fromArray(a.rgb));
     meta.setXYZW(i,a.seed24,packAgeBuildRain(a.ageNorm,a.buildNorm,0),p.uniform?PROFILE_EXECUTIVE:a.traitWord,.82+.37*p.phase);
   }
   let bright=1;
   function update(t,eco=false){
     if(rails)rails.visible=eco;
+    if(chaos)batch.shadows.count=mesh.count=eco?Math.ceil(people.length*.6):people.length;
     for(let i=0;i<people.length;i++){
       const p=people[i];
       p.move?.(p,t);
@@ -532,14 +494,16 @@ export function eventScene(site){
       mesh.setMatrixAt(i,matrix);
       batch.shadows.setMatrixAt(i,matrix.makeScale(1.24*p.size,1,.89*p.size).setPosition(p.x,p.y+.015,p.z));
       const walking=p.distance>0;
-      const phase=walking?p.distance/(CLIP_STRIDE_CYCLE_M[CLIP_WALK]*p.scale):t*.45;
-      anim.setXYZW(i,walking?CLIP_WALK:CLIP_IDLE,(phase+p.phase)%1,0,0);
+      const clip=walking?p.clip??CLIP_WALK:CLIP_IDLE;
+      const phase=walking?p.distance/(CLIP_STRIDE_CYCLE_M[clip]*p.scale):t*.45;
+      anim.setXYZW(i,clip,(phase+p.phase)%1,0,0);
       upper.setXYZW(i,p.gesture,p.weight,p.lean,0);
     }
     anim.needsUpdate=upper.needsUpdate=mesh.instanceMatrix.needsUpdate=batch.shadows.instanceMatrix.needsUpdate=true;
     for(const tick of group.userData.ticks??[])tick(t);
     wave?.(t);
     fire?.(t);
+    chaos?.(t);
   }
   // Everything on the ground hides from far away, the sky does not.
   const ground=[...group.children];
@@ -552,7 +516,7 @@ export function eventScene(site){
   }
   if(sky)group.add(sky);
   update(0);
-  return {group,update,...(show&&{stage,show}),...(lights&&{beat:bedug(),stage(dt,{night,scale}){
+  return {group,update,...(chaos&&{fleet:plans[site.id].fleet}),...(show&&{stage,show}),...(lights&&{beat:bedug(),stage(dt,{night,scale}){
     lights.update(night,scale);
     // Torches and lamps brighten the clothes of the crowd.
     const k=1+2.4*night;
