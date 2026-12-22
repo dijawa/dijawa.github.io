@@ -267,7 +267,7 @@ function billboard(world,s){
 export function cityLife(world){
   let date,stamp,board,previous,started=0;
   const reserved=[];
-  function update(view,actors,t,h,day,level,preview){
+  function update(view,actors,t,h,day,level,preview,riot){
     const now=Date.now(),key=Math.floor((now+25200000)/86400000);
     if(key!==stamp){date=calendar(now);stamp=key;}
     reserved.length=0;
@@ -275,7 +275,7 @@ export function cityLife(world){
     for(const s of sites){
       const {x,z,a,id,height}=s;
       if(view.height>Math.max(420,height*4)||!view.visible(x,5,z,Math.max(38,height),false))continue;
-      if(!scheduled(id,h,day,date,preview))continue;
+      if(!scheduled(id,h,day,date,preview)||riot?.(x,z))continue;
       const base=id==='match'||id==='concert'||id==='jumat'?1.76*view.scale:s.curb||id==='wedding'||id==='hearse'?1.23:1.45*view.scale;
       const local=frame(actors,x,base,z,a);
       if(id==='ads'){board??=billboard(world,s);board(local,t);}
