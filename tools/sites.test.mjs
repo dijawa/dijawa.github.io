@@ -252,6 +252,20 @@ test('replacing the Novotel tower preserves its podium and the neighbouring towe
   assert.equal(tile.blocks[5],810);
 });
 
+test('the region menu keeps Jakarta models in tidy, adjacent groups',()=>{
+  const rows=[...jumps].map(([id,j])=>[id,j.group]),labels=[...new Set(rows.map(r=>r[1]))];
+  assert.ok(rows.every(([,g])=>g&&g!=='Jakarta'));
+  const jakarta=labels.map((g,i)=>g.startsWith('Jakarta · ')?i:-1).filter(i=>i>=0);
+  assert.deepEqual(jakarta,[0,1,2,3,4,5,6]);
+  const size=g=>rows.filter(r=>r[1]===g).length;
+  assert.equal(size('Jakarta · Anjungan TMII'),25);
+  assert.equal(size('Jakarta · Museum dan wahana TMII'),20);
+  assert.equal(size('Jakarta · Ragunan'),7);
+  for(const [id,group] of [['astra','Jakarta · Perkantoran'],['moi','Jakarta · Pusat belanja'],['glodok','Jakarta · Pusat belanja'],
+    ['mallGandariaCity','Jakarta · Pusat belanja'],['sms','Pusat belanja'],['macan','Jakarta · Seni dan sejarah'],['mandarin','Hotel dan resor']])
+    assert.equal(jumps.get(id).group,group,id);
+});
+
 test('Jakarta landmarks, malls, offices and hospitals replace their mapped blocks',()=>{
   const ids=['ciputraMall','citos','artha','cempakaMas','bassura','saidah','candraNaya','marzuki','jiexpoTheatre',
     'poi3','gandaria8','southQ1','tzuPodium','siloamSim','yarsi','herminaKmy'];

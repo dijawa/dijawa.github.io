@@ -1,4 +1,5 @@
-﻿import * as THREE from 'three';
+﻿import { groupJumps } from './menu-groups.js';
+import * as THREE from 'three';
 import { venueBuilding } from './venues.js';
 import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
@@ -220,6 +221,7 @@ export function siteCatalog(network){
     const bearing=angle*180/Math.PI+(id==='abangRail'?0:25)+(side<0?180:0);
     jump(id,style==='lrt'?'Stasiun LRT '+name:site.name,'transit',x,-n,143,bearing,pitch,style==='lrt'?14:5);
   }
+  groupJumps(jumps,sites);
   return {sites,jumps};
 }
 
