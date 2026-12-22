@@ -108,7 +108,7 @@ Untuk menjelajahi taman, cari **Ocean Park BSD**, **Jaletreng River Park**, **Na
 
 Cari **The Breeze BSD**, **Grha Unilever**, **Eka Hospital BSD**, **BSD Junction**, **Nasi Mandhi BosGiL** dan **Bandar Djakarta** dalam kelompok Tangerang Selatan dan BSD. Pencarian juga menerima ejaan “The Beeze”, “Bossgil” dan “Bandar Jakarta”. Model restoran mengacu pada [BosGiL cabang BSD](https://nasimandhibosgil.com/) dan [Bandar Djakarta cabang Alam Sutera](https://www.bandar-djakarta.com/bandar-djakarta-alam-sutera-2/) di Flavor Bliss. Bentuk kantor mengikuti [referensi Grha Unilever](https://www.ikons.id/unilever-headquarters-gedung-perkantoran-hijau-pertama-di-indonesia/).
 
-### Restoran, mal, dan gedung Jakarta
+### Restoran, mal, dan gedung
 
 Nama 7.903 restoran, kafe, kedai, dan toko roti berasal dari OpenStreetMap. Sekitar 5.000 di antaranya punya bangunan, ruko, atau papan nama sendiri di tepi jalan. Yang berada di dalam mal, menara, atau tapak lain hanya memakai label. Perbesar peta sampai papan nama terbaca, atau pilih kategori **Restoran dan kafe** di **Tampilan → Label lokasi**. Cari **KFC**, **Rumah Makan Padang**, **Mie Gacoan** atau **Holland Bakery** untuk melihat contoh.
 
@@ -116,7 +116,11 @@ Desain 47 merek ada di `src/models/dining-designs.js`: warna, tulisan nama, dan 
 
 Kelompok **Jakarta · Pusat belanja**, **Perkantoran**, **Rumah sakit**, dan **Seni dan sejarah** memuat mal seperti Ciputra, Citos, dan Artha Gading, perkantoran Pondok Indah dan TB Simatupang, Tzu Chi PIK, Menara Saidah, Candra Naya, Taman Ismail Marzuki, serta JIExpo (`src/models/jakarta-sites.js`). Denahnya mengikuti peta. Fasad, warna, papan nama, dan ketinggian yang tidak tercatat merupakan perkiraan. Untuk menambah denah tanpa mengubah yang lama, isi `CENTRES` lalu jalankan `python tools/build_districts.py --missing`.
 
-Model kawasan memakai 539 denah bangunan OpenStreetMap dari petak OpenFreeMap. Kontur, halaman dalam, beberapa kolam dan sebagian jalur pejalan kaki mengikuti data peta yang disederhanakan. Bentuk fasad, warna, ketinggian yang tidak tercatat, papan nama, jalur masuk, taman, pencahayaan dan aktivitas merupakan interpretasi untuk diorama. Tata letak wahana, habitat satwa dan aktivitas pengunjung bersifat ilustratif. Kawasan luas seperti Sentul, Kota Jababeka, PIK, Ragunan, TMII dan Meikarta diwakili sejumlah bangunan dan ruang terbuka pilihan.
+Kelompok **Tangerang**, **Tangerang Selatan dan BSD**, **Depok**, **Bogor**, dan **Bekasi** kini juga memuat 37 mal, 31 rumah sakit, 30 hotel, 18 kampus, dan 7 kantor bernama dari `src/models/bodetabek-sites.js`. Ikon dengan bentuk khusus: menara telur UMN, Sentul International Convention Center, Indomilk Arena, Pintu Air Sepuluh, Gedung Juang Tambun, Balai Kirti, Museum PETA, Hotel Salak, Katedral Bogor, Vihara Dhanagun, dan Masjid Al Azhar Summarecon Bekasi. Bentuk SICC mengikuti uraian [Denton Corker Marshall](https://dentoncorkermarshall.com/projects/sentul-international-convention-centre-2/), dan selubung UMN mengikuti [uraian kampus](https://umn.ac.id/?p=2372). Pintu Air Sepuluh dan Gedung Juang tidak punya denah di peta, jadi letak tepat dan ukurannya perkiraan.
+
+Gelombang kedua menambah 287 lokasi di wilayah yang sama: rumah sakit (`bodetabek-health.js`), mal dan pasar (`bodetabek-retail.js`), hotel dan kampus (`bodetabek-stay.js`), terminal bus dan stasiun kecil (`bodetabek-transit.js`), serta tugu dan museum (`bodetabek-icons.js`). Stasiun KRL dan LRT yang ada di jadwal diatur di `src/models/terminals.js`. Enam bangunan tanpa denah peta, misalnya Mandaya Royal Hospital Puri dan Mal Ciputra Cibubur, memakai persegi perkiraan di `ESTIMATES` dalam `tools/build_districts.py`. Tugu Golok, Tugu Kabupaten Tangerang, Monumen Kali Bekasi, alas Monumen N250, dan fasad sebagian museum adalah perkiraan. Label peta lama serta ATM, minimarket, atau rumah sakit generik yang menumpuk pada model khusus disembunyikan otomatis.
+
+Model kawasan memakai 907 denah bangunan OpenStreetMap dari petak OpenFreeMap. Kontur, halaman dalam, beberapa kolam dan sebagian jalur pejalan kaki mengikuti data peta yang disederhanakan. Bentuk fasad, warna, ketinggian yang tidak tercatat, papan nama, jalur masuk, taman, pencahayaan dan aktivitas merupakan interpretasi untuk diorama. Tata letak wahana, habitat satwa dan aktivitas pengunjung bersifat ilustratif. Kawasan luas seperti Sentul, Kota Jababeka, PIK, Ragunan, TMII dan Meikarta diwakili sejumlah bangunan dan ruang terbuka pilihan.
 
 Referensi tambahan meliputi rancangan [JHL Solitaire](https://www.pdw.co.id/news/read/jhl-solitaire-hotel-45), [Eastvara](https://www.asiapropertyawards.com/en/project-spotlight/eastvara-the-light-of-asia/), [Central Market PIK](https://wkc.co.id/projects/detail-project/central-market-pik), [Masjid At-Thohir](https://www.poskota.co.id/2026/02/24/masjid-at-thohir-ikon-depok-magnet-bagi-wisatawan), lokasi [World of Wonders](https://www.exploresunda.com/world-of-wonders.html), serta wahana [Dufan](https://rest.ancol.com/signage/dufan/wahanadufan.php) dan [Go! Wet](https://go-wet.com/).
 
@@ -130,7 +134,7 @@ Cari **PIK 1**, **PIK 2**, **Ragunan**, **Taman Mini**, **Scientia Square Park**
 
 Tujuh petak wisata tambahan memuat taman, perairan beserta pulau di dalamnya, jalur dan titik pohon sesuai bidang pandang. Bentuk pesisir PIK, danau, lokasi utama dan jalur berasal dari OpenStreetMap melalui OpenFreeMap. Model arsitektur, kandang, tanaman, hewan, letak wahana di dalam tapak dan sudut kamera merupakan interpretasi diorama. Kabin kereta gantung TMII bersifat statis.
 
-Pencarian **Bandara Soekarno-Hatta** mencakup tiga terminal, stasiun bandara, Kalayang, menara ATC, hanggar GMF dan terminal kargo. Delapan belas stasiun KRL menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
+Pencarian **Bandara Soekarno-Hatta** mencakup tiga terminal, stasiun bandara, Kalayang, menara ATC, hanggar GMF dan terminal kargo. Empat puluh satu stasiun KRL dan lima stasiun LRT menggunakan posisi serta arah rel di jaringan jadwal. Layanan dan jadwal kereta tidak berubah.
 
 ### Penerbangan CGK
 

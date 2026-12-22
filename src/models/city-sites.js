@@ -123,7 +123,7 @@ function mosque(k){
   }
 }
 
-export function facade(k,p,h,style,accent,edges){
+export function facade(k,p,h,style,accent,edges,skylight=true){
   const {w,d}=p;
   if(style==='walkway'){
     k.box(0xdacab1,0,.26,0,114,.51,6);
@@ -169,9 +169,13 @@ export function facade(k,p,h,style,accent,edges){
   }
   if(['arcade','wave','band','boxes','screen','terrace'].includes(style)&&p.mask(0,0)){
     const span=Math.min(d*.34,29);
-    k.shape(dome,0x7999a5,0,h,0,w*.43,9,span);
+    if(skylight)k.shape(dome,0x7999a5,0,h,0,w*.43,9,span);
     if(k.detail){
-      for(let j=-3;j<=3;j++)k.box(white,j*w*.055,h+2.2,0,.46,.5,span*.88);
+      // Ribs follow the outline of the dome as it narrows towards both ends.
+      if(skylight)for(let j=-3;j<=3;j++){
+        const t=Math.sqrt(1-(j*.055/.215)**2);
+        k.shape(dome,white,j*w*.055,h,0,.5,9.3*t,span*t+.4);
+      }
       for(const s of [-1,1])for(let j=-2;j<=2;j++){
         const x=w*s*.34,z=j*6;
         if(!p.mask(x-5,z-3)||!p.mask(x+5,z+3))continue;

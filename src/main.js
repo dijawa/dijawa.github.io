@@ -13,7 +13,7 @@ import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
 import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
-import { siteCatalog, mountSites, clearCore, coreSite } from './models/sites.js';
+import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './models/sites.js';
 import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces } from './infrastructure.js';
 import { loadRegion } from './metro.js';
@@ -658,6 +658,7 @@ async function build() {
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
   destinations=siteCatalog(network);
+  for(const key of ['life','lots'])props[key]=uncovered(props[key],destinations.sites);
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
   places.push(...diningPlaces(props.dining));
   updateSites=mountSites(destinations,viewport,tall,world,places,$('region'));
