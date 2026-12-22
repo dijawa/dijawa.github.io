@@ -1,6 +1,7 @@
 /*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
 // Diorama Jabodetabek — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
+import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
@@ -349,7 +350,7 @@ function glowTexture() {
 
 // ------------------------------------------------------------------ renderer, kamera
 const canvas = $('c');
-const phone = phoneProfile(matchMedia('(pointer: coarse)').matches, innerWidth, innerHeight);
+const phone = phoneProfile(matchMedia('(pointer: coarse)').matches, size.w, size.h);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, stencil:true, powerPreference: 'high-performance' });
 renderer.toneMapping = phone ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.26;
@@ -362,7 +363,7 @@ scene.fog = new THREE.Fog(0xbfd9ee, 8000, 30000);
 // Telefoto untuk mempertahankan skala maket saat kamera diputar.
 const fov = monasView.fov;
 let reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-const camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 5, 160000);
+const camera = new THREE.PerspectiveCamera(fov, size.w / size.h, 5, 160000);
 function syncZoom() {
   fly = null;
   const prev = reach;
@@ -373,6 +374,9 @@ function syncZoom() {
 }
 const viewDistance = () => camera.position.distanceTo(controls.target) / reach;
 const controls = new MapControls(camera, canvas);
+// The pointer moves in real pixels, while the canvas is measured at 100% zoom.
+const syncPointer = () => controls.rotateSpeed = controls.panSpeed = size.zoom;
+syncPointer();
 controls.enableDamping = true;
 controls.dampingFactor = .08;
 controls.maxPolarAngle = 1.38;
@@ -436,8 +440,8 @@ scene.add(sky,clouds.layer);
 const ortho = new THREE.OrthographicCamera();
 let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 const sizeAll = () => {
-  renderer.setPixelRatio(renderRatio(phone,eco,devicePixelRatio,innerWidth,innerHeight));
-  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setPixelRatio(renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h));
+  renderer.setSize(size.w, size.h, false);
   // Release the offscreen target when neither the lens effect nor bloom needs it.
   const wanted = tiltOn || !eco || photo?.active;
   if (finish && (!wanted || finish.eco !== eco)) { finish.dispose(); finish = null; }
@@ -447,8 +451,9 @@ const sizeAll = () => {
 };
 sizeAll();
 addEventListener('resize', () => {
+  syncPointer();
   sizeAll();
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = size.w / size.h; camera.updateProjectionMatrix();
 });
 
 // cahaya
@@ -1037,7 +1042,7 @@ function ui() {
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
   state.events = setupEvents(scene, site => {
     const {x,z,height,bearing,elevation,base}=site;
-    const compact=innerHeight<670 && innerWidth<1050;
+    const compact=size.h<670 && size.w<1050;
     const targetHeight=site.kind==='ceremony'?3.9:site.kind==='birthday'?2.35:1.35;
     move(vista(x,z,height,bearing,elevation,base*tall.scale.y+targetHeight-(compact?1.35:0)));
   });
@@ -1104,7 +1109,7 @@ function ui() {
     onChange:sizeAll,
     render(ratio,copy){
       renderer.setPixelRatio(ratio(renderer.getPixelRatio()));
-      renderer.setSize(innerWidth,innerHeight,false);
+      renderer.setSize(size.w,size.h,false);
       finish?.resize();
       drawScene(performance.now(),lastView.active,lastView.height);
       copy(canvas);
@@ -1193,7 +1198,7 @@ function ui() {
     else if (icons[id] || venueViews[id] || destinations.jumps.has(id)) {
       const [x,z,height,bearing,elevation,y]=icons[id]?.view ?? venueViews[id] ?? destinations.jumps.get(id).view;
       // Leave clearance for the two-row dock on compact screens.
-      move(vista(x,z,height*(innerWidth<=980?1.16:1),bearing,elevation,y));
+      move(vista(x,z,height*(size.w<=980?1.16:1),bearing,elevation,y));
     }
     else if (pedestrianViews[id]) move(vista(...pedestrianViews[id],false));
     else if (id === 'pgn') move(vista(-2197,-2386,128,20,26,17));
@@ -1308,9 +1313,9 @@ function helicopterLabel(active,height,lens){
     return;
   }
   heliScreen.copy(helicopter.position).project(active);
-  const x=following?innerWidth/2:(1+heliScreen.x)*innerWidth/2;
-  const y=following?98:(1-heliScreen.y)*innerHeight/2-19-4*innerHeight/height;
-  const hidden=!following&&(Math.abs(heliScreen.z)>1||x<70||x>innerWidth-70||y<76||y>innerHeight-150);
+  const x=following?size.w/2:(1+heliScreen.x)*size.w/2;
+  const y=following?98:(1-heliScreen.y)*size.h/2-19-4*size.h/height;
+  const hidden=!following&&(Math.abs(heliScreen.z)>1||x<70||x>size.w-70||y<76||y>size.h-150);
   if(heliButton.hidden!==hidden)heliButton.hidden=hidden;
   if(hidden)return;
   heliButton.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';

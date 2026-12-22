@@ -1,4 +1,5 @@
 ﻿import * as THREE from 'three';
+import { view as size } from './view-size.js';
 import { eventScene } from './models/event-scenes.js';
 import { incidents, incidentScene } from './incidents.js';
 
@@ -98,13 +99,13 @@ export function setupEvents(scene, focusSite) {
         screen.copy(point).setY(point.y+Math.min(13,view.height*.36)).project(camera);
         marker.hidden = Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) > 1;
         if (marker.hidden) continue;
-        const x = (1 + screen.x) * innerWidth / 2;
-        const y = (1 - screen.y) * innerHeight / 2;
+        const x = (1 + screen.x) * size.w / 2;
+        const y = (1 - screen.y) * size.h / 2;
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && (site.kind==='ceremony'||site.kind==='birthday')) ? -.22*innerWidth : 0;
-        site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, innerWidth - site.half - 4);
+        const shift=(site.id==='fire'||close && (site.kind==='ceremony'||site.kind==='birthday')) ? -.22*size.w : 0;
+        site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;
         while (placed.some(p => Math.abs(p.screenX - site.screenX) < p.half + site.half + 4 &&

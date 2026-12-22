@@ -123,6 +123,10 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 - `src/materials/` memuat pembuat 16 jenis pohon, bahan fasad dan atap, serta shader air dan tanah. Tekstur rumput dan tanah ada di `assets/terrain/`.
 - Jalankan `npm run check:models` setelah `npm ci` untuk mendekode semua petak dan memeriksa geometri. Lihat [kredit sumber](assets/CREDITS.txt) dan [lisensi komponen](THIRD_PARTY_NOTICES.txt).
 
+## Ukuran tampilan
+
+Panel dan tulisan tetap berukuran sama di layar berapa pun zoom browser di komputer. `src/view-size.js` menghitung zoom itu, membaliknya, dan memberi ukuran jendela (`view.w`, `view.h`) pada kode lain. Pakai ukuran itu, bukan `innerWidth`, dan kalikan posisi pointer dengan `view.zoom`. Di CSS pakai `var(--vw)` dan `var(--dvh)`, bukan satuan `vw` dan `dvh`. Cubit zoom di ponsel tidak diubah.
+
 ## Tujuan diorama
 
 Pencarian kawasan mencakup 241 pintasan pilihan di Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan dan BSD, serta Bekasi. Coba **TerasKota**, **Eastvara**, **JHL Solitaire**, **Central Market PIK**, **Masjid At-Thohir**, **Museum Zoologi Bogor**, **JungleLand**, **President University** atau **Meikarta Central Park**. Beberapa pintasan menampilkan bagian tertentu dari sebuah kompleks. Di Taman Safari, misalnya, tersedia jalur gajah, kolam buaya serta adegan zebra dan jerapah.

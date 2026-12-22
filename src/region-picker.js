@@ -1,3 +1,4 @@
+import { view } from './view-size.js';
 const normalize = text => text.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 export function setupRegionPicker() {
@@ -62,11 +63,11 @@ export function setupRegionPicker() {
   }
   function position() {
     if (menu.hidden) return;
-    const {left} = trigger.getBoundingClientRect();
-    const top = Math.ceil(trigger.parentElement.getBoundingClientRect().bottom)+8;
-    menu.style.left = (innerWidth<=560 ? 12 : Math.min(left,innerWidth-menu.offsetWidth-12))+'px';
+    const left = trigger.getBoundingClientRect().left*view.zoom;
+    const top = Math.ceil(trigger.parentElement.getBoundingClientRect().bottom*view.zoom)+8;
+    menu.style.left = (view.w<=560 ? 12 : Math.min(left,view.w-menu.offsetWidth-12))+'px';
     menu.style.top = top+'px';
-    menu.style.maxHeight = Math.min(470,(window.visualViewport?.height ?? innerHeight)-top-12)+'px';
+    menu.style.maxHeight = Math.min(470,(window.visualViewport?.height*view.zoom || view.h)-top-12)+'px';
   }
   function toggle(open,restoreFocus=true) {
     menu.hidden = !open;

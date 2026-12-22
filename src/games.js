@@ -1,3 +1,4 @@
+import { view as size } from './view-size.js';
 import { cities } from './landmark-list.js';
 import { ask as confirmed } from './dialog.js';
 import { toast } from './share.js';
@@ -146,7 +147,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode})
   function ask(){
     current=queue.shift();
     answered=false;
-    move(vista(...raised(current.view,innerWidth/innerHeight)));
+    move(vista(...raised(current.view,size.w/size.h)));
     const n=rounds-queue.length;
     const options=question(current,places).map(p=>{
       const b=button(p.name,()=>answer(p,b));
