@@ -208,7 +208,7 @@ Kelompok **Pemerintahan** memiliki 21 pintasan. Cari **MPR**, **KPK**, **BUMN**,
 
 ### Toko, fasilitas umum dan kawasan industri
 
-Pintasan tiap jenis usaha atau fasilitas membuka satu lokasi contoh. Dari 1.336 minimarket, 1.140 memakai merek yang dikenali dari nama di peta dan 207 memakai papan generik. Ada pula 3.286 titik kuliner, apotek, sekolah, klinik, pasar, ekspedisi dan fasilitas lainnya. Posisi disesuaikan dengan ruang di tepi jalan. Perbesar tampilan untuk melihat rak, gerobak, parkiran motor, papan toko dan kabel antartiang.
+Pintasan tiap jenis usaha atau fasilitas membuka satu lokasi contoh. Dari 1.336 minimarket, 1.140 memakai merek yang dikenali dari nama di peta dan 196 memakai papan generik. Ada pula 3.286 titik kuliner, apotek, sekolah, klinik, pasar, ekspedisi dan fasilitas lainnya. Posisi disesuaikan dengan ruang di tepi jalan. Perbesar tampilan untuk melihat rak, gerobak, parkiran motor, papan toko dan kabel antartiang.
 
 Cari **Pasar pagi dan pasar malam** lalu geser jam simulasi. Pengunjung pagi muncul pukul 04.00–12.00 WIB. Lampu dan keramaian malam muncul pukul 17.00–01.00 WIB. Cari **MM2100**, **EJIP** atau **Delta Silicon** untuk melihat trailer, forklift dan cerobong pabrik. Warna angkot, jadwal kegiatan, kendaraan dan tata letak gudang merupakan ilustrasi.
 
