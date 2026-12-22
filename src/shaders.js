@@ -33,6 +33,17 @@ vec3 skyReflect(vec3 N, out float fres){
 }
 `;
 
+// Hand-painted finish: uneven coats, faint brush strokes and dust near the ground.
+export const PAINT = /* glsl */`
+float paint(vec3 p){
+  float px = max(fwidth(p.x) + fwidth(p.z), fwidth(p.y));
+  float coat = vnoise(vec2(p.x + p.z * .7, p.y * 1.3 + p.z * .4) * .16);
+  float brush = mix(vnoise(vec2((p.x - p.z) * .9, p.y * 5.5 + p.x)), .5, smoothstep(.1, .6, px));
+  float dust = mix(.80, 1., smoothstep(-.5, 5., p.y));
+  return (.89 + .17 * coat + .09 * brush) * dust;
+}
+`;
+
 // tambal MeshLambertMaterial: varying posisi dunia + kode tambahan
 function patch(mat, { vHead = '', vBegin = '', vBody = '', fHead = '', color = '', emissive = '', surface = '', uniforms = {} }) {
   mat.onBeforeCompile = s => {
@@ -397,7 +408,7 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     float zone = vnoise(P * .008);
     vec2 metro=texture2D(uMetro,(vec2(P.x,-P.y)-uMetroXf.xy)/uMetroXf.zw).rg;
     float urban=smoothstep(.02,.61,metro.r);
-    vec4 district = vec4(.03+.12*urban, urban*(.25+.38*zone), .78-.53*urban, .0);
+    vec4 district = vec4(.03+.12*urban, urban*(${tex ? '.08+.34*zone' : '.25+.38*zone'}), .78-.53*urban, .0);
     sf = mix(district, sf, coverage * (1.0 - outside));
     float road = sf.r, bld = sf.g, tree = sf.b, rail = sf.a;
     float nBroad = vnoise(P * 0.019 + 2.7);
@@ -519,7 +530,7 @@ export function landmarkMaterial() {
   return patch(new THREE.MeshStandardMaterial({vertexColors:true, side:THREE.DoubleSide,roughness:.7}), {
     vHead:'attribute float aRole; varying float vRole;',
     vBody:'vRole = aRole;',
-    fHead:'varying float vRole;\n' + BLD_ALBEDO_GLSL.slice(0, BLD_ALBEDO_GLSL.indexOf('void bldMacroBands')),
+    fHead:'varying float vRole;\n' + PAINT + BLD_ALBEDO_GLSL.slice(0, BLD_ALBEDO_GLSL.indexOf('void bldMacroBands')),
     color:`
       float role = floor(vRole+.5);
       diffuseColor.rgb = srgb(diffuseColor.rgb);
@@ -530,7 +541,7 @@ export function landmarkMaterial() {
         float paneCoverage = bldBoxPulse(grid.x,.87,fwidth(grid.x))*bldBoxPulse(grid.y,.75,fwidth(grid.y));
         diffuseColor.rgb = mix(role == 5. ? vec3(.67) : vec3(.21,.28,.33),vec3(.025,.051,.094),paneCoverage);
       } else {
-        diffuseColor.rgb *= .92 + .13*vnoise(uv*.65);
+        diffuseColor.rgb *= (.92 + .13*vnoise(uv*.65)) * paint(vWPos);
       }
     `,
     surface:'if (role == 1. || role == 3.) { roughnessFactor=.23; metalnessFactor=.38; }',
@@ -546,42 +557,83 @@ export function landmarkMaterial() {
   });
 }
 
-// ------------------------------------------------------------------ tilt-shift + grading (satu pass)
-export const TiltShiftShader = {
+// ------------------------------------------------------------------ foto maket
+// Depth of field, contact shade, worn edges and grading in one pass. Depth comes
+// from the city render, so every building gets the look without new geometry.
+export const FinishShader = {
   uniforms: {
-    tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) },
-    uFocus: { value: .51 }, uBand: { value: .18 }, uMaxPx: { value: 10.5 }, uTopH: { value: .17 }, uAmt: { value: 1 },
+    tDiffuse:{value:null}, tDepth:{value:null}, uRes:{value:new THREE.Vector2(1,1)},
+    uRange:{value:new THREE.Vector2(1,2)}, uOrtho:{value:0}, uFocus:{value:1}, uView:{value:1},
+    uNight:{value:0}, uAmt:{value:1}
   },
-  vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: /* glsl */`
-uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uMaxPx, uTopH, uAmt;
+uniform sampler2D tDiffuse;
+uniform highp sampler2D tDepth;
+uniform vec2 uRes, uRange;
+uniform float uOrtho, uFocus, uView, uNight, uAmt;
 varying vec2 vUv;
+float metres(vec2 uv){
+  float d = texture2D(tDepth, uv).r;
+  return uOrtho > .5 ? mix(uRange.x, uRange.y, d) : uRange.x * uRange.y / (uRange.y - d * (uRange.y - uRange.x));
+}
+// Distance from the focal plane in picture heights: the same at any zoom.
+float blurAt(float z){ return smoothstep(.09, .72, abs(z - uFocus) / uView); }
 void main(){
-  float scrim = smoothstep(1.0 - uTopH * 1.35, 1.0, vUv.y);
-  float coc = max(smoothstep(uBand, uBand + .30, abs(vUv.y - uFocus)), scrim) * uAmt;
+  float z = metres(vUv), focus = blurAt(z);
+  float scrim = smoothstep(.77, 1.0, vUv.y);
+  float coc = max(focus, scrim * .8) * uAmt;
   vec3 col = texture2D(tDiffuse, vUv).rgb;
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
   if (coc > .02) {
-    float r = coc * uMaxPx * uRes.y / 1000.0;
+    float r = coc * 12.0 * uRes.y / 1000.0;
     vec3 acc = col; float wsum = 1.0;
-    // rotasi acak per piksel (interleaved gradient noise) agar tidak muncul pola cincin
-    float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
-    for (int i = 0; i < 20; i++) {
-      float fi = float(i) + .5, rr = sqrt(fi / 20.0) * r, a = fi * 2.39996 + jit;
-      vec3 c = texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * rr / uRes).rgb;
-      float w = 1.0 / (1.0 + dot(c, vec3(.2126, .7152, .0722)) * .15);
+    for (int i = 0; i < TAPS; i++) {
+      float rr = sqrt((float(i) + .5) / float(TAPS)), a = float(i) * 2.39996 + jit;
+      vec2 uv = vUv + vec2(cos(a), sin(a)) * rr * r / uRes;
+      float zs = metres(uv);
+      // A sharp roof must not smear over the blurred street behind it.
+      float w = zs > z ? 1.0 : clamp(max(blurAt(zs) * uAmt, scrim) / coc * 1.4 - rr + .4, 0.0, 1.0);
+      vec3 c = texture2D(tDiffuse, uv).rgb;
+      w /= 1.0 + dot(c, vec3(.2126, .7152, .0722)) * .15;
       acc += c * w; wsum += w;
     }
     col = acc / wsum;
   }
-  col *= 1.0 - .81 * scrim * scrim * uAmt;
-  vec2 q = vUv - .5;
-  col *= 1.0 - .27 * smoothstep(.38, .9, length(q * vec2(uRes.x / uRes.y, 1.0) * .9));
+  // Opposite depth samples cancel out on flat surfaces. What remains is an
+  // inner corner, which gets shade, or an outer edge, which catches light.
+  float detail = uAmt * (1.0 - smoothstep(1800.0, 6000.0, uView)) * (1.0 - coc);
+  if (detail > .02) {
+    float shade = 0.0, rim = 0.0;
+    for (int i = 0; i < CREASES; i++) {
+      float a = (float(i) + jit / 6.2832) * 3.14159 / float(CREASES);
+      float px = uRes.y * mix(.006, .021, fract(float(i) * .618 + jit * .7));
+      vec2 o = vec2(cos(a), sin(a)) * px / uRes;
+      float reach = px * uView / uRes.y;
+      float p = metres(vUv + o) - z, q = metres(vUv - o) - z;
+      float near = 1.0 - smoothstep(2.0, 5.0, -min(p, q) / reach);
+      shade += near * clamp(-(clamp(p, -3. * reach, 3. * reach) + clamp(q, -3. * reach, 3. * reach)) / reach - .06, 0.0, 1.0);
+    }
+    vec2 e = vec2(1.4, 0.0) / uRes;
+    float fine = 1.4 * uView / uRes.y;
+    for (int i = 0; i < 2; i++) {
+      vec2 o = i == 0 ? e.xy * vec2(1., 0.) : vec2(0., 1.4 / uRes.y);
+      float p = metres(vUv + o) - z, q = metres(vUv - o) - z;
+      rim = max(rim, clamp((clamp(p, -4. * fine, 4. * fine) + clamp(q, -4. * fine, 4. * fine)) / fine * .3 - .25, 0.0, 1.0));
+    }
+    col *= 1.0 - .62 * detail * min(1.0, shade * 1.25 / float(CREASES));
+    col += (col * .30 + .012) * rim * detail * (1.0 - .8 * uNight);
+  }
+  col *= 1.0 - .62 * scrim * scrim * uAmt;
+  vec2 v = vUv - .5;
+  col *= 1.0 - .20 * smoothstep(.42, .95, length(v * vec2(uRes.x / uRes.y, 1.0) * .9));
+  // Warm lamp light by day. Night keeps its cooler grade.
   float l = dot(col, vec3(.2126, .7152, .0722));
-  // Bayangan kebiruan dan butiran halus di luar bidang fokus.
-  float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))) - .5;
-  col *= vec3(.86,.87,.94);
-  col += vec3(.002,.004,.011) * (1.0 - smoothstep(.01,.35,l));
-  col = max(mix(vec3(l), col, 1.09) * (1.0 + grain * (.035 + .17 * coc)), 0.0);
-  gl_FragColor = vec4(col, 1.0);
+  col *= mix(vec3(1.045, 1.0, .935), vec3(.88, .9, .96), uNight);
+  col = max(mix(vec3(l), col, mix(1.0, mix(1.26, 1.09, uNight), uAmt)), 0.0);
+  float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) - .5;
+  gl_FragColor = vec4(col * (1.0 + grain * .03), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`,
 };
