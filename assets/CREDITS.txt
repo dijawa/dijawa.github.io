@@ -3,7 +3,7 @@ Buildings, landmarks, flyover profiles, streetscape, vegetation, vehicles, pedes
 MIT license and copyright notice in ../THIRD_PARTY_NOTICES.txt.
 Map data including rail geometry, stations and places © OpenStreetMap contributors, ODbL. See README.md for sources.
 TransJakarta trunk corridor shapes, directions and stop identifiers from the static GTFS feed published by PT Transportasi Jakarta, https://gtfs.transjakarta.co.id/files/file_gtfs.zip. Vehicle movement is simulated.
-Pertamina Gas Negara logo on the PGN headquarters and entrance sign, from https://pgn.co.id/images/header/pertamina.svg (embedded PNG). All brand rights belong to their respective owners.
+Pertamina Gas Negara sign on the PGN headquarters: shapes drawn in src/models/pgn-sign.js after https://pgn.co.id/images/header/pertamina.svg, no image file. All brand rights belong to their respective owners.
 KRL Jabodetabek, MRT Jakarta and LRT Jabodebek timetables and regional geometry compiled by Sobat KRL, https://github.com/kangfarih/sobat-krl-master-data/tree/e53415e53097986ffa151246c84f689583e3c15b/data/gtfs
 LRT Jakarta station timetable from https://www.lrtjakarta.co.id/schedule
 Bus frequencies and stop times from the static TransJakarta GTFS feed. Positions and speeds are simulated from schedules.

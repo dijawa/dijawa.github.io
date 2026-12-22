@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { addPgn, replacePgnBlocks } from '../src/models/pgn.js';
+import { letter, pgnSign } from '../src/models/pgn-sign.js';
 import { Viewport } from '../src/viewport.js';
 
 test('PGN replaces six footprints in the DKI dataset without dropping neighbours',()=>{
@@ -49,4 +50,16 @@ test('PGN overview is culled, disposed and rebuilt after moving back',()=>{
   visit(-2222);
   assert.equal(parent.children.length,1);
   assert.notEqual(parent.children[0],campus);
+});
+
+test('the PGN sign is a coloured mesh without a texture',()=>{
+  for(const char of 'PERTAMINAGASNEGARA')
+    for(const [x,y] of letter(char,0,60,0,100,14).flat())assert.ok(Number.isFinite(x+y)&&x>-5&&x<65&&y>-5&&y<105,char);
+  const sign=pgnSign(7),{position,color}=sign.geometry.attributes;
+  assert.equal(sign.material.map,null);
+  assert.equal(color.count,position.count);
+  assert.ok(position.count/3<4000);
+  sign.geometry.computeBoundingBox();
+  const {min,max}=sign.geometry.boundingBox;
+  assert.ok(min.x>=-.5&&max.x<=.5&&min.y>=-.5&&max.y<=.5&&max.z>.01);
 });

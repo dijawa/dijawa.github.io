@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { G } from '../shaders.js';
+import { pgnSign } from './pgn-sign.js';
 
 // Pusat tapak di data DKI (X timur, Z selatan). Titik pertama menjadi asal model.
 const sites = [
@@ -64,29 +65,6 @@ finish(solid,`
     totalEmissiveRadiance+=diffuseColor.rgb*.085*(1.-uNight);
   }
 `);
-
-let sign;
-function pgnSign(size) {
-  if (!sign) {
-    // Logo resmi 1280 ? 376. Susun lambang dan nama secara vertikal
-    // agar keduanya muat pada panel persegi tanpa mengubah proporsi.
-    const canvas=document.createElement('canvas');
-    canvas.width=canvas.height=512;
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#f5f6ef';
-    ctx.fillRect(0,0,512,512);
-    const map=new THREE.CanvasTexture(canvas);
-    map.colorSpace=THREE.SRGBColorSpace;
-    map.anisotropy=4;
-    sign=new THREE.MeshBasicMaterial({map});
-    new THREE.ImageLoader().load('assets/pertamina-gas-negara.png',image=>{
-      ctx.drawImage(image,0,0,416,324,48,14,416,324);
-      ctx.drawImage(image,472,130,808,246,20,350,472,144);
-      map.needsUpdate=true;
-    });
-  }
-  return new THREE.Mesh(new THREE.PlaneGeometry(size,size),sign);
-}
 
 function buildCampus(mode) {
   const group=new THREE.Group(), batches=new Map(), part=new THREE.Object3D();
