@@ -204,7 +204,7 @@ def trains():
          "KPB AK DU THB SUDB SUD MRI MTR "+east),
         ("krl:cikarang-n", "Jakarta Kota – Cikarang via Pasar Senen", "#3790ef",
          "JAKK KPB RJW KMO PSE GST KMT POK "+east),
-        ("krl:tangerang", "Duri – Tangerang", "#bf65c6", "DU GRG PSG TKO BOI RW KDS PI BPR"),
+        ("krl:tangerang", "Duri – Tangerang", "#a0632f", "DU GRG PSG TKO BOI RW KDS PI BPR"),
         ("krl:rangkas", "Tanah Abang – Rangkasbitung", "#44aa6c", "THB PLM KBY PDJ JMU SDM RU SRP"),
         ("krl:priok", "Jakarta Kota – Tanjung Priuk", "#f38aa3", "JAKK KPB AC JIS TPK"),
         ("mrt:ns", "Lebak Bulus – Bundaran HI", "#1576c5",
