@@ -1,3 +1,5 @@
+import { buildSync } from 'esbuild';
+import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeJakpus, monasView, roadWidths, riverWidths } from '../src/jakpus.js';
@@ -49,7 +51,7 @@ const ponds = data.waterPolys.map(rings=>rings.map(project)).filter(rings=>visib
   .flatMap(rings=>rings.map(path=>'M'+path.join(' ')+'Z'));
 const svg = [
   `<svg aria-hidden="true" viewBox="${-height/2} ${-height/2} ${height} ${height}"`,
-  `  style="--span:min(100dvh,${(100/aspect).toFixed(5)}vw);transform:perspective(calc(var(--span) * ${focal.toFixed(6)})) rotateX(${90-elevation}deg)"`,
+  `  style="--span:min(calc(100*var(--dvh)),calc(${(100/aspect).toFixed(5)}*var(--vw)));transform:perspective(calc(var(--span) * ${focal.toFixed(6)})) rotateX(${90-elevation}deg)"`,
   '  fill="none" stroke-linejoin="round" stroke-linecap="round">',
   `  <path fill="#144149" fill-rule="evenodd" d="${ponds.join('')}"/>`,
   ...lines(data.waterLines,riverWidths,'#284b50'),
@@ -60,9 +62,15 @@ const svg = [
 
 const file = new URL('../index.html', import.meta.url);
 const html = readFileSync(file,'utf8');
-const start = '<!-- monas:start -->', end = '<!-- monas:end -->';
-const from = html.indexOf(start), to = html.indexOf(end);
-if (from < 0 || to < from) throw Error('Penanda peta awal tidak ditemukan');
 const newline = html.includes('\r\n') ? '\r\n' : '\n';
-const output = html.slice(0,from+start.length) + newline + svg.replaceAll('\n',newline) + newline + html.slice(to);
+function between(page,name,text) {
+  const start = `<!-- ${name}:start -->`, end = `<!-- ${name}:end -->`;
+  const from = page.indexOf(start), to = page.indexOf(end);
+  if (from < 0 || to < from) throw Error(`Penanda ${name} tidak ditemukan`);
+  return page.slice(0,from+start.length) + newline + text.replaceAll('\n',newline) + newline + page.slice(to);
+}
+// Undo the browser zoom before the first paint.
+const sizing = buildSync({entryPoints:[fileURLToPath(new URL('../src/view-size.js',import.meta.url))],
+  bundle:true,minify:true,write:false,format:'iife',target:'es2020'}).outputFiles[0].text.trim();
+const output = between(between(html,'monas',svg),'view-size','<script>'+sizing+'</script>');
 if (output !== html) writeFileSync(file,output);

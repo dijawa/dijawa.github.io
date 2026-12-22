@@ -1,3 +1,4 @@
+import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { setupRegionPicker } from './region-picker.js';
 import { setupCityAudio } from './city-audio.js';
@@ -294,18 +295,21 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     ctx.resetTransform();
   }
-  map.onclick = e => go(new THREE.Vector3((e.offsetX / map.clientWidth - .5) * W / scale + cx, 0,
-    (e.offsetY / map.clientHeight - .5) * H / scale + cz));
+  map.onclick = e => {
+    const r = map.getBoundingClientRect();
+    go(new THREE.Vector3(((e.clientX - r.left) / r.width - .5) * W / scale + cx, 0,
+      ((e.clientY - r.top) / r.height - .5) * H / scale + cz));
+  };
   const cursor = new THREE.Vector2(), ray = new THREE.Raycaster(), hit = new THREE.Vector3();
   const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
-  $('c').addEventListener('pointermove', e => cursor.set(2 * e.clientX / innerWidth - 1, 1 - 2 * e.clientY / innerHeight));
+  $('c').addEventListener('pointermove', e => cursor.set(2 * e.clientX * size.zoom / size.w - 1, 1 - 2 * e.clientY * size.zoom / size.h));
   let last = '';
   return (camera, height) => {
     const {x,z} = controls.target, angle = controls.getAzimuthalAngle(), polar = controls.getPolarAngle();
-    const key = [state.events.revision,x,z,angle,polar,height,innerWidth,innerHeight,state.pointer,state.pointer && cursor.x,state.pointer && cursor.y].join();
+    const key = [state.events.revision,x,z,angle,polar,height,size.w,size.h,state.pointer,state.pointer && cursor.x,state.pointer && cursor.y].join();
     if (key === last) return;
     last = key;
-    const width = height * innerWidth / innerHeight, depth = height / Math.max(.1, Math.cos(polar));
+    const width = height * size.w / size.h, depth = height / Math.max(.1, Math.cos(polar));
     const north=z < -12000 && x<10000 && height<120000;
     const suburban=!north && (height>40000 || Math.hypot(x+640,z-4900)>20000);
     if (islands!==north || regional!==suburban) redraw(north,suburban);
@@ -332,9 +336,9 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       out.stroke();
     }
     $('needle').style.transform = 'rotate('+angle+'rad)';
-    const unit = height * 105 / innerHeight;
+    const unit = height * 105 / size.h;
     const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000].find(n => n >= unit * .66) || 10000;
-    $('bar').style.width = meters * innerHeight / height + 'px';
+    $('bar').style.width = meters * size.h / height + 'px';
     $('metres').textContent = meters >= 1000 ? meters/1000+' km' : meters+' m';
     ray.setFromCamera(cursor, camera);
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;

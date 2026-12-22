@@ -1,3 +1,4 @@
+import { view } from './view-size.js';
 import * as THREE from 'three';
 import {samplePath,elevation} from './transit.js';
 
@@ -127,8 +128,8 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
   canvas.addEventListener('lostpointercapture',()=>drag=null);
   canvas.addEventListener('pointermove',e=>{
     if(!drag||e.pointerId!==drag.pointerId)return;
-    yaw+=(e.clientX-drag.clientX)*.005;
-    pitch=clamp(pitch-(e.clientY-drag.clientY)*.005,-1.48,1.4);
+    yaw+=(e.clientX-drag.clientX)*view.zoom*.005;
+    pitch=clamp(pitch-(e.clientY-drag.clientY)*view.zoom*.005,-1.48,1.4);
     drag=e;
   });
   function update(dt){

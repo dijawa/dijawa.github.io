@@ -1,3 +1,4 @@
+import { view } from './view-size.js';
 import { modes } from './transit.js';
 import { clockText, serviceName } from './timetable.js';
 
@@ -63,7 +64,7 @@ export function setupTransitPanel(transit,move,vista) {
         west=Math.min(west,x);east=Math.max(east,x);
         north=Math.max(north,n);south=Math.min(south,n);
       }
-      const size=Math.max(600,north-south,(east-west)*innerHeight/innerWidth)*1.35;
+      const size=Math.max(600,north-south,(east-west)*view.h/view.w)*1.35;
       move(vista((west+east)/2,-(north+south)/2,size,0,68,0,false));
     }
   }

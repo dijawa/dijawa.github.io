@@ -1,3 +1,4 @@
+import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { categories } from './places.js';
 import { boxRing, inRing, extent, footprintIndex, instanceBox, blockAt, describe, outlineGeometry } from './footprints.js';
@@ -148,7 +149,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
 
   function tap(px,py){
     const {active,height}=view();
-    const w=innerWidth,h=innerHeight;
+    const w=size.w,h=size.h;
     ray.setFromCamera(mouse.set(px/w*2-1,1-py/h*2),active);
     const solid=[],trees=[];
     for(const o of tall.children)if(o!==glow&&o.visible)(o.material===mats.tree?trees:solid).push(o);
@@ -216,15 +217,15 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
 
   canvas.addEventListener('pointerdown',e=>{
     pointers++;
-    down=pointers===1?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null;
+    down=pointers===1?{x:e.clientX*size.zoom,y:e.clientY*size.zoom,t:e.timeStamp}:null;
   });
   for(const type of ['pointerup','pointercancel'])addEventListener(type,()=>{pointers=Math.max(0,pointers-1);});
   // A click also unlocks audio. A drag or a pinch is not a tap.
   canvas.addEventListener('click',e=>{
     const start=down;
     down=null;
-    if(!start||blocked()||Math.hypot(e.clientX-start.x,e.clientY-start.y)>8||e.timeStamp-start.t>600)return;
-    if(tap(e.clientX,e.clientY))hitAt=performance.now();
+    if(!start||blocked()||Math.hypot(e.clientX*size.zoom-start.x,e.clientY*size.zoom-start.y)>8||e.timeStamp-start.t>600)return;
+    if(tap(e.clientX*size.zoom,e.clientY*size.zoom))hitAt=performance.now();
   });
 
   return {
@@ -251,8 +252,8 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
         bubble.hidden=true;
         return;
       }
-      bubble.style.transform='translate(-50%,-100%) translate('+Math.round((p.x+1)*innerWidth/2)+'px,'+
-        Math.round((1-p.y)*innerHeight/2-8)+'px)';
+      bubble.style.transform='translate(-50%,-100%) translate('+Math.round((p.x+1)*size.w/2)+'px,'+
+        Math.round((1-p.y)*size.h/2-8)+'px)';
     }
   };
 }

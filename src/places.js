@@ -1,3 +1,4 @@
+import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { clockText, serviceName } from './timetable.js';
 
@@ -48,7 +49,7 @@ function vehicleLabels(wrap,transit,places) {
   release.onclick=()=>transit.track(null);
   const compact=s=>s.replace(/ (Bank Syariah Indonesia|Bank Jakarta|Summarecon Mall|Headquarters|Indomaret|Mastercard|BCA|TUKU|VISA)$/,'');
   return (view,enabled,category)=>{
-    const w=innerWidth,h=innerHeight, {mode:focused,tracked}=transit.state;
+    const w=size.w,h=size.h, {mode:focused,tracked}=transit.state;
     const candidates=[], placed=[];
     if(enabled && view.height<(focused?6500:1700))for(const run of transit.markers) {
       if(!focused && category && category!==(run.cars?'station':'busway'))continue;
@@ -140,7 +141,7 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
   let previous = null;
   function update(view, changed, enabled) {
     const category = filter.value;
-    const w = innerWidth, h = innerHeight;
+    const w = size.w, h = size.h;
     const focused = transit.state.mode || transit.state.route;
     const key = [enabled,category,w,h,transit.state.revision].join('/');
     if (!changed && key === previous) return vehicles(view,enabled,category);

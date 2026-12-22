@@ -1,3 +1,4 @@
+import { view } from './view-size.js';
 import { toast } from './share.js';
 
 const $=id=>document.getElementById(id);
@@ -28,7 +29,7 @@ export function createPhoto({render,resize,onChange}){
   const api={active:false,point:null,blur:1};
   let ratio=0,busy=false;
   function frame(){
-    const f=cropFrame(innerWidth,innerHeight,ratio,api.active?innerHeight-bar.getBoundingClientRect().top+10:0);
+    const f=cropFrame(view.w,view.h,ratio,api.active?view.h-bar.getBoundingClientRect().top*view.zoom+10:0);
     guide.hidden=!ratio||!api.active;
     Object.assign(guide.style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'});
     return f;
@@ -49,7 +50,7 @@ export function createPhoto({render,resize,onChange}){
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
     // Draw and copy in one task: the WebGL canvas is cleared afterwards.
     render(current=>shotRatio(f,current,3),source=>{
-      const k=source.width/innerWidth;
+      const k=source.width/view.w;
       canvas.width=Math.round(f.w*k);
       canvas.height=Math.round(f.h*k);
       ctx.drawImage(source,f.x*k,f.y*k,f.w*k,f.h*k,0,0,canvas.width,canvas.height);

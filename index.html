@@ -23,19 +23,19 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=c355b6be5f">
+<link rel="modulepreload" href="./app.js?v=4fed441db4">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
   *{box-sizing:border-box}
-  :root{--lime:#d6ef57;--glass:rgba(13,17,15,.83);--line:#ffffff29}
+  :root{--vw:1vw;--vh:1vh;--dvh:1dvh;--lime:#d6ef57;--glass:rgba(13,17,15,.83);--line:#ffffff29}
   html,body{margin:0;height:100%;overflow:hidden;font:12px system-ui,sans-serif;color:#f8f9f4;background:#1b272b}
-  #c{display:block;width:100vw;height:100dvh;touch-action:none}
+  #c{display:block;width:calc(100*var(--vw));height:calc(100*var(--dvh));touch-action:none}
   header,#scale,#attr,#fps{position:fixed;text-shadow:0 1px 4px #000,0 0 14px #111;pointer-events:none}
   header{display:flex;align-items:center;gap:15px;top:19px;left:21px}
   h1{margin:0;font-size:24px;letter-spacing:-1.35px;font-weight:850}
   h1 span,#area{color:var(--lime)}
-  header div{border-left:1px solid #fff5;padding-left:14px;font:11px/1.65 monospace;max-width:calc(100vw - 425px)}
+  header div{border-left:1px solid #fff5;padding-left:14px;font:11px/1.65 monospace;max-width:calc(100*var(--vw) - 425px)}
   #coords{display:block;margin-top:4px;white-space:nowrap}
   #area{overflow:hidden;text-overflow:ellipsis;font-weight:bold}
   #jump{pointer-events:auto;width:max-content;max-width:calc(100% + 12px);text-shadow:inherit;justify-content:flex-start;gap:5px;
@@ -73,7 +73,7 @@
   .time-display{width:62px}
   #clock{font-size:23px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
   #phase{color:var(--muted);font-size:12px;margin-top:2px}
-  .timeline{width:clamp(112px,12vw,190px)}
+  .timeline{width:clamp(112px,calc(12*var(--vw)),190px)}
   .timeline div{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;line-height:1;font-variant-numeric:tabular-nums}
   input[type=range]{appearance:none;width:100%;min-width:0;height:28px;display:block;margin:0;cursor:pointer;
     background:linear-gradient(90deg,var(--accent) var(--fill,50%),var(--track) var(--fill,50%)) center/100% 6px no-repeat}
@@ -95,12 +95,12 @@
   #collapse svg{width:16px}
   #ui.min #body{display:none}
   #ui.min #collapse svg{transform:rotate(180deg)}
-  .sheet{position:absolute;bottom:calc(100% + 10px);right:0;width:min(364px,calc(100vw - 24px));border-radius:20px;
-    padding:0 18px 18px;max-height:calc(100dvh - 172px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent}
+  .sheet{position:absolute;bottom:calc(100% + 10px);right:0;width:min(364px,calc(100*var(--vw) - 24px));border-radius:20px;
+    padding:0 18px 18px;max-height:calc(100*var(--dvh) - 172px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent}
   .sheet h2{position:sticky;top:0;z-index:2;background:var(--panel);font-size:18px;line-height:34px;letter-spacing:-.015em;margin:0 -18px;padding:12px 18px 10px;font-weight:700}
   .dismiss{float:right;position:sticky;top:12px;z-index:3;width:34px;height:34px;margin:12px -6px 0 0;border-radius:10px;color:var(--muted)}
   .dismiss svg,#closeExplore svg,#placeClose svg,#gameClose svg{width:18px;height:18px}
-  #regionMenu{position:fixed;z-index:6;width:min(344px,100vw - 24px);display:flex;flex-direction:column;
+  #regionMenu{position:fixed;z-index:6;width:min(344px,calc(100*var(--vw)) - 24px);display:flex;flex-direction:column;
     background:var(--panel);color:var(--text);padding:10px;border:1px solid var(--edge);border-radius:20px;
     font:500 14px/1.35 "Segoe UI",system-ui,sans-serif;box-shadow:var(--panel-shadow)}
   #regionMenu label{display:flex;align-items:center;gap:9px;padding:0 13px;border-radius:12px;background:var(--well);border:1px solid var(--edge)}
@@ -184,7 +184,7 @@
   .north:before{content:"";display:block;margin:0 auto 3px;width:0;border:4px solid transparent;border-top:0;border-bottom:6px solid var(--lime)}
   #mapToggle{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:11px;box-shadow:none}
   #mapToggle svg{width:16px;height:16px}
-  #mapbox.expanded{--diameter:min(320px,calc(100vw - 32px),calc(100dvh - 170px))}
+  #mapbox.expanded{--diameter:min(320px,calc(100*var(--vw) - 32px),calc(100*var(--dvh) - 170px))}
   #mapLinks{padding:5px;gap:4px;margin-top:8px;border-radius:16px;justify-content:center}
   #mapLinks button{flex:1;font-size:13px;font-weight:600;border-radius:11px;padding:0 8px;height:38px}
   @media(hover:hover){
@@ -243,7 +243,7 @@
   #route{width:100%;height:46px;font:inherit;font-weight:600;color:inherit;background:var(--well);border:1px solid var(--edge);padding:0 10px;border-radius:12px}
   #routeSummary{display:flex;align-items:center;justify-content:space-between;min-height:42px;font-weight:600}
   #reverseRoute{color:var(--accent);padding:7px;font-weight:650}
-  #exitTransit{position:fixed;left:16px;top:69px;z-index:3;background:var(--lime);color:var(--deep);font:600 12px system-ui;padding:7px 12px;border-radius:16px;max-width:min(310px,85vw);box-shadow:0 2px 8px #10232235}
+  #exitTransit{position:fixed;left:16px;top:69px;z-index:3;background:var(--lime);color:var(--deep);font:600 12px system-ui;padding:7px 12px;border-radius:16px;max-width:min(310px,calc(85*var(--vw)));box-shadow:0 2px 8px #10232235}
   #exitTransit span{overflow:hidden;text-overflow:ellipsis}
   #routeActions{display:flex;align-items:center;gap:5px;justify-content:space-between}
   #routeDestination:not(:empty){margin:0 0 5px;font-weight:650}
@@ -253,7 +253,7 @@
   #transitSheet small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
   #stopList time{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--accent)}
   #stopList button:has(time):after{margin-left:0}
-  #stopList{max-height:min(29dvh,230px);overflow:auto;scrollbar-width:thin}
+  #stopList{max-height:min(calc(29*var(--dvh)),230px);overflow:auto;scrollbar-width:thin}
   #stopList button{display:flex;width:100%;text-align:left;justify-content:flex-start;padding:9px 6px;gap:11px;white-space:normal}
   #stopList button:before{content:"";width:8px;height:8px;flex:none;background:white;border:3px solid var(--route);border-radius:50%}
   #stopList button[aria-current]{background:var(--raised)}
@@ -272,7 +272,7 @@
   body[data-start="initial"] #c{pointer-events:none}
   body[data-start="error"] :is(#mapbox,#scale,#cameraTools,#ui,header div){visibility:hidden}
   body[data-start] :is(#labels-layer,#fps){visibility:hidden}
-  body[data-start] header div{width:min(124px,25vw);height:31px}
+  body[data-start] header div{width:min(124px,calc(25*var(--vw)));height:31px}
   body[data-start] header div:before,body[data-start] header div:after{
     content:"";display:block;height:9px;border-radius:8px;background:#dceae757;margin:3px 0 7px}
   body[data-start] header div:before{width:56%}
@@ -301,7 +301,7 @@
       background:linear-gradient(105deg,transparent 30%,#fffb,transparent 70%);animation:sweep 2.3s ease-in-out infinite}
     @keyframes sweep{from{transform:translateX(-75%)}to{transform:translateX(75%)}}
   }
-  #startupError{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,90vw);
+  #startupError{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,calc(90*var(--vw)));
     background:var(--panel);color:var(--text);border:1px solid var(--edge);box-shadow:var(--panel-shadow);padding:22px;border-radius:20px;
     text-align:center;font-size:14px;line-height:1.5}
   #retry{margin:16px auto 0;padding:0 18px;height:42px;background:var(--lime);color:var(--deep);font-weight:700}
@@ -314,10 +314,10 @@
     #body{padding-left:8px;margin-left:0}
   }
   @media(max-width:1420px){
-    #mapbox.expanded{bottom:calc(var(--bottom) + 88px);--diameter:min(300px,calc(100dvh - 240px))}
+    #mapbox.expanded{bottom:calc(var(--bottom) + 88px);--diameter:min(300px,calc(100*var(--dvh) - 240px))}
   }
   @media(max-width:1040px){
-    #ui{width:min(390px,calc(100vw - 24px));left:50%}
+    #ui{width:min(390px,calc(100*var(--vw) - 24px));left:50%}
     .dock{padding:11px 12px 7px;display:block}
     .transport{padding-right:38px;gap:10px}
     .timeline{flex:1;min-width:0}
@@ -325,14 +325,14 @@
     #body{border-top:1px solid var(--rule);margin-top:9px;padding:6px 0 0;gap:0}
     #body:before{display:none}
     #body button{flex:1;min-width:0;padding:0 2px;height:48px}
-    .sheet{left:0;width:100%;max-height:calc(100dvh - 240px)}
+    .sheet{left:0;width:100%;max-height:calc(100*var(--dvh) - 240px)}
     #ui.min #collapse{top:14px}
-    #mapbox.expanded{bottom:calc(var(--bottom) + 145px);--diameter:min(285px,100dvh - 272px)}
+    #mapbox.expanded{bottom:calc(var(--bottom) + 145px);--diameter:min(285px,calc(100*var(--dvh)) - 272px)}
   }
   @media(max-width:680px),(max-height:480px){
     #bar,#metres,#fps{display:none}
-    header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px;max-width:calc(100vw - 212px)}
-    h1{font-size:min(4.6vw,20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
+    header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px;max-width:calc(100*var(--vw) - 212px)}
+    h1{font-size:min(calc(4.6*var(--vw)),20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
     #mapbox{--diameter:102px;left:12px}
     #mapToggle{right:7px;bottom:7px}
     #cameraTools{right:12px}
@@ -342,34 +342,34 @@
   @media(max-width:680px){
     #cameraTools,#mapbox{bottom:calc(var(--bottom) + 143px)}
     body.compact #cameraTools,body.compact #mapbox:not(.expanded){bottom:calc(var(--bottom) + 72px)}
-    #mapbox.expanded{--diameter:min(280px,100vw - 42px,100dvh - 275px)}
+    #mapbox.expanded{--diameter:min(280px,calc(100*var(--vw)) - 42px,calc(100*var(--dvh)) - 275px)}
     body.sheet-open :is(#mapbox,#cameraTools),#mapbox.expanded~#cameraTools{visibility:hidden}
   }
   @media(max-width:375px){
-    header div{max-width:calc(100vw - 204px)}#coords{font-size:9px}
+    header div{max-width:calc(100*var(--vw) - 204px)}#coords{font-size:9px}
     .transport{gap:7px;padding-right:33px}#play{width:38px;height:38px}
     #clock{font-size:18px}.time-display{width:48px}#live{min-width:46px}
     .timeline div{font-size:9px}.timeline div span:nth-child(even){display:none}
     #body button{font-size:11px}#collapse{top:12px}#ui.min #collapse{top:10px}
   }
   @media(max-height:530px){
-    #mapbox.expanded{bottom:50%;left:50%;transform:translate(-50%,50%);z-index:5;--diameter:min(240px,100dvh - 80px)}
+    #mapbox.expanded{bottom:50%;left:50%;transform:translate(-50%,50%);z-index:5;--diameter:min(240px,calc(100*var(--dvh)) - 80px)}
     #mapbox.expanded~#ui{visibility:hidden}
-    .sheet{max-height:calc(100dvh - 123px)}
+    .sheet{max-height:calc(100*var(--dvh) - 123px)}
   }
   @media(max-height:530px) and (max-width:925px){
-    #ui{width:min(390px,calc(100vw - 132px))}
+    #ui{width:min(390px,calc(100*var(--vw) - 132px))}
     #mapbox{--diameter:80px;bottom:var(--bottom)}
     #cameraTools{bottom:var(--bottom)}
-    .sheet{max-height:calc(100dvh - 182px)}
+    .sheet{max-height:calc(100*var(--dvh) - 182px)}
   }
   @media(max-height:530px) and (max-width:590px){
-    #ui{width:calc(100vw - 24px)}
+    #ui{width:calc(100*var(--vw) - 24px)}
     #mapbox,#cameraTools{bottom:calc(var(--bottom) + 138px)}
     #cameraTools{display:flex}#cameraTools i{width:1px;height:20px}
   }
   #explorePanel,#ride,#pilot,#windscreen{position:fixed;z-index:5;font:600 13px "Segoe UI",system-ui,sans-serif}
-  #explorePanel{right:80px;bottom:calc(var(--bottom) + 80px);width:364px;max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  #explorePanel{right:80px;bottom:calc(var(--bottom) + 80px);width:364px;max-height:calc(100*var(--dvh) - 180px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
     color:var(--text);background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:16px 18px 18px;box-shadow:var(--panel-shadow)}
   #explorePanel>strong{font-size:18px;line-height:34px;letter-spacing:-.015em}
   #closeExplore{float:right;width:34px;height:34px;border-radius:10px;margin-right:-6px;color:var(--muted)}
@@ -394,7 +394,7 @@
   @media(hover:hover){:is(#explorePanel,#placeCard,#gameBar) button:not(:disabled,.on,.main,.right,.wrong,#placeGo):hover{background:var(--hover);color:var(--text)}}
   @media(pointer:coarse){#saveView input{font-size:16px}}
   #exploreNote{display:block;margin-top:8px;color:#8a4d00}#exploreNote:empty{display:none}
-  #ride{left:50%;transform:translateX(-50%);top:15px;border-radius:24px;padding:6px 6px 6px 15px;background:#102e2beb;color:#fff;max-width:92vw;width:max-content}
+  #ride{left:50%;transform:translateX(-50%);top:15px;border-radius:24px;padding:6px 6px 6px 15px;background:#102e2beb;color:#fff;max-width:calc(92*var(--vw));width:max-content}
   #ride:not([hidden]){display:flex;align-items:center;gap:12px}
   #stopRide{padding:9px 14px;border-radius:20px}
   #pilot{left:18px;bottom:calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,44px);gap:5px}
@@ -408,7 +408,7 @@
   body[data-ride] .demo-pin{display:none}
   body[data-ride] :is(#placeCard,#bubble){display:none}
   body[data-photo] :is(#mapbox,#cameraTools,#ui,#labels-layer,header,#scale,#compass,#attr,#fps,#heliWatch,#cgkPanel,#cgkPanel *,#exitTransit,#releaseCamera,.demo-pin,#placeCard,#bubble){visibility:hidden}
-  #placeCard{position:fixed;z-index:5;top:20px;left:50%;transform:translateX(-50%);width:min(350px,calc(100vw - 24px));box-sizing:border-box;
+  #placeCard{position:fixed;z-index:5;top:20px;left:50%;transform:translateX(-50%);width:min(350px,calc(100*var(--vw) - 24px));box-sizing:border-box;
     padding:15px 16px 16px;border-radius:20px;background:var(--panel);color:var(--text);border:1px solid var(--edge);
     box-shadow:var(--panel-shadow);font:500 13px/1.4 "Segoe UI",system-ui,sans-serif}
   #placeName{display:block;font-size:19px;font-weight:700;line-height:1.25;letter-spacing:-.015em;margin-right:40px;overflow-wrap:anywhere}
@@ -426,8 +426,8 @@
   #bubble{position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:5px 11px;border-radius:14px;background:#fffef4;color:var(--deep);
     font:750 13px system-ui;white-space:nowrap;box-shadow:0 2px 9px #0006}
   #bubble:after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fffef4}
-  #gameBar{position:fixed;z-index:4;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(500px,calc(100vw - 24px));
-    max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  #gameBar{position:fixed;z-index:4;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(500px,calc(100*var(--vw) - 24px));
+    max-height:calc(100*var(--dvh) - 190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
     padding:15px 16px 16px;border-radius:20px;background:var(--panel);color:var(--text);border:1px solid var(--edge);box-shadow:var(--panel-shadow);font:500 13px/1.45 "Segoe UI",system-ui,sans-serif}
   #gameTitle{display:block;font-size:12px;font-weight:600;color:var(--accent);padding-right:38px}
   #gameText{margin:3px 38px 0 0;font-size:15px;font-weight:600}
@@ -453,11 +453,11 @@
     body[data-game] #mapbox{visibility:hidden}
     body[data-game] #cameraTools{bottom:calc(var(--bottom) + var(--game,150px) + 10px)}
   }
-  @media(max-height:530px){body[data-game] :is(#mapbox,#cameraTools){visibility:hidden}#gameBar{max-height:calc(100dvh - 90px)}}
+  @media(max-height:530px){body[data-game] :is(#mapbox,#cameraTools){visibility:hidden}#gameBar{max-height:calc(100*var(--dvh) - 90px)}}
   body[data-game=quiz] :is(#mapbox,#cameraTools,#labels-layer,header div,#cgkPanel,#cgkPanel *,#heliWatch,.demo-pin,#releaseCamera){visibility:hidden}
   body:is([data-ride],[data-photo]) #gameBar{visibility:hidden}
   :is(#gameBar,#explorePanel,#regionMenu,#cgkPanel) :focus-visible{outline:3px solid #098c88;outline-offset:2px}
-  #dialog{box-sizing:border-box;width:min(370px,calc(100vw - 32px));margin:auto;padding:22px;border:1px solid var(--edge);border-radius:22px;
+  #dialog{box-sizing:border-box;width:min(370px,calc(100*var(--vw) - 32px));margin:auto;padding:22px;border:1px solid var(--edge);border-radius:22px;
     background:var(--panel);color:var(--text);box-shadow:0 14px 50px #0009;font:500 14px/1.5 "Segoe UI",system-ui,sans-serif}
   #dialog::backdrop{background:#04100fb0}
   #dialog h2{margin:0;font-size:19px;line-height:1.25;letter-spacing:-.015em}
@@ -472,8 +472,8 @@
   @media(prefers-reduced-motion:no-preference){#dialog[open]{animation:dialogIn .16s ease-out}}
   @keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
   #toast{position:fixed;z-index:9;left:50%;top:76px;transform:translateX(-50%);padding:10px 17px;border-radius:20px;background:#102e2bf5;
-    color:#fff;font:600 13px system-ui;box-shadow:0 3px 14px #0006;pointer-events:none;max-width:88vw}
-  #photoBar{position:fixed;z-index:6;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(560px,calc(100vw - 24px));
+    color:#fff;font:600 13px system-ui;box-shadow:0 3px 14px #0006;pointer-events:none;max-width:calc(88*var(--vw))}
+  #photoBar{position:fixed;z-index:6;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(560px,calc(100*var(--vw) - 24px));
     display:grid;grid-template-columns:1fr auto;gap:9px 14px;align-items:center;padding:12px 14px;border-radius:20px;background:var(--panel);border:1px solid var(--edge);color:var(--text);
     font:600 12.5px system-ui;box-shadow:0 5px 24px #0007}
   #photoBar label{display:flex;align-items:center;gap:11px;min-width:0}
@@ -493,24 +493,24 @@
     #photoRatio button,#photoActions button{flex:1}
     #photoHint{order:-1;text-align:center}
   }
-  #windscreen{inset:0;z-index:3;pointer-events:none;border:solid #263035;border-width:6vh 4vw 13vh;border-radius:11% 11% 0 0;box-shadow:inset 0 0 0 7px #101a1f,0 0 0 15vw #263035}
-  #cabDash{position:absolute;bottom:-10vh;left:50%;transform:translateX(-50%);padding:10px 22px;background:#10191c;color:#8ffad6;white-space:nowrap;font:600 16px monospace;border:3px solid #47575a;border-radius:9px}
-  @media(max-width:1040px){#explorePanel{bottom:calc(var(--bottom) + 143px);max-height:calc(100dvh - 240px)}}
-  @media(max-height:530px){#explorePanel{bottom:var(--bottom);max-height:calc(100dvh - 60px)}}
-  @media(max-width:680px){#explorePanel{right:12px;bottom:var(--bottom);width:calc(100vw - 24px);max-height:calc(100dvh - 110px)}}
-  #cgkPanel{position:fixed;z-index:4;right:20px;top:78px;width:min(336px,calc(100vw - 32px));color:var(--text);
+  #windscreen{inset:0;z-index:3;pointer-events:none;border:solid #263035;border-width:calc(6*var(--vh)) calc(4*var(--vw)) calc(13*var(--vh));border-radius:11% 11% 0 0;box-shadow:inset 0 0 0 7px #101a1f,0 0 0 calc(15*var(--vw)) #263035}
+  #cabDash{position:absolute;bottom:calc(-10*var(--vh));left:50%;transform:translateX(-50%);padding:10px 22px;background:#10191c;color:#8ffad6;white-space:nowrap;font:600 16px monospace;border:3px solid #47575a;border-radius:9px}
+  @media(max-width:1040px){#explorePanel{bottom:calc(var(--bottom) + 143px);max-height:calc(100*var(--dvh) - 240px)}}
+  @media(max-height:530px){#explorePanel{bottom:var(--bottom);max-height:calc(100*var(--dvh) - 60px)}}
+  @media(max-width:680px){#explorePanel{right:12px;bottom:var(--bottom);width:calc(100*var(--vw) - 24px);max-height:calc(100*var(--dvh) - 110px)}}
+  #cgkPanel{position:fixed;z-index:4;right:20px;top:78px;width:min(336px,calc(100*var(--vw) - 32px));color:var(--text);
     font:500 13px/1.4 "Segoe UI",system-ui,sans-serif;pointer-events:none}
   #cgkPanel button,#cgkBody{pointer-events:auto}
   #cgkToggle{margin-left:auto;background:var(--panel);padding:10px 15px;color:var(--accent);border:1px solid var(--edge);
     box-shadow:var(--panel-shadow);font-weight:700;border-radius:14px}
   #cgkBody{margin-top:7px;background:var(--panel);border:1px solid var(--edge);padding:16px;border-radius:18px;box-shadow:var(--panel-shadow);
-    max-height:calc(100dvh - 245px);overflow:auto;overscroll-behavior:contain}
+    max-height:calc(100*var(--dvh) - 245px);overflow:auto;overscroll-behavior:contain}
   #cgkModes{display:flex;background:var(--well);border-radius:12px;padding:3px;margin:10px 0 8px}
   #cgkModes button{flex:auto;padding:8px 6px;font-weight:600;border-radius:9px}
   #cgkModes [aria-pressed=true]{background:var(--text);color:var(--lime)}
   #cgkFollow{background:var(--lime);color:var(--deep)}
   #cgkNote,#cgkInfo{color:var(--muted);font-size:12px}
-  #cgkList{max-height:28dvh;overflow:auto;overscroll-behavior:contain;margin-top:7px}
+  #cgkList{max-height:calc(28*var(--dvh));overflow:auto;overscroll-behavior:contain;margin-top:7px}
   #cgkList button{display:grid;width:100%;grid-template-columns:46px 1fr auto;text-align:left;
     padding:9px 5px;border-radius:0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
   #cgkList button:hover,#cgkList [aria-current=true]{background:var(--raised)}
@@ -520,11 +520,14 @@
   #cgkFollow{padding:9px 12px;margin-top:8px;width:100%;font-weight:650}
   #cgkSource{display:inline-block;color:var(--muted);margin-top:8px;font-size:12px}
   @media(max-width:700px),(max-height:570px){
-    #cgkPanel{right:12px;top:61px}#cgkBody{max-height:max(110px,calc(100dvh - 242px))}
+    #cgkPanel{right:12px;top:61px}#cgkBody{max-height:max(110px,calc(100*var(--dvh) - 242px))}
   }
 </style>
 </head>
 <body data-start="initial">
+<!-- view-size:start -->
+<script>(()=>{var x=(t,s,r)=>Math.abs(t/s-1)<r,w=[.25,.3333333333333333,.5,.6666666666666666,.75,.8,.9,1,1.1,1.25,1.5,1.75,2,2.5,3,4,5],z=[.3,.5,2/3,.8,.9,1,1.1,1.2,4/3,1.5,1.7,2,2.4,3,4,5],y=[.5,.75,.85,1,1.15,1.25,1.5,1.75,2,2.5,3];function M({engine:t,mac:s,windows:r,dpr:c,inner:l,outer:f,screen:o,avail:i,bar:d}){let u=s?[1,2]:[1,1.25,1.5,1.75,2,2.25,2.5,3,3.5,4];if(t==="safari")return y.find(e=>x(f/l,e,.03))??1;let h=t==="firefox"?e=>Math.abs(60/c-60/e)<.8:e=>x(c,e,.012),m=(t==="firefox"?z:w).flatMap(e=>u.filter(n=>h(n*e)).map(n=>({zoom:e,scale:n})));if(!m.length)return 1;let v=e=>m.reduce((n,a)=>e(a)<e(n)?a:n);if(t==="chromium")return f?v(e=>Math.abs(Math.log(f/l/e.zoom))).zoom:1;let g=(e,n)=>m.filter(a=>n.some(b=>Math.abs(e-b*a.scale)<1.6)),p=r?(o-i)*c:0;for(let[e,n]of[[d*c,s?[15,16]:r?[17]:[12,14]],[p,[48]],[p,[40]]]){let a=e>4?g(e,n):[];if(a.length===1)return a[0].zoom}return(m.find(e=>e.zoom===1)??m.reduce((e,n)=>e.scale<n.scale?e:n)).zoom}function T(){let t=document.createElement("div");t.style.cssText="position:fixed;visibility:hidden;width:90px;height:90px;overflow:scroll;scrollbar-width:auto",document.documentElement.append(t);let s=t.offsetWidth-t.clientWidth;return t.remove(),s}function W(){if(matchMedia("(pointer: coarse)").matches)return 1;let t="mozInnerScreenX"in window?"firefox":/^Apple/.test(navigator.vendor)?"safari":"chromium";return M({engine:t,mac:/Mac/.test(navigator.platform),windows:/Win/.test(navigator.platform),dpr:devicePixelRatio,inner:innerWidth,outer:outerWidth,screen:screen.height,avail:screen.availHeight,bar:t==="firefox"?T():0})}function E(){let t={w:1,h:1,zoom:1};if(typeof document>"u")return Object.defineProperties(t,{w:{get:()=>globalThis.innerWidth},h:{get:()=>globalThis.innerHeight}});let s=[],r=o=>{for(let i of o)i.media&&/\d+px/.test(i.media.mediaText)&&s.push([i,i.media.mediaText]),i.cssRules&&r(i.cssRules)};for(let o of document.styleSheets)r(o.cssRules);let c=document.documentElement.style,l=1;function f(){let o=W();if(Object.assign(t,{zoom:o,w:innerWidth*o,h:innerHeight*o}),o!==l){document.body.style.zoom=o===1?"":1/o;for(let[i,d]of s)i.media.mediaText=d.replace(/([\d.]+)px/g,(u,h)=>(h/o).toFixed(3)+"px");l=o}for(let[i,d]of[["--vw",t.w],["--vh",t.h],["--dvh",t.h]])o===1?c.removeProperty(i):c.setProperty(i,d/100+"px")}return f(),addEventListener("resize",f,{capture:!0}),t}var P=globalThis.dioramaView??(globalThis.dioramaView=E());})();</script>
+<!-- view-size:end -->
 <canvas id="c"></canvas>
 <aside id="cgkPanel" aria-label="Penerbangan Soekarno-Hatta" hidden>
   <button id="cgkToggle" aria-controls="cgkBody" aria-expanded="false">✈ CGK · Penerbangan</button>
@@ -546,7 +549,7 @@
 <div id="baseMap" aria-hidden="true">
 <!-- monas:start -->
 <svg aria-hidden="true" viewBox="-420 -420 840 840"
-  style="--span:min(100dvh,74.07407vw);transform:perspective(calc(var(--span) * 6.353102)) rotateX(55deg)"
+  style="--span:min(calc(100*var(--dvh)),calc(74.07407*var(--vw)));transform:perspective(calc(var(--span) * 6.353102)) rotateX(55deg)"
   fill="none" stroke-linejoin="round" stroke-linecap="round">
   <path fill="#144149" fill-rule="evenodd" d="M639,-1776 706,-1879 695,-1888 627,-1783 555,-1683 473,-1572 385,-1444 219,-1210 227,-1203 305,-1317 387,-1428 483,-1563 602,-1723ZM130,-2306 126,-2297 127,-2291 130,-2282 143,-2266 160,-2249 173,-2252 147,-2279 141,-2289 138,-2298 140,-2303 158,-2317 151,-2323ZM149,-2071 125,-2054 131,-2044 154,-2061 196,-2083 232,-2098 246,-2110 251,-2118 252,-2127 250,-2135 239,-2152 211,-2176 197,-2193 189,-2211 183,-2232 175,-2229 178,-2221 178,-2208 183,-2192 190,-2180 199,-2169 227,-2144 232,-2141 239,-2133 238,-2121 228,-2110ZM-194,-2348 -251,-2304 -249,-2298 -244,-2292 -238,-2290 -182,-2335ZM-191,-2350 -180,-2337 -10,-2475 -23,-2486 -84,-2439ZM-1157,-89 -1147,-93 -1288,-401 -1301,-395ZM-957,-3465 -979,-3475 -1154,-3121 -1209,-2930 -1522,-1625 -1625,-1161 -1673,-1100 -1796,-979 -1897,-863 -2042,-712 -2016,-705 -1641,-1110 -1606,-1164 -1586,-1240 -1520,-1515 -1434,-1898 -1332,-2294 -1193,-2908 -1177,-2949 -1141,-3008 -1118,-3096 -1087,-3191ZM-266,-2292 -420,-2165 -459,-2115 -623,-1940 -754,-1797 -797,-1754 -850,-1697 -887,-1657 -1016,-1759 -1078,-1806 -1132,-1835 -1144,-1840 -1169,-1848 -1247,-1866 -1339,-1892 -1347,-1861 -1319,-1856 -1189,-1823 -1141,-1809 -1105,-1797 -1081,-1787 -1065,-1776 -895,-1645 -970,-1535 -1070,-1384 -1132,-1295 -1121,-1288 -903,-1609 -881,-1639 -805,-1724 -786,-1743 -636,-1908 -449,-2105 -409,-2153 -253,-2278 -253,-2282 -262,-2291ZM-1472,-653 -1458,-649 -1485,-721 -1467,-776 -1273,-1062 -1133,-1275 -1144,-1283 -1222,-1159 -1479,-780 -1493,-752 -1492,-719 -1485,-685ZM-688,-87 -713,-66 -698,-51 -680,-78 -679,-82 -681,-84 -684,-87ZM-734,1 -727,-2 -721,-7 -717,-13 -715,-21 -716,-29 -719,-36 -725,-41 -732,-45 -739,-45 -747,-44 -754,-40 -759,-35 -762,-27 -762,-20 -760,-12 -756,-6 -749,-1 -742,1ZM-256,207 -184,145 -214,111 -285,172 -275,184 -265,174 -255,186 -266,195ZM194,176 216,158 194,132 172,151ZM-209,-343 -243,-314 -192,-254 -158,-283ZM85,-738 87,-735 90,-733 93,-732 96,-733 99,-735 100,-738 99,-742 97,-745 94,-746 91,-746 88,-744 86,-741ZM617,-694 762,-447 815,-350 829,-358 732,-529 640,-689 566,-806 553,-820 447,-919 342,-1013 279,-1073 227,-1140 222,-1143 217,-1142 211,-1137 211,-1132 244,-1092 292,-1039 536,-814 543,-809 554,-796ZM560,-145 579,-107 591,-77 604,-22 601,-9 609,13 628,-1 622,-33 604,-92 582,-141 571,-160 573,-164 731,-243 773,-268 806,-291 819,-308 821,-317 813,-318 802,-303 765,-273 687,-227 571,-177 562,-169 556,-157ZM272,-259 254,-281 197,-232 216,-210ZM299,-303 303,-300 309,-300 311,-303 311,-309 306,-312 302,-311 299,-307ZM579,-64 548,-75 534,-77 522,-76 506,-67 498,-59 493,-51 491,-41 494,-26 499,-19 572,15 603,-5 601,-9 604,-22 594,-62ZM568,247 554,253 528,260 458,305 442,314 408,327 381,340 372,349 366,358 361,371 360,385 363,403 367,418 384,410 379,392 378,383 379,373 383,365 390,357 400,348 416,341 448,329 467,320 504,295 561,267 582,258 600,255 629,253 671,245 683,242 690,237 693,232 698,218 702,201 700,191 692,179 641,109 631,89 632,78 641,55 646,48 653,45 719,40 748,34 775,41 804,32 819,-8 817,-41 834,-94 903,-193 905,-200 915,-217 925,-228 914,-239 909,-235 884,-208 807,-94 802,-65 795,-44 797,-23 790,-8 768,5 752,12 721,19 700,19 678,22 663,20 647,21 640,18 634,14 628,-1 609,13 613,35 604,64 605,77 612,93 624,117 631,128 688,196 688,210 682,217 676,222 657,227 596,239ZM794,20 784,27 780,28 777,27 774,25 772,21 775,15 785,7 792,8 794,12 795,15ZM866,259 857,254 854,259 860,269 864,271 867,261ZM944,205 940,210 941,221 946,232 953,243 961,252 975,262 983,265 996,266 1015,265 1034,257 1043,250 1044,245ZM1003,-288 981,-284 914,-239 925,-228 954,-244 987,-260 1008,-261 1384,-132 1778,-8 1800,-14 1860,-99 1846,-108 1793,-34 1783,-30 1771,-31 1386,-154ZM585,358 577,359 575,361 581,371 587,370ZM550,366 548,364 540,365 542,377 548,376ZM176,1161 187,1194 190,1212 206,1217 203,1200 186,1124 156,1042 154,1026 156,1008 159,1000 166,990 175,983 188,978 246,978 269,973 326,978 347,985 368,994 381,998 394,998 426,991 440,986 512,950 528,940 532,933 535,923 532,912 525,901 518,895 508,889 489,884 444,873 429,868 401,857 384,845 363,825 352,809 346,780 349,762 359,742 370,736 386,729 437,709 472,702 483,696 500,686 509,678 529,646 543,620 603,497 604,489 598,469 595,461 589,458 575,456 494,463 471,464 453,462 438,459 415,448 403,439 394,426 384,410 367,418 383,439 402,458 416,466 432,473 448,478 477,480 522,476 564,471 574,471 579,473 584,478 588,487 586,496 560,550 537,601 518,640 500,666 487,676 470,685 373,719 350,731 342,741 335,758 330,790 330,798 336,814 358,840 390,867 411,880 469,894 498,902 508,908 512,913 516,918 516,924 514,931 509,937 485,952 449,969 423,977 398,981 382,982 361,978 336,966 310,961 277,961 243,963 197,963 179,966 168,970 155,978 146,988 141,1001 138,1014 137,1029 142,1046 155,1080ZM29,1923 33,1937 47,1933 46,1921 45,1906 48,1900 56,1892 63,1887 73,1884 126,1873 141,1868 153,1861 177,1840 181,1833 184,1819 185,1807 177,1787 161,1764 110,1708 92,1694 42,1667 18,1657 -1,1650 -34,1642 -46,1635 -62,1621 -67,1614 -72,1597 -71,1587 -68,1570 -65,1537 -75,1462 -79,1443 -79,1407 -77,1392 -72,1377 -64,1364 -56,1354 -40,1342 -20,1330 5,1321 82,1297 108,1286 135,1274 178,1247 204,1223 206,1217 190,1212 186,1219 173,1232 161,1242 121,1263 80,1281 62,1287 -9,1305 -40,1322 -65,1342 -73,1352 -80,1362 -91,1391 -94,1406 -94,1421 -91,1461 -84,1500 -81,1533 -83,1577 -85,1606 -81,1619 -73,1632 -61,1644 -47,1652 -34,1658 -15,1663 3,1668 74,1701 87,1710 149,1771 158,1782 169,1806 170,1816 167,1826 160,1835 147,1847 134,1855 121,1859 66,1874 51,1879 41,1884 33,1892 30,1898 28,1908ZM47,1933 33,1937 75,2027 77,2042 73,2057 67,2069 51,2081 36,2089 10,2092 -44,2082 -80,2084 -86,2088 -92,2093 -106,2113 -117,2142 -118,2159 -109,2353 -100,2404 -86,2404 -92,2386 -96,2366 -98,2336 -98,2249 -100,2150 -96,2130 -87,2111 -80,2104 -71,2099 -60,2095 -37,2094 3,2104 20,2105 42,2101 62,2093 77,2081 82,2068 87,2051 89,2034ZM-100,1985 -128,1993 -125,2002 -123,2002 -126,1995 -105,1989 -102,1999 -97,1997ZM-588,235 -590,236 -592,239 -591,242 -589,244 -586,244 -583,243 -582,241 -583,238 -585,236ZM-1178,342 -1143,309 -1132,292 -1061,202 -1051,184 -1037,123 -1051,89 -1140,-83 -1151,-78 -1075,68 -1063,96 -1059,98 -1056,107 -1053,130 -1062,157 -1074,189 -1154,299 -1190,335 -1225,367 -1273,406 -1268,412ZM-285,2001 -312,1985 -320,1999 -293,2014ZM-23,2555 -63,2451 -86,2404 -100,2404 -55,2509 -22,2602 -22,2670 -31,2680 -55,2687 -55,2699 -43,2698 -21,2689 -14,2683 -9,2675 -7,2656 -7,2640 -12,2597 -15,2580Z"/>
   <path stroke="#284b50" stroke-width="10" d="M629,34 594,-95 564,-158 569,-168 691,-226 767,-270 803,-295 816,-314 820,-326 824,-353 587,-758 560,-799 546,-815 446,-903 302,-1040 225,-1126 217,-1142 212,-1152 206,-1172 207,-1179 214,-1195 223,-1207 478,-1568 603,-1737 701,-1884M-4,-2470 69,-2404 76,-2395 73,-2384 60,-2361 -62,-2169 -191,-1949"/>
@@ -855,7 +858,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=c355b6be5f');
+    const app = await import('./app.js?v=4fed441db4');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;
