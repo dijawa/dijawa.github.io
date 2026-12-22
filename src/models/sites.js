@@ -216,6 +216,25 @@ export function siteCatalog(network){
   return {sites,jumps};
 }
 
+// Dedicated models in the city centre, where buildings come from the core map.
+export function coreSite(x,z,h=0){
+  return districts.some(s=>{
+    if(!s.core||!s.clear&&h>s.h+5)return false;
+    const dx=x-s.x,dz=z-s.z,c=Math.cos(s.angle),r=Math.sin(s.angle);
+    const u=dx*c-dz*r,v=dx*r+dz*c;
+    return Math.abs(u)<s.w&&Math.abs(v)<s.d&&(!s.mask||s.mask(u,v));
+  });
+}
+
+// Drop generic blocks under a dedicated model. Towers above a podium remain.
+export function clearCore(buildings){
+  return buildings.filter(({rings:[p],h})=>{
+    let x=0,n=0;
+    for(let i=0;i<p.length;i+=2){x+=p[i];n+=p[i+1];}
+    return !coreSite(x*2/p.length,-n*2/p.length,h);
+  });
+}
+
 function samePlace(s,name,x,z){
   if(!s.name||Math.abs(s.x-x)>220||Math.abs(s.z-z)>220||Math.hypot(s.x-x,s.z-z)>=220)return false;
   const key=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');

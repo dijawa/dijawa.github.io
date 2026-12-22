@@ -32,7 +32,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,324);
+  assert.equal(jumps.size,388);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
@@ -215,4 +215,20 @@ test('replacing the Novotel tower preserves its podium and the neighbouring towe
   fitSites(tile,sites,()=>false);
   assert.equal(tile.count,1);
   assert.equal(tile.blocks[5],810);
+});
+
+test('Jakarta landmarks, malls, offices and hospitals replace their mapped blocks',()=>{
+  const ids=['ciputraMall','citos','artha','cempakaMas','bassura','saidah','candraNaya','marzuki','jiexpoTheatre',
+    'poi3','gandaria8','southQ1','tzuPodium','siloamSim','yarsi','herminaKmy'];
+  for(const id of ids){
+    const s=sites.find(site=>site.id===id);
+    assert.ok(jumps.has(id),id);
+    assert.ok(s.contains(s.x,s.z),id);
+    assert.match(jumps.get(id).group,/^Jakarta · /);
+  }
+  for(const prefix of ['gpTower','kcTower','bayTower'])
+    assert.ok(sites.filter(s=>s.id.startsWith(prefix)).length>=5,prefix);
+  // The Mori overlay only adds a crown to the detailed tower tile.
+  const mori=sites.find(s=>s.id==='mori');
+  assert.equal(mori.contains(mori.x,mori.z),false);
 });

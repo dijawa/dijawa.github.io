@@ -12,7 +12,7 @@ import { regionalDeck } from '../src/flyovers.js';
 import { clipYard } from '../src/dki.js';
 
 const read=file=>JSON.parse(gunzipSync(readFileSync(new URL('../data/'+file+'.bin.gz',import.meta.url))));
-const data=read('infrastructure'),network=prepareNetwork(read('transit'));
+const data={...read('infrastructure'),dining:read('dining')},network=prepareNetwork(read('transit'));
 const world=new THREE.Group(),view=new Viewport(),jumps=new Map();
 const controls=infrastructure(data,world,view,network,jumps);
 const schedule=timetable(network.routes);

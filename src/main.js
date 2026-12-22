@@ -13,9 +13,9 @@ import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
 import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
-import { siteCatalog, mountSites } from './models/sites.js';
+import { siteCatalog, mountSites, clearCore, coreSite } from './models/sites.js';
 import { streets } from './models/utilities.js';
-import { loadInfrastructure, infrastructure, lotIndex } from './infrastructure.js';
+import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces } from './infrastructure.js';
 import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces } from './places.js';
@@ -608,8 +608,8 @@ async function buildMap() {
   Object.assign(G,masonryTextures(renderer));
   updateDetails = details;
   addFlyovers(world,viewport,flyovers);
-  const inLot=lotIndex([...props.lots,...props.life]);
-  D.buildings=D.buildings.filter(b=>{
+  const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining)]);
+  D.buildings=clearCore(D.buildings).filter(b=>{
     if(b.h>12)return true;
     const p=b.rings[0];
     let x=0,n=0;
@@ -634,7 +634,7 @@ async function buildMap() {
   $('stage').textContent = 'Menanam pepohonan…';
   await raf();
   const onDeck=deckIndex(flyovers);
-  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4));
+  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4)||coreSite(x,-n));
   D.trees=null;
   await raf();
   $('stage').textContent = 'Menyiapkan lalu lintas…';
@@ -659,13 +659,14 @@ async function build() {
   prepareNetwork(network,flyovers);
   destinations=siteCatalog(network);
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
+  places.push(...diningPlaces(props.dining));
   updateSites=mountSites(destinations,viewport,tall,world,places,$('region'));
   transit = createTransit(world,viewport,network);
   // JIS has a higher label supplied by its stadium tile.
   updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
     if (r.stop) return transit.selectStop(r.stop);
     const target = new THREE.Vector3(r.x,r.d ? 0 : r.y * tall.scale.y * .38,r.z);
-    const distance = r.d ?? Math.max(275, r.y * tall.scale.y * 1.75);
+    const distance = r.d ?? Math.max(r.kind==='food' ? 48 : 275, r.y * tall.scale.y * 1.75);
     flyTo(target, Math.min(viewDistance(), distance));
   },transit);
   updatePedestrians = createPedestrians(world, routes);

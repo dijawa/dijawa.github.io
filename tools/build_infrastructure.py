@@ -26,13 +26,7 @@ def storefront(kind, name):
             return 'kimia'
         if re.search(r'k[- ]?24', text):
             return 'k24'
-    if kind in ('restaurant','cafe','fast_food','food_court'):
-        for word,key in [('pecel lele','lele'),('angkring','angkringan'),('warteg','warteg'),
-                         ('padang','padang'),('warkop','warkop'),('kopi','kopi'),('coffee','kopi')]:
-            if word in text:
-                return key
-        if kind == 'fast_food':
-            return 'fastfood'
+    # Restaurants keep their own names and designs. See build_dining.py.
     if kind in ('post_office','logistics','courier','company'):
         for word,key in [('jne','jne'),('j&t','jnt'),('sicepat','sicepat')]:
             if word in text.replace(' ',''):

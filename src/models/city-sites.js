@@ -123,7 +123,7 @@ function mosque(k){
   }
 }
 
-function facade(k,p,h,style,accent,edges){
+export function facade(k,p,h,style,accent,edges){
   const {w,d}=p;
   if(style==='walkway'){
     k.box(0xdacab1,0,.26,0,114,.51,6);

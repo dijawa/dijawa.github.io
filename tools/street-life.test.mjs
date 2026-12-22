@@ -7,6 +7,7 @@ import { destination } from '../src/models/destinations.js';
 import { roadside } from '../src/models/roadside.js';
 import { brands } from '../src/models/shops.js';
 import { lifeModel, collections } from '../src/models/street-life.js';
+import { diningCell } from '../src/models/dining.js';
 import { industrialSites } from '../src/models/industry.js';
 import { governmentSites, governmentViews } from '../src/models/government.js';
 import { streets } from '../src/models/utilities.js';
@@ -14,6 +15,7 @@ import { angkotColor } from '../src/traffic.js';
 import { lotIndex } from '../src/infrastructure.js';
 import { release } from '../src/viewport.js';
 
+const dining=JSON.parse(gunzipSync(readFileSync(new URL('../data/dining.bin.gz',import.meta.url))));
 const data=JSON.parse(gunzipSync(readFileSync(new URL('../data/infrastructure.bin.gz',import.meta.url))));
 function check(model){
   const bounds=new THREE.Box3().setFromObject(model);
@@ -36,9 +38,9 @@ test('every retail, food, dispatch and civic preset has mapped examples and vali
   assert(lots.every(row=>Object.hasOwn(brands,row[4])));
   assert(lots.some(row=>row[4]==='mini'));
   for(const [,options] of collections)for(const key of Object.keys(options)){
-    const row=lots.find(r=>r[4]===key);
+    const row=lots.find(r=>r[4]===key),food=dining.find(r=>r[3]===key&&r[4]===0);
     for(const detail of [true,false]){
-      const model=row?roadside([{kind:'lots',row}],detail):plot(key,detail);
+      const model=row?roadside([{kind:'lots',row}],detail):food?diningCell([food],detail):plot(key,detail);
       if(row){
         const {facade}=model.children[0].geometry.attributes;
         assert(facade.array.some((v,i)=>i%3===2 && v===5),key);
