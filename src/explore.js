@@ -27,6 +27,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
   const lens=new THREE.PerspectiveCamera(70,1,.26,740);
   const panel=$('explorePanel'),form=$('saveView'),keys=new Set();
   const eye=new THREE.Vector3(),forward=new THREE.Vector3(),delta=new THREE.Vector3();
+  let reel=null;
   let mode='',yaw=0,pitch=0,drag,step=0,run,elapsed=0,index=0,items=[];
   try{items=favoriteList(localStorage.getItem(key));}catch{}
   function open(show,message=''){
@@ -68,6 +69,21 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     controls.enabled=true;keys.clear();drag=null;traffic.follow=null;
     cancel();
     if(note)open(true,note);
+    const ended=reel?.end;
+    reel=null;
+    $('stopRide').textContent='Keluar';
+    ended?.();
+  }
+  // Hand the camera to a tour. step() moves it and returns the title, or nothing
+  // when the tour is over.
+  function film(next){
+    exit();
+    transit.track(null);cancel();open(false);
+    reel=next;mode='film';
+    document.body.dataset.ride=mode;
+    controls.enabled=false;
+    $('ride').hidden=false;
+    $('stopRide').textContent=next.stop;
   }
   $('stopRide').onclick=()=>exit();
   function visit(){
@@ -111,7 +127,10 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
   }
   for(const button of $('modesCamera').children)button.onclick=()=>start(button);
   addEventListener('keydown',e=>{
-    if(e.code==='Escape'){exit();open(false);return;}
+    if(e.code==='Escape'){
+      // Leave the panel behind a tour open.
+      if(mode==='film')e.preventDefault();
+      exit();open(false);return;}
     if(!mode||e.ctrlKey||e.metaKey||e.altKey||!/^Key[WASDQE]$/.test(e.code))return;
     keys.add(e.code);e.preventDefault();
   });
@@ -135,6 +154,12 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
   function update(dt){
     if(!mode)return;
     elapsed+=dt;
+    if(mode==='film'){
+      const title=reel.step(dt);
+      if(!title)exit();
+      else if($('rideName').textContent!==title)$('rideName').textContent=title;
+      return;
+    }
     if(mode==='tour'){
       if(elapsed>=7){elapsed=0;visit();}
       else if(elapsed>1.65)camera.position.sub(controls.target).applyAxisAngle(camera.up,dt*.14).add(controls.target);
@@ -184,5 +209,5 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     items.push({name:name.slice(0,60),pos:pos.toArray(),tgt:tgt.toArray()});
     save();
   }
-  return {update,exit,add,close:()=>open(false),get mode(){return mode;}};
+  return {update,exit,add,film,close:()=>open(false),get mode(){return mode;}};
 }

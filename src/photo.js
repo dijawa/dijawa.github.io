@@ -14,7 +14,7 @@ export function cropFrame(width,height,ratio,controls=0){
 export const shotRatio=(frame,current,limit)=>Math.max(current,Math.min(limit,2160/Math.max(frame.w,frame.h)));
 
 // Map data requires attribution wherever the picture ends up.
-function credit(ctx,w,h){
+export function credit(ctx,w,h){
   const size=Math.max(11,Math.round(Math.min(w,h)*.016));
   ctx.font='600 '+size+'px system-ui, sans-serif';
   ctx.textAlign='right';

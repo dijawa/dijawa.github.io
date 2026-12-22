@@ -74,6 +74,6 @@ test('placed objects stand on the ground with finite geometry',()=>{
 
 test('the page has every element the games use',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  for(const id of ['gameBar','gameText','gameExtra','gameButtons','gameTitle','gameClose','playHunt','playQuiz','playBuild'])
+  for(const id of ['gameBar','gameText','gameExtra','gameButtons','gameTitle','gameClose','playTour','tourFrame','playHunt','playQuiz','playBuild'])
     assert.ok(html.includes('id="'+id+'"'),id);
 });
