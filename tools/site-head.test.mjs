@@ -39,3 +39,15 @@ test('every icon named in the page exists',()=>{
   for(const [,name] of read('index.html').matchAll(/data-icon="([\w-]+)"/g))
     assert.match(icons,new RegExp('\\b'+name+":'M"),name);
 });
+
+test('the about popup has a picture and a view for every city',async()=>{
+  const {cityViews}=await import('../src/about.js');
+  const html=read('index.html').split('<dialog id="about"')[1].split('</dialog>')[0];
+  const cities=[...html.matchAll(/data-city="(\w+)"/g)].map(m=>m[1]);
+  assert.deepEqual(cities,Object.keys(cityViews));
+  for(const [,file] of html.matchAll(/(?:src|href)="((?!https:)[^"]+)"/g))assert.ok(existsSync(new URL(file,root)),file);
+  for(const [tag] of html.matchAll(/<img[^>]+>/g))assert.match(tag,/loading="lazy"/);
+  // The README lists the same counts.
+  const readme=read('README.md');
+  for(const n of ['7.903','1.159'])assert.ok(html.includes(n)&&readme.includes(n),n);
+});
