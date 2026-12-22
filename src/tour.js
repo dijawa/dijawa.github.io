@@ -233,9 +233,11 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
     if(busy)return;
     busy=true;
     let maker=null;
+    toast('Menyiapkan render…');
     try{maker=await createRenderer(canvas,shapes[shape],+fps,phone);}catch(e){console.warn(e);}
     busy=false;
     if(!maker)return toast('Browser ini belum bisa merender. Pilih Rekam langsung.');
+    if(!maker.sharp)toast('Pengode video di browser ini kurang tajam. Chrome atau Edge memberi hasil lebih baik.');
     resolution(maker.scale);
     api.clip=maker;
     let started=0;
