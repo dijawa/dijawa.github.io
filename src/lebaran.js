@@ -1,4 +1,4 @@
-// The week of Lebaran: the exodus on the toll roads and the eve parade.
+// Seasonal events: when they start, and the exodus in the week before Lebaran.
 const hijri=new Intl.DateTimeFormat('en-u-ca-islamic-civil-nu-latn',{month:'numeric',day:'numeric',timeZone:'Asia/Jakarta'});
 const DAY=86400000;
 
@@ -17,6 +17,7 @@ export function calendarDay(now){
 // Events that start by themselves. `h` is the hour on the clock of the diorama.
 export const seasons={
   newyear:(d,h)=>d.date==='12-31'&&h>=18||d.date==='01-01'&&h<1,
+  natal:(d,h)=>d.date==='12-24'&&h>=17||d.date==='12-25'&&h<22,
   mudik:d=>d.lebaran!==null&&d.lebaran>=1,
   takbiran:(d,h)=>d.lebaran===1&&h>=18.5||d.lebaran===0&&h<1
 };

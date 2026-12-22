@@ -26,11 +26,14 @@ export const eventSites=[
     {road:true,reach:330,view:[22590,9893,128,-50,27,3],start:7.5}],
   // One-way street between the mosque and the cathedral, local +X follows the traffic.
   ['takbiran','takbiran','Malam Takbiran',-262,-1277,1.23,115.4,96,9,34,20,24,'Antara Istiqlal dan Katedral',
-    {road:true,reach:260,closure:[104,7.5],view:[-325,-1250,176,48,27,18],portrait:[-270,-1262,112,34,30,2],start:19.5}]
+    {road:true,reach:260,closure:[104,7.5],view:[-325,-1250,176,48,27,18],portrait:[-270,-1262,112,34,30,2],start:19.5}],
+  // The yard of the cathedral, local +Z points away from its front.
+  ['natal','natal','Malam Natal',-246.37,-1305.93,1.3,-63,37,16,75,8,26,'Halaman Gereja Katedral',
+    {reach:90,view:[-243,-1306,102,-52,26,17],portrait:[-245,-1306,84,-60,26,17],start:19}]
 ].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location,extra],i)=>({
   id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
   bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
-  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a'})[kind],...extra
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f'})[kind],...extra
 }));
 
 export function setupEvents(scene, focusSite) {
@@ -127,7 +130,7 @@ export function setupEvents(scene, focusSite) {
       }
       return false;
     },
-    update(camera,view,dt,{minutes,night=0,boom,drum}={}) {
+    update(camera,view,dt,{minutes,night=0,boom,drum,bell}={}) {
       elapsed+=dt;
       if(minutes!==undefined)calendar(minutes);
       placed.length = 0;
@@ -141,7 +144,10 @@ export function setupEvents(scene, focusSite) {
           if(view.height<900)model.update(elapsed,view.eco);
           const burst=model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});
           if(burst)boom?.(burst);
-          if(model.beat?.(elapsed))drum?.(Math.max(0,1-view.height/700));
+          const near=Math.max(0,1-view.height/700);
+          if(model.beat?.(elapsed))drum?.(near);
+          const note=model.toll?.(site.elapsed);
+          if(note!==undefined)bell?.(note,near);
         }
         marker.hidden = !labels;
         if (!labels) continue;
@@ -154,7 +160,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran'].includes(site.kind)) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal'].includes(site.kind)) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;

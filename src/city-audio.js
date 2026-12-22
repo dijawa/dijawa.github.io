@@ -237,6 +237,21 @@ export function createCityMixer(ctx) {
     note(buses.fireworks,'sine',t,.62,[118,74,58],.5*level,0,0,.012);
     note(buses.fireworks,'sine',t,.09,[410,190],.12*level,0,0,.02);
   }
+  // A bronze bell: partials that are not quite harmonic and fade one by one.
+  // The large one tolls at 0 hertz, the small ones carry a tune.
+  function bell(hz,level){
+    const t=ctx.currentTime+.02,big=!hz,base=hz||196;
+    const partials=big?[[.5,.5,4.2],[1,1,3.4],[1.19,.55,2.6],[1.5,.4,2],[2,.5,1.6],[2.74,.22,.9]]:[[1,1,2.1],[2.01,.34,1.2],[3.02,.13,.6],[4.2,.07,.35]];
+    for(const [ratio,volume,length] of partials){
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.frequency.value=base*ratio;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(volume*level*(big?.13:.075),t+.006);
+      gain.gain.exponentialRampToValueAtTime(.0002,t+length);
+      osc.connect(gain).connect(buses.fireworks);
+      osc.start(t);osc.stop(t+length);
+    }
+  }
   function effect(kind){
     const t=ctx.currentTime+.03;
     const chord=(base,start,length,volume=.05)=>{
@@ -255,7 +270,7 @@ export function createCityMixer(ctx) {
       note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
     }
   }
-  return {update,effect,boom,drum,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  return {update,effect,boom,drum,bell,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -350,6 +365,9 @@ export function setupCityAudio(icon) {
     },
     drum(level) {
       if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.drum(level);
+    },
+    bell(hz,level) {
+      if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.bell(hz,level);
     },
     update(traffic,weather,hour,height,drops) {
       mixer.update(soundMix(traffic,weather,hour,height,drops),settings);
