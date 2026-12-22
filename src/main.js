@@ -605,7 +605,9 @@ async function buildMap() {
   addFlyovers(world,viewport,flyovers);
   const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel)]);
   Object.assign(clearings,{lots:fuelLots(props.fuel),old:props.cleared});
+  for(const i of props.razed)D.buildings[i].razed=true;
   D.buildings=clearCore(D.buildings).filter(b=>{
+    if(b.razed)return false;
     if(b.h>12)return true;
     const p=b.rings[0];
     let x=0,n=0;

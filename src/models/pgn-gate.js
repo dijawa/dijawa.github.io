@@ -85,7 +85,9 @@ export function addGate(group,{box,pane,circle,clump}) {
     for(let i=0;i<Math.round(length/.42);i++) box(iron,from+.2+i*.42,2.7,line,.055,1.55,.055);
     for(let i=0;i<length/1.5;i++) clump(i%2?0x3f6a30:0x557f3a,from+.8+i*1.5,1.85,line-1.15,1.75,1.35+.25*Math.sin(i*2.3),1.2,i);
   }
-  fence(-80,left-4.2);
+  // The gas station (tools/build_fuel.py) opens to the street in between.
+  fence(-80,-73);
+  fence(-41,left-4.2);
   fence(right+.9,90);
   // Stone planters where the fence meets the driveway, with green handrails.
   for(const [x,s] of [[left-2.2,-1],[right+2.6,1]]) {
@@ -167,7 +169,7 @@ export function addGate(group,{box,pane,circle,clump}) {
   box(0x1d62ae,left-.1,2.7,line+.68,.85,.7,.08);
 
   // Shade trees and low palms between the fence and the pavement.
-  [[-68,53.4],[-44,53],[-14,53.6],[-1,53],[12,53.4],[25,53],[60,52.8],[71,53.2],[83,52.6]].forEach(([x,z],i)=>{
+  [[-14,53.6],[-1,53],[12,53.4],[25,53],[60,52.8],[71,53.2],[83,52.6]].forEach(([x,z],i)=>{
     const h=5.2+.9*Math.sin(i*2.1);
     circle(0x5d4a3a,x,h/2+.6,z,.75,h);
     for(let j=0;j<9;j++) {

@@ -12,6 +12,8 @@ import { fuelPlaces } from '../src/infrastructure.js';
 import { clearLots, tileScale } from '../src/details.js';
 import { parkingPose } from '../src/parking.js';
 import { release } from '../src/viewport.js';
+import { decodeJakpus } from '../src/jakpus.js';
+import { gate } from '../src/models/pgn-gate.js';
 
 const json=file=>JSON.parse(gunzipSync(readFileSync(new URL('../data/'+file+'.bin.gz',import.meta.url))));
 const rows=json('fuel'),fixed=json('infrastructure');
@@ -113,4 +115,38 @@ test('a building in a detailed tile goes as a whole, with what stands on its roo
   assert.deepEqual([...geometry.index.array],[9,10,11]);
   assert(fixed.cleared.length>29);
   assert(fixed.cleared.every(r=>r.length===6));
+});
+
+test('no building of Central Jakarta cuts into a forecourt or a shop',()=>{
+  const {buildings}=decodeJakpus(gunzipSync(readFileSync(new URL('../data/jakpus.bin.gz',import.meta.url))));
+  const razed=new Set(fixed.razed),grid=new Map();
+  assert(razed.size>50);
+  buildings.forEach((b,i)=>{
+    if(razed.has(i))return;
+    const p=b.rings[0],n=p.length;
+    for(let j=0;j<n;j+=2){
+      // Walk along the walls, in the coordinates that the page draws.
+      const x=p[j],y=p[j+1],dx=p[(j+2)%n]-x,dy=p[(j+3)%n]-y,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)));
+      for(let k=0;k<steps;k++){
+        const u=x+dx*k/steps,v=y+dy*k/steps,key=Math.floor(u/40)+','+Math.floor(v/40);
+        if(!grid.has(key))grid.set(key,[]);
+        grid.get(key).push([u,v,b.h,i]);
+      }
+    }
+  });
+  const inside=(x,n,a,w,d,least,label)=>{
+    const c=Math.cos(a),s=Math.sin(a),g=Math.floor(x/40),h=Math.floor(n/40);
+    for(let i=g-1;i<=g+1;i++)for(let j=h-1;j<=h+1;j++)for(const [u,v,height,id] of grid.get(i+','+j)??[])
+      if(height>least)assert(!(Math.abs((u-x)*c+(v-n)*s)<w-1&&Math.abs((v-n)*c-(u-x)*s)<d-1),label+' '+id);
+  };
+  for(const r of rows)inside(...r.slice(0,3),...forecourts[r[4]],0,'station '+r);
+  for(const r of json('dining'))if(r[4]<3)inside(...r.slice(0,3),...plots[r[4]],12,'shop '+r);
+});
+
+test('the station of PGN stands between its car park and the street',()=>{
+  const row=rows.find(r=>/PGN Ketapang/.test(r[6])),[x,n,a,,size]=row,[w,d]=forecourts[size];
+  const c=Math.cos(.091),s=Math.sin(.091),u=(x+2222.5)*c-(-n+2372)*s,v=(x+2222.5)*s+(-n+2372)*c;
+  assert.equal(a,.091);
+  assert(v-d>34&&v+d<gate.road,[v-d,v+d].join());
+  assert(u-w>-73&&u+w<-41,[u-w,u+w].join());
 });

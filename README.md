@@ -142,11 +142,11 @@ Nama 7.903 restoran, kafe, kedai, dan toko roti berasal dari OpenStreetMap. Seki
 
 Graha Pertamina di Medan Merdeka Timur memakai model sendiri di `src/models/pertamina.js`: dua menara, papan logo, taman dengan huruf emas, dan gerbang. Bangunan lama di petak rinci dilepas saat petak dimuat.
 
-Desain 47 merek ada di `src/models/dining-designs.js`: warna, tulisan nama, dan bentuk gerai umum tanpa logo. Gerai tanpa merek memakai bentuk menurut jenis masakan yang ditebak dari namanya. Bentuk tiap cabang bisa berbeda dari aslinya. Setelah memperbarui petak peta, jalan, `infrastructure.bin.gz`, atau lokasi model, jalankan `python tools/build_dining.py` dengan cache OpenFreeMap z14, lalu `python tools/build_fuel.py` dan `node tools/clear_fuel.mjs`.
+Desain 47 merek ada di `src/models/dining-designs.js`: warna, tulisan nama, dan bentuk gerai umum tanpa logo. Gerai tanpa merek memakai bentuk menurut jenis masakan yang ditebak dari namanya. Bentuk tiap cabang bisa berbeda dari aslinya. Setelah memperbarui petak peta, jalan, `infrastructure.bin.gz`, atau lokasi model, jalankan `python tools/build_dining.py` dengan cache OpenFreeMap z14, lalu `node tools/clear_fuel.mjs tall`, `python tools/build_fuel.py`, dan `node tools/clear_fuel.mjs`.
 
 Peta memuat 1.159 SPBU dan SPBG: 864 Pertamina, 177 Shell, 57 bp, 39 Vivo, 3 Mobil, dan 19 SPBG. Empat rest area tol punya pompa sendiri di modelnya. Pilih kategori **SPBU dan SPBG** di **Tampilan → Label lokasi**, atau cari **SPBU Pertamina**, **SPBU Shell**, **SPBU bp**, **SPBU Vivo**, dan **SPBG**. Tiap merek punya kanopi, logo, dispenser, papan jalur, totem harga, dan toko sendiri di `src/models/fuel.js`, digambar sebagai mesh menurut foto stasiun di Jakarta. Nomor stasiun tampil di totem bila tercatat. Tata letak tiap cabang mengikuti satu dari tiga ukuran lahan, jadi bisa berbeda dari aslinya.
 
-Lokasi digabung dari OpenStreetMap dan Overture Places. Titik tanpa merek digambar sebagai Pertamina. Sebagian titik hanya berupa alamat, sehingga stasiun ditaruh di tepi jalan terdekat yang kosong. Pertamini, agen elpiji, dan SPKLU tidak ikut. Untuk memperbaruinya, jalankan `python tools/build_fuel.py fetch`, lalu `python tools/build_fuel.py` dan `node tools/clear_fuel.mjs`.
+Lokasi digabung dari OpenStreetMap dan Overture Places. Titik tanpa merek digambar sebagai Pertamina. Sebagian titik hanya berupa alamat, sehingga stasiun ditaruh di tepi jalan terdekat yang kosong. Pertamini, agen elpiji, dan SPKLU tidak ikut. Untuk memperbaruinya, jalankan `python tools/build_fuel.py fetch`, lalu `node tools/clear_fuel.mjs tall`, `python tools/build_fuel.py`, dan `node tools/clear_fuel.mjs`.
 
 Kelompok **Jakarta · Pusat belanja**, **Perkantoran**, **Rumah sakit**, dan **Seni dan sejarah** memuat mal seperti Ciputra, Citos, dan Artha Gading, perkantoran Pondok Indah dan TB Simatupang, Tzu Chi PIK, Menara Saidah, Candra Naya, Taman Ismail Marzuki, serta JIExpo (`src/models/jakarta-sites.js`). Denahnya mengikuti peta. Fasad, warna, papan nama, dan ketinggian yang tidak tercatat merupakan perkiraan. Untuk menambah denah tanpa mengubah yang lama, isi `CENTRES` lalu jalankan `python tools/build_districts.py --missing`.
 
@@ -208,7 +208,7 @@ Kelompok **Pemerintahan** memiliki 21 pintasan. Cari **MPR**, **KPK**, **BUMN**,
 
 ### Toko, fasilitas umum dan kawasan industri
 
-Pintasan tiap jenis usaha atau fasilitas membuka satu lokasi contoh. Dari 1.336 minimarket, 1.140 memakai merek yang dikenali dari nama di peta dan 196 memakai papan generik. Ada pula 3.286 titik kuliner, apotek, sekolah, klinik, pasar, ekspedisi dan fasilitas lainnya. Posisi disesuaikan dengan ruang di tepi jalan. Perbesar tampilan untuk melihat rak, gerobak, parkiran motor, papan toko dan kabel antartiang.
+Pintasan tiap jenis usaha atau fasilitas membuka satu lokasi contoh. Dari 1.335 minimarket, 1.140 memakai merek yang dikenali dari nama di peta dan 195 memakai papan generik. Ada pula 3.286 titik kuliner, apotek, sekolah, klinik, pasar, ekspedisi dan fasilitas lainnya. Posisi disesuaikan dengan ruang di tepi jalan. Perbesar tampilan untuk melihat rak, gerobak, parkiran motor, papan toko dan kabel antartiang.
 
 Cari **Pasar pagi dan pasar malam** lalu geser jam simulasi. Pengunjung pagi muncul pukul 04.00–12.00 WIB. Lampu dan keramaian malam muncul pukul 17.00–01.00 WIB. Cari **MM2100**, **EJIP** atau **Delta Silicon** untuk melihat trailer, forklift dan cerobong pabrik. Warna angkot, jadwal kegiatan, kendaraan dan tata letak gudang merupakan ilustrasi.
 
