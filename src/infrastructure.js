@@ -4,13 +4,27 @@ import { powerGrid } from './models/utilities.js';
 import { roadside, crossingModel, tollModel, signalModel } from './models/roadside.js';
 import { collections, lifeModel } from './models/street-life.js';
 import { destination } from './models/destinations.js';
+import { diningCell, plots } from './models/dining.js';
 import { streetActivity } from './street-activity.js';
 import { signalPhase } from './junctions.js';
 
 export async function loadInfrastructure(){
-  const response=await fetch('data/infrastructure.bin.gz');
-  if(!response.ok)throw Error('Gagal memuat infrastruktur');
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  const [data,dining]=await Promise.all(['infrastructure','dining'].map(async name=>{
+    const response=await fetch('data/'+name+'.bin.gz');
+    if(!response.ok)throw Error('Gagal memuat infrastruktur');
+    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  }));
+  return {...data,dining};
+}
+
+// Kerbside signs and labels inside malls leave the mapped buildings in place.
+export function diningLots(rows){
+  return rows.filter(r=>r[4]<2).map(([x,n,a,key,form])=>[x,n,a,key,...plots[form]]);
+}
+
+// Name restaurants on the map only once their storefronts can be recognised.
+export function diningPlaces(rows){
+  return rows.map(([x,n,,,form,name])=>[name,x,-n,'food',4,form===2?6:9]);
 }
 
 // Distances use the same centre-of-consist convention as transit.update.
@@ -92,6 +106,10 @@ function mountLife(data,world,view,jumps){
     if(!examples.has(brand))examples.set(brand,[]);
     examples.get(brand).push([x,n,a,7]);
   }
+  for(const [x,n,a,key,form] of data.dining)if(form===0){
+    if(!examples.has(key))examples.set(key,[]);
+    examples.get(key).push([x,n,a,7]);
+  }
   for(const [group,options] of collections)for(const [key,[name]] of Object.entries(options)){
     const rows=examples.get(key);
     if(!rows)continue;
@@ -111,6 +129,9 @@ function mountLife(data,world,view,jumps){
 export function infrastructure(data,world,view,network,jumps){
   powerGrid(world,view,data.power);
   const updateLife=mountLife(data,world,view,jumps);
+  view.batch(world,data.dining.filter(r=>r[4]<3),([x,n])=>mapBounds([x,n],14,11),
+    (items,mode)=>diningCell(items,mode===2),
+    {level:v=>v.height>(v.eco?900:2100)?0:v.height<(v.eco?270:520)?2:1},260);
   const fixed=[];
   for(const kind of ['lots','sign','jpo'])for(const row of data[kind])fixed.push({kind,row});
   view.batch(world,fixed,({row:[x,n]})=>mapBounds([x,n],15,42),

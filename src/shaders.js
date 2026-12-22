@@ -148,6 +148,7 @@ export function districtMaterial() {
     vWall = vec2(abs(normal.x) > .5 ? position.z * depth : position.x * width, position.y * h);
     vBlock = vec2(h, instanceMatrix[3].x*.213 + instanceMatrix[3].z*.171);
     vFacadeN = normalize(mat3(instanceMatrix) * (normal / vec3(width,h,depth)));
+    // Tall blocks flatten the hipped roof below, so light it as a flat one.
     if (normal.y > .1 && h > 11.) vFacadeN = vec3(0.,1.,0.);
     `,vary,`
     float id = 1. + fract(abs(vBlock.y)) * 49.;
@@ -157,6 +158,7 @@ export function districtMaterial() {
     diffuseColor.rgb = facade(id,H,0.,vWall,vFacadeN,roof,style);`, `
     if (position.y > 1.) {
       float hRoof = instanceMatrix[1].y;
+      if (hRoof > 11.) vNormal = normalize(normalMatrix * vec3(0.,1.,0.));
       transformed.y = hRoof > 11. ? 1. : 1. + min(.36, length(instanceMatrix[2].xyz)*.22/hRoof);
     }`);
 }

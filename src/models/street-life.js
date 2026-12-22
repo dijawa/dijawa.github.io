@@ -1,18 +1,13 @@
 ﻿import * as THREE from 'three';
 import { motorcycle, shop, brands } from './shops.js';
+import { presets as dining } from './dining-designs.js';
 
 const white=0xf7eed9,glass=0x315168,coal=0x30343d,red=0xc73a28,green=0x177858;
 const blue=0x2476a5,gold=0xf3b53f,wood=0x945f3d;
 const ball=new THREE.IcosahedronGeometry(.5,1);
 const wheel=new THREE.CylinderGeometry(.5,.5,1,10).rotateZ(Math.PI/2);
-const umbrella=new THREE.ConeGeometry(.5,1,8);
 const barrel=new THREE.CylinderGeometry(.5,.5,1,12);
 
-const dining={
-  warteg:['Warteg',green],padang:['Rumah Makan Padang',red],lele:['Pecel Lele',gold],
-  angkringan:['Angkringan',wood],warkop:['Warkop',0x284c77],kopi:['Kedai Kopi',0x684937],
-  fastfood:['Restoran cepat saji',red]
-};
 const civic={
   police:['Kantor Polisi',0x53493e],polsek:['Polsek',0x53493e],pospol:['Pos Polisi',0x53493e],
   fire_station:['Pemadam Kebakaran',red],hospital:['Rumah Sakit',0x0d8d84],
@@ -68,45 +63,6 @@ function cart(k,x,z,title,color){
   box(wood,x,2.56,z+.51,1.95,.08,.1);
   text(title,x,2.05,z+.48,1.81);
   person(k,x-.4,z-.87,white);
-}
-
-function cafe(k,id){
-  const [title,color]=dining[id],tent=id==='angkringan'||id==='lele';
-  const {box,text,shape,light,beam}=k;
-  box(0xb8aa91,0,.74,0,14,.72,12);
-  if(tent){
-    for(const s of [-1,1]){
-      box(color,s*2.9,4.65,-1,5.85,.24,8.9);
-      for(const z of [-4.8,3.2])box(coal,s*5.55,2.9,z,.15,3.9,.15);
-    }
-    box(white,0,3.99,3.3,11.6,1.24,.13);
-    for(let i=-4;i<=4;i++)light(0xffc871,i*1.18,3.17,3.34,.23,.26,.23);
-    cart(k,-3,1,id==='lele'?'LELE':'SATE',color);
-  }else{
-    box(id==='kopi'?wood:white,0,3.45,-2.52,12.96,4.92,6.47);
-    box(glass,0,3.08,.74,11.8,3.81,.17);
-    box(color,0,5.12,1.7,13.25,.32,2.4);
-    box(color,0,5.92,2.77,13.25,1.45,.38);
-    if(id==='padang'){
-      for(const s of [-1,1])for(let i=0;i<9;i++){
-        const a=i/8,b=(i+1)/8;
-        box(0x994828,s*(a+b)*3.45,6.51+1.5*a**3,2.41,.89,.62+3*a**3,.42);
-        beam(0x743622,[s*a*6.9,6.8+a**3*3,2.52],[s*b*6.9,6.8+b**3*3,2.52],.24);
-      }
-    }
-    if(id==='fastfood')for(let i=-5;i<=5;i++)box(i%2?red:white,i*1.16,4.87,2.93,1.16,.43,.2);
-    box(wood,-3,1.82,1.28,4.81,1.47,1.13);
-    for(let i=-5;i<=5;i++)shape(barrel,i%2?white:gold,-3+i*.39,2.66,1.4,.33,.22,.33);
-    person(k,-2,.93,white);
-  }
-  text(title.toUpperCase(),0,tent?4:5.93,tent?3.38:2.99,tent?7:8.46,0,'#373e36');
-  if(!k.detail)return;
-  for(const x of [1.05,4.13]){
-    table(k,x,2.26);
-    person(k,x+.65,3.23,x>2?blue:red,coal,.86);
-  }
-  for(let j=0;j<3;j++)motorcycle(box,-5+j*1.25,4.48,[blue,coal,red][j]);
-  if(id==='kopi'||tent)shape(umbrella,color,4,4.41,2,3.86,1.4,3.86);
 }
 
 function market(k){
@@ -237,7 +193,6 @@ function publicBuilding(k,id,w,d){
 export function lifeModel(k,id,w,d){
   if(brands[id]){
     shop({...k,text:(label,bg,x,y,z,width)=>k.text(label,x,y,z,width,0,bg)},id);
-  }else if(dining[id])cafe(k,id);
-  else if(id==='market')market(k);
+  }else if(id==='market')market(k);
   else publicBuilding(k,id,w,d);
 }

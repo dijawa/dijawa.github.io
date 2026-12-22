@@ -1,6 +1,8 @@
 """Rebuild detailed district footprints from the local OpenFreeMap tile cache."""
 import json
 import math
+import re
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -270,6 +272,79 @@ CENTRES = {
     "tmListrikdanEnergiBaru": (7720, 13506),
     "tmPeragaanIlmuPengetahuandanTeknologi": (7496, 13390),
     "tmHakkaIndonesia": (7622, 13734),
+    # Jakarta malls, offices, hospitals and cultural venues.
+    "ciputraMall": (-5388, -1433),
+    "citos": (-3899, 12189),
+    "artha": (6302, -3909),
+    "itcMangdu": (-1187, -5058),
+    "wtcMangdu": (-524, -5258),
+    "mangduSquare": (-396, -4702),
+    "malMangdu": (-1246, -4869),
+    "harcoMangdu": (-732, -4662),
+    "pasarPagi": (-1405, -4994),
+    "cempakaMas": (4672, -1839),
+    "bassura": (4765, 4714),
+    "gpSquare": (4333, 941, 202),
+    "kalibataSquare": (1890, 8308),
+    "kemangMall": (-2487, 8853),
+    "baywalk": (-6203, -8079),
+    "pgc": (3361, 8974),
+    "tamini": (5161, 12137),
+    "cijunction": (6529, 20826),
+    "pluitVillage": (-5029, -7162),
+    "tamanPalem": (-11445, -4603),
+    "kramatJati": (3715, 9897),
+    "arion": (6121, 1429),
+    "lindeteves": (-2003, -3877),
+    "pejatenPark": (-674, 10979),
+    "mgk": (1540, -2938),
+    "plazaKalibata": (2294, 8399),
+    "sunterMall": (3956, -4756),
+    "seasons": (-4294, -3034),
+    "permataHijau": (-5686, 4390),
+    "saidah": (2668, 6927),
+    "centralCity": (-2228, -3737),
+    "candraNaya": (-2216, -3740),
+    "jiexpoTheatre": (1341, -3663),
+    "jiexpoHallA": (1228, -3642),
+    "jiexpoHallB": (1293, -3775),
+    "jiexpoHallC": (1374, -3786),
+    "jiexpoHallD": (1274, -3929),
+    "timLong": (415, 908),
+    "timDome": (444, 994),
+    "timPark": (373, 1008),
+    "timTheatre": (550, 963),
+    "timGraha": (535, 880),
+    "poi1": (-5806, 9029),
+    "poi2": (-5882, 8951),
+    "poi3": (-5898, 9039),
+    "poi5": (-5848, 9093),
+    "gandaria8": (-5721, 6816),
+    "menaraIndomaret": (-10630, -7801),
+    "asgTower": (-10558, -7821),
+    "metroTower": (-5580, 12364),
+    "southQ1": (-5523, 12549),
+    "southQ2": (-5537, 12456),
+    "southQ3": (-5623, 12458),
+    "office18": (-399, 13051),
+    "pheTower": (-230, 13153),
+    "beltwayA": (-1918, 12106),
+    "beltwayC": (-1931, 12167),
+    "grahaSim1": (-581, 12780),
+    "grahaSim2": (-558, 12743),
+    "menaraMth": (2210, 6785),
+    "hkTower": (4213, 7105),
+    "tzuPodium": (-10616, -8293),
+    "tzuWing": (-10670, -8313),
+    "tzuTower": (-10612, -8301),
+    "siloamSim": (-5608, 12276),
+    "yarsi": (3777, -1233),
+    "herminaKmy": (1164, -2968),
+    "rsPluit": (-3947, -6129),
+    "rsHusada": (-621, -3718),
+    "rsudPM": (-1672, 12492),
+    "primayaKG": (10451, -1885),
+    "budhiAsih": (3087, 8253),
 }
 
 # Faculty clusters use non-overlapping outlines selected in order of area.
@@ -287,6 +362,17 @@ CAMPUSES = [
     ('sport', -1481, 20534, 115),
     ('medical', -499, 20871, 120),
     ('dramaga', -12018, 41755, 410),
+]
+
+# High rises above or around a named podium. Heights select the towers only.
+TOWERS = [
+    ('gpTower', 4310, 941, 135, 90),
+    ('basTower', 4790, 4710, 190, 70),
+    ('kcTower', 1850, 8385, 300, 70),
+    ('kmgTower', -2480, 8860, 120, 70),
+    ('bayTower', -6200, -8030, 190, 100),
+    ('phTower', -5660, 4378, 60, 80),
+    ('ssnTower', -4265, -3028, 60, 100),
 ]
 
 
@@ -334,10 +420,35 @@ def encode(row):
     return [round(x, 1), round(z, 1), round(yaw, 4), round(w, 1), round(d, 1), height, rings]
 
 
+def footprint(key):
+    # An optional length separates a podium from a tower with the same centre.
+    x, z, *size = CENTRES[key]
+    return min(scan(x, z, 170), key=lambda r: math.hypot(r[2]-x, r[3]-z)+(abs(r[4]-size[0])/4 if size else 0))
+
+
+def missing(plans):
+    """Add new footprints without disturbing outlines from an earlier map release."""
+    for key in CENTRES:
+        if key in plans:
+            continue
+        x, z = CENTRES[key][:2]
+        row = footprint(key)
+        if math.hypot(row[2]-x, row[3]-z) > 4:
+            raise ValueError(f'Check changed footprint for {key}')
+        plans[key] = encode(row)
+    for key, x, z, radius, height in TOWERS:
+        if key+'0' in plans:
+            continue
+        rows = [r for r in scan(x, z, radius) if r[1] >= height and 960 < r[0].area < 3000 and r[5] > 20]
+        for i, row in enumerate(sorted(rows, key=lambda r: (r[2], r[3]))):
+            plans[f'{key}{i}'] = encode(row)
+    return plans
+
+
 def collect():
     plans, taken = {}, []
-    for key, (x, z) in CENTRES.items():
-        row = min(scan(x, z, 170), key=lambda r: math.hypot(r[2]-x, r[3]-z))
+    for key, (x, z, *_) in CENTRES.items():
+        row = footprint(key)
         if math.hypot(row[2]-x, row[3]-z) > 4:
             raise ValueError(f'Check changed footprint for {key}')
         plans[key] = encode(row)
@@ -365,12 +476,17 @@ def collect():
             count += 1
         if not count:
             raise ValueError(f'No buildings found for {key}')
-    return plans
+    return missing(plans)
 
 
 if __name__ == '__main__':
-    data = collect()
-    with open('src/models/district-plans.js', 'w', encoding='utf8', newline='\n') as output:
+    path = Path('src/models/district-plans.js')
+    if '--missing' in sys.argv:
+        rows = re.findall(r'^  (\w+):(.*),$', path.read_text(encoding='utf8'), re.M)
+        data = missing({key: json.loads(row) for key, row in rows})
+    else:
+        data = collect()
+    with path.open('w', encoding='utf8', newline='\n') as output:
         output.write('// OpenStreetMap via OpenFreeMap. Scene centre, yaw, width, depth, mapped height, local rings (metres).\n')
         output.write('export const footprints={\n')
         for key, row in data.items():
