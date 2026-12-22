@@ -1,5 +1,13 @@
 # Diorama Jabodetabek
 
+**[Buka diorama](https://jabodetabek-id.github.io/)**
+
+[![Bundaran HI dan gedung-gedung di sekitarnya dalam diorama](docs/bundaran-hi.jpg)](https://jabodetabek-id.github.io/)
+
+| Berburu ikon | Taruh benda | Malam hari |
+|:---:|:---:|:---:|
+| ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
+
 Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi dan Kepulauan Seribu dalam diorama 3D. Klik nama kawasan di kiri atas, lalu pilih **Jabodetabek · Daratan** untuk melihat kawasan metropolitan atau **Jabodetabek & Kepulauan Seribu** untuk menyertakan pulau-pulau. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
@@ -16,6 +24,8 @@ Di **Settings → Pages → Build and deployment**, pilih **GitHub Actions** seb
 Setiap push ke `main` menjalankan [Publish GitHub Pages](.github/workflows/pages.yml). Untuk menerbitkan ulang secara manual, buka **Actions → Publish GitHub Pages → Run workflow** dan pilih `main`.
 
 Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan pengujian. Jika berhasil, GitHub Pages menerima kedua halaman HTML, bundel, pemberitahuan lisensi, serta folder `assets/` dan `data/`. Tautan situs tersedia di ringkasan deployment. Untuk Vercel atau Netlify, gunakan susunan berkas publik yang sama.
+
+Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview.jpg`. Media sosial membutuhkan alamat lengkap, jadi perbarui tag `canonical` dan `og:` di `index.html` jika alamat situs berubah. Tangkapan layar untuk README ada di `docs/` dan tidak ikut diterbitkan.
 
 ## Kontrol
 
