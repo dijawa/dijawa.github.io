@@ -151,7 +151,7 @@ function buildCampus(mode) {
       for(let j=-7;j<=7;j++) box(silver,x+j*1.12,roof+1.1,z+15,.78,2.45,.45);
       box(trim,x+4,roof+6,z-8,.15,12,.15);
       const logo=pgnSign(7.1);
-      logo.position.set(x+(w-1.1)/3,37,z+d/2+.57);
+      logo.position.set(x+(w-1.1)/3,37,z+d/2+.49);
       group.add(logo);
     }
     for(let j=0;j<4;j++) {
@@ -244,11 +244,12 @@ function buildCampus(mode) {
     }
     for(let i=0;i<5;i++) circle(0x456529,x,3+i*1.15,z,5-i*.65,1.2);
     const emblem=pgnSign(4.65);
-    emblem.position.set(x,11,z+.22);
+    emblem.position.set(x,11,z+.07);
     group.add(emblem);
-    box(stone,x,11,z,4.65,4.65,.35);
+    // Rangka tipis di belakang lambang dan tiap baris huruf.
+    for(const y of [12.65,11.1,9.8,9.08]) box(silver,x,y,z,4.6,.09,.12);
     for(const dx of [-1,1]) {
-      box(trim,x+dx*2.2,6,z,.14,9,.14,0,0);
+      box(trim,x+dx*2.35,7.3,z,.14,11.6,.14,0,0);
       box(silver,x+dx*16,5,34,.13,8,.13);
       box(0xb62725,x+dx*16+1.1,8.6,34,2.2,.7,.08);
       box(0xf6f4e7,x+dx*16+1.1,7.9,34,2.2,.7,.08);

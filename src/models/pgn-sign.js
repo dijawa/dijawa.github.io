@@ -83,18 +83,16 @@ function signGeometry(){
   for(const [color,top,bottom,width,row] of words)
     raise(row.flatMap(([char,x0,x1])=>letter(char,x0,x1,top,bottom,width))
       .map(outline=>new THREE.Shape(outline.map(([x,y])=>point(20+(x-472)*k,352+(y-130)*k)))),color);
-  const plate=new THREE.BoxGeometry(1,1,.02).toNonIndexed();
-  add(plate,0xf5f6ef);
   return mergeGeometries(parts);
 }
 
 const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6});
-// Lit from within, so the sign stays readable at night.
+// Lit from within. The black letters glow white at night to stand out from the wall.
 material.customProgramCacheKey=()=>'pgn-sign';
 material.onBeforeCompile=shader=>{
   shader.uniforms.uNight=G.uNight;
   shader.fragmentShader='uniform float uNight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
-    '#include <emissivemap_fragment>\n  totalEmissiveRadiance+=diffuseColor.rgb*mix(.3,.85,uNight);');
+    '#include <emissivemap_fragment>\n  vec3 lit=mix(vec3(.85),diffuseColor.rgb,step(.05,max(diffuseColor.r,diffuseColor.b)));\n  totalEmissiveRadiance+=mix(diffuseColor.rgb*.3,lit*.85,uNight);');
 };
 
 let geometry;
