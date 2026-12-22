@@ -189,13 +189,16 @@ export function setupCityAudio(icon) {
   if (Number.isFinite(saved?.volume)) volume.value=saved.volume;
   for (const name of channels) settings[name]=saved?.[name]!==false;
 
-  let ctx, mixer, suspendTimer, nextSample=0;
+  let ctx, mixer, suspendTimer, nextSample=0, heard=-1, heardAt=0;
   const roads={};
   const audible=()=>settings.master && settings.volume>0 && channels.some(name=>settings[name]);
   function sync() {
     if (!ctx) return;
     clearTimeout(suspendTimer);
     const playing=audible() && !document.hidden;
+    // An iPhone in silent mode mutes web pages, unless the page says that it
+    // plays sound on purpose. Give the session back when the sound is off.
+    if (navigator.audioSession) navigator.audioSession.type=playing ? 'playback' : 'auto';
     mixer.volume(playing ? settings.volume/100 : 0);
     if (playing) {
       if (ctx.state!=='running') ctx.resume().catch(()=>{});
@@ -209,8 +212,15 @@ export function setupCityAudio(icon) {
     if (!ctx) {
       ctx=new AudioContext();
       mixer=createCityMixer(ctx);
+      ctx.addEventListener('statechange',()=>{
+        if (ctx.state==='interrupted' && audible() && !document.hidden) sync();
+      });
       sync();
-    } else if (ctx.state==='suspended') sync();
+    // iOS uses 'interrupted' after a call, a lock or a visit to another app.
+    } else if (ctx.state!=='running') sync();
+    // It can also say 'running' while its clock stands still.
+    else if (ctx.currentTime===heard && performance.now()-heardAt>500) ctx.suspend().then(sync,()=>{});
+    heard=ctx.currentTime; heardAt=performance.now();
   }
   function refresh(save=true) {
     settings.volume=volume.valueAsNumber;
@@ -232,7 +242,8 @@ export function setupCityAudio(icon) {
   };
   volume.oninput=()=>{refresh();unlock();};
   refresh(false);
-  document.addEventListener('click',unlock);
+  // A touch on the map does not always become a click.
+  for (const type of ['click','touchend','keydown']) document.addEventListener(type,unlock,{passive:true});
   document.addEventListener('visibilitychange',sync);
   return {
     sample() {
