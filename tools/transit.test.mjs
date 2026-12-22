@@ -233,3 +233,14 @@ test('local traffic streams react to density and leave the frame when the camera
   assert.equal(frame(1),0);
   assert.equal(sound.car+sound.moto,0);
 });
+
+test('KRL lines use the colors of the official map',()=>{
+  // Red, blue, brown, green and pink, by the hue that people know them by.
+  const hue=id=>{const c=new THREE.Color(get(id).color).getHSL({});return Math.round(c.h*360);};
+  const near=(id,h)=>assert.ok(Math.abs((hue(id)-h+540)%360-180)<22,id+' '+hue(id));
+  near('krl:tangerang',28);
+  near('krl:cikarang-n',212);
+  near('krl:rangkas',145);
+  near('krl:priok',345);
+  assert.ok(new THREE.Color(get('krl:tangerang').color).getHSL({},THREE.SRGBColorSpace).l<.45);
+});
