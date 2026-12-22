@@ -526,12 +526,6 @@ async function buildStreets() {
   surfaces.lines(major,1.1,mats.major);
   surfaces.lines(minor,.9,mats.minor);
 
-  // Gunakan kamera dan geometri jalan yang sama hingga simulasi berjalan.
-  sky.visible = false;
-  scene.background = new THREE.Color('#b3b49d');
-  drawMap(await raf());
-  if (!building) return;
-  document.body.dataset.start = 'map';
   $('stage').textContent = 'Membentuk daratan dan taman…';
   await raf();
 }
@@ -580,9 +574,6 @@ async function buildTerrain() {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000), waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
-  scene.background = null;
-  sky.visible = true;
-
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
   mats.park = cutGround(texGroundMaterial(groundTex,GREENC[0],'green',1));
   const byCls = {};
@@ -592,7 +583,11 @@ async function buildTerrain() {
       : texGroundMaterial(groundTex,GREENC[k],'green',1);
     surfaces.flat(byCls[k],.3+k*.05,mat);
   }
-  await raf();
+  // The picture in #baseMap shows this same moment, so the live map takes over
+  // without a jump. See tools/capture-loading.mjs.
+  drawMap(await raf());
+  if (!building) return;
+  document.body.dataset.start = 'map';
   $('stage').textContent = 'Menyusun gedung dan jembatan…';
   await raf();
 }
