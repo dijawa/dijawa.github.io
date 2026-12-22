@@ -4,6 +4,7 @@ import { destination } from './destinations.js';
 import { builder } from './venues.js';
 import { createFireworks } from './fireworks.js';
 import { plans, rally, turmoil } from './demo.js';
+import { natal, candles, churchLights, bells } from './natal.js';
 import {
   CLIP_IDLE, CLIP_WALK, CLIP_STRIDE_CYCLE_M, UPPER_HAIL_WAVE, UPPER_CHAT, UPPER_DINE,
   UPPER_CARRY_TRAY, UPPER_PHONE, UPPER_WORK_GUARD, PROFILE_RESIDENT, PROFILE_MUSICIAN, PROFILE_PKL, PROFILE_EXECUTIVE,
@@ -433,7 +434,7 @@ function torches(group,bearers){
   };
 }
 
-const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran};
+const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran,natal};
 
 // The landmark detail layer containing the iron bars is omitted in eco mode.
 function gateRails(){
@@ -468,7 +469,8 @@ export function eventScene(site){
     sky.userData.lights=lights;
   }
   const bearers=people.filter(p=>p.torch),fire=bearers.length?torches(group,bearers):null;
-  const lights=site.kind==='takbiran'?illumination(site):null;
+  const lit=people.filter(p=>p.candle),glimmer=lit.length?candles(group,lit):null;
+  const lights=site.kind==='takbiran'?illumination(site):site.kind==='natal'?churchLights(site):null;
   if(lights)group.add(lights.group);
   // In economy mode only the first part is drawn: police, then a thinner crowd.
   if(site.kind==='demo')people.sort((a,b)=>(a.rank??0)-(b.rank??0));
@@ -503,6 +505,7 @@ export function eventScene(site){
     for(const tick of group.userData.ticks??[])tick(t);
     wave?.(t);
     fire?.(t);
+    glimmer?.(t);
     chaos?.(t);
   }
   // Everything on the ground hides from far away, the sky does not.
@@ -516,13 +519,13 @@ export function eventScene(site){
   }
   if(sky)group.add(sky);
   update(0);
-  return {group,update,...(chaos&&{fleet:plans[site.id].fleet}),...(show&&{stage,show}),...(lights&&{beat:bedug(),stage(dt,{night,scale}){
+  return {group,update,...(chaos&&{fleet:plans[site.id].fleet}),...(show&&{stage,show}),...(lights&&{...(site.kind==='natal'?{toll:bells()}:{beat:bedug()}),stage(dt,{night,scale}){
     lights.update(night,scale);
     // Torches and lamps brighten the clothes of the crowd.
     const k=1+2.4*night;
     if(Math.abs(k-bright)<.02)return;
     bright=k;
-    for(const [i,p] of people.entries())mesh.setColorAt(i,color.fromArray(p.look.rgb).multiplyScalar(k));
+    for(const [i,p] of people.entries())mesh.setColorAt(i,(p.uniform?color.setHex(0xffffff):p.tint?color.setHex(p.tint):color.fromArray(p.look.rgb)).multiplyScalar(k));
     mesh.instanceColor.needsUpdate=true;
   }})};
 }
