@@ -96,7 +96,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     $('placeName').textContent=t.name;
     $('placeDetail').textContent=t.detail;
     $('placeDetail').hidden=!t.detail;
-    $('placeSave').textContent='Simpan';
+    $('placeSave').lastChild.textContent='Simpan';
     $('placeSave').disabled=false;
     card.hidden=false;
   }
@@ -105,7 +105,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
   $('placeShare').onclick=()=>share(current);
   $('placeSave').onclick=()=>{
     save(current);
-    $('placeSave').textContent='Tersimpan ✓';
+    $('placeSave').lastChild.textContent='Tersimpan';
     $('placeSave').disabled=true;
   };
   addEventListener('keydown',e=>{if(e.key==='Escape')close();});

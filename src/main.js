@@ -1412,7 +1412,7 @@ function loop(now, first=false) {
 export const ready = build().finally(() => { building=false; }).then(async () => {
   ui();
   const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
-  $('stats').innerHTML = `${B_COUNT.toLocaleString('id-ID')} gedung · ${roadCount.toLocaleString('id-ID')} ruas jalan · <span id="vehicleCount">0</span> kendaraan terlihat`;
+  $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">0</span>kendaraan terlihat</div>`;
   last=performance.now();
   loop(await raf(), true);
 });
