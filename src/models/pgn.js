@@ -31,7 +31,10 @@ export function addPgn(viewport, tall) {
 const stone=0xd6d3cb, silver=0xa2adba, trim=0x364654, ink=0x17283b;
 const cube=new THREE.BoxGeometry(), drum=new THREE.CylinderGeometry(.5,.5,1,40);
 const leaf=new THREE.IcosahedronGeometry(.5,0);
-const gableStone=new THREE.MeshStandardMaterial({color:stone});
+// Gable along local z, and a pyramid, both one unit wide and high from y=0.
+const gable=new THREE.ExtrudeGeometry(new THREE.Shape([[-.5,0],[.5,0],[0,1]].map(p=>new THREE.Vector2(...p))),
+  {depth:1,bevelEnabled:false}).translate(0,0,-.5);
+const spire=new THREE.CylinderGeometry(0,Math.SQRT1_2,1,4,1,false,Math.PI/4).translate(0,.5,0);
 const solid=new THREE.MeshStandardMaterial({roughness:.8});
 const glass=new THREE.MeshStandardMaterial({roughness:.26,metalness:.23});
 // Koordinat lokal menjaga pola panel dan lampu tetap sama ketika kamera berpindah.
@@ -90,8 +93,8 @@ function buildCampus(mode) {
     for (let i=0;i<4;i++) {
       const a=i*Math.PI/2, c=Math.cos(a), s=Math.sin(a);
       const depth=(i%2?w:d)/2;
-      const wall=(color,u,y,v,width,height,thick,glazed=false)=>
-        (glazed?pane:box)(color,x+c*u+s*(depth+v),y,z-s*u+c*(depth+v),width,height,thick,a);
+      const wall=(color,u,y,v,width,height,thick,glazed=false,tilt=0)=>
+        (glazed?pane:box)(color,x+c*u+s*(depth+v),y,z-s*u+c*(depth+v),width,height,thick,a,tilt);
       draw(wall,i%2?d:w,i);
     }
   }
@@ -161,51 +164,154 @@ function buildCampus(mode) {
   }
 
   function garage(x,z,w,d,levels) {
-    const access=x<0 && !far;
-    const floor=access?5.8:0;
-    box(trim,x,levels*1.6+floor/2,z,w-1,levels*3.2-floor,d-1);
-    if(access){
-      box(trim,x,2.9,z-8,w-1,5.8,3);
-      for(const u of [-65.2,-53.3]){
-        box(0x245172,u,4.92,z+d/2,5,1.12,.38);
-        box(0x6ce485,u,4.95,z+d/2+.24,1.32,.35,.16);
-      }
-    }
-    for(let i=access?2:1;i<=levels;i++) box(i===levels?0xbbbbaf:silver,x,i*3.2,z,w,.98,d);
+    box(trim,x,levels*1.6,z,w-1,levels*3.2,d-1);
+    for(let i=1;i<=levels;i++) box(i===levels?0xbbbbaf:silver,x,i*3.2,z,w,.98,d);
     if(far) return;
     sides(x,z,w,d,(wall,len)=>{
       for(let i=0;i<=Math.floor(len/6);i++)
         wall(stone,(len-1)*(i/Math.floor(len/6)-.5),levels*1.6,-.4,.84,levels*3.2,1);
-      for(let i=access?2:1;i<levels;i++) wall(silver,0,i*3.2+1,-.15,len,.15,.22);
+      for(let i=1;i<levels;i++) wall(silver,0,i*3.2+1,-.15,len,.15,.22);
     });
     box(stone,x,levels*3.2+2,z-4,12,3.4,7);
   }
 
-  function eastWing() {
-    const x=74,z=3.2;
-    box(stone,x,8.3,z,30,15,53);
-    // Penutup segitiga di bawah bubungan.
-    const profile=new THREE.Shape();
-    profile.moveTo(-15,0);
-    profile.lineTo(15,0);
-    profile.lineTo(0,3.2);
-    const gable=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:53,bevelEnabled:false}),gableStone);
-    gable.position.set(x,15.75,z-26.5);
-    gable.castShadow=gable.receiveShadow=true;
-    group.add(gable);
-    for(const side of [-1,1]) {
-      box(0x95523d,x+side*7.5,17.35,z,54,.45,15.6,Math.PI/2,side*.21);
-      if(far) continue;
-      for(let i=0;i<3;i++) {
-        for(let j=-3;j<=3;j++) pane(0x304869,x+j*3.9,5+i*3.8,z+side*26.5,3.25,2.55,.2);
-        box(silver,x,6.7+i*3.8,z+side*26.5,30.3,.3,.55);
+  // A roof with its ridge along x. The white ends sit just outside the tiles.
+  function ridgeRoof(tile,ends,x,y,z,length,span,rise) {
+    place(gable,solid,tile,x,y,z,span,rise,length,Math.PI/2);
+    if(!far) place(gable,solid,ends,x,y,z,span*.84,rise*.84,length+.12,Math.PI/2);
+  }
+
+  // Gedung C: four floors behind sloping skirts of brown tiles, a red tiled
+  // roof and a white entrance bay under a steep gable.
+  function gedungC() {
+    const x=-53.3,z=1.2,w=54.5,d=20.5,floor=3.6,eaves=4*floor;
+    const white=0xe9e8e0,tiles=0x6b4032,red=0x942a20;
+    box(white,x,eaves/2+.4,z,w-2.4,eaves,d-2.4);
+    ridgeRoof(red,white,x,eaves+.5,z,w+1.6,d+2.6,4.4);
+    box(white,x,eaves+.42,z,w+1.2,.4,d+2.2);
+    sides(x,z,w,d,(wall,len)=>{
+      for(let k=1;k<4;k++) wall(tiles,0,k*floor+.2,.2,len+.7,2.15,.22,false,-.36);
+      if(far) return;
+      const bays=Math.round(len/4.5),step=len/bays;
+      for(let k=0;k<4;k++) for(let j=0;j<bays;j++) {
+        const u=(j+.5)*step-len/2;
+        wall(0x26384c,u,k*floor+(k?2.35:1.75),-1.12,step-.5,k?1.75:2.2,.2,true);
+        wall(white,u,k*floor+(k?2.35:1.75),-1,.13,k?1.75:2.2,.16);
+        // Air conditioners below the windows.
+        if((j*5+k*3)%4===0&&k) wall(0xd5d8d5,u+step*.27,k*floor+1.62,-.72,.95,.62,.5);
       }
-      for(let i=0;i<3;i++) for(let j=-6;j<=6;j++)
-        pane(0x35527a,x+side*15,5+i*3.8,z+j*3.87,.21,2.65,3.28);
-      box(silver,x+side*15,8.9,z,1.25,16,7);
-      pane(0x2e4768,x+side*15.7,9,z,.3,13,4.6);
-      box(trim,x+side*16.6,4.7,z,5,.42,11);
+      for(let j=0;j<=bays;j++) wall(white,j*step-len/2,eaves/2+.4,-.75,.5,eaves,.9);
+      // Seams of the tiled skirts.
+      for(let k=1;k<4;k++) for(const dy of [-.62,-.1,.42]) wall(0x54301f,0,k*floor+.2+dy,.36-dy*.36,len+.72,.06,.1);
+    });
+    const front=z+d/2,bay=9;
+    box(white,x,eaves/2+.4,front+.3,bay,eaves,2.6);
+    place(gable,solid,red,x,eaves-.35,front-4.2,bay+3.6,6.9,12.4);
+    place(gable,solid,white,x,eaves-.35,front-4,bay+2.6,6.1,12.4);
+    if(far) return;
+    for(const dx of [-3.75,3.75]) for(let k=0;k<4;k++) pane(0x4d7ea6,x+dx,k*floor+2.1,front+1.62,.95,2.7,.14);
+    pane(0x4d7ea6,x,13.3,front+1.62,5.9,2,.14);
+    pane(0x31536f,x,5.6,front+1.62,5.9,1.8,.14);
+    for(const dx of [-1.5,0,1.5]) box(white,x+dx,13.3,front+1.7,.13,2,.16);
+    const logo=pgnSign(5.4);
+    logo.position.set(x,9.4,front+1.61);
+    group.add(logo);
+    // Porch.
+    place(gable,solid,red,x,4.1,front+3.4,7.6,2.7,4.6);
+    place(gable,solid,white,x,4.1,front+3.5,6.7,2.2,4.6);
+    for(const dx of [-2.9,2.9]) box(white,x+dx,2.5,front+5.3,.4,3.4,.4);
+    pane(0x22313f,x,2.4,front+1.62,4.6,3.2,.14);
+    box(silver,x+8.6,8.8,front+7.2,.16,15.6,.16);
+    box(0xc8242b,x+9.75,15.9,front+7.2,2.3,.75,.08);
+    box(0xf6f4e7,x+9.75,15.15,front+7.2,2.3,.75,.08);
+    // The two conifers beside the entrance.
+    for(const dx of [-12.5,12.5]) {
+      circle(0x5b4634,x+dx,2.6,front+4.4,.4,3.6);
+      for(let j=0;j<6;j++) place(leaf,solid,j%2?0x3c5c37:0x486b3d,x+dx,3.4+j*1.45,front+4.4,4.1-j*.6,2.5,4.1-j*.6,j);
     }
+  }
+
+  // Gedung A: five grey floors with glass steps on the roof, behind the old
+  // white two-storey house with its blue tiles, brown windows and porch.
+  function gedungA() {
+    const x=74,z=-4.6,w=30,d=37.4,floor=3.75,top=5*floor;
+    const grey=0xc6cac8,cornice=0xd9dcd8;
+    box(grey,x,top/2+.4,z,w-1.2,top,d-1.2);
+    box(cornice,x,top+.55,z,w+1.6,.8,d+1.6);
+    box(cornice,x,top-3.1,z,w+.5,.35,d+.5);
+    const steps=[[23,22,3.3],[18,17,3],[12.5,12,2.8]];
+    let y=top+.95;
+    for(const [a,b,h] of steps) {
+      pane(0x4f87b3,x,y+h/2,z+4,a,h,b);
+      box(cornice,x,y+h,z+4,a+.35,.24,b+.35);
+      if(!far) sides(x,z+4,a,b,(wall,len)=>{
+        const n=Math.round(len/2.1);
+        for(let j=0;j<=n;j++) wall(silver,(j/n-.5)*len,y+h/2,.02,.1,h,.12);
+        wall(silver,0,y+h/2,.02,len,.08,.12);
+      });
+      y+=h;
+    }
+    place(spire,glass,0x5f98c2,x,y+.1,z+4,9.5,4.8,9.5);
+    if(!far) {
+      box(trim,x,y+7,z+4,.12,6,.12);
+      sides(x,z,w,d,(wall,len,side)=>{
+        const bays=side%2?8:6,step=len/bays;
+        for(let j=0;j<=bays;j++) wall(cornice,j*step-len/2,top/2+.4,-.35,.85,top,.95);
+        for(let j=0;j<bays;j++) for(let k=0;k<5;k++) {
+          const u=(j+.5)*step-len/2,h=k*floor+2.35;
+          wall([0x2f4d6d,0x365a7e,0x2a4562][(j+2*k+side)%3],u,h,-.52,step-1,2.5,.2,true);
+          wall(trim,u,h+.5,-.4,step-1,.1,.12);
+          wall(trim,u,h,-.4,.1,2.5,.12);
+        }
+      });
+      for(let j=0;j<3;j++) box(silver,x-9+j*9,top+1.7,z-15,4.4,1.7,3);
+    }
+
+    const hz=21.8,hw=27.5,hd=12.6,white=0xf1f1ec,wood=0x7a4028,maroon=0x74332c,blue=0x42627a;
+    const front=hz+hd/2,eaves=8.3;
+    box(white,x,eaves/2+.4,hz,hw,eaves,hd);
+    box(maroon,x,eaves+.45,hz,hw+2.9,.34,hd+2.9);
+    ridgeRoof(blue,white,x,eaves+.6,hz,hw+2.4,hd+2.6,5);
+    // Cross gable above the porch.
+    place(gable,solid,maroon,x+5.5,eaves+.35,hz+3.6,9.2,4.5,hd-1);
+    place(gable,solid,blue,x+5.5,eaves+.75,hz+3.5,9.2,4.5,hd-1);
+    place(gable,solid,white,x+5.5,eaves+.35,hz+3.7,7.4,3.5,hd-1);
+    if(far) return;
+    box(white,x,4.55,hz,hw+.35,.28,hd+.35);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) box(white,x+sx*hw/2,eaves/2+.4,hz+sz*hd/2,.9,eaves,.9);
+    sides(x,hz,hw,hd,(wall,len,side)=>{
+      if(side===2) return;
+      const n=side?3:8;
+      for(let j=0;j<n;j++) {
+        const u=((j+.5)/n-.5)*(len-1.6);
+        for(const [y,h] of [[2.4,3],[6.7,2.7]]) {
+          wall(wood,u,y,0,1.65,h,.2);
+          wall(0x2b3b49,u,y,.06,1.35,h-.3,.18,true);
+          wall(wood,u,y,.12,.1,h-.3,.14);
+          wall(wood,u,y+.25,.12,1.35,.1,.14);
+        }
+        wall(white,u,5.15,.1,1.95,.16,.4);
+      }
+      // Rafters under the eaves.
+      for(let j=0;j<=n*2;j++) wall(maroon,(j/n/2-.5)*len,eaves+.12,.75,.18,.3,1.5);
+    });
+    wallVent(x+5.5,eaves+1.5,hz+3.7+(hd-1)/2);
+    // Porch for cars, with a balustrade on its flat roof.
+    const px=x+5.5,pz=front+3.1;
+    box(white,px,4.75,pz,11.4,.6,6.4);
+    for(const dx of [-5.1,5.1]) for(const dz of [2.6,-2.2]) box(white,px+dx,2.5,pz+dz,.75,4,.75);
+    box(white,px,6,pz+3,11.4,.2,.34);
+    for(const dx of [-5.55,5.55]) box(white,px+dx,6,pz,.34,.2,6.3);
+    for(let j=0;j<=18;j++) box(white,px-5.5+j*11/18,5.5,pz+3,.2,.9,.2);
+    for(let j=0;j<10;j++) for(const dx of [-5.55,5.55]) box(white,px+dx,5.5,pz-2.8+j*.62,.2,.9,.2);
+    pane(0x22313f,px,2.5,front+.12,4.4,3.4,.12);
+    // Planting and the striped kerb in front.
+    for(const [a,n] of [[-10,8],[-3.6,4],[12.7,2]]) for(let j=0;j<n;j++)
+      place(leaf,solid,j%2?0x4a7034:0x5f8640,x+a+j-n/2,1.7,front+1.3,1.7,1.3,1.6,j);
+    for(let j=0;j<12;j++) box(j%2?0x30343a:0xeeeeea,x-14+j,1.35,front+3,1,.32,.4);
+  }
+  function wallVent(x,y,z) {
+    for(const dx of [-.8,0,.8]) box(0x74332c,x+dx,y,z,.42,1.3-Math.abs(dx)*.4,.2);
   }
 
   function forecourt() {
@@ -263,9 +369,9 @@ function buildCampus(mode) {
   tower(0,0,33,40,false);
   tower(43.4,-40.7,26.5,39,true);
   garage(5.8,-41.6,45,33,6);
-  garage(-53.3,1.2,54.5,20.5,3);
+  gedungC();
   box(silver,65.3,5,-43.7,11.8,10,38.5);
-  eastWing();
+  gedungA();
   if(!far) forecourt();
 
   for(const {shape,mat,parts} of batches.values()) {

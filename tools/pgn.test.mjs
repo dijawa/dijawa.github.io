@@ -63,3 +63,16 @@ test('the PGN sign is a coloured mesh without a texture',()=>{
   const {min,max}=sign.geometry.boundingBox;
   assert.ok(min.x>=-.5&&max.x<=.5&&min.y>=-.5&&max.y<=.5&&max.z>.01);
 });
+
+test('the detailed campus fits its bounds with a sign on Gedung C, the tower and the roundabout',()=>{
+  const viewport=new Viewport(),parent=new THREE.Group();
+  addPgn(viewport,parent);
+  const camera=new THREE.OrthographicCamera(-200,200,200,-200,1,8000);
+  camera.position.set(-2222,2400,-2372);
+  camera.lookAt(-2222,0,-2372);
+  viewport.sync(camera,1,300,false,false);
+  viewport.update();
+  const campus=parent.children[0];
+  assert.ok(viewport.layers[0].bounds.containsBox(new THREE.Box3().setFromObject(campus)));
+  assert.equal(campus.children.filter(o=>o.name==='Papan PGN').length,3);
+});

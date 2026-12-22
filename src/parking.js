@@ -5,10 +5,11 @@ import { frame } from './street-actors.js';
 // manoeuvre so the car does not turn round in the bay.
 const curve=points=>new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)));
 const routes={
+  // From the car park between the towers, past Gedung C to a bay in front of it.
   garage:[
-    curve([[-53.3,-4],[-53.3,12],[-54,17],[-62,23],[-63.15,27],[-63.15,32]]),
-    curve([[-63.15,32],[-63.15,27],[-62,23],[-57,20],[-52,20]]),
-    curve([[-52,20],[-58,20],[-63,18],[-65.2,13],[-65.2,-4]])
+    curve([[-12,-41.6],[-18.5,-41.6],[-21.3,-37],[-21.3,10],[-23,19.5],[-30,23.5],[-55,23.5],[-61,25],[-63.15,29],[-63.15,32]]),
+    curve([[-63.15,32],[-63.15,27.5],[-64.5,24],[-69,22.5],[-73,22.5]]),
+    curve([[-73,22.5],[-60,22.8],[-32,22.5],[-23.5,19],[-21.3,10],[-21.3,-37],[-18.5,-41.6],[-12,-41.6]])
   ],
   rest:[
     curve([[30,10],[30,4],[26,-1],[16,-1],[11.5,2],[11.5,8]]),
@@ -40,14 +41,15 @@ export function parkingActivity(lots,jumps){
   sites.push([x,n,angle,'garage']);
   let origin=0;
   jumps.set('garagePGN',{name:'Keluar masuk parkir PGN',group:'Aktivitas jalan',
-    view:[x-57,-n+27,44,18,48,3],onVisit:()=>{origin=undefined;}});
+    view:[x-52,-n+21,52,18,40,3],onVisit:()=>{origin=undefined;}});
   return (actors,view,seconds,level,target)=>{
-    if(origin===undefined)origin=seconds-4;
+    if(origin===undefined)origin=seconds-9;
     if(!level||view.height>380)return;
     for(const [u,v,a,kind] of sites){
       const garage=kind==='garage';
       if(Math.hypot(target.x-u,target.z+v)>view.height*5+120 || !view.visible(u,2,-v,garage?96:42,false))continue;
-      const t=garage?seconds-origin:seconds+Math.abs(Math.round(u+v))%36;
+      // The way to the car park is longer, so the cycle runs slower.
+      const t=garage?(seconds-origin)*.6:seconds+Math.abs(Math.round(u+v))%36;
       const p=parkingPose(kind,t);
       const group=frame(actors,u,garage?1.26*view.scale:1.14,-v,a);
       group.vehicle(garage?'mpv':'car',p.x,0,p.z,p.angle,garage?0x2474a2:0xad3239,p.brake,p.turn);
