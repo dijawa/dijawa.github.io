@@ -59,7 +59,7 @@ test('forecourts stay clear of each other, shops, restaurants and modelled sites
 });
 
 test('every brand fits its plot, near and far, with at most two meshes',()=>{
-  for(const key of Object.keys(brands))for(const size of [0,1,2])for(const detail of [true,false]){
+  for(const key of Object.keys(brands))for(const size of key==='gas'?[0,1,2,3]:[0,1,2])for(const detail of [true,false]){
     const group=fuelCell([[0,0,0,key,size,'31.122.03','']],detail);
     const box=new THREE.Box3().setFromObject(group),[w,d]=forecourts[size];
     assert(group.children.length<=2);
@@ -94,10 +94,10 @@ test('a detailed tile gives up only what stands on a forecourt',()=>{
 });
 
 test('the car keeps to the lanes around the middle island',()=>{
-  for(const [size,stretch,shift] of [[0,1,2.6],[1,.86,1.8],[2,.52,1.6]])for(let t=0;t<36;t+=.2){
+  for(const [size,stretch,shift] of [[0,1,2.6],[1,.86,1.8],[2,.52,1.6],[3,.85,-2]])for(let t=0;t<36;t+=.2){
     const p=parkingPose('fuel',t),z=p.z*stretch+shift;
     // The planted strip in front and the shop at the back.
-    assert(z+1<forecourts[size][1]-1.9&&z-1>-forecourts[size][1]+[7.2,5.9,4.4][size],[size,t,z].join());
+    assert(z+1<forecourts[size][1]-1.9&&z-1>-forecourts[size][1]+[7.2,5.9,4.4,2.8][size],[size,t,z].join());
   }
 });
 
@@ -143,10 +143,11 @@ test('no building of Central Jakarta cuts into a forecourt or a shop',()=>{
   for(const r of json('dining'))if(r[4]<3)inside(...r.slice(0,3),...plots[r[4]],12,'shop '+r);
 });
 
-test('the station of PGN stands between its car park and the street',()=>{
+test('the station of PGN stands at the west end beside the gate',()=>{
   const row=rows.find(r=>/PGN Ketapang/.test(r[6])),[x,n,a,,size]=row,[w,d]=forecourts[size];
   const c=Math.cos(.091),s=Math.sin(.091),u=(x+2222.5)*c-(-n+2372)*s,v=(x+2222.5)*s+(-n+2372)*c;
   assert.equal(a,.091);
-  assert(v-d>34&&v+d<gate.road,[v-d,v+d].join());
-  assert(u-w>-73&&u+w<-41,[u-w,u+w].join());
+  // The canopy on satellite images, about 12 by 17 metres.
+  assert(Math.hypot(u+82,v-2-43.5)<1,[u,v].join());
+  assert(v+d<gate.road&&u+w<-72.5,[u+w,v+d].join());
 });

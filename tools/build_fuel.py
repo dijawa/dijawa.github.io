@@ -26,6 +26,8 @@ from build_dining import SIZES as SHOPS, blocks, centre_buildings, coverage, ori
 from build_infrastructure import WIDTH, angle, project, roads, tracks
 
 SIZES = [(20, 15), (15, 12), (11, 9)]
+# The last plot is only for the narrow station of PGN, end on to the street.
+PLOTS = [*SIZES, (9, 13)]
 AREA = (106.38, -6.76, 107.31, -6.06)
 # The Dufan model covers this rectangle, a little more than the park itself.
 DUFAN = sh.box(-578, 6140, -58, 6520)
@@ -40,10 +42,10 @@ DRAWN = [
     (-5248.4, -6813.7, 'pertamina'), (-1387.2, -5717.2, 'pertamina'), (-916.9, -7363.9, 'pertamina'), (-960.3, -7218.9, 'shell'),
     (-4191.1, -5289, 'pertamina'),
 ]
-# The campus of PGN has a model of its own. Its gas station fills the space between
-# the car park and the street.
+# The campus of PGN has a model of its own. On satellite images its
+# gas station stands at the west end, beside the gate, with the canopy end on.
 PGN = oriented(-2219.4, 2375.5, 88, 60, .091)
-FIXED = {'SPBG PGN Ketapang': (-2275, 2320.5, .091, 1)}
+FIXED = {'SPBG PGN Ketapang': (-2300, 2319.2, .091, 3)}
 OVERTURE = Path('raw/overture-fuel.json')
 
 GAS = re.compile(r'spbb?g|\bbbg\b|\bcng\b|envogas|\b31[.\-]?a[.\-]\d{3}', re.I)
@@ -268,7 +270,7 @@ def build(found):
         best = None
         if s['name'] in FIXED:
             u, v, a, size = FIXED[s['name']]
-            best = (0, u, v, a, size, oriented(u, v, *SIZES[size], a), 0)
+            best = (0, u, v, a, size, oriented(u, v, *PLOTS[size], a), 0)
         for reach, slides in () if best else ((45, (0, 7, -7, 15, -15)), (90, (0, 25, -25, 40, -40, 60, -60, 85, -85)), (220, range(-160, 161, 20)), (420, range(-160, 161, 20))):
             near = sorted(streets.query(p, 'dwithin', reach), key=lambda i: (cls[i] == 0, lines[i].distance(p)))[:6]
             for i in near:
@@ -310,7 +312,7 @@ def build(found):
     # The page leaves these mapped buildings out, by their place in jakpus.bin.gz.
     razed = set()
     for r in out:
-        shape = oriented(r[0], r[1], *SIZES[r[4]], r[2])
+        shape = oriented(r[0], r[1], *PLOTS[r[4]], r[2])
         for i in low.query(shape.buffer(-.7), 'intersects'):
             polygon, h = centre[i]
             if h > 12 and not own(shape, polygon, h):
