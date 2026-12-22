@@ -2,6 +2,7 @@
 import { view as size } from './view-size.js';
 import { eventScene } from './models/event-scenes.js';
 import { incidents, incidentScene } from './incidents.js';
+import { calendarDay, exodus, seasons } from './lebaran.js';
 
 // Scene metres, local +Z faces the street. Ground heights are measured on
 // the landmark tiles, independently of the unscaled height of each person.
@@ -14,13 +15,20 @@ export const eventSites=[
   ['august','ceremony','Upacara 17 Agustus',-884,-699,1.406,180,10,9,25,24,24,'Monas'],
   ['hut','birthday','HUT Jakarta',6.8,-1217.85,1.625,25,10,10,26,16,23,'Lapangan Banteng'],
   ['betawi','food','Festival Kuliner Betawi',-824,-640,1.406,90,10,9,24,35,33,'Monas'],
-  // `monument` is the way to the tower, `view` a camera that shows the whole sky.
+  // `monument` is the way to the tower, `view` a camera that shows the whole scene,
+  // `portrait` one for upright phones, `start` the hour to arrive at.
   ['newyear','newyear','Tahun Baru di Monas',-946,-640,1.406,270,12.4,15,30,20,22,'Panggung dan kembang api',
-    {monument:[62,0],reach:320,far:3200,view:[-884,-640,340,24,12,122]}]
+    {monument:[62,0],reach:320,far:3200,view:[-884,-640,340,24,12,122],start:23.75+14.75/60}],
+  // The rest area at Cibitung lies along the toll road, local +Z faces it.
+  ['mudik','mudik','Mudik Lebaran',22614.6,9957.7,1.14,160.26,33,36,60,20,30,'Tol Cikampek, Cibitung',
+    {road:true,reach:330,view:[22590,9893,128,-50,27,3],start:7.5}],
+  // One-way street between the mosque and the cathedral, local +X follows the traffic.
+  ['takbiran','takbiran','Malam Takbiran',-262,-1277,1.23,115.4,96,9,34,20,24,'Antara Istiqlal dan Katedral',
+    {road:true,reach:260,closure:[104,7.5],view:[-325,-1250,176,48,27,18],portrait:[-270,-1262,112,34,30,2],start:19.5}]
 ].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location,extra],i)=>({
   id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
   bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
-  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c'})[kind],...extra
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a'})[kind],...extra
 }));
 
 export function setupEvents(scene, focusSite) {
@@ -33,7 +41,7 @@ export function setupEvents(scene, focusSite) {
     labelSwitch.setAttribute('aria-pressed',String(labels));
   };
   const screen = new THREE.Vector3();
-  const placed = [];
+  const placed = [], sites = [];
   const incidentList=document.getElementById('incidentSites');
   for (const config of [...eventSites,...(incidentList?incidents:[])]) {
     const {kind,name,x,z,base,angle,color,location}=config;
@@ -50,8 +58,8 @@ export function setupEvents(scene, focusSite) {
     const focus = document.createElement('button');
     focus.textContent = 'Lihat';
     focus.setAttribute('aria-label', 'Lihat ' + name);
-    focus.onclick = () => {
-      document.getElementById('layers').click();
+    focus.onclick = direct => {
+      if (direct!==true) document.getElementById('layers').click();
       if (!active.has(site)) toggle.onclick();
       focusSite(site);
     };
@@ -64,9 +72,13 @@ export function setupEvents(scene, focusSite) {
     marker.style.background = color;
     marker.textContent = (kind === 'demo' ? 'Demo fiktif' : 'Simulasi') + ' · ' + name;
     const site = {...config,point,marker,c:Math.cos(angle),s:Math.sin(angle)};
+    site.open = focus.onclick;
+    site.toggle = () => toggle.onclick();
+    sites.push(site);
     toggle.setAttribute('aria-pressed','false');
     toggle.onclick = () => {
       revision++;
+      site.started = false;
       const enabled=toggle.classList.toggle('on');
       toggle.setAttribute('aria-pressed',String(enabled));
       if (enabled) {
@@ -84,8 +96,27 @@ export function setupEvents(scene, focusSite) {
       }
     };
   }
+  // Turn seasonal events on and off when their days begin and end. In between
+  // the switches belong to the user.
+  let day, stamp;
+  function calendar(minutes) {
+    const now=Date.now(),key=Math.floor((now+25200000)/86400000);
+    if (key!==stamp) { stamp=key; day=calendarDay(now); }
+    for (const site of sites) {
+      const wanted=!!seasons[site.id]?.(day,minutes/60);
+      if (wanted===!!site.wanted) continue;
+      site.wanted=wanted;
+      if (wanted ? !active.has(site) : active.has(site)&&site.started) {
+        site.toggle();
+        site.started=wanted;
+      }
+    }
+  }
   return {
     active,
+    open(id) { sites.find(s=>s.id===id).open(true); },
+    // Roads ask this during the exodus how busy they are.
+    get mood() { for(const site of active)if(site.id==='mudik')return exodus; },
     get revision() { return revision; },
     occupied(x,z) {
       for(const site of active){
@@ -94,19 +125,21 @@ export function setupEvents(scene, focusSite) {
       }
       return false;
     },
-    update(camera,view,dt,{minutes=0,night=0,boom}={}) {
+    update(camera,view,dt,{minutes,night=0,boom,drum}={}) {
       elapsed+=dt;
+      if(minutes!==undefined)calendar(minutes);
       placed.length = 0;
       for (const site of active) {
         const {point,marker,model}=site;
         site.elapsed+=dt;
-        point.y=site.kind==='incident'?site.base:site.base*view.scale+.025;
+        point.y=site.kind==='incident'||site.road?site.base:site.base*view.scale+.025;
         model.group.position.y=point.y;
         model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??18,false);
         if(model.group.visible){
           if(view.height<900)model.update(elapsed,view.eco);
-          const burst=model.stage?.(dt,{minutes,night,height:view.height,scale:view.scale,eco:view.eco});
+          const burst=model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});
           if(burst)boom?.(burst);
+          if(model.beat?.(elapsed))drum?.(Math.max(0,1-view.height/700));
         }
         marker.hidden = !labels;
         if (!labels) continue;
@@ -119,7 +152,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear'].includes(site.kind)) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran'].includes(site.kind)) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;
