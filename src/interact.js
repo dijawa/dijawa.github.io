@@ -42,7 +42,7 @@ export function pickMover(meshes,project,px,py,scale,minimum,limit){
 }
 
 export function createInteraction({canvas,world,tall,viewport,mats,buildings,transit,traffic,pedestrians,labels,sound,view,
-  blocked,photo,go,save,share}){
+  blocked,photo,games,props,go,save,share}){
   const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),point=new THREE.Vector3();
   const birds=createBirds(world);
   const card=$('placeCard'),bubble=$('bubble');
@@ -172,6 +172,25 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     const ground=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
     const focus=mover?new THREE.Vector3(mover.x,mover.y+1,mover.z):
       [wall,tree].filter(Boolean).sort((a,b)=>a.distance-b.distance)[0]?.point??ground;
+    // Objects placed by the user come first, then the ground they stand on.
+    if(!photo.active){
+      const own=props.hit(ray);
+      if(own&&own.distance<(wall?.distance??Infinity)+.5){
+        close();
+        props.select(own.prop);
+        games.editProp();
+        return true;
+      }
+      if(props.editing){
+        if(props.selected)props.select(null);
+        else{
+          const spot=wall??(ground&&{point:ground});
+          if(spot)props.place(spot.point,height,Math.atan2(eye.x-spot.point.x,eye.z-spot.point.z));
+        }
+        return true;
+      }
+      if(!mover)for(const p of [wall?.point,ground])if(p&&games.spot(p))break;
+    }
     if(photo.active&&focus)photo.focus(focus.clone(),px,py);
     if(mover){poke(mover);return true;}
     if(tree&&(!wall||tree.distance<wall.distance)){
@@ -213,6 +232,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     // A second quick tap on an object must not send the camera home.
     get recent(){return performance.now()-hitAt<700;},
     show(r){
+      games.spot(r);
       const found=footprint(r.x,r.z);
       open({...target(found,r.x,r.z,found?0:6),name:r.name,kind:r.kind,
         detail:storeys.has(r.kind)&&found?.h>=20?describe(found.h).size:''});

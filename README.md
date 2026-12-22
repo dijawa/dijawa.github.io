@@ -45,6 +45,10 @@ Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan 
 - **Ketuk kendaraan, orang, atau pohon** saat kamera dekat. Mobil, motor, bus, dan kereta membunyikan klakson, orang melambaikan tangan, dan burung beterbangan dari pohon. Bunyinya mengikuti sakelar di panel **Suara**.
 - **Jelajah → Bagikan tampilan ini** membuat tautan berisi lokasi, sudut kamera, jam, dan cuaca yang dipilih manual. Di HP tautan dikirim lewat menu berbagi, di desktop disalin ke papan klip. Format tautan ada di `src/share.js`.
 - **Mode foto** (ikon rana di bawah ikon kamera) menyembunyikan panel. Ketuk objek untuk mengatur fokus, geser **Buram**, dan pilih bentuk Layar, 1:1, 4:5, atau 9:16. Foto disimpan sebagai JPEG dengan atribusi data peta di sudut kanan bawah. Esc atau **Selesai** untuk keluar.
+- **Jelajah → Berburu ikon** memberi teka-teki tentang 28 ikon di enam wilayah. Temukan lalu ketuk bangunannya untuk mendapat stempel. Ikon lain yang kebetulan diketuk juga dihitung. Tombol petunjuk menyebut wilayah, jarak, dan arahnya, lalu mengantar kamera ke dekat lokasi.
+- **Jelajah → Tebak tempat** menampilkan delapan lokasi acak tanpa label, masing-masing dengan empat pilihan jawaban. Nama lokasi, peta kecil, dan label disembunyikan selama bermain.
+- **Jelajah → Taruh benda** menaruh pohon, gerobak bakso, balon udara, atau papan nama di tanah dan atap, paling banyak 120. Ketuk benda untuk memutar, mengubah ukuran, atau menghapusnya. Ukurannya sengaja dibesarkan agar terlihat dari jauh.
+- Stempel, rekor, dan benda tersimpan di browser pada perangkat yang sama dan tidak ikut di tautan yang dibagikan. Daftar lokasi permainan ada di `src/landmark-list.js`.
 - Pemilihan objek ada di `src/interact.js` dan tapak bangunan di `src/footprints.js`.
 
 ## Aktivitas jalan dan penumpang

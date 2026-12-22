@@ -383,6 +383,39 @@
   #bubble{position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:5px 11px;border-radius:14px;background:#fffef4;color:#132e2d;
     font:750 13px system-ui;white-space:nowrap;box-shadow:0 2px 9px #0006}
   #bubble:after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fffef4}
+  #gameBar{position:fixed;z-index:4;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(500px,calc(100vw - 24px));
+    max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:13px 14px;border-radius:21px;background:var(--paper);color:var(--ink);border:1px solid #fff;box-shadow:var(--panel-shadow);font:500 13px/1.45 system-ui,sans-serif}
+  #gameTitle{display:block;font-size:12px;color:#47615d;padding-right:38px}
+  #gameText{margin:3px 38px 0 0;font-size:14px;font-weight:600}
+  #gameText:empty{display:none}
+  #gameClose{position:absolute;right:8px;top:7px;width:34px;height:34px;border-radius:50%;font-size:21px}
+  #gameButtons{display:flex;gap:6px;margin-top:10px}
+  #gameButtons button{flex:1;min-height:40px;border-radius:11px;background:#1733300d;font-weight:650;font-size:12.5px;padding:0 6px}
+  #gameBar #gameButtons .main{background:var(--ink);color:var(--lime)}
+  #gameBar #gameButtons .warn{color:#a3271b}
+  #gameExtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+  #gameExtra>button{min-height:44px;border-radius:11px;background:#1733300d;font-weight:650;font-size:13px;line-height:1.25;white-space:normal;padding:6px 8px}
+  #gameExtra .on{background:var(--lime)}
+  #gameExtra .right{background:#bfe8c9;color:#0d4e33}#gameExtra .wrong{background:#f6cdc6;color:#8b1f14}
+  #gameExtra input{grid-column:1/-1;height:42px;box-sizing:border-box;border:1px solid #19373040;border-radius:11px;padding:0 12px;font:inherit;font-size:16px;color:inherit;background:#fff}
+  .stamp{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#1733300a}
+  .stamp b{flex:none;width:38px;height:38px;display:grid;place-items:center;border:2px dashed #47615d80;border-radius:50%;font-size:12px}
+  .stamp.full b{background:var(--ink);color:var(--lime);border:0;font-size:19px}
+  .stamp span{font-weight:700;min-width:0}.stamp small{display:block;font-weight:500;font-size:11px;line-height:1.35;color:#47615d}
+  #games{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:-8px 0 16px}
+  #games button{min-height:44px;border-radius:10px;background:var(--ink);color:var(--lime);padding:5px;white-space:normal;line-height:1.2}
+  body[data-game=build] #gameExtra{grid-template-columns:repeat(4,1fr)}
+  body[data-game=build] #gameExtra>button{font-size:12px;padding:4px}
+  body[data-game] #ui{visibility:hidden}
+  @media(max-width:680px){
+    body[data-game] #mapbox{visibility:hidden}
+    body[data-game] #cameraTools{bottom:calc(var(--bottom) + var(--game,150px) + 10px)}
+  }
+  @media(max-height:530px){body[data-game] :is(#mapbox,#cameraTools){visibility:hidden}#gameBar{max-height:calc(100dvh - 90px)}}
+  body[data-game=quiz] :is(#mapbox,#cameraTools,#labels-layer,header div,#cgkPanel,#cgkPanel *,#heliWatch,.demo-pin,#releaseCamera){visibility:hidden}
+  body:is([data-ride],[data-photo]) #gameBar{visibility:hidden}
+  #gameBar :focus-visible,#games :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #toast{position:fixed;z-index:9;left:50%;top:76px;transform:translateX(-50%);padding:10px 17px;border-radius:20px;background:#102e2bf5;
     color:#fff;font:600 13px system-ui;box-shadow:0 3px 14px #0006;pointer-events:none;max-width:88vw}
   #photoBar{position:fixed;z-index:6;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(560px,calc(100vw - 24px));
@@ -570,6 +603,9 @@
     <button data-view="car">Ikuti mobil</button><button data-view="moto">Ikuti motor</button>
     <button data-view="cab">Kabin kereta</button><button data-view="tour">Tur landmark</button>
   </div>
+  <div id="games" role="group" aria-label="Permainan">
+    <button id="playHunt">Berburu ikon</button><button id="playQuiz">Tebak tempat</button><button id="playBuild">Taruh benda</button>
+  </div>
   <button id="shareView" data-icon="share">Bagikan tampilan ini</button>
   <form id="saveView"><input aria-label="Nama favorit" maxlength="32" placeholder="Nama lokasi favorit"><button>Simpan</button></form>
   <div id="favorites"></div><small id="exploreNote" role="status"></small>
@@ -580,6 +616,10 @@
   <div id="placeActions"><button id="placeGo">Lihat dekat</button><button id="placeSave">Simpan</button><button id="placeShare">Bagikan</button></div>
 </section>
 <div id="bubble" hidden></div>
+<section id="gameBar" hidden aria-label="Permainan">
+  <strong id="gameTitle"></strong><button id="gameClose" aria-label="Tutup permainan">&times;</button>
+  <p id="gameText" role="status"></p><div id="gameExtra" hidden></div><div id="gameButtons"></div>
+</section>
 <div id="toast" role="status" hidden></div>
 <div id="photoFrame" hidden></div><div id="photoFocus" hidden></div>
 <section id="photoBar" hidden aria-label="Mode foto">

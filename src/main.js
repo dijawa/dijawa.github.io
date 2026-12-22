@@ -35,6 +35,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
+import { createGames } from './games.js';
+import { createProps } from './props.js';
+import { hunt, extras, resolveLandmarks } from './landmark-list.js';
 import { createPhoto } from './photo.js';
 import { encodeView, decodeView, shareLink } from './share.js';
 import { runoff } from './runoff.js';
@@ -431,7 +434,7 @@ const clouds=cloudLayer(G);
 const sky = skyDome(clouds.uniforms);
 scene.add(sky,clouds.layer);
 const ortho = new THREE.OrthographicCamera();
-let finish = null, tiltOn = true, photo = null, interact = null;
+let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 const sizeAll = () => {
   renderer.setPixelRatio(renderRatio(phone,eco,devicePixelRatio,innerWidth,innerHeight));
   renderer.setSize(innerWidth, innerHeight, false);
@@ -1107,9 +1110,20 @@ function ui() {
       copy(canvas);
     }
   });
-  interact=createInteraction({canvas,world,tall,viewport,mats,transit,traffic,photo,
+  props=createProps(world,tall,()=>{lastShadow=null;});
+  const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews);
+  games=createGames({icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
+    move,vista,target:()=>controls.target,
+    onMode(mode){
+      explore.close();
+      interact.close();
+      if(!mode)return;
+      explore.exit();
+      if(transit.state.mode||transit.state.route)$('exitTransit').click();
+    }});
+  interact=createInteraction({canvas,world,tall,viewport,mats,transit,traffic,photo,games,props,
     pedestrians:updatePedestrians,labels:updateLabels,buildings:()=>D.buildings,
-    sound:cityAudio.effect,view:()=>lastView,blocked:()=>!!explore.mode,
+    sound:cityAudio.effect,view:()=>lastView,blocked:()=>!!explore.mode||games.mode==='quiz',
     go:t=>move(placeView(t)),
     save:t=>explore.add(t.name,placeView(t)),
     share:t=>shareLink(viewLink(placeView(t)),t.name+' · Jabodetabek')
@@ -1208,7 +1222,7 @@ function ui() {
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,
     p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',
     p => flyTo(p, Math.min(2400, viewDistance())));
-  canvas.addEventListener('dblclick', () => {if(!explore.mode&&!photo.active&&!interact.recent)$('home').onclick();});
+  canvas.addEventListener('dblclick', () => {if(!explore.mode&&!photo.active&&!interact.recent&&games.mode!=='quiz'&&games.mode!=='build')$('home').onclick();});
 }
 
 // ------------------------------------------------------------------ loop
@@ -1377,6 +1391,7 @@ function loop(now, first=false) {
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops,lens);
   interact.update(dt,active);
+  props.update(dt);
   drawScene(now,active,height,lens);
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);

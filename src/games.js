@@ -1,0 +1,218 @@
+import { cities } from './landmark-list.js';
+import { toast } from './share.js';
+
+const $=id=>document.getElementById(id);
+const rounds=8;
+
+export function store(key,fallback){
+  let value=fallback;
+  try{value=JSON.parse(localStorage.getItem(key))??fallback;}catch{}
+  return {
+    get value(){return value;},
+    set(next){
+      value=next;
+      try{localStorage.setItem(key,JSON.stringify(next));}
+      catch{toast('Browser ini tidak menyimpan progres.');}
+    }
+  };
+}
+
+const winds=['utara','timur laut','timur','tenggara','selatan','barat daya','barat','barat laut'];
+export function direction(from,to){
+  const x=to.x-from.x,z=to.z-from.z,d=Math.hypot(x,z);
+  const wind=winds[Math.round((Math.atan2(x,-z)*4/Math.PI+8)%8)%8];
+  return {d,text:(d<950?Math.max(50,Math.round(d/50)*50)+' m':(d/1000).toFixed(d<9500?1:0).replace('.',',')+' km')+' ke arah '+wind};
+}
+
+export function shuffled(rows,random=Math.random){
+  const list=[...rows];
+  for(let i=list.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [list[i],list[j]]=[list[j],list[i]];
+  }
+  return list;
+}
+
+// Wrong answers stay out of the picture: a neighbour could be on screen too.
+export function question(answer,pool,random=Math.random){
+  const far=shuffled(pool,random).filter(p=>p.id!==answer.id&&Math.hypot(p.x-answer.x,p.z-answer.z)>1500);
+  const same=far.filter(p=>p.city===answer.city).slice(0,2);
+  const rest=far.filter(p=>!same.includes(p));
+  return shuffled([answer,...same,...rest.slice(0,3-same.length)],random);
+}
+
+// Aim in front of the place so that it sits above the panel.
+export function raised([x,z,height,bearing,pitch,y=0],aspect){
+  const b=bearing*Math.PI/180,shown=height*Math.max(1,1.35/aspect);
+  const d=shown*(aspect<1?.15:.09)/Math.sin(pitch*Math.PI/180);
+  return [x+Math.sin(b)*d,z+Math.cos(b)*d,height,bearing,pitch,y];
+}
+
+export function createGames({icons,places,move,vista,target,props,sound,onMode}){
+  const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
+  if(!Array.isArray(found.value))found.set([]);
+  const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
+  let mode='',current=null,hints=0,album=false,queue=[],score=0,answered=false;
+
+  const button=(label,action,name='')=>{
+    const b=document.createElement('button');
+    b.textContent=label;b.className=name;b.onclick=action;
+    return b;
+  };
+  function paint(title,body,actions,middle=[]){
+    $('gameTitle').textContent=title;
+    text.textContent=body;
+    extra.replaceChildren(...middle);
+    extra.hidden=!middle.length;
+    buttons.replaceChildren(...actions);
+    buttons.hidden=!actions.length;
+  }
+  function set(next){
+    mode=next;
+    if(mode)document.body.dataset.game=mode;
+    else delete document.body.dataset.game;
+    bar.hidden=!mode;
+    props.edit(mode==='build');
+    onMode(mode);
+  }
+  const done=id=>found.value.includes(id);
+
+  // ---------------------------------------------------------------- hunt
+  function next(skip){
+    const open=icons.filter(i=>!done(i.id)&&i!==skip);
+    current=open[Math.floor(Math.random()*open.length)]??(skip&&!done(skip.id)?skip:null);
+    hints=0;album=false;
+    drawHunt();
+  }
+  function hint(){
+    hints++;
+    if(hints===2){
+      // Land close by, never exactly on the answer.
+      const turn=Math.random()*6.283;
+      move(vista(current.x+Math.cos(turn)*260,current.z+Math.sin(turn)*260,1350,30,48));
+    }
+    drawHunt();
+  }
+  function drawHunt(){
+    const total=found.value.filter(id=>icons.some(i=>i.id===id)).length;
+    const title='Berburu ikon · '+total+' dari '+icons.length;
+    if(album){
+      const rows=Object.entries(cities).map(([city,name])=>{
+        const list=icons.filter(i=>i.city===city),n=list.filter(i=>done(i.id)).length;
+        const row=document.createElement('div');
+        row.className='stamp'+(n===list.length?' full':'');
+        const mark=document.createElement('b'),label=document.createElement('span'),small=document.createElement('small');
+        mark.textContent=n===list.length?'★':n+'/'+list.length;
+        label.textContent=name;
+        small.textContent=list.filter(i=>done(i.id)).map(i=>i.name).join(', ')||'Belum ada stempel';
+        label.append(small);row.append(mark,label);
+        return row;
+      });
+      return paint(title,'',[button('Kembali',()=>{album=false;drawHunt();}),
+        ...(total?[button('Ulang dari awal',()=>{if(confirm('Hapus semua stempel dan mulai lagi?')){found.set([]);next();}})]:[])],rows);
+    }
+    if(!current)return paint(title,'Semua ikon sudah ditemukan. Hebat!',[button('Lihat stempel',()=>{album=true;drawHunt();},'main')]);
+    let body=current.clue;
+    if(hints)body+=' Letaknya di '+cities[current.city]+', '+direction(target(),current).text+' dari tengah layar.';
+    paint(title,body,[
+      button(hints>1?'Perbarui arah':hints?'Antar mendekat':'Petunjuk',hint,'main'),
+      button('Lewati',()=>next(current)),button('Stempel',()=>{album=true;drawHunt();})
+    ]);
+  }
+  // Any icon counts, even when another clue is showing.
+  function spot(p){
+    if(mode!=='hunt')return false;
+    const hit=icons.filter(i=>!done(i.id)&&Math.hypot(i.x-p.x,i.z-p.z)<i.reach)
+      .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
+    if(!hit)return false;
+    found.set([...found.value,hit.id]);
+    const left=icons.filter(i=>i.city===hit.city&&!done(i.id)).length;
+    toast(left?'Ketemu! '+hit.name:'Ketemu! Stempel '+cities[hit.city]+' lengkap ★');
+    sound('win');
+    if(hit===current)next();
+    else drawHunt();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- quiz
+  function quiz(){
+    queue=shuffled(places).slice(0,rounds);
+    score=0;
+    ask();
+  }
+  function ask(){
+    current=queue.shift();
+    answered=false;
+    move(vista(...raised(current.view,innerWidth/innerHeight)));
+    const n=rounds-queue.length;
+    const options=question(current,places).map(p=>{
+      const b=button(p.name,()=>answer(p,b));
+      b.dataset.id=p.id;
+      return b;
+    });
+    paint('Tebak tempat · '+n+' dari '+rounds,'Tempat apa ini? Putar atau perbesar untuk melihat lebih jelas.',[],options);
+  }
+  function answer(p,b){
+    if(answered)return;
+    answered=true;
+    const right=p===current;
+    if(right)score++;
+    sound(right?'win':'lose');
+    for(const o of extra.children){
+      o.disabled=true;
+      if(o.dataset.id===current.id)o.classList.add('right');
+    }
+    if(!right)b.classList.add('wrong');
+    text.textContent=(right?'Benar! ':'Belum tepat. ')+'Ini '+current.name+', '+cities[current.city]+'. Nilai: '+score+'.';
+    const go=button(queue.length?'Berikutnya':'Lihat hasil',queue.length?ask:finish,'main');
+    buttons.replaceChildren(go);
+    buttons.hidden=false;
+    go.focus({preventScroll:true});
+  }
+  function finish(){
+    const record=score>best.value;
+    if(record)best.set(score);
+    paint('Tebak tempat','Nilai kamu '+score+' dari '+rounds+(record?'. Rekor baru!':'. Rekor: '+best.value+'.'),
+      [button('Main lagi',quiz,'main'),button('Selesai',()=>set(''))]);
+  }
+
+  // --------------------------------------------------------------- props
+  function build(){
+    const {selected}=props;
+    if(selected){
+      return paint('Taruh benda',selected.type==='sign'?'Papan "'+selected.text+'" dipilih.':props.types[selected.type]+' dipilih.',[
+        button('Putar',()=>props.change({turn:Math.PI/4})),button('Kecil',()=>props.change({scale:1/1.25})),
+        button('Besar',()=>props.change({scale:1.25})),button('Hapus',()=>props.remove(),'warn'),button('Selesai',()=>props.select(null),'main')]);
+    }
+    const kinds=Object.entries(props.types).map(([type,label])=>{
+      const b=button(label,()=>{props.pick(type);build();});
+      const on=props.type===type;
+      b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+      return b;
+    });
+    if(props.type==='sign'){
+      const input=document.createElement('input');
+      input.maxLength=24;input.placeholder='Tulisan di papan';input.value=props.text;
+      input.setAttribute('aria-label','Tulisan di papan');
+      input.oninput=()=>{props.text=input.value;};
+      kinds.push(input);
+    }
+    paint('Taruh benda · '+props.count+' dari '+props.limit,'Pilih benda, lalu ketuk tanah atau atap. Ketuk benda untuk mengubahnya.',
+      props.count?[button('Hapus semua',()=>{if(confirm('Hapus semua benda yang kamu taruh?'))props.clear();},'warn')]:[],kinds);
+  }
+  // Map and camera buttons move up with the panel on narrow screens.
+  new ResizeObserver(()=>document.body.style.setProperty('--game',bar.offsetHeight+'px')).observe(bar);
+  props.onChange=()=>{if(mode==='build')build();};
+
+  $('gameClose').onclick=()=>set('');
+  $('playHunt').onclick=()=>{set('hunt');next();};
+  $('playQuiz').onclick=()=>{set('quiz');quiz();};
+  $('playBuild').onclick=()=>{set('build');build();};
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&mode&&!document.body.dataset.ride&&!('photo' in document.body.dataset))set('');});
+  return {
+    spot,exit:()=>mode&&set(''),
+    // Tapping an own object outside the mode opens it for editing.
+    editProp(){if(mode!=='build')set('build');build();},
+    get mode(){return mode;}
+  };
+}

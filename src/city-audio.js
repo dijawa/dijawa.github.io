@@ -167,6 +167,8 @@ export function createCityMixer(ctx) {
     else if(kind==='bus')chord(225,0,.62,.07);
     else if(kind==='train'){chord(311,0,.45,.07);chord(311,.55,.9,.07);}
     else if(kind==='siren')note(direct,'sine',t,1.5,[590,1120,590,1120,590],.07,0);
+    else if(kind==='win')[660,880,1320].forEach((hz,i)=>note(direct,'sine',t+i*.11,.3,[hz,hz],.06,0,0,.04));
+    else if(kind==='lose')[330,247].forEach((hz,i)=>note(direct,'sine',t+i*.17,.3,[hz,hz*.97],.06,0,0,.06));
     else if(kind==='bell')for(let i=0;i<6;i++)note(direct,'sine',t+i*.09+(i>2?.16:0),.16,[2350,2330],.045,0,0,.03);
     else if(kind==='birds')for(let i=0;i<9;i++){
       const hz=random(1900,3300);
