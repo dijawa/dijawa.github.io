@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { soundMix } from '../src/city-audio.js';
+import { setupCityAudio, soundMix } from '../src/city-audio.js';
 
 const roads={car:12,moto:7,level:.75,pan:-6};
 
@@ -25,4 +25,51 @@ test('birds, night animals and weather effects follow the scene clock and rainfa
   assert.ok(night.night>0 && night.bird===0);
   assert.ok(drizzle.bird===0 && drizzle.rain>0 && !drizzle.storm);
   assert.ok(storm.night===0 && storm.rain>drizzle.rain && storm.storm);
+});
+
+test('sound comes back on an iPhone after another app interrupted it',async()=>{
+  const listeners={};
+  const button=()=>({classList:{toggle(){}},dataset:{}});
+  const parts={masterSound:button(),sound:button(),volume:{valueAsNumber:60},volumeValue:{}};
+  const buttons=[{...button(),dataset:{audio:'car'}}];
+  // Any audio node or parameter: every method returns another one.
+  const node=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='getChannelData'?()=>[]:t[k]??=node(),apply:node,set:()=>true});
+  let ctx,resumed=0;
+  class AudioContext{
+    constructor(){
+      ctx=this;
+      return new Proxy(this,{get:(t,k)=>k in t?t[k]:node()});
+    }
+    state='suspended';currentTime=0;sampleRate=1;
+    addEventListener(type,run){this.changed=run;}
+    resume(){resumed++;this.state='running';return Promise.resolve();}
+    suspend(){this.state='suspended';return Promise.resolve();}
+  }
+  const session={type:'auto'},old={};
+  const globals={window:{AudioContext},AudioContext,navigator:{audioSession:session},document:{
+    hidden:false,getElementById:id=>parts[id],querySelectorAll:()=>buttons,addEventListener:(type,run)=>{listeners[type]=run;}
+  },localStorage:{getItem:()=>null,setItem(){}}};
+  for(const [name,value] of Object.entries(globals)){
+    old[name]=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});
+  }
+  try{
+    setupCityAudio(()=>{});
+    listeners.touchend();
+    assert.equal(ctx.state,'running');
+    assert.equal(session.type,'playback','plays in silent mode');
+    ctx.state='interrupted';
+    listeners.touchend();
+    assert.equal(ctx.state,'running');
+    assert.equal(resumed,2);
+    parts.masterSound.onclick();
+    assert.equal(session.type,'auto','other apps get their sound back');
+    await new Promise(done=>setTimeout(done,150));
+    assert.equal(ctx.state,'suspended');
+    parts.masterSound.onclick();
+    listeners.click();
+    assert.equal(ctx.state,'running');
+  }finally{
+    for(const [name,d] of Object.entries(old))d?Object.defineProperty(globalThis,name,d):delete globalThis[name];
+  }
 });

@@ -6,13 +6,15 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*t*(t*(t*6-15)+10);
 export const maxStops=20;
+// A small JPEG of the view, made by this page. Anything else is dropped.
+const picture=s=>typeof s==='string'&&s.length<40000&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(s)?{thumb:s}:{};
 export const tempos={lambat:.6,sedang:1,cepat:1.7};
 
 export function validStops(rows){
   if(!Array.isArray(rows))return [];
   return rows.filter(s=>s&&typeof s.name==='string'&&[s.x,s.y,s.z,s.height,s.bearing,s.elevation].every(Number.isFinite)&&
     Math.abs(s.x)<5e5&&Math.abs(s.z)<5e5&&Math.abs(s.y)<2000&&s.height>=8&&s.height<=4e5&&s.elevation>=5&&s.elevation<=90)
-    .slice(0,maxStops).map(({name,x,y,z,height,bearing,elevation})=>({name:name.slice(0,60),x,y,z,height,bearing,elevation}));
+    .slice(0,maxStops).map(({name,x,y,z,height,bearing,elevation,thumb})=>({name:name.slice(0,60),x,y,z,height,bearing,elevation,...picture(thumb)}));
 }
 
 // Zoom out while travelling and in again on arrival, so that the ground passes
@@ -47,16 +49,16 @@ export function leg(a,b){
 export function timeline(stops,tempo=1){
   const parts=[];
   let end=0;
-  const add=(seconds,index,view)=>{parts.push({from:end,seconds,index,view});end+=seconds;};
+  const add=(seconds,index,view,rest=false)=>{parts.push({from:end,seconds,index,view,rest});end+=seconds;};
   stops.forEach((stop,i)=>{
     if(i){
       const l=leg(stops[i-1],stop);
       add(l.seconds/tempo,i,l.view);
     }
-    add((i===stops.length-1?2.2:1.5)/tempo,i,()=>stop);
+    add((i===stops.length-1?2.2:1.5)/tempo,i,()=>stop,true);
   });
   return {seconds:end,at(time){
     const part=parts.findLast(p=>p.from<=time)??parts[0];
-    return {index:part.index,view:part.view((time-part.from)/part.seconds)};
+    return {index:part.index,rest:part.rest,view:part.view((time-part.from)/part.seconds)};
   }};
 }

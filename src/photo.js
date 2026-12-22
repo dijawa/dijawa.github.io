@@ -21,7 +21,7 @@ export function credit(ctx,w,h){
   ctx.shadowColor='#000b';
   ctx.shadowBlur=size*.5;
   ctx.fillStyle='#fffd';
-  ctx.fillText('© OpenStreetMap contributors · Overture Maps · OpenFreeMap',w-size,h-size);
+  ctx.fillText('© OpenStreetMap contributors · Overture Maps · OpenFreeMap',w-size,h-size,w-2*size);
 }
 
 export function createPhoto({render,resize,onChange}){

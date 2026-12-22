@@ -225,7 +225,7 @@ export async function cityDetails(parent, at, refresh) {
   }
   fountain(parent,at);
   const queue=[];
-  return (target,view,changed,defer=false)=>{
+  const update=(target,view,changed,defer=false)=>{
     if(changed){
       queue.length=0;
       for(const tile of tiles){
@@ -264,6 +264,9 @@ export async function cityDetails(parent, at, refresh) {
       }
     }
   };
+  // Something in view is still on its way. Failed tiles don't count.
+  update.busy=()=>pending>0||queue.some(({part})=>part.visible&&!part.mesh&&performance.now()>=part.retry);
+  return update;
 }
 
 function fountain(parent, at) {

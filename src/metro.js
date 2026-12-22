@@ -85,7 +85,7 @@ export function streamDistricts(tiles,mount,load=loadTile) {
       pending--;
     }
   }
-  return function update(view,target,changed,traveling=false) {
+  function update(view,target,changed,traveling=false) {
     let dirty=false;
     if(changed) {
       wanted=selectTiles(entries,target,view);
@@ -121,5 +121,10 @@ export function streamDistricts(tiles,mount,load=loadTile) {
       } else if(pending<4)fetchTile(slot);
     }
     return dirty;
-  };
+  }
+  update.busy=()=>wanted.some(({entry})=>{
+    const slot=active.get(entry.id);
+    return slot&&!slot.layers&&!(slot.retry>performance.now());
+  });
+  return update;
 }
