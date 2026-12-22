@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { leg, maxStops, timeline, validStops } from '../src/tour-path.js';
-import { videoSize, videoType } from '../src/recorder.js';
+import { videoSize, videoType, renderScale } from '../src/recorder.js';
 
 const monas={name:'Monas',x:-884,y:62,z:-640,height:340,bearing:350,elevation:25};
 const hi={name:'Bundaran HI',x:-1370,y:53,z:1480,height:600,bearing:20,elevation:35};
@@ -56,4 +56,19 @@ test('videos have even sides, at most Full HD, and prefer MP4',()=>{
   assert.match(videoType(true,()=>true),/mp4a/);
   assert.equal(videoType(true,t=>t.startsWith('video/webm')),'video/webm;codecs=vp9,opus');
   assert.equal(videoType(false,()=>false),'');
+});
+
+test('a render is Full HD unless that costs too many pixels',()=>{
+  assert.equal(1920/(1920*renderScale(1920,1080,0,false)),1);
+  const [w,h,ratio]=[1440,800,9/16],k=renderScale(w,h,ratio,false);
+  assert.ok(k>1&&w*h*k*k<=9e6+1);
+  assert.equal(1000*renderScale(1600,1000,1,false),1080);
+  assert.ok(390*844*renderScale(390,844,0,true)**2<=4e6+1);
+});
+
+test('only pictures made by the page are kept with a stop',()=>{
+  const stop={name:'A',x:0,y:0,z:0,height:300,bearing:0,elevation:30};
+  const kept=thumb=>validStops([{...stop,thumb}])[0].thumb;
+  assert.equal(kept('data:image/jpeg;base64,AAAA'),'data:image/jpeg;base64,AAAA');
+  for(const bad of ['https://example.com/a.jpg','data:image/svg+xml;base64,AAAA',7,undefined])assert.equal(kept(bad),undefined);
 });

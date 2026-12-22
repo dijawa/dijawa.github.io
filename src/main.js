@@ -440,8 +440,10 @@ const sky = skyDome(clouds.uniforms);
 scene.add(sky,clouds.layer);
 const ortho = new THREE.OrthographicCamera();
 let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
+// A video is drawn at its own size, whatever the screen and power saving say.
+let fineScale = 0;
 const sizeAll = () => {
-  renderer.setPixelRatio(renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h));
+  renderer.setPixelRatio(fineScale || renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h));
   renderer.setSize(size.w, size.h, false);
   // Release the offscreen target when neither the lens effect nor bloom needs it.
   const wanted = tiltOn || !eco || photo?.active;
@@ -1123,8 +1125,14 @@ function ui() {
   props=createProps(world,tall,()=>{lastShadow=null;});
   const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews);
   tour=createTour({canvas,area:()=>$('area').textContent,
-    // Mark where the camera is heading if it is still on its way.
-    current:()=>measure(fly?{pos:fly.p1,tgt:fly.t1}:{pos:camera.position,tgt:controls.target}),
+    current:()=>measure({pos:camera.position,tgt:controls.target}),
+    phone,
+    resolution(scale){fineScale=scale;sizeAll();},
+    // Draw and copy in one task, like a photo.
+    snapshot(copy){
+      drawScene(performance.now(),lastView.active,lastView.height);
+      return copy(canvas);
+    },
     go:v=>move(sharedView(v)),
     place(v){
       const {pos,tgt}=sharedView(v);
@@ -1342,16 +1350,39 @@ function helicopterLabel(active,height,lens){
   }
 }
 
+// Steps for a video that is drawn one frame at a time. Its clock moves a fixed
+// amount per frame and stands still while tiles in view are loading.
+let steps = null;
+function stepClock(clip) {
+  steps ??= {now:last, date:Date.now(), since:performance.now(), hold:true, late:false};
+  const ms = steps.hold ? 0 : 1000 / clip.fps;
+  steps.now += ms; steps.date += ms;
+  return ms;
+}
+// True when this frame is complete. Give up on a slow tile after four seconds.
+function stepDone() {
+  const waiting = districts.busy() || updateDetails.busy(), time = performance.now();
+  if (!waiting) steps.late = false;
+  else if (!steps.late && time - steps.since > 4000) steps.late = true;
+  steps.hold = waiting && !steps.late;
+  if (!steps.hold) steps.since = time;
+  return !steps.hold;
+}
+
 function loop(now, first=false) {
   requestAnimationFrame(loop);
-  const ms = now - last;
+  const clip = tour?.clip;
+  if (clip?.full) return;
+  if (steps && !clip) { steps = null; last = now; }
+  const ms = clip ? stepClock(clip) : now - last;
+  if (clip) now = steps.now;
   // Carry over vsync jitter instead of skipping another full refresh on a
   // late frame.
-  if (eco && now < nextFrame-1) return;
-  nextFrame=eco ? Math.max(now-8,nextFrame)+1000/30 : 0;
+  if (eco && !clip && now < nextFrame-1) return;
+  nextFrame=eco && !clip ? Math.max(now-8,nextFrame)+1000/30 : 0;
   last = now;
   const dt = Math.min(ms / 1000, .1);
-  const time=Date.now();
+  const time=clip ? steps.date : Date.now();
   if (state.clock === 'live') minutes = (time / 60000 + 420) % 1440;
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
   const reading = localWeather(state.weather==='realtime' && state.weatherSource,
@@ -1412,7 +1443,7 @@ function loop(now, first=false) {
   interact.update(dt,active);
   props.update(dt);
   drawScene(now,active,height,lens);
-  tour.capture();
+  if (!clip || stepDone()) tour.capture();
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);
   helicopterLabel(active,height,lens);

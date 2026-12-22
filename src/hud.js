@@ -8,6 +8,8 @@ const $ = id => document.getElementById(id);
 const icons = {
   walk:'M14.5 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0M12 8.5l-4 2.5-1 3.5M12 8.5l1 6 3.5 2.5 1 4.5M12 8.5l3 3.5 3.5 1M12.5 13.5 10.5 18 7 21.5',
   drone:'M9 10h6v5H9zM9 10 6 7m9 3 3-3M9 15l-3 3m9-3 3 3M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M21 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M8 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M21 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+  redo:'M20 11.5a8 8 0 1 1-2.6-5.9M20 3v5.5h-5.5',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
+  trash:'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5m4-5v5',
   film:'M3 6h12v12H3zM15 10.5 21 7v10l-6-3.5',
   tour:'M5 22V3M5 4h13l-3 4.5 3 4.5H5',
   hunt:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M12 1.5V5m0 14v3.5M1.5 12H5m14 0h3.5',
@@ -50,7 +52,7 @@ const icons = {
   wind:'M2 8h12a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2-4M2 16h12a3 3 0 1 1-3 3',
   sound:'M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q6 7 0 14'
 };
-function icon(button, name) {
+export function icon(button, name) {
   button.querySelector('svg')?.remove();
   const fill = ['play','pause'].includes(name) ? 'currentColor' : 'none';
   button.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="'+fill+'" d="'+icons[name]+'"/></svg>');
