@@ -22,7 +22,7 @@ function element() {
 }
 
 test('simulated events have independent meshes, pins and camera targets', t => {
-  const containers = { demoSites: element(), otherSites: element(), layers: { click() {} } };
+  const containers = { demoSites: element(), otherSites: element(), layers: { click() {} }, eventLabels: element() };
   globalThis.document = { body: element(), getElementById: id => containers[id], createElement: element };
   globalThis.innerWidth = 375;
   globalThis.innerHeight = 720;
@@ -61,6 +61,10 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   assert.ok(meshes.every((m,i)=>!m.visible && Math.abs(m.position.y-eventSites[i].base*2-.025)<.001));
   const pins = document.body.children;
   assert.equal(pins.length, 7);
+  // Labels are off until the switch turns all of them on.
+  assert.ok(pins.every(pin => pin.hidden));
+  containers.eventLabels.onclick();
+  events.update(camera,view,.1);
   assert.ok(pins.every(pin => !pin.hidden));
   assert.equal(new Set(pins.map(pin => pin.style.top)).size, 7);
   for (const i of [0,3,6,1,5,2,4]) {

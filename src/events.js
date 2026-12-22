@@ -25,7 +25,13 @@ export const eventSites=[
 
 export function setupEvents(scene, focusSite) {
   const active = new Set();
-  let revision = 0, elapsed = 0;
+  let revision = 0, elapsed = 0, labels = false;
+  // One switch for the pins of every event and incident.
+  const labelSwitch=document.getElementById('eventLabels');
+  if(labelSwitch)labelSwitch.onclick=()=>{
+    labels=labelSwitch.classList.toggle('on');
+    labelSwitch.setAttribute('aria-pressed',String(labels));
+  };
   const screen = new THREE.Vector3();
   const placed = [];
   const incidentList=document.getElementById('incidentSites');
@@ -102,6 +108,8 @@ export function setupEvents(scene, focusSite) {
           const burst=model.stage?.(dt,{minutes,night,height:view.height,scale:view.scale,eco:view.eco});
           if(burst)boom?.(burst);
         }
+        marker.hidden = !labels;
+        if (!labels) continue;
         const close=view.height<45;
         screen.copy(point).setY(point.y+Math.min(13,view.height*.36)).project(camera);
         marker.hidden = Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) > 1;
