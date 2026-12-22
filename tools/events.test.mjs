@@ -35,7 +35,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   let target;
   const events = setupEvents(scene, site => { target = site.point; });
   const rows = [...containers.demoSites.children, ...containers.otherSites.children];
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, 9);
   assert.equal(events.active.size, 0);
   const meshes = [];
   for (const {children: [toggle, focus]} of rows) {
@@ -50,7 +50,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
     assert.ok(events.occupied(target.x,target.z));
     meshes.push(mesh);
   }
-  assert.equal(new Set(meshes).size, 7);
+  assert.equal(new Set(meshes).size, 9);
   const camera = new THREE.OrthographicCamera(-150000,150000,150000,-150000,1,50000);
   camera.position.set(0,20000,0);
   camera.lookAt(0,0,0);
@@ -58,16 +58,16 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   view.sync(camera,2,300000,false,false);
   events.update(camera,view,.1);
   for(const site of eventSites)assert.ok(events.occupied(site.x,site.z));
-  assert.ok(meshes.every((m,i)=>!m.visible && Math.abs(m.position.y-eventSites[i].base*2-.025)<.001));
+  assert.ok(meshes.every((m,i)=>!m.visible && Math.abs(m.position.y-(eventSites[i].road?eventSites[i].base:eventSites[i].base*2+.025))<.001));
   const pins = document.body.children;
-  assert.equal(pins.length, 7);
+  assert.equal(pins.length, 9);
   // Labels are off until the switch turns all of them on.
   assert.ok(pins.every(pin => pin.hidden));
   containers.eventLabels.onclick();
   events.update(camera,view,.1);
   assert.ok(pins.every(pin => !pin.hidden));
-  assert.equal(new Set(pins.map(pin => pin.style.top)).size, 7);
-  for (const i of [0,3,6,1,5,2,4]) {
+  assert.equal(new Set(pins.map(pin => pin.style.top)).size, 9);
+  for (const i of [0,3,8,6,1,7,5,2,4]) {
     rows[i].children[0].onclick();
     assert.ok(!scene.children.includes(meshes[i]));
     assert.ok(!document.body.children.includes(pins[i]));

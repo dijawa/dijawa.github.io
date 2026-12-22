@@ -3,6 +3,7 @@ import {frame} from './street-actors.js';
 import {CLIP_JOG,CLIP_SIT,PROFILE_JOGGER,PROFILE_CHILD,PROFILE_OFFICE,PROFILE_PKL,PROFILE_PARKING,
   PROFILE_MUSICIAN,PROFILE_CONSTRUCTION,UPPER_DINE,UPPER_CHAT,UPPER_HAIL_WAVE} from './models/human-rig-bat.js';
 import {basins} from './runoff.js';
+import {eventSites} from './events.js';
 
 const pi=Math.PI, sin=Math.sin, cos=Math.cos;
 const islamic=new Intl.DateTimeFormat('en-u-ca-islamic-civil',{month:'numeric',timeZone:'Asia/Jakarta'});
@@ -21,8 +22,6 @@ export function scheduled(id,h,day,date,preview){
     case 'saturday':return (saturday||preview===id)&&h>=18&&h<24;
     case 'match':return (weekend||preview===id)&&h>=15.5&&h<18;
     case 'concert':return (weekend||preview===id)&&h>=18.5&&h<22;
-    case 'fireworks':return h>=23.88&&(date.date==='12-31'||preview===id) ||
-      h<.16&&(date.date==='01-01'||preview===id);
     case 'project':return h>=7&&h<17.5;
     case 'ondel':return h>=9&&h<18;
     default:return true;
@@ -39,7 +38,6 @@ const sites=[
   ['saturday','Malam Minggu · Lapangan Banteng',6.8,-1218,.43,20,26],
   ['match','Pertandingan sepak bola · GBK',-3601.47,4134.28,-.0379,16.4,93],
   ['concert','Konser · JIS',2772.5,-6199.5,-.023,19.5,58],
-  ['fireworks','Tahun baru · Kembang api Monas',-884,-640,0,23.97,365],
   ['parking','Tukang parkir dan parkir liar',-2687,2227,.022+pi,10,24],
   ['ondel','Ondel-ondel dan pengamen',-884,-578,0,10,19],
   ['hearse','Mobil jenazah dan pengiring',1196.75,723.75,-1.047,10,24],
@@ -55,12 +53,15 @@ const sites=[
 export function cityPresets(jumps){
   for(const [i,s] of sites.entries()){
     const {id,name,x,z,a,h,height}=s;
-    const pitch=id==='fireworks'?21:id==='match'?65:id==='concert'?51:id==='ads'?22:id==='jumat'?69:id==='parking'?49:33;
-    const y=id==='fireworks'?106:id==='project'?9:id==='ads'?10:2;
-    jumps.set(id,{name,group:i<8?'Kehidupan kota · Simulasi':'Khas Jabodetabek',
+    const pitch=id==='match'?65:id==='concert'?51:id==='ads'?22:id==='jumat'?69:id==='parking'?49:33;
+    const y=id==='project'?9:id==='ads'?10:2;
+    jumps.set(id,{name,group:i<7?'Kehidupan kota · Simulasi':'Khas Jabodetabek',
       scene:id,h,view:[x,z,height,a*180/pi+(id==='concert'||id==='ads'?6:16),pitch,y]});
   }
   jumps.set('home-school',{...jumps.get('school'),name:'Anak sekolah \u00b7 Pulang',h:13.45});
+  // These open an event of the Acara tab.
+  for(const [event,name] of [['newyear','Tahun baru \u00b7 Kembang api Monas'],['mudik','Mudik Lebaran \u00b7 Tol Cikampek'],['takbiran','Malam takbiran \u00b7 Istiqlal']])
+    jumps.set('event-'+event,{name,group:'Khas Jabodetabek',event,view:eventSites.find(s=>s.id===event).view});
   jumps.set('asongan',{name:'Pedagang asongan · Simpang',group:'Khas Jabodetabek',view:[-663,11583,19,41,39,2]});
   for(const [i,[name,x,z]] of basins.entries())jumps.set('flood'+i,{
     name:'Banjir · '+name,group:'Hujan deras · Simulasi',flood:true,view:[x,z,i===3?46:285,34,38,3]});
@@ -230,21 +231,6 @@ function show(a,t,id){
     }
     return;
   }
-  // Staggered ascents and ballistic trails around the Monas spire.
-  for(let i=0;i<5;i++){
-    const phase=(t+i*1.09)%5.45, x=(i-2)*69,z=-45+sin(i*4)*28,h=140+42*sin(i*2);
-    if(phase<1.3){
-      a.light(x,phase/1.3*h,z,0,1,7,1,gold);
-      continue;
-    }
-    const u=phase-1.3;
-    for(let k=0;k<88;k++){
-      const v=1-2*(k+.5)/88,r=17*u*Math.sqrt(1-v*v),b=k*2.4;
-      const s=3.1*(1-u/4.2);
-      a.light(x+r*cos(b),h+17*u*v-4.9*u*u,z+r*sin(b),0,s,1.6*s,s,
-        [0xff3344,0xffb528,0x74fff1,0xff43ee,white][i]);
-    }
-  }
 }
 
 function billboard(world,s){
@@ -288,13 +274,13 @@ export function cityLife(world){
     if(previous!==preview){previous=preview;started=t;}
     for(const s of sites){
       const {x,z,a,id,height}=s;
-      if(view.height>Math.max(420,height*4)||!view.visible(x,id==='fireworks'?125:5,z,Math.max(38,height),false))continue;
+      if(view.height>Math.max(420,height*4)||!view.visible(x,5,z,Math.max(38,height),false))continue;
       if(!scheduled(id,h,day,date,preview))continue;
       const base=id==='match'||id==='concert'||id==='jumat'?1.76*view.scale:s.curb||id==='wedding'||id==='hearse'?1.23:1.45*view.scale;
       const local=frame(actors,x,base,z,a);
       if(id==='ads'){board??=billboard(world,s);board(local,t);}
       else if(['lunch','takjil','saturday'].includes(id))market(local,t,id);
-      else if(['match','concert','fireworks'].includes(id))show(local,t,id);
+      else if(['match','concert'].includes(id))show(local,t,id);
       else street(local,id===preview?t-started:t,id,h,level);
       if(['hearse','wedding','parking','project'].includes(id))reserved.push(s);
     }

@@ -5,7 +5,7 @@ import { builder } from './venues.js';
 import { createFireworks } from './fireworks.js';
 import {
   CLIP_IDLE, CLIP_WALK, CLIP_STRIDE_CYCLE_M, UPPER_HAIL_WAVE, UPPER_CHAT, UPPER_DINE,
-  UPPER_CARRY_TRAY, PROFILE_RESIDENT, PROFILE_MUSICIAN, PROFILE_PKL, PROFILE_EXECUTIVE,
+  UPPER_CARRY_TRAY, UPPER_PHONE, UPPER_WORK_GUARD, PROFILE_RESIDENT, PROFILE_MUSICIAN, PROFILE_PKL, PROFILE_EXECUTIVE,
   createHumanGeometry, deterministicSeedHash as random, generateContinuousHumanTraits, packAgeBuildRain
 } from './human-rig-bat.js';
 
@@ -270,7 +270,212 @@ function crowdLights(){
   return lights;
 }
 
-const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear};
+// Rest area on the toll road during the exodus, with the cones of the
+// contraflow. Local +Z faces the road, the reversed lane lies beside the median.
+const lane=[[-417,45],[-341,49.9],[-264,54.9],[-196,60.3],[396,60.3]];
+const cone=new THREE.ConeGeometry(.5,1,8);
+function exodus(k,add,site){
+  let ahead=0;
+  for(let i=1;i<lane.length;i++){
+    const [x,z]=lane[i-1],[u,v]=lane[i],length=Math.hypot(u-x,v-z);
+    for(;ahead<length;ahead+=6.5){
+      const a=x+(u-x)*ahead/length,b=z+(v-z)*ahead/length;
+      k.box(dark,a,.1,b,.46,.06,.46);
+      k.shape(cone,0xff6a1f,a,.5,b,.38,.8,.38);
+      k.shape(cone,ivory,a,.58,b,.27,.24,.27);
+    }
+    ahead-=length;
+  }
+  // Overflow parking between the forecourt and the slip road.
+  k.box(0x5b6167,0,-.02,27.4,66,.1,13.4);
+  for(let x=-31.5;x<=31.5;x+=3)k.box(ivory,x,.04,23.4,.1,.02,4.8);
+  k.box(0xffb21f,0,.04,26.4,64,.02,.12);
+  // Police post, a banner across the way in and a board for the full car park.
+  const x=28,z=15.4;
+  for(const a of [-1,1])for(const b of [-1,1])k.box(ivory,x+a*2.7,1.35,z+b*1.6,.1,2.7,.1);
+  k.box(0x2456a6,x,2.78,z,6,.22,3.8);
+  k.shape(fringe.clone().rotateZ(pi),0x2f6fd0,x,3.35,z,7.6,1,4.8);
+  k.box(0xffffff,x,2.45,z+1.93,5.8,.62,.08);
+  k.text('POS PELAYANAN LEBARAN',x,2.45,z+1.98,5.5,0,'#173f86');
+  k.box(0x8a5a36,x,.8,z+.9,2.8,.08,.8);
+  for(const s of [-1,1])k.box(dark,s*7.4,2.7,20.6,.16,5.4,.16);
+  k.box(teal,0,4.7,20.6,14.9,1.25,.1);
+  k.text('SELAMAT MUDIK',0,4.7,20.67,13.2,0,'#007d78');
+  k.box(dark,12.2,1.1,20.4,.12,2.2,.12);
+  k.box(red,12.2,2.35,20.4,3.5,1.05,.12);
+  k.text('PARKIR PENUH',12.2,2.35,20.48,3.2,0,'#da243b');
+  // Families rest on mats beside the cars, others queue or stroll.
+  for(let i=0;i<7;i++){
+    const u=-4.5+i*4.1+(i>1?5:0),v=18.3+.5*random(i,71);
+    if(u>25)continue;
+    k.box([0x3a7ca8,0xb8483b,0x4d8a55][i%3],u,.05,v,2.6,.04,1.9);
+    k.box([0xc56a2c,0x3a6ea5][i%2],u+.8,.27,v-.5,.6,.42,.42);
+    for(let j=0;j<4;j++)add(u-.8+j*.5,v+(j%2?.45:-.4),j%2?pi/2:-pi/2,j%2?UPPER_CHAT:UPPER_DINE);
+  }
+  for(let i=0;i<14;i++)add(8+i*.86,14.6,0,i%3?0:UPPER_PHONE,(p,t)=>{p.lean=.05*Math.sin(t+i);});
+  for(const [u,v,a] of [[-2.6,25.6,pi/2],[7.5,26.6,pi],[23.5,18.9,pi/2]])add(u,v,a,UPPER_WORK_GUARD,null,true);
+  for(let i=0;i<4;i++)add(x-1.2+i*.8,z-.1,pi/2,UPPER_CHAT,null,true);
+  procession(add,25,1.1,13.2,22,1.05);
+}
+
+// The eve of Lebaran: floats with a bedug between rows of torch bearers. Every
+// file goes round a long lap, and shrinks away where the street is closed.
+const LAP=184,PACE=1.05,FLOATS=3;
+const place=(offset,t)=>((offset+t*PACE)%LAP+LAP)%LAP-LAP/2;
+const fade=x=>THREE.MathUtils.clamp((LAP/2-Math.abs(x))/5,.001,1);
+const green=0x14703a,brass=0xe0a93a;
+function float(g,i){
+  // Lit by its own lamps.
+  const shape=(geo,color,x,y,z,w,h,d)=>g.m.shape(geo,color,x,y,z,w,h,d,0,false,6);
+  g={...g,shape,box:g.m.frame(0,0,0,6)};
+  g.box(i%2?0xe8e8e2:0x2f6fae,2.9,1.25,0,1.7,1.7,2.1);
+  g.box(0x1d2935,3.1,1.75,0,1.4,.6,2.13);
+  g.box(0x3b3f45,0,.62,0,7.4,.3,2);
+  g.box(green,-1,1.02,0,5.9,.52,2.4);
+  g.box(brass,-1,1.3,0,6,.07,2.5);
+  for(const x of [2.7,-2.6])for(const s of [-1,1])g.shape(sphere,0x17191c,x,.45,s*.95,.9,.9,.36);
+  for(const s of [-1,1]){
+    g.light(0xfff2c4,3.78,1,s*.7,.08,.22,.34);
+    for(let j=0;j<12;j++)g.light([0x7dff9a,0xffd45e,0xffffff][j%3],-3.8+j*.5,1.42,s*1.24,.13,.13,.13);
+    g.text('TAKBIRAN',-1,1.02,s*1.22,4.6,s>0?0:pi,'#14703a');
+  }
+  // A small mosque at the tail and the bedug on its frame in front of it.
+  g.box(ivory,-3.1,2.05,0,1.3,1.4,1.7);
+  g.light(0xffc65a,-2.42,1.95,0,.04,.9,.6);
+  g.shape(sphere,green,-3.1,2.95,0,1.5,1.5,1.5);
+  g.shape(cone,brass,-3.1,3.95,0,.16,.6,.16);
+  for(const s of [-1,1]){
+    g.box(ivory,-3.1,2.55,s*1,.26,2.4,.26);
+    g.shape(cone,green,-3.1,4.05,s*1,.42,.7,.42);
+  }
+  for(const s of [-1,1])g.box(0x6b3d20,.1,1.9,s*.75,1.3,1.1,.12);
+  g.shape(barrel,0x8c4a22,.1,2.32,0,1.25,1.25,1.7);
+  for(const s of [-1,1]){
+    g.shape(barrel,0xf0dfc0,.1,2.32,s*.87,1.13,1.13,.06);
+    g.shape(barrel,brass,.1,2.32,s*.78,1.31,1.31,.08);
+  }
+}
+const barrel=new THREE.CylinderGeometry(.5,.5,1,14).rotateX(pi/2);
+function takbiran(k,add){
+  for(let i=0;i<FLOATS;i++){
+    const start=i*LAP/FLOATS;
+    k.actor(g=>float(g,i),(g,t)=>{
+      const x=place(start,t);
+      g.position.set(x,0,0);g.scale.setScalar(fade(x));
+    });
+    const ride=(u,v,heading,gesture,y,beat)=>add(0,v,heading,gesture,(p,t)=>{
+      const x=place(start,t);
+      p.x=x+u*fade(x);p.y=y*fade(x);p.size=fade(x);
+      if(beat)p.weight=.35+.65*Math.abs(Math.sin(t*5.2+v));
+    });
+    for(const s of [-1,1])ride(.1,s*1.08,s*pi/2,UPPER_HAIL_WAVE,1.34,true);
+    ride(1.35,.5,0,UPPER_HAIL_WAVE,1.34);ride(1.4,-.45,0,UPPER_CHAT,1.34);ride(-1.5,.55,.3,UPPER_HAIL_WAVE,1.34);
+    // Torch bearers walk in three files behind the float.
+    for(let j=0;j<22;j++)for(const side of [-1,0,1]){
+      const n=i*66+j*3+side+1,offset=start-7-j*2.25+.7*(random(n,81)-.5),z=side*2.15+.5*(random(n,82)-.5);
+      add(0,z,0,(n%5)?UPPER_HAIL_WAVE:UPPER_CHAT,(p,t)=>{
+        p.x=place(offset,t);p.size=fade(p.x);p.distance=300+t*PACE;p.weight=.8;
+        p.lean=.03*Math.sin(t*2+n);
+      }).torch=n%5!==0;
+    }
+  }
+  // Onlookers on both kerbs, under strings of lamps.
+  for(let i=0;i<64;i++){
+    const s=i%2?1:-1,x=-58+Math.floor(i/2)*3.7+1.6*random(i,91);
+    add(x,s*(5.7+1.2*random(i,92)),s*pi/2,i%3?UPPER_HAIL_WAVE:UPPER_PHONE,(p,t)=>{
+      if(i%3)p.weight=.5+.5*Math.sin(t*1.7+i);
+    });
+  }
+  for(const s of [-1,1])for(let x=-80;x<=80;x+=16){
+    k.box(dark,x,2.6,s*5.1,.09,5.2,.09);
+    k.shape(sphere,s>0?green:brass,x,5.3,s*5.1,.34,.34,.34);
+    if(x<80)for(let j=1;j<16;j++)
+      k.light([0x7dff9a,0xffd45e,0xfff4d8][j%3],x+j,5.1-1.1*Math.sin(j/16*pi),s*5.1,.16,.16,.16);
+  }
+}
+// Lamps on the dome and the minaret of the mosque, and pools of light on the
+// street. Heights follow the slider of the landmark tiles.
+function illumination(site){
+  const group=new THREE.Group(),pos=[],colors=[],color=new THREE.Color();
+  const lamp=(x,y,z,hex)=>{pos.push(x,y,z);color.setHex(hex);colors.push(color.r,color.g,color.b);};
+  const warm=0xffd98a,mint=0x8dffb0;
+  const domes=[[-467.8,35.4,-1260,23,18.6,16],[-397,37,-1222,7.4,8.8,8]];
+  for(const [x,y,z,r,h,ribs] of domes){
+    for(let i=0;i<ribs;i++)for(let j=0;j<15;j++){
+      const a=i/ribs*2*pi,b=j/15*pi/2;
+      lamp(x+r*Math.cos(b)*Math.cos(a),y+h*Math.sin(b),z+r*Math.cos(b)*Math.sin(a),i%2?mint:warm);
+    }
+    for(let i=0;i<ribs*6;i++)lamp(x+(r+.4)*Math.cos(i/ribs/3*pi),y-.6,z+(r+.4)*Math.sin(i/ribs/3*pi),0xffffff);
+  }
+  const [mx,mz]=[-411.8,-1090];
+  for(let y=4;y<68;y+=1.5)for(let i=0;i<4;i++)lamp(mx+3*Math.cos(i*pi/2+y*.09),y,mz+3*Math.sin(i*pi/2+y*.09),i%2?mint:warm);
+  for(let y=70;y<97;y+=1.3)lamp(mx,y,mz,warm);
+  const strings=new THREE.Points(
+    new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3)).setAttribute('color',new THREE.Float32BufferAttribute(colors,3)),
+    new THREE.PointsMaterial({vertexColors:true,size:2.1,sizeAttenuation:false,transparent:true,depthWrite:false}));
+  // Floodlight from below: bright at the foot, gone at the top.
+  const glow=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const shade=(geo,hex,level)=>{
+    const p=geo.attributes.position,c=[];
+    for(let i=0;i<p.count;i++){color.setHex(hex).multiplyScalar(level(p.getX(i),p.getY(i),p.getZ(i)));c.push(color.r,color.g,color.b);}
+    return geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+  };
+  for(const [x,y,z,r,h] of domes){
+    const shell=new THREE.Mesh(shade(new THREE.SphereGeometry(1,28,8,0,2*pi,0,pi/2),0x9fd8a4,(a,b)=>.5-.4*b),glow);
+    shell.scale.set(r+.5,h+.5,r+.5);shell.position.set(x,y,z);
+    group.add(shell);
+  }
+  const shaft=new THREE.Mesh(shade(new THREE.CylinderGeometry(3.2,3.2,66,14,8,true).translate(0,34,0),0xffdc9a,(a,b)=>.7-.5*b/68),glow);
+  shaft.position.set(mx,0,mz);
+  group.add(strings,shaft);
+  // Street lamps and torches light the road.
+  const pool=new THREE.Mesh(shade(new THREE.PlaneGeometry(176,17,44,6).rotateX(-pi/2),0xffa84a,(x,y,z)=>
+    .42*Math.max(0,1-(x/88)**2)*Math.max(0,1-(z/8.5)**2)*(.75+.25*Math.cos(x*pi/8))),glow);
+  pool.position.set(0,.09,0);
+  const holder=new THREE.Group();
+  holder.rotation.y=-site.angle;
+  holder.add(group);
+  // World coordinates inside the group of the event.
+  group.position.set(-site.x,0,-site.z);
+  const all=new THREE.Group().add(holder,pool);
+  return {group:all,update(night,scale){
+    all.visible=night>.02;
+    holder.scale.y=scale;holder.position.y=-site.base;
+    strings.material.opacity=night;
+    glow.color.setScalar(night);
+  }};
+}
+// Strokes of the bedug within one bar of 2.4 seconds.
+const strokes=[0,.6,.9,1.2,1.8,2.1];
+function bedug(){
+  let last=-1;
+  return t=>{
+    const at=Math.floor(t/2.4)*6+strokes.findLastIndex(s=>s<=t%2.4+1e-9);
+    const hit=at!==last&&last>=0;
+    last=at;
+    return hit;
+  };
+}
+// One bamboo torch in the raised right hand of each bearer.
+function torches(group,bearers){
+  const stick=new THREE.InstancedMesh(new THREE.CylinderGeometry(.025,.032,1.15,5),new THREE.MeshLambertMaterial({color:0xa07a3c}),bearers.length);
+  const flame=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.5),new THREE.MeshBasicMaterial({color:0xffa62b}),bearers.length);
+  const m=new THREE.Matrix4(),s=new THREE.Vector3();
+  stick.frustumCulled=flame.frustumCulled=false;
+  stick.name='Obor';
+  group.add(stick,flame);
+  return t=>{
+    for(const [i,p] of bearers.entries()){
+      const k=p.size,x=p.x+.16*k,z=p.z+.3*k,y=p.scale*k;
+      stick.setMatrixAt(i,m.makeScale(k,k,k).setPosition(x,1.95*y,z));
+      const flicker=1+.22*Math.sin(t*11+i*2.1);
+      flame.setMatrixAt(i,m.makeScale(.2*k,.42*k*flicker,.2*k).setPosition(x,1.95*y+.72*k,z));
+    }
+    stick.instanceMatrix.needsUpdate=flame.instanceMatrix.needsUpdate=true;
+  };
+}
+
+const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran};
 
 // The landmark detail layer containing the iron bars is omitted in eco mode.
 function gateRails(){
@@ -286,7 +491,7 @@ export function eventScene(site){
     const seed=site.seed+people.length;
     const look=generateContinuousHumanTraits(seed,0,uniform?PROFILE_EXECUTIVE:profile,.5,false);
     const p={x,z,y:0,heading,gesture,move,look,phase:uniform?0:random(seed,20),
-      scale:uniform?1:look.scaleY,uniform,distance:0,lean:0,weight:1};
+      scale:uniform?1:look.scaleY,uniform,distance:0,lean:0,weight:1,size:1};
     people.push(p);
     return p;
   }
@@ -304,6 +509,9 @@ export function eventScene(site){
     sky.rotation.y=-site.angle;
     sky.userData.lights=lights;
   }
+  const bearers=people.filter(p=>p.torch),fire=bearers.length?torches(group,bearers):null;
+  const lights=site.kind==='takbiran'?illumination(site):null;
+  if(lights)group.add(lights.group);
   const batch=makePeople(group,people.length,createHumanGeometry());
   const [anim,upper,meta]=batch.attrs,mesh=batch.people;
   const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(),color=new THREE.Color();
@@ -314,14 +522,15 @@ export function eventScene(site){
     mesh.setColorAt(i,p.uniform?color.setHex(0xffffff):color.fromArray(a.rgb));
     meta.setXYZW(i,a.seed24,packAgeBuildRain(a.ageNorm,a.buildNorm,0),p.uniform?PROFILE_EXECUTIVE:a.traitWord,.82+.37*p.phase);
   }
+  let bright=1;
   function update(t,eco=false){
     if(rails)rails.visible=eco;
     for(let i=0;i<people.length;i++){
       const p=people[i];
       p.move?.(p,t);
-      matrix.makeRotationY(p.heading).scale(scale.set(p.look.scaleX,p.scale,p.look.scaleZ)).setPosition(p.x,p.y,p.z);
+      matrix.makeRotationY(p.heading).scale(scale.set(p.look.scaleX,p.scale,p.look.scaleZ).multiplyScalar(p.size)).setPosition(p.x,p.y,p.z);
       mesh.setMatrixAt(i,matrix);
-      batch.shadows.setMatrixAt(i,matrix.makeScale(1.24,1,.89).setPosition(p.x,p.y+.015,p.z));
+      batch.shadows.setMatrixAt(i,matrix.makeScale(1.24*p.size,1,.89*p.size).setPosition(p.x,p.y+.015,p.z));
       const walking=p.distance>0;
       const phase=walking?p.distance/(CLIP_STRIDE_CYCLE_M[CLIP_WALK]*p.scale):t*.45;
       anim.setXYZW(i,walking?CLIP_WALK:CLIP_IDLE,(phase+p.phase)%1,0,0);
@@ -330,6 +539,7 @@ export function eventScene(site){
     anim.needsUpdate=upper.needsUpdate=mesh.instanceMatrix.needsUpdate=batch.shadows.instanceMatrix.needsUpdate=true;
     for(const tick of group.userData.ticks??[])tick(t);
     wave?.(t);
+    fire?.(t);
   }
   // Everything on the ground hides from far away, the sky does not.
   const ground=[...group.children];
@@ -342,5 +552,13 @@ export function eventScene(site){
   }
   if(sky)group.add(sky);
   update(0);
-  return {group,update,...(show&&{stage,show})};
+  return {group,update,...(show&&{stage,show}),...(lights&&{beat:bedug(),stage(dt,{night,scale}){
+    lights.update(night,scale);
+    // Torches and lamps brighten the clothes of the crowd.
+    const k=1+2.4*night;
+    if(Math.abs(k-bright)<.02)return;
+    bright=k;
+    for(const [i,p] of people.entries())mesh.setColorAt(i,color.fromArray(p.look.rgb).multiplyScalar(k));
+    mesh.instanceColor.needsUpdate=true;
+  }})};
 }

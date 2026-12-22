@@ -4,6 +4,7 @@ import { parkingActivity } from './parking.js';
 import {cityLife,cityPresets} from './city-life.js';
 import { junctions } from './junctions.js';
 import { respond } from './incidents.js';
+import { restCrowd } from './lebaran.js';
 import { boardingPresets, doors, exchange, platformSide } from './boarding.js';
 import { entrances } from './models/districts.js';
 import { CLIP_SIT, CLIP_JOG, PROFILE_JOGGER, CLIP_STAIR_UP, CLIP_STAIR_DN, UPPER_CHAT, UPPER_PHONE, UPPER_TAP_CARD } from './models/human-rig-bat.js';
@@ -150,12 +151,15 @@ export function streetActivity(world,data,network,jumps){
   jump('leisure','Bangku taman dan olahraga · Monas',[-944,-640,21,35,32,2]);
   jump('zebra','Zebra cross · Polisi dan antrean',[-657.4,11587.9,58,41,40,2]);
   const stops=Object.values(network.stops).filter(s=>s.anchor?.y>=1);
-  let cast,areas=[],roads=[],time=0;
+  let cast,areas=[],roads=[],closed=[],time=0;
   function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false){
     time+=dt;
-    areas=[];roads=[];
+    areas=[];roads=[];closed=[];
     if(sound)sound.siren=0;
-    for(const s of events?.active??[])if(s.kind==='incident'||s.kind==='demo')areas.push(s);
+    for(const s of events?.active??[]){
+      if(s.kind==='incident'||s.kind==='demo')areas.push(s);
+      if(s.closure)closed.push(s);
+    }
     cast??=streetActors(world);
     cast.begin(view,fleet,time,wet<1,peds);
     parking(cast,view,time,level,target);
@@ -167,6 +171,8 @@ export function streetActivity(world,data,network,jumps){
       roads.push(s);
       respond(s,cast,sound,target,level);
     }
+    for(const s of events?.active??[])if(s.kind==='mudik'&&level&&view.height<330&&view.visible(s.x,2,s.z,55,false))
+      restCrowd(frame(cast,s.x,1.14,s.z,s.angle),time);
     for(const f of localRoutes){
       if(following||!level||!view.visible(f.x,2,f.z,94,false)||areas.some(s=>s.kind==='incident'&&Math.hypot(f.x-s.x,f.z-s.z)<85))continue;
       roads.push(f);localService(f,cast,time-(f.start??0));
@@ -191,6 +197,10 @@ export function streetActivity(world,data,network,jumps){
   }
   function covers(x,z){
     if(city.covers(x,z)||intersections.covers(x,z))return true;
+    for(const f of closed){
+      const u=(x-f.x)*f.c-(z-f.z)*f.s,v=(x-f.x)*f.s+(z-f.z)*f.c;
+      if(Math.abs(u)<f.closure[0]&&Math.abs(v)<f.closure[1])return true;
+    }
     for(const f of roads){
       const u=(x-f.x)*f.c-(z-f.z)*f.s,v=(x-f.x)*f.s+(z-f.z)*f.c;
       if(Math.abs(u)<83&&v<(f.kind==='incident'?0:f.type==='motoOjol'?-2:-3)&&v> -8.8)return true;

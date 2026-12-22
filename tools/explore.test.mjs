@@ -22,8 +22,6 @@ test('water accumulates during a storm, drains gradually and stays inside catchm
 test('daily activities respect school hours, Friday, weekends and WIB midnight',()=>{
   const date=calendar(Date.parse('2026-12-31T16:58Z'));
   assert.equal(date.date,'12-31');
-  assert.ok(scheduled('fireworks',23.97,'work',date));
-  assert.ok(scheduled('fireworks',.01,'work',calendar(Date.parse('2026-12-31T17:01Z'))));
   assert.ok(scheduled('school',6.9,'work',date));
   assert.ok(scheduled('school',14,'work',date));
   assert.ok(!scheduled('school',14,'weekend',date));
@@ -44,6 +42,8 @@ test('city shortcuts reveal their scenes, with finite positions for people, prop
   const types=new Set();
   function draw(...args){assert.ok(args.slice(0,4).every(Number.isFinite));}
   const actors={person:(id,...p)=>draw(...p),vehicle(type,...p){types.add(type);draw(...p);},box:draw,light:draw,round:draw};
+  for(const id of ['newyear','mudik','takbiran'])assert.equal(jumps.get('event-'+id).event,id);
+  assert.equal([...jumps.values()].filter(j=>/Kembang api/.test(j.name)).length,1);
   for(const {view:pose,scene,h} of jumps.values()){
     assert.ok(pose.every(Number.isFinite));
     if(!scene)continue;

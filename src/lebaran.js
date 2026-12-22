@@ -1,0 +1,58 @@
+// The week of Lebaran: the exodus on the toll roads and the eve parade.
+const hijri=new Intl.DateTimeFormat('en-u-ca-islamic-civil-nu-latn',{month:'numeric',day:'numeric',timeZone:'Asia/Jakarta'});
+const DAY=86400000;
+
+// Days left until 1 Syawal, or null when it is more than a week away. The civil
+// calendar can differ by a day from the date the government announces.
+export function daysToLebaran(now){
+  for(let k=0;k<=7;k++){
+    const parts=Object.fromEntries(hijri.formatToParts(now+k*DAY).map(p=>[p.type,p.value]));
+    if(parts.month==='10'&&parts.day==='1')return k;
+  }
+  return null;
+}
+export function calendarDay(now){
+  return {date:new Date(now+7*3600000).toISOString().slice(5,10),lebaran:daysToLebaran(now)};
+}
+// Events that start by themselves. `h` is the hour on the clock of the diorama.
+export const seasons={
+  newyear:(d,h)=>d.date==='12-31'&&h>=18||d.date==='01-01'&&h<1,
+  mudik:d=>d.lebaran!==null&&d.lebaran>=1,
+  takbiran:(d,h)=>d.lebaran===1&&h>=18.5||d.lebaran===0&&h<1
+};
+
+// How a road takes part in the exodus.
+export const NORMAL=0,PACKED=1,EMPTY=2;
+// The mapped westbound carriageway at Cibitung, where one lane is reversed.
+export const contraflow={from:[21433,-9474],to:[23865,-10330]};
+export function exodus(path){
+  const p=path.axis??path.p,last=p.length-2;
+  const x=(p[0]+p[last])/2,n=(p[1]+p[last+1])/2,far=Math.hypot(x,n);
+  if(path.cls>0)return {flow:Math.hypot(x,n+4000)<15000?EMPTY:NORMAL,flip:false};
+  const dir=path.baseDir??path.dir,dx=(p[last]-p[0])*dir,dn=(p[last+1]-p[1])*dir;
+  const out=(x*dx+n*dn)/(far*Math.hypot(dx,dn)||1);
+  if(far>6000&&out>.35)return {flow:PACKED,flip:false};
+  // The elevated road above keeps its direction, an overpass is part of the way.
+  // Traffic drives on the left, so the lane beside the median is the last one.
+  const [ax,an]=contraflow.from,[bx,bn]=contraflow.to,len=Math.hypot(bx-ax,bn-an);
+  const u=((x-ax)*(bx-ax)+(n-an)*(bn-an))/len,v=((x-ax)*(bn-an)-(n-an)*(bx-ax))/len;
+  const flip=!(path.heights?.[0]>10)&&out<-.35&&path.tracks===3&&path.track===2&&u>0&&u<len&&Math.abs(v)<70;
+  return {flow:flip?PACKED:NORMAL,flip};
+}
+
+// Full rest area: parked cars, two coaches and a line that waits for a place.
+const paints=[0xf2f2ee,0x23272c,0xb9bec1,0x9a2f2a,0x35506e,0xe7e8e4,0x6a7075];
+export function restCrowd(a,t){
+  for(let i=0;i<21;i++){
+    if(i===10||i===11)continue; // the way in
+    const x=-30+i*3;
+    a.vehicle(['mpv','car','suv','hatch','mpv'][i%5],x,0,23.4,Math.PI/2,paints[(i*3)%7]);
+    if(i%2)a.box(x,1.93,23.7,Math.PI/2,1.5,.42,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45][i%3]);
+  }
+  for(const s of [0,1])a.vehicle('busCoach',-14-s*13.5,0,31,0,s?0xb4392f:0x2f6bb0);
+  for(let i=0;i<5;i++){
+    // They inch forward and back to where the next car takes their place.
+    const x=4+(i-Math.min(1,(t%9)/2.2))*6.2;
+    a.vehicle('mpv',x,0,28.6,Math.PI,0xd9dad5,t%9>1.8);
+  }
+}

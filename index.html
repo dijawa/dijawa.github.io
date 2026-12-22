@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=9dca473a5f">
+<link rel="modulepreload" href="./app.js?v=1ed3348d93">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -905,7 +905,7 @@
     <button class="switch on" data-icon="moon" data-audio="night">Jangkrik dan katak</button>
     <button class="switch on" data-icon="storm" data-audio="rain">Hujan dan guntur</button>
     <button class="switch on" data-icon="sound" data-audio="siren">Sirene darurat</button>
-    <button class="switch on" data-icon="spark" data-audio="fireworks">Kembang api</button>
+    <button class="switch on" data-icon="spark" data-audio="fireworks">Kembang api dan bedug</button>
     </div>
   </section>
   <section class="sheet" id="options" aria-labelledby="settingsTitle" hidden>
@@ -967,7 +967,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=9dca473a5f');
+    const app = await import('./app.js?v=1ed3348d93');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

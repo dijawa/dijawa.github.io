@@ -57,7 +57,7 @@ export function* deckLanes({sections,lanes,twoWay}) {
     if(rise.length<2)continue;
     const p=Float32Array.from(points),heights=Float32Array.from(rise);
     const seed=(Math.imul(Math.round(p[0]),73856093)^Math.imul(Math.round(p[1]),19349663)^Math.imul(i,3812015801))>>>0;
-    yield {p,heights,seed,dir:twoWay && i>=lanes/2 ? -1 : 1,off:side,moto:false,slow:false,
+    yield {p,heights,seed,dir:twoWay && i>=lanes/2 ? -1 : 1,off:side,track:i,tracks:lanes,moto:false,slow:false,
       axis:sections.flatMap(([x,n,h])=>[x,n])};
   }
 }
@@ -163,7 +163,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   car.name='mobil';bike.name='motor';
   const seen=[];
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
-  const phases=new Float64Array(16), slowPhases=new Float64Array(16);
+  // One set of phases for each kind of flow: normal, packed and empty roads.
+  const phases=[0,1,2].map(()=>new Float64Array(16)), slowPhases=new Float64Array(16);
+  const loads=[0,0,0];
+  let mood;
   let time=0;
   const activity=controls?.activity;
   const pose={},transfers=[];
@@ -176,9 +179,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       sound.car=sound.moto=sound.pan=sound.siren=0;
       sound.level=level;
     }
-    for(let i=0;i<phases.length;i++) {
+    loads[0]=level;loads[1]=level&&.84;loads[2]=level*.3;
+    if(mood!==events?.mood){mood=events?.mood;dirty=true;}
+    for(let i=0;i<16;i++) {
       const speed=laneSpeed(level,time,i*.87);
-      phases[i]+=dt*rain*speed;
+      for(let k=0;k<3;k++)phases[k][i]+=dt*rain*(k?laneSpeed(loads[k],time,i*.87):speed);
       slowPhases[i]+=dt*rain*Math.min(3.2,speed);
     }
     const simulate=view.height<(view.eco?550:1250) || !!api.follow;
@@ -211,6 +216,15 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         path.cars=path.arrivals=path.exits=null;
         path.inbound=false;
       }
+      for(const path of nearby){
+        path.baseDir??=path.dir;
+        const {flow,flip}=mood?.(path)??{flow:0,flip:false},dir=flip?-path.baseDir:path.baseDir;
+        if((path.flow??0)===flow&&path.dir===dir)continue;
+        // Start over with new vehicles, the old ones face the wrong way.
+        path.flow=flow;path.dir=dir;
+        path.cars=path.arrivals=path.exits=null;path.frame=-1;
+        rebuild=true;
+      }
       if(rebuild && simulate)connect(nearby);
       if(!simulate && detailed)for(const path of nearby){
         path.inbound=false;path.exits=null;
@@ -242,11 +256,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       }
     }
     if(level>0 && view.height<12000) outer: for(const path of nearby) {
-      const {p,d,cls,seed,lane,heights,dir,slow,moto}=path;
+      const {p,d,cls,seed,lane,heights,dir,slow,moto,flow:kind=0}=path,load=loads[kind];
       if(view.height>3600 && cls>2)continue;
-      const fill=level*weights[cls];
+      const fill=load*weights[cls];
       const phase=(seed+lane*3)%16;
-      const raw=slow ? slowPhases[phase] : phases[phase]*(moto ? 1.16 : 1);
+      const raw=slow ? slowPhases[phase] : phases[kind][phase]*(moto ? 1.16 : 1);
       const travel=raw;
       const step=path.frame===frame-1 ? Math.max(0,travel-path.travel) : 0;
       path.travel=travel;
@@ -254,15 +268,15 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       for(const vehicle of vehicles){
         const {id}=vehicle;
         const existing=vehicle.drawn===frame-1;
-        if(!vehicle.type)driver(vehicle,roadModel(id,cls,moto,slow));
+        if(!vehicle.type)driver(vehicle,kind===1&&id%13===5?'busCoach':roadModel(id,cls,moto,slow));
         const type=vehicle.type;
         let advance=step;
         vehicle.nextShift=vehicle.shift;
         if(existing && simulate && dt>0){
           const factor=heights?1:Math.min(activity?.slowdown(vehicle.x,-vehicle.n)??1,vehicle.wet??1);
-          advance=drive(vehicle,path,space,step/dt*factor,dt,level,interval);
+          advance=drive(vehicle,path,space,step/dt*factor,dt,load,interval);
         }else if(!existing){
-          const flow=rain*laneSpeed(level,time,phase*.87);
+          const flow=rain*laneSpeed(load,time,phase*.87);
           vehicle.speed=slow?Math.min(flow,3.2):flow*(moto?1.16:1)*vehicle.factor;
           vehicle.check=0;
         }else if(dt>0)vehicle.speed=step/dt;
@@ -411,6 +425,9 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           im.setColorAt(im.count,v.color);
           im.setMatrixAt(im.count++,matrix);
         }
+        // Bags on the roof of every third family car during the exodus.
+        if(kind===1 && id%3===0 && vehicle.l<3 && view.height<300 && activity)
+          activity.actors.box(x,y+(type==='mpv'||type==='suv'?1.98:1.7),z,Math.atan2(un*dir,ux*dir),1.45,.4,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45,0x8a8f94][(id>>>6)%4]);
         if(!slow && head.opacity>0 && (!moto || id%2)) {
           const d=dir*(moto ? 1 : bajaj ? 1.4 : 2.32)/Math.sqrt(1+slope*slope);
           hp[hk++]=x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-un*d;
