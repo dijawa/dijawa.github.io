@@ -62,8 +62,8 @@ export class Viewport {
     return (scaled ? this.tall : this.world).intersectsSphere(this.sphere);
   }
 
-  add(parent, bounds, create, {scaled=false, level=()=>1, update}={}) {
-    const layer={parent,bounds,create,scaled,level,update,object:null,mode:0};
+  add(parent, bounds, create, {scaled=false, level=()=>1, update, pick}={}) {
+    const layer={parent,bounds,create,scaled,level,update,pick,object:null,mode:0};
     this.layers.push(layer);
     return layer;
   }
@@ -98,7 +98,10 @@ export class Viewport {
       if(layer.mode!==mode) {
         if(layer.object)release(layer.object);
         layer.object=mode ? layer.create(mode) : null;
-        if(layer.object)layer.parent.add(layer.object);
+        if(layer.object){
+          if(layer.pick)layer.object.userData.pick=layer.pick;
+          layer.parent.add(layer.object);
+        }
         layer.mode=mode;
         changed=true;
       }

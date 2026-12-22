@@ -40,6 +40,7 @@ export function createFleet(parent) {
   let motion;
   for(const key of Object.keys(models))if(key.startsWith('_'))delete models[key];
   return {
+    names:Object.keys(models),
     reset() { for(const m of meshes.values()) m.count=0; motion?.reset(); },
     draw(v,matrix) {
       const id = v.type==='bus' ? buses[v.i%buses.length] : v.type;
@@ -88,6 +89,7 @@ export function createRailFleet(parent) {
     const name=series[car===0 ? 0 : car===count-1 ? 3 : car===2 ? 2 : 1];
     if(!cache.has(name)){
       const mesh = new THREE.InstancedMesh(G[name],material,256);
+      mesh.name='kereta';
       mesh.count=0;
       mesh.frustumCulled=false;
       mesh.castShadow=true;

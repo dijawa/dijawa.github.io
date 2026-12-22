@@ -36,6 +36,8 @@ const types = {
   'Taman Suropati · Menteng':'park', 'Gelora Bung Karno':'culture', 'Taman Mini':'culture',
   'Ragunan':'culture', 'Monas':'culture'
 };
+// Labels of whole districts never name a single building.
+export const singles=new Set(['Masjid Istiqlal','Katedral Jakarta','Bundaran HI']);
 const regionalNames=new Set(['Jakarta','Kota Bogor','Kota Tangerang','Serpong','Depok','Kota Bekasi',
   'Cibinong','Cikarang','Rangkasbitung','Pulau Pramuka','Pulau Sebira']);
 
@@ -202,5 +204,20 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
     }
     vehicles(view,enabled,category);
   }
-  return Object.assign(update,{addPlaces});
+  // The place inside an outline, or else the closest one within reach.
+  function at(inside,x,z,reach,area=false) {
+    let best=null,score=Infinity;
+    for(const cell of cells) {
+      const {min,max}=cell.box;
+      if(x<min.x-400||x>max.x+400||z<min.z-400||z>max.z+400)continue;
+      for(const r of cell.items) {
+        if(!area&&r.d&&!r.stop&&r.kind==='landmark'&&!singles.has(r.name))continue;
+        const d=Math.hypot(r.x-x,r.z-z);
+        const s=inside(r.x,r.z)?r.rank-1000+d/1000:d<reach?d:Infinity;
+        if(s<score){score=s;best=r;}
+      }
+    }
+    return best;
+  }
+  return Object.assign(update,{addPlaces,at});
 }

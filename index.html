@@ -346,11 +346,12 @@
     color:var(--ink);background:#fafcf4f7;border-radius:21px;padding:18px;box-shadow:0 5px 28px #00191640}
   #explorePanel strong{font-size:16px}#closeExplore{float:right;width:30px;height:30px;font-size:21px;border-radius:50%;margin-top:-4px}
   #modesCamera{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}
-  #modesCamera button,#saveView button,#favorites button{min-height:39px;border-radius:10px;background:#14332c0d;padding:7px}
+  #shareView,#modesCamera button,#saveView button,#favorites button{min-height:39px;border-radius:10px;background:#14332c0d;padding:7px}
   #modesCamera button:hover,#saveView button,#stopRide{background:var(--lime);color:#112f2b}
   #saveView,#favorites>div{display:flex;gap:6px;margin-top:6px}
   #saveView input,#favorites button:first-child{flex:1;min-width:0;background:#fff;border:1px solid #19373025;border-radius:10px;padding:9px;overflow-wrap:anywhere}
   #favorites button:last-child{width:38px}
+  #shareView{width:100%;margin:-8px 0 10px;box-sizing:border-box}
   #exploreNote{display:block;margin-top:8px}
   #ride{left:50%;transform:translateX(-50%);top:15px;border-radius:24px;padding:6px 6px 6px 15px;background:#102e2beb;color:#fff;max-width:92vw;width:max-content}
   #ride:not([hidden]){display:flex;align-items:center;gap:12px}
@@ -364,6 +365,80 @@
   body[data-ride=walk] #pilot :is([data-key=KeyQ],[data-key=KeyE]){display:none}
   body[data-ride] :is(#mapbox,#cameraTools,#ui,#labels-layer,header,#scale,#compass,#attr,#fps){visibility:hidden}
   body[data-ride] .demo-pin{display:none}
+  body[data-ride] :is(#placeCard,#bubble){display:none}
+  body[data-photo] :is(#mapbox,#cameraTools,#ui,#labels-layer,header,#scale,#compass,#attr,#fps,#heliWatch,#cgkPanel,#cgkPanel *,#exitTransit,#releaseCamera,.demo-pin,#placeCard,#bubble){visibility:hidden}
+  #placeCard{position:fixed;z-index:5;top:20px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));box-sizing:border-box;
+    padding:13px 14px 12px;border-radius:19px;background:var(--paper);color:var(--ink);border:1px solid #fff;
+    box-shadow:var(--panel-shadow);font:500 12px/1.4 system-ui,sans-serif}
+  #placeKind{display:flex;align-items:center;gap:7px;color:#47615d;font-size:11px;font-weight:600;padding-right:36px}
+  #placeKind:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 1px #132e2d40;flex:none}
+  #placeName{display:block;font-size:17px;line-height:1.25;letter-spacing:-.02em;margin:3px 36px 2px 0;overflow-wrap:anywhere}
+  #placeDetail{color:#47615d}
+  #placeActions{display:flex;gap:6px;margin-top:10px}
+  #placeActions button{flex:1;height:40px;border-radius:11px;background:#1733300d;font-weight:650;font-size:12.5px}
+  #placeActions #placeGo{background:var(--ink);color:var(--lime)}
+  #placeActions button:disabled{color:#116344;background:#d8efdc;cursor:default}
+  #placeClose{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;font-size:21px}
+  :is(#placeCard,#photoBar,#modesCamera) :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #bubble{position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:5px 11px;border-radius:14px;background:#fffef4;color:#132e2d;
+    font:750 13px system-ui;white-space:nowrap;box-shadow:0 2px 9px #0006}
+  #bubble:after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fffef4}
+  #gameBar{position:fixed;z-index:4;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(500px,calc(100vw - 24px));
+    max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:13px 14px;border-radius:21px;background:var(--paper);color:var(--ink);border:1px solid #fff;box-shadow:var(--panel-shadow);font:500 13px/1.45 system-ui,sans-serif}
+  #gameTitle{display:block;font-size:12px;color:#47615d;padding-right:38px}
+  #gameText{margin:3px 38px 0 0;font-size:14px;font-weight:600}
+  #gameText:empty{display:none}
+  #gameClose{position:absolute;right:8px;top:7px;width:34px;height:34px;border-radius:50%;font-size:21px}
+  #gameButtons{display:flex;gap:6px;margin-top:10px}
+  #gameButtons button{flex:1;min-height:40px;border-radius:11px;background:#1733300d;font-weight:650;font-size:12.5px;padding:0 6px}
+  #gameBar #gameButtons .main{background:var(--ink);color:var(--lime)}
+  #gameBar #gameButtons .warn{color:#a3271b}
+  #gameExtra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+  #gameExtra>button{min-height:44px;border-radius:11px;background:#1733300d;font-weight:650;font-size:13px;line-height:1.25;white-space:normal;padding:6px 8px}
+  #gameExtra .on{background:var(--lime)}
+  #gameExtra .right{background:#bfe8c9;color:#0d4e33}#gameExtra .wrong{background:#f6cdc6;color:#8b1f14}
+  #gameExtra input{grid-column:1/-1;height:42px;box-sizing:border-box;border:1px solid #19373040;border-radius:11px;padding:0 12px;font:inherit;font-size:16px;color:inherit;background:#fff}
+  .stamp{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#1733300a}
+  .stamp b{flex:none;width:38px;height:38px;display:grid;place-items:center;border:2px dashed #47615d80;border-radius:50%;font-size:12px}
+  .stamp.full b{background:var(--ink);color:var(--lime);border:0;font-size:19px}
+  .stamp span{font-weight:700;min-width:0}.stamp small{display:block;font-weight:500;font-size:11px;line-height:1.35;color:#47615d}
+  #games{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:-8px 0 16px}
+  #games button{min-height:44px;border-radius:10px;background:var(--ink);color:var(--lime);padding:5px;white-space:normal;line-height:1.2}
+  body[data-game=build] #gameExtra{grid-template-columns:repeat(4,1fr)}
+  body[data-game=build] #gameExtra>button{font-size:12px;padding:4px}
+  body[data-game] #ui{visibility:hidden}
+  @media(max-width:680px){
+    body[data-game] #mapbox{visibility:hidden}
+    body[data-game] #cameraTools{bottom:calc(var(--bottom) + var(--game,150px) + 10px)}
+  }
+  @media(max-height:530px){body[data-game] :is(#mapbox,#cameraTools){visibility:hidden}#gameBar{max-height:calc(100dvh - 90px)}}
+  body[data-game=quiz] :is(#mapbox,#cameraTools,#labels-layer,header div,#cgkPanel,#cgkPanel *,#heliWatch,.demo-pin,#releaseCamera){visibility:hidden}
+  body:is([data-ride],[data-photo]) #gameBar{visibility:hidden}
+  #gameBar :focus-visible,#games :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #toast{position:fixed;z-index:9;left:50%;top:76px;transform:translateX(-50%);padding:10px 17px;border-radius:20px;background:#102e2bf5;
+    color:#fff;font:600 13px system-ui;box-shadow:0 3px 14px #0006;pointer-events:none;max-width:88vw}
+  #photoBar{position:fixed;z-index:6;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(560px,calc(100vw - 24px));
+    display:grid;grid-template-columns:1fr auto;gap:9px 14px;align-items:center;padding:12px 14px;border-radius:22px;background:#102e2bf0;color:#fff;
+    font:600 12.5px system-ui;box-shadow:0 5px 24px #0007}
+  #photoBar label{display:flex;align-items:center;gap:11px;min-width:0}
+  #photoBar input{accent-color:var(--lime)}
+  #photoRatio,#photoActions{display:flex;gap:5px}
+  #photoRatio button{height:36px;min-width:44px;padding:0 9px;background:#ffffff17;border-radius:10px}
+  #photoRatio .on{background:#fff;color:var(--ink)}
+  #photoHint{color:#cfe0db;font-weight:500}
+  #photoActions button{height:42px;padding:0 15px;background:#ffffff1f}
+  #photoActions #photoSave{background:var(--lime);color:var(--ink)}
+  #photoFrame{position:fixed;z-index:4;pointer-events:none;box-shadow:0 0 0 200vmax #06100f94;outline:1.5px solid #fffc}
+  #photoFocus{position:fixed;z-index:5;width:58px;height:58px;margin:-29px;border:2px solid var(--lime);border-radius:13px;pointer-events:none;opacity:0;animation:focus 1.1s}
+  @keyframes focus{0%{opacity:0;scale:1.45}18%,62%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+  @media(max-width:1180px){#placeCard{top:72px}}
+  @media(max-width:680px){
+    #placeCard{top:104px}
+    #photoBar{grid-template-columns:1fr}
+    #photoRatio button,#photoActions button{flex:1}
+    #photoHint{order:-1;text-align:center}
+  }
   #windscreen{inset:0;z-index:3;pointer-events:none;border:solid #263035;border-width:6vh 4vw 13vh;border-radius:11% 11% 0 0;box-shadow:inset 0 0 0 7px #101a1f,0 0 0 15vw #263035}
   #cabDash{position:absolute;bottom:-10vh;left:50%;transform:translateX(-50%);padding:10px 22px;background:#10191c;color:#8ffad6;white-space:nowrap;font:600 16px monospace;border:3px solid #47575a;border-radius:9px}
   @media(max-width:680px){#explorePanel{bottom:calc(var(--bottom) + 142px);max-height:calc(100dvh - 250px)}}
@@ -528,8 +603,33 @@
     <button data-view="car">Ikuti mobil</button><button data-view="moto">Ikuti motor</button>
     <button data-view="cab">Kabin kereta</button><button data-view="tour">Tur landmark</button>
   </div>
+  <div id="games" role="group" aria-label="Permainan">
+    <button id="playHunt">Berburu ikon</button><button id="playQuiz">Tebak tempat</button><button id="playBuild">Taruh benda</button>
+  </div>
+  <button id="shareView" data-icon="share">Bagikan tampilan ini</button>
   <form id="saveView"><input aria-label="Nama favorit" maxlength="32" placeholder="Nama lokasi favorit"><button>Simpan</button></form>
   <div id="favorites"></div><small id="exploreNote" role="status"></small>
+</section>
+<section id="placeCard" hidden aria-label="Tempat yang dipilih">
+  <div role="status"><span id="placeKind"></span><strong id="placeName"></strong><span id="placeDetail"></span></div>
+  <button id="placeClose" aria-label="Tutup">&times;</button>
+  <div id="placeActions"><button id="placeGo">Lihat dekat</button><button id="placeSave">Simpan</button><button id="placeShare">Bagikan</button></div>
+</section>
+<div id="bubble" hidden></div>
+<section id="gameBar" hidden aria-label="Permainan">
+  <strong id="gameTitle"></strong><button id="gameClose" aria-label="Tutup permainan">&times;</button>
+  <p id="gameText" role="status"></p><div id="gameExtra" hidden></div><div id="gameButtons"></div>
+</section>
+<div id="toast" role="status" hidden></div>
+<div id="photoFrame" hidden></div><div id="photoFocus" hidden></div>
+<section id="photoBar" hidden aria-label="Mode foto">
+  <label>Buram<input id="photoBlur" type="range" min="0" max="250" value="100"></label>
+  <div id="photoRatio" role="group" aria-label="Bentuk foto">
+    <button data-ratio="0" class="on" aria-pressed="true">Layar</button><button data-ratio="1" aria-pressed="false">1:1</button>
+    <button data-ratio="0.8" aria-pressed="false">4:5</button><button data-ratio="0.5625" aria-pressed="false">9:16</button>
+  </div>
+  <span id="photoHint">Ketuk objek untuk mengatur fokus</span>
+  <div id="photoActions"><button id="photoDone">Selesai</button><button id="photoShare" hidden>Bagikan</button><button id="photoSave">Simpan foto</button></div>
 </section>
 <div id="ride" hidden><span id="rideName"></span><button id="stopRide">Keluar</button></div>
 <div id="pilot" hidden>
@@ -540,7 +640,8 @@
 </div>
 <div id="windscreen" hidden><span id="cabDash"></span></div>
 <div id="cameraTools" role="group" aria-label="Kontrol kamera">
-  <button id="explore" data-icon="explore" title="Jelajah dan favorit" aria-controls="explorePanel" aria-expanded="false"></button><i></i>
+  <button id="explore" data-icon="explore" title="Jelajah dan favorit" aria-controls="explorePanel" aria-expanded="false"></button>
+  <button id="photo" data-icon="photo" title="Mode foto"></button><i></i>
   <button id="plus" data-icon="plus" title="Perbesar"></button>
   <button id="minus" data-icon="minus" title="Perkecil"></button>
   <i></i>

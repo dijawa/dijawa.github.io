@@ -7,7 +7,7 @@ import { G } from './shaders.js';
 import {
   createHumanGeometry, createMesoHumanGeometry, createHumanMaterials, createPedContactShadowResources, deterministicSeedHash,
   generateContinuousHumanTraits, packAgeBuildRain, CLIP_IDLE, CLIP_WALK, CLIP_JOG,
-  CLIP_STRIDE_CYCLE_M, UPPER_CHAT, UPPER_PHONE, UPPER_UMBRELLA, PROFILE_OFFICE, PROFILE_RESIDENT,
+  CLIP_STRIDE_CYCLE_M, UPPER_CHAT, UPPER_PHONE, UPPER_UMBRELLA, UPPER_HAIL_WAVE, PROFILE_OFFICE, PROFILE_RESIDENT,
   PROFILE_TOURIST, PROFILE_STUDENT, PROFILE_JOGGER
 } from './models/human-rig-bat.js';
 
@@ -142,9 +142,11 @@ export function createPedestrians(world, routes) {
   const loops = gbkLanes(), pose = {};
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   const visible = new Set();
+  const seen=[];
   let batch, nearGeometry, farGeometry, rainGear, time = 0, lastDay, wasActive = false;
   function update(view,changed,dt,hour,day,weather,density,events) {
     time += dt;
+    seen.length=0;
     const active = density>0 && view.height < (view.eco ? 420 : 1150);
     if (!active && !wasActive) return;
     if (changed || active!==wasActive || day!==lastDay) {
@@ -199,7 +201,10 @@ export function createPedestrians(world, routes) {
       for (const p of r.people) {
         if (n >= (view.eco ? 170 : capacity)) break outer;
         if (p.threshold>=amount) continue;
-        const travel = time*p.speed;
+        // Someone who was tapped stops to wave, then walks on from there.
+        const waving = p.wave>0;
+        if (waving) { p.wave-=dt; p.held=(p.held??0)+dt; }
+        const travel = (time-(p.held??0))*p.speed;
         if (r.sample) {
           r.sample(p.offset*r.length+travel,pose);
         } else {
@@ -218,13 +223,15 @@ export function createPedestrians(world, routes) {
         const heading=Math.atan2(-pose.dz,pose.dx);
         const umbrella=wet&&p.clip!==CLIP_JOG&&p.seed24%4!==0;
         if(umbrella)rainGear.draw(x,y,z,heading,p.scale,p.seed24);
+        p.x=x;p.z=z;
+        seen.push(p);
         matrix.makeRotationY(heading);
         matrix.scale(scale.set(p.scaleX,p.scale,p.scaleZ)).setPosition(x,y,z);
         people.setMatrixAt(n,matrix);
         people.setColorAt(n,color.fromArray(p.rgb));
         const phase = p.phase+(p.idle ? time*.4 : travel/(CLIP_STRIDE_CYCLE_M[p.clip]*p.scale));
-        anim.setXYZW(n,p.clip,phase%1,0,0);
-        upper.setXYZW(n,umbrella?UPPER_UMBRELLA:p.upper,umbrella?1:p.upper ? .85 : 0,0,0);
+        anim.setXYZW(n,waving?CLIP_IDLE:p.clip,(waving?p.phase+time*.4:phase)%1,0,0);
+        upper.setXYZW(n,waving?UPPER_HAIL_WAVE:umbrella?UPPER_UMBRELLA:p.upper,waving||umbrella?1:p.upper ? .85 : 0,0,0);
         meta.setXYZW(n,p.seed24,packAgeBuildRain(p.ageNorm,p.buildNorm,wet ? 1 : 0),p.traitWord,p.speed*.8);
         shadows.setMatrixAt(n,matrix.makeScale(1.6,1,1.05).setPosition(x,y+.015,z));
         n++;
@@ -240,5 +247,5 @@ export function createPedestrians(world, routes) {
       attr.needsUpdate=true;
     }
   }
-  return Object.assign(update,{addWalks});
+  return Object.assign(update,{addWalks,seen});
 }

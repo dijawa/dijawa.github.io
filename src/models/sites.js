@@ -85,7 +85,7 @@ export function siteCatalog(network){
       if(draw===terminal)return v>-155;
       return true;
     }
-    const site={id,name,kind,x,z,angle,h,draw,bounds,contains};
+    const site={id,name,kind,x,z,angle,w,d,h,draw,bounds,contains};
     sites.push(site);
     if(name)jump(id,name,kind,x,z,Math.max(105,1.75*w,2*d,1.65*h),angle*180/Math.PI+24,35,h*.33);
     return site;
@@ -304,7 +304,8 @@ export function mountSites(catalog,viewport,tall,world,places,select){
       return view.height<(view.eco?(s.kind==='office'?540:0):2400)?2:1;
     };
     const layer=viewport.add(fixed?world:tall,s.bounds,mode=>s.plan?venueBuilding(s.plan,mode===2,s.name):destination(s,mode===2),
-      {scaled:!fixed,level});
+      {scaled:!fixed,level,pick:s.name&&s.w?{name:s.name,kind:s.kind,x:s.x,z:s.z,angle:s.angle,w:s.w,d:s.d,h:s.plan?s.plan[3]:s.h,
+        ring:s.plan?.[4][0],contains:s.plan?null:s.contains}:null});
     if(s.fixed)animated.push({layer,id:s.id,elapsed:0});
     if(!s.name || s.stop)continue;
     if(s.draw===skytrain){

@@ -18,7 +18,7 @@ import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces } from './infrastructure.js';
 import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
-import { createLabels, loadPlaces } from './places.js';
+import { createLabels, loadPlaces, singles } from './places.js';
 import { createPedestrians } from './pedestrians.js';
 import { setupEvents } from './events.js';
 import { boardingTarget } from './boarding.js';
@@ -34,6 +34,12 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
+import { createInteraction } from './interact.js';
+import { createGames } from './games.js';
+import { createProps } from './props.js';
+import { hunt, extras, resolveLandmarks } from './landmark-list.js';
+import { createPhoto } from './photo.js';
+import { encodeView, decodeView, shareLink } from './share.js';
 import { runoff } from './runoff.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 
@@ -420,18 +426,20 @@ const pedestrianViews = {
   plaza: [-1413,1448,111,31,36,5],
   borobudur: [48,-1054,113,-143,38,7]
 };
-const HOME = homeView();
+const shared = decodeView(location.hash);
+const sharedView = v => vista(v.x,v.z,v.height,v.bearing,v.elevation,v.y,false);
+const HOME = shared ? sharedView(shared) : homeView();
 camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
 const clouds=cloudLayer(G);
 const sky = skyDome(clouds.uniforms);
 scene.add(sky,clouds.layer);
 const ortho = new THREE.OrthographicCamera();
-let finish = null, tiltOn = true;
+let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 const sizeAll = () => {
   renderer.setPixelRatio(renderRatio(phone,eco,devicePixelRatio,innerWidth,innerHeight));
   renderer.setSize(innerWidth, innerHeight, false);
   // Release the offscreen target when neither the lens effect nor bloom needs it.
-  const wanted = tiltOn || !eco;
+  const wanted = tiltOn || !eco || photo?.active;
   if (finish && (!wanted || finish.eco !== eco)) { finish.dispose(); finish = null; }
   if (!wanted) return;
   if (finish) finish.resize();
@@ -644,6 +652,8 @@ async function build() {
   // JIS has a higher label supplied by its stadium tile.
   updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
     if (r.stop) return transit.selectStop(r.stop);
+    // Labels of whole districts have no building to outline.
+    if (!r.d || r.kind !== 'landmark' || singles.has(r.name)) interact.show(r); else interact.close();
     const target = new THREE.Vector3(r.x,r.d ? 0 : r.y * tall.scale.y * .38,r.z);
     const distance = r.d ?? Math.max(r.kind==='food' ? 48 : 275, r.y * tall.scale.y * 1.75);
     flyTo(target, Math.min(viewDistance(), distance));
@@ -955,7 +965,7 @@ const nightAt = h => h < 5 ? 1 : h < 6.4 ? 1 - (h - 5) / 1.4 : h < 17.6 ? 0 : h 
 const PHASES = [[4, 'Dini hari'], [5.5, 'Subuh'], [10, 'Pagi'], [15, 'Siang'], [18, 'Sore'], [24, 'Malam']];
 const phaseAt = h => PHASES.find(([e]) => h < e)[1];
 
-let minutes = 7 * 60 + 41, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
+let minutes = shared?.minutes ?? 7 * 60 + 41, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
 let lastCloud = -1;
 function applyTime(cloud) {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
@@ -997,10 +1007,23 @@ function applyTime(cloud) {
 }
 
 let fly = null, interacting = false, explore, cgk, helicopter;
+const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
   transit.track(null);
-  const dir = camera.position.clone().sub(controls.target).normalize();
-  fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: tgt.clone().addScaledVector(dir, dist * reach) };
+  const {pos} = viewOf(tgt, dist);
+  fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
+}
+// Frame a tapped building from the current direction.
+function placeView({x,z,h,span}) {
+  const top = h * tall.scale.y;
+  return viewOf(new THREE.Vector3(x, top * .42, z), Math.max(75, top * 2.5, span * 2.3) * Math.max(1, .95 / camera.aspect));
+}
+function viewLink({pos, tgt}) {
+  const offset = pos.clone().sub(tgt), s = new THREE.Spherical().setFromVector3(offset);
+  const hash = encodeView({x:tgt.x, y:tgt.y, z:tgt.z, minutes, weather:state.weather,
+    height: s.radius * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
+    bearing: THREE.MathUtils.radToDeg(s.theta), elevation: 90 - THREE.MathUtils.radToDeg(s.phi)});
+  return location.href.split('#')[0] + hash;
 }
 
 // ------------------------------------------------------------------ UI
@@ -1075,6 +1098,48 @@ function ui() {
   };
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&fly?.helicopter)fly=null;
+  });
+  photo=createPhoto({
+    resize:()=>{sizeAll();drawScene(performance.now(),lastView.active,lastView.height);},
+    onChange:sizeAll,
+    render(ratio,copy){
+      renderer.setPixelRatio(ratio(renderer.getPixelRatio()));
+      renderer.setSize(innerWidth,innerHeight,false);
+      finish?.resize();
+      drawScene(performance.now(),lastView.active,lastView.height);
+      copy(canvas);
+    }
+  });
+  props=createProps(world,tall,()=>{lastShadow=null;});
+  const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews);
+  games=createGames({icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
+    move,vista,target:()=>controls.target,
+    onMode(mode){
+      explore.close();
+      interact.close();
+      if(!mode)return;
+      explore.exit();
+      if(transit.state.mode||transit.state.route)$('exitTransit').click();
+    }});
+  interact=createInteraction({canvas,world,tall,viewport,mats,transit,traffic,photo,games,props,
+    pedestrians:updatePedestrians,labels:updateLabels,buildings:()=>D.buildings,
+    sound:cityAudio.effect,view:()=>lastView,blocked:()=>!!explore.mode||games.mode==='quiz',
+    go:t=>move(placeView(t)),
+    save:t=>explore.add(t.name,placeView(t)),
+    share:t=>shareLink(viewLink(placeView(t)),t.name+' · Jabodetabek')
+  });
+  $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jabodetabek');
+  function openShared(v){
+    if(v.minutes!==undefined)minutes=v.minutes;
+    if(v.weather)document.querySelector('#weather [data-mode="'+v.weather+'"]').click();
+  }
+  if(shared)openShared(shared);
+  addEventListener('hashchange',()=>{
+    const v=decodeView(location.hash);
+    if(!v)return;
+    explore.exit();
+    openShared(v);
+    move(sharedView(v));
   });
   $('home').onclick = () => move(homeView());
   $('hi').onclick = () => move(thamrin());
@@ -1157,7 +1222,7 @@ function ui() {
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,
     p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',
     p => flyTo(p, Math.min(2400, viewDistance())));
-  canvas.addEventListener('dblclick', () => {if(!explore.mode)$('home').onclick();});
+  canvas.addEventListener('dblclick', () => {if(!explore.mode&&!photo.active&&!interact.recent&&games.mode!=='quiz'&&games.mode!=='build')$('home').onclick();});
 }
 
 // ------------------------------------------------------------------ loop
@@ -1177,6 +1242,7 @@ function shadowCam(now) {
   c.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
+const lastView = {active:camera, height:1};
 function prepareView(now,lens,reading,storm,cover=0) {
   if(!lens)controls.update();
   const dist = camera.position.distanceTo(controls.target);
@@ -1199,16 +1265,21 @@ function prepareView(now,lens,reading,storm,cover=0) {
     ortho.far = camera.far; ortho.updateProjectionMatrix();
   }
   const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0);
+  lastView.active=active;lastView.height=height;
   return {active,height,changed};
 }
 
+const focusAxis = new THREE.Vector3(), focusOffset = new THREE.Vector3();
 function drawScene(now,active,height,lens) {
   shadowCam(now);
   const night = G.uNight.value;
-  if (!lens && finish && (tiltOn || night > .05)) {
+  const lit = tiltOn || !!photo?.active;
+  if (!lens && finish && (lit || night > .05)) {
     renderer.setRenderTarget(finish.target);
     renderer.render(scene, active);
-    finish.draw(active, camera.position.distanceTo(controls.target), height, night, tiltOn ? 1 : 0);
+    const focus = photo?.point ? active.getWorldDirection(focusAxis).dot(focusOffset.copy(photo.point).sub(active.position)) :
+      camera.position.distanceTo(controls.target);
+    finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : 1);
   } else {
     renderer.setRenderTarget(null);
     renderer.render(scene, active);
@@ -1319,6 +1390,8 @@ function loop(now, first=false) {
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity,state.events);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops,lens);
+  interact.update(dt,active);
+  props.update(dt);
   drawScene(now,active,height,lens);
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);

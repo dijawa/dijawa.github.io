@@ -564,14 +564,14 @@ export const FinishShader = {
   uniforms: {
     tDiffuse:{value:null}, tDepth:{value:null}, uRes:{value:new THREE.Vector2(1,1)},
     uRange:{value:new THREE.Vector2(1,2)}, uOrtho:{value:0}, uFocus:{value:1}, uView:{value:1},
-    uNight:{value:0}, uAmt:{value:1}
+    uNight:{value:0}, uAmt:{value:1}, uBlur:{value:1}
   },
   vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: /* glsl */`
 uniform sampler2D tDiffuse;
 uniform highp sampler2D tDepth;
 uniform vec2 uRes, uRange;
-uniform float uOrtho, uFocus, uView, uNight, uAmt;
+uniform float uOrtho, uFocus, uView, uNight, uAmt, uBlur;
 varying vec2 vUv;
 float metres(vec2 uv){
   float d = texture2D(tDepth, uv).r;
@@ -586,7 +586,7 @@ void main(){
   vec3 col = texture2D(tDiffuse, vUv).rgb;
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
   if (coc > .02) {
-    float r = coc * 12.0 * uRes.y / 1000.0;
+    float r = coc * 12.0 * uBlur * uRes.y / 1000.0;
     vec3 acc = col; float wsum = 1.0;
     for (int i = 0; i < TAPS; i++) {
       float rr = sqrt((float(i) + .5) / float(TAPS)), a = float(i) * 2.39996 + jit;

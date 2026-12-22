@@ -21,7 +21,7 @@ Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan 
 
 - **Tampilan → Simulasi Acara** menyediakan demo damai di pelataran selatan Monas, teras Plaza Indonesia di Bundaran HI dan sisi luar gerbang DPR/MPR di Gatot Subroto. Pilih **Lihat** untuk mengaktifkan acara sekaligus memusatkan kamera. Gunakan sakelar untuk menyalakan beberapa acara atau mematikannya satu per satu.
 - Lihat barisan dan pengibaran bendera saat **Upacara 17 Agustus**, panggung **HUT Jakarta** di Lapangan Banteng, serta deretan kios **Festival Kuliner Betawi** di Monas. Gerakan peserta berulang secara mandiri, terpisah dari jam simulasi. Semua acara fiktif. Demo memperlambat arus kendaraan di sekitar lokasi. Saat halaman dimuat ulang semua acara kembali mati.
-- Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali untuk kembali ke tampilan awal Monas.
+- Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali pada tanah atau jalan untuk kembali ke tampilan awal Monas.
 - Aplikasi dimulai pada pukul 07.41 dengan waktu berjalan 1×. Tombol jeda dan penggeser waktu menghentikan simulasi angkutan umum. Setelan menyediakan 1×, 6× dan 30×. Live mengikuti jam dan kalender Jakarta.
 - Pilih **Cuaca → Berawan** untuk melihat awan tanpa hujan. Dari atas, awan menipis di tengah layar agar lokasi tujuan tetap terlihat. Saat berjalan kaki atau memakai drone, arahkan kamera ke langit. Sakelar **Angin** juga mengatur gerak awan.
 - **Otomatis** menampilkan awan tipis pukul 06.00–10.00 WIB, berawan pukul 12.00–14.00 dan 16.10–18.00, serta hujan pukul 14.00–16.10. Pada **Realtime**, ketebalan awan mengikuti kategori cuaca dari penyedia data. Bentuk dan posisi awan disimulasikan.
@@ -38,6 +38,18 @@ Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan 
 - Buka **Suara** untuk mengatur volume atau mematikan semua suara. Mobil, motor, klakson, kicau burung, jangkrik dan katak, serta hujan dan guntur memiliki sakelar masing-masing. Suara kendaraan mengikuti lalu lintas di sekitar kamera. Burung terdengar pada pagi dan siang yang kering, sedangkan jangkrik dan katak terdengar malam hari. Pengaturan tersimpan di peramban.
 - Pilih **Aktivitas pejalan kaki** dari daftar kawasan kiri atas untuk melihat pelataran Monas, pelari di GBK, Pasar Jaya Gondangdia, Plaza Indonesia, atau Hotel Borobudur dari dekat. Di **Hari**, geser **Kepadatan pejalan kaki** dari 0% sampai 100%. Jam, jenis hari, dan cuaca memengaruhi jumlah orang. Pejalan kaki dan lalu lintas jalan biasa tetap bergerak saat jam simulasi dijeda.
 - Pilih **Lari di GBK** untuk melihat pelari mengitari Stadion Utama. Ada juga pelari di lintasan atletik dalam stadion. Keduanya paling ramai pada pagi dan sore hari. Di HP, pelari juga terlihat dari dekat dalam Mode hemat. Di desktop, matikan Mode hemat untuk melihat pelari.
+
+## Interaksi
+
+- **Ketuk gedung** untuk melihat nama, jenis, dan perkiraan ukurannya di model. Bangunan yang dipilih diberi garis tepi menyala. Kartunya menyediakan **Lihat dekat**, **Simpan** (masuk ke favorit di panel Jelajah), dan **Bagikan**. Label lokasi membuka kartu yang sama. Bangunan tanpa nama di data peta ditulis menurut tingginya beserta tempat terdekat.
+- **Ketuk kendaraan, orang, atau pohon** saat kamera dekat. Mobil, motor, bus, dan kereta membunyikan klakson, orang melambaikan tangan, dan burung beterbangan dari pohon. Bunyinya mengikuti sakelar di panel **Suara**.
+- **Jelajah → Bagikan tampilan ini** membuat tautan berisi lokasi, sudut kamera, jam, dan cuaca yang dipilih manual. Di HP tautan dikirim lewat menu berbagi, di desktop disalin ke papan klip. Format tautan ada di `src/share.js`.
+- **Mode foto** (ikon rana di bawah ikon kamera) menyembunyikan panel. Ketuk objek untuk mengatur fokus, geser **Buram**, dan pilih bentuk Layar, 1:1, 4:5, atau 9:16. Foto disimpan sebagai JPEG dengan atribusi data peta di sudut kanan bawah. Esc atau **Selesai** untuk keluar.
+- **Jelajah → Berburu ikon** memberi teka-teki tentang 28 ikon di enam wilayah. Temukan lalu ketuk bangunannya untuk mendapat stempel. Ikon lain yang kebetulan diketuk juga dihitung. Tombol petunjuk menyebut wilayah, jarak, dan arahnya, lalu mengantar kamera ke dekat lokasi.
+- **Jelajah → Tebak tempat** menampilkan delapan lokasi acak tanpa label, masing-masing dengan empat pilihan jawaban. Nama lokasi, peta kecil, dan label disembunyikan selama bermain.
+- **Jelajah → Taruh benda** menaruh pohon, gerobak bakso, balon udara, atau papan nama di tanah dan atap, paling banyak 120. Ketuk benda untuk memutar, mengubah ukuran, atau menghapusnya. Ukurannya sengaja dibesarkan agar terlihat dari jauh.
+- Stempel, rekor, dan benda tersimpan di browser pada perangkat yang sama dan tidak ikut di tautan yang dibagikan. Daftar lokasi permainan ada di `src/landmark-list.js`.
+- Pemilihan objek ada di `src/interact.js` dan tapak bangunan di `src/footprints.js`.
 
 ## Aktivitas jalan dan penumpang
 

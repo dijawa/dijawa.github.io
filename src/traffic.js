@@ -160,6 +160,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const points=new THREE.Points(lights,head);
   points.frustumCulled=false;
   world.add(points,car,bike);
+  car.name='mobil';bike.name='motor';
+  const seen=[];
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
   const phases=new Float64Array(16), slowPhases=new Float64Array(16);
   let time=0;
@@ -215,7 +217,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       }
       detailed=simulate;
     }
-    car.count=bike.count=0;
+    car.count=bike.count=0;seen.length=0;
     const follow=api.follow;
     let best=Infinity,candidate;
     fleet.reset();water.begin();
@@ -393,7 +395,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
             sound.pan+=weight*(x*m[0]+y*m[4]+z*m[8]+m[12])/clipW;
           }
         }
-        matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y,z);
+        if(view.height<1250)seen.push(vehicle);
+        // A tapped vehicle hops twice while it sounds its horn.
+        const hop=vehicle.poke>0?Math.abs(Math.sin(vehicle.poke*7.85))*.55:0;
+        if(hop)vehicle.poke-=dt;
+        matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y+hop,z);
         if(slope)matrix.multiply(pitch.makeRotationZ(Math.atan(slope*dir)));
         v.type=type;
         v.travel=vehicle.mileage+id%37;
@@ -429,6 +435,12 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     }
     return count;
   }
-  const api={head,update,addRoads,follow:null};
+  function poke(x,z){
+    const v=seen.find(v=>Math.hypot(v.x-x,v.n+z)<.6);
+    if(v)v.poke=.79;
+    return v;
+  }
+  const api={head,update,addRoads,poke,names:new Set([...fleet.names,'mobil','motor','bus','busCoach','busSingle','busDouble']),
+    greet:(x,z)=>activity?.actors.greet(x,z),follow:null};
   return api;
 }
