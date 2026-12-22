@@ -145,7 +145,7 @@ def build(rows):
     centre = sh.STRtree(old)
     covered = coverage()
     base = json.load(gzip.open('data/infrastructure.bin.gz'))
-    taken = [oriented(r[0], r[1], *((33, 21) if r[3] == 'rest' else (13, 10) if r[3] == 'fuel' else (7, 6)), r[2])
+    taken = [oriented(r[0], r[1], *((33, 21) if r[3] == 'rest' else (7, 6)), r[2])
              for r in base['lots']]
     taken += [oriented(r[0], r[1], r[4], r[5], r[2]) for r in base['life']]
     rail = sh.STRtree([t for _, _, t in tracks()])

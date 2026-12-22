@@ -12,7 +12,7 @@ import { regionalDeck } from '../src/flyovers.js';
 import { clipYard } from '../src/dki.js';
 
 const read=file=>JSON.parse(gunzipSync(readFileSync(new URL('../data/'+file+'.bin.gz',import.meta.url))));
-const data={...read('infrastructure'),dining:read('dining')},network=prepareNetwork(read('transit'));
+const data={...read('infrastructure'),dining:read('dining'),fuel:read('fuel')},network=prepareNetwork(read('transit'));
 const world=new THREE.Group(),view=new Viewport(),jumps=new Map();
 const controls=infrastructure(data,world,view,network,jumps);
 const schedule=timetable(network.routes);
@@ -126,7 +126,7 @@ test('the depot hides duplicate map rails but keeps both approaches and adjacent
 });
 
 test('new presets build finite geometry, release cells and preserve mobile close-ups',()=>{
-  for(const id of ['gateRail','gateTol','apill','jpo','restArea','spbu','miniShop','sutet']){
+  for(const id of ['gateRail','gateTol','apill','jpo','restArea','spbu-pertamina','spbu-shell','spbu-bp','spbu-vivo','spbu-gas','miniShop','sutet']){
     focus(id,135,true);
     assert(world.children.length,id);
     world.traverse(o=>{

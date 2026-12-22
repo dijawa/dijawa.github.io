@@ -5,7 +5,7 @@ import { clockText, serviceName } from './timetable.js';
 export const categories = {
   office: ['Perkantoran', '#8dd8ff'], station: ['Stasiun', '#ffd478'],
   busway: ['Halte TransJakarta', '#76def5'],
-  mall: ['Mal', '#ffadcb'], food: ['Restoran dan kafe', '#ff9f6b'], apartments: ['Apartemen dan rusun', '#cfb7ff'],
+  mall: ['Mal', '#ffadcb'], food: ['Restoran dan kafe', '#ff9f6b'], fuel: ['SPBU dan SPBG', '#ff6b6b'], apartments: ['Apartemen dan rusun', '#cfb7ff'],
   market: ['Pasar', '#ffbc83'], hotel: ['Hotel', '#a3eeee'],
   park: ['Taman', '#a3ed98'], culture: ['Wisata dan budaya', '#f8e6a1'],
   health: ['Rumah sakit', '#ff8d87'], campus: ['Kampus', '#aabbff'],

@@ -131,7 +131,7 @@ function visitors(cast,view,time,hour,level,peds){
 }
 
 export function streetActivity(world,data,network,jumps){
-  const parking=parkingActivity(data.lots,jumps);
+  const parking=parkingActivity(data.lots,jumps,data.fuel);
   const city=cityLife(world);
   cityPresets(jumps);
   const intersections=junctions(data.signals);

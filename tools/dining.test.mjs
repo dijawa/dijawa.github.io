@@ -31,7 +31,7 @@ test('restaurants keep their mapped names, brands and valid positions',()=>{
 test('storefronts stay clear of each other and existing lots',()=>{
   const boxes=[...rows.filter(r=>r[4]<3).map(([x,n,a,,form])=>[x,n,a,...plots[form],true]),
     ...fixed.life.map(([x,n,a,,w,d])=>[x,n,a,w,d]),
-    ...fixed.lots.map(([x,n,a,type])=>[x,n,a,...(type==='rest'?[33,21]:type==='fuel'?[13,10]:[7,6])])];
+    ...fixed.lots.map(([x,n,a,type])=>[x,n,a,...(type==='rest'?[33,21]:[7,6])])];
   const grid=new Map();
   boxes.forEach((b,i)=>{
     const key=Math.floor(b[0]/50)+','+Math.floor(b[1]/50);

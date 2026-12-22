@@ -85,7 +85,7 @@ def features():
                         kind='life/'+shop
                 if f.type == 2 and p.get("brunnel")=="bridge" and kind in ("footway","pedestrian","path"):
                     kind="jpo"
-                elif f.type != 1 or (not str(kind).startswith('life/') and kind not in ("toll_booth","fuel","convenience","rest","junction")):
+                elif f.type != 1 or (not str(kind).startswith('life/') and kind not in ("toll_booth","convenience","rest","junction")):
                     continue
                 geom = sh.geometry.shape(tile.parse_geometry(f.geometry,f.type,layer.extent,True,xy))
                 c = geom.centroid
@@ -175,9 +175,9 @@ def build(pois):
         if kind.startswith('life/'):
             continue
         p=sh.Point(x,y)
-        if kind in ('fuel','rest','convenience'):
+        if kind in ('rest','convenience'):
             rest=kind=='rest'
-            w,d=(33,21) if rest else (13,10) if kind=='fuel' else (7,6)
+            w,d=(33,21) if rest else (7,6)
             if not spaced('lots',x,y,135 if rest else 330 if kind=='convenience' else 95):
                 continue
             for i in nearby(p,95 if rest else 42):
