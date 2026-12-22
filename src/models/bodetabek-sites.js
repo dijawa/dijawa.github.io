@@ -194,8 +194,8 @@ function mini(k,p,h){
   k.box(0xf0b429,0,h+2,0,r*.8,4,r*.5);
 }
 
-function lodgings(building,edges){
-  for(const [group,[id,name,title,h,bearing,paint,accent,style,view]] of hotels){
+export function lodgings(building,edges,rows=hotels){
+  for(const [group,[id,name,title,h,bearing,paint,accent,style,view]] of rows){
     const [,,,w]=footprints[id];
     building(group,id,name,'hotel',title,paint,accent,h,bearing*rad,{extra:15,compact:w<45,
       camera:{zoom:Math.max(100,h*2.15,w*1.7),pitch:28,...view&&{bearing:view}},draw(k,p,h,entry){
@@ -231,8 +231,8 @@ function lodgings(building,edges){
   }
 }
 
-function campuses(building,edges){
-  for(const [group,[id,name,title,h,bearing,paint,accent,style,view]] of schools){
+export function campuses(building,edges,rows=schools){
+  for(const [group,[id,name,title,h,bearing,paint,accent,style,view]] of rows){
     const [,,,w]=footprints[id];
     building(group,id,name,'campus',title,paint,accent,h,bearing*rad,{extra:12,
       camera:{zoom:Math.max(105,h*2,w*1.6),pitch:32,...view&&{bearing:view}},draw(k,p,h,entry){

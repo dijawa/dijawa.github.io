@@ -200,18 +200,25 @@ export function siteCatalog(network){
     jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);
   jumps.get('bintaroPlaza').name='Bintaro Plaza · Plaza Bintaro Jaya';
   add('depoDepok','Depo KRL Depok',-2558,25970,-1.94,182,36,14,depot,'transit');
-  for(const [name,[id,,length,style,side]] of Object.entries(stations)){
-    const stop=Object.values(network.stops).find(s=>s.name===name && s.routes.some(r=>r.mode==='krl'));
+  for(const [name,[id,,length,style,side,opt]] of Object.entries(stations)){
+    const mode=style==='lrt'?'lrt':'krl';
+    const stop=Object.values(network.stops).find(s=>s.name===name && s.routes.some(r=>r.mode===mode));
     if(!stop && style!=='airport')continue;
     if(stop)stop.customStation=true;
     const {x,n,dx,dn}=stop?.anchor ?? {x:-20212,n:5959,dx:Math.cos(.38),dn:Math.sin(.38)};
     const angle=Math.atan2(dn,dx);
-    const depth=({cisaukRail:59,jurangmanguRail:44,cinaRail:44})[id]??28;
-    const site=add(id,'Stasiun '+name,x,-n,angle,style==='airport'?94:length/2,depth,23,station,'transit');
+    const depth=({cisaukRail:59,jurangmanguRail:44,cinaRail:44})[id]??opt?.depth??28;
+    const site=add(id,'Stasiun '+name,x,-n,angle,style==='airport'?94:length/2,depth,style==='lrt'?25:23,station,'transit');
     site.stop=stop;
-    const pitch=({cisaukRail:48,abangRail:46,cinaRail:46})[id]??35;
+    // Shops and houses along the platforms stay; only the hall needs more room.
+    if(opt){
+      const within=site.contains,half=(opt.wide??54)/2+10;
+      site.contains=(a,b,margin)=>within(a,b,margin)&&(Math.abs((a-x)*dn+(b+n)*dx)<10.5
+        ||Math.abs((a-x)*dx-(b+n)*dn-(opt.at??0))<half);
+    }
+    const pitch=({cisaukRail:48,abangRail:46,cinaRail:46,bojongRail:54,jatakeRail:42,ceperRail:42})[id]??35;
     const bearing=angle*180/Math.PI+(id==='abangRail'?0:25)+(side<0?180:0);
-    jump(id,site.name,'transit',x,-n,143,bearing,pitch,5);
+    jump(id,style==='lrt'?'Stasiun LRT '+name:site.name,'transit',x,-n,143,bearing,pitch,style==='lrt'?14:5);
   }
   return {sites,jumps};
 }
@@ -235,11 +242,34 @@ export function clearCore(buildings){
   });
 }
 
-function samePlace(s,name,x,z){
+// Roadside props give way to a dedicated model. A generic hospital in front of
+// a modelled one is the same place, so it needs a wider margin.
+export function uncovered(rows,sites){
+  const own=sites.filter(s=>s.upgrade&&s.bounds);
+  return rows.filter(([x,n,a,type,w=7,d=6])=>{
+    const care=type==='hospital'||type==='clinic',m=care?1.6:.8,c=Math.cos(a),q=Math.sin(a);
+    const near=own.filter(s=>(!care||s.kind==='health')&&Math.abs(s.x-x)<330&&Math.abs(s.z+n)<330);
+    return !near.some(s=>[-1,-.5,0,.5,1].some(i=>[-1,-.5,0,.5,1].some(j=>{
+      const u=i*w*m,v=j*d*m;
+      return s.contains(x+u*c-v*q,-n-u*q-v*c);
+    })));
+  });
+}
+
+// Words that map names add, drop or spell differently for the same building.
+const generic=/^(the|hotel|mall?|plaza|rs|rsu|rumah|sakit|hospitals?|universitas|university|kampus|jakarta|bogor|bekasi|depok|tangerang)$/;
+const words=value=>value.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!generic.test(w));
+
+export function samePlace(s,name,x,z,kind){
   if(!s.name||Math.abs(s.x-x)>220||Math.abs(s.z-z)>220||Math.hypot(s.x-x,s.z-z)>=220)return false;
   const key=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
   const a=key(s.name),b=key(name);
-  return !!b&&(a.includes(b)||b.startsWith(a)&&a.length>=8);
+  if(b&&(a.includes(b)||b.startsWith(a)&&a.length>=8))return true;
+  if(kind!==s.kind)return false;
+  // A second hotel, mall or hospital label on one building is an older name or a lobby.
+  if(s.upgrade&&['hotel','mall','health'].includes(kind)&&s.contains(x,z))return true;
+  const own=words(s.name),other=words(name);
+  return other.length>0&&other.join('').length>=5&&other.every(w=>own.includes(w));
 }
 
 export function mountSites(catalog,viewport,tall,world,places,select){
@@ -263,7 +293,7 @@ export function mountSites(catalog,viewport,tall,world,places,select){
     }
     groups.get(group).append(new Option(name,id));
   }
-  const animated=[];
+  const animated=[],own=new Set();
   for(const s of catalog.sites){
     const fixed=s.fixed || s.draw===station || s.draw===islandBridge || s.draw===depot;
     const level=view=>{
@@ -281,10 +311,14 @@ export function mountSites(catalog,viewport,tall,world,places,select){
       places.push([s.name,...cgkPoint(-642,1260),'transit',1,20]);
       continue;
     }
-    const existing=places.find(([name,x,z])=>samePlace(s,name,x,z));
+    // One label per site. Labels already claimed by a neighbour stay.
+    for(let i=places.length-1;i>=0;i--){
+      const [name,x,z,kind]=places[i];
+      if(!own.has(places[i])&&samePlace(s,name,x,z,kind))places.splice(i,1);
+    }
     const row=[s.name,s.x,s.z,s.kind,s.draw===terminal?0:1,s.h+3];
-    if(existing)existing.splice(0,existing.length,...row);
-    else places.push(row);
+    own.add(row);
+    places.push(row);
   }
   return (dt,preset,preview)=>{
     for(const item of animated){
@@ -336,6 +370,6 @@ export function fitSites(tile,sites,inside,inLot){
     }
     tile.count=tile.blocks.length/6;
   }
-  if(tile.places)tile.places=tile.places.filter(([name,x,z])=>!nearby.some(s=>samePlace(s,name,x,z)));
+  if(tile.places)tile.places=tile.places.filter(([name,x,z,kind])=>!nearby.some(s=>samePlace(s,name,x,z,kind)));
   return blocked;
 }

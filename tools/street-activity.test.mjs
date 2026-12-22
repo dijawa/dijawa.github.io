@@ -119,8 +119,11 @@ test('street shortcuts work together, rain gear clears and a demo slows nearby l
   const demo={id:'dpr',kind:'demo',x:12,z:10};
   const traffic=new Set();
   const fleet={draw(v){traffic.add(v.type);return true;}};
-  const view={height:25,scale:1,visible:()=>true};
-  for(const [id,preset] of jumps)if(id.startsWith('pickup-'))preset.onVisit();
+  // Look at the pickup streets only: visitors at every entrance in the region
+  // together exceed the number of people drawn in one frame.
+  const streets=[...jumps].filter(([id])=>id.startsWith('pickup-')).map(([,p])=>p);
+  const view={height:25,scale:1,visible:(x,y,z)=>streets.some(p=>Math.hypot(p.view[0]-x,p.view[1]-z)<120)};
+  for(const preset of streets)preset.onVisit();
   const events={active:new Set([demo])};
   function render(wet){
     activity.begin(view,fleet,.1,.25,wet,{x:0,z:0},{},events,60,1,'work');

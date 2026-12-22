@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { prepareNetwork } from '../src/transit.js';
-import { siteCatalog,fitSites } from '../src/models/sites.js';
+import { siteCatalog,fitSites, samePlace, uncovered } from '../src/models/sites.js';
 import { districts, entrances } from '../src/models/districts.js';
 import { footprints } from '../src/models/district-plans.js';
 import { parkViews, parkSites } from '../src/models/parks.js';
@@ -32,7 +32,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,520);
+  assert.equal(jumps.size,807);
   assert.equal(names.size,23);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
@@ -100,17 +100,35 @@ test('Bodetabek malls, hospitals, hotels and campuses replace their mapped block
   const regions=['Tangerang','Tangerang Selatan dan BSD','Depok','Bogor','Bekasi'];
   const rows=districts.slice(districts.findIndex(d=>d.id==='ciputraTgr'));
   const count=kind=>rows.filter(d=>d.name&&d.kind===kind).length;
-  assert.deepEqual(['mall','health','hotel','campus','office'].map(count),[37,31,30,18,7]);
+  assert.deepEqual(['mall','health','hotel','campus','office'].map(count),[110,87,81,57,7]);
   for(const d of rows){
     assert.ok(regions.includes(d.region),d.id);
     assert.ok(!d.core,d.id);
     const s=sites.find(s=>s.id===d.id);
     // The temple, weir and Gedung Juang use their own rectangular grounds.
-    if(!d.mask)assert.ok(s.contains(d.x,d.z),d.id);
+    // This hotel rises through Cibinong City Mall, which keeps the ground.
+    if(d.id==='htlHarrisCbn')assert.ok(!s.contains(d.x,d.z),d.id);
+    else if(!d.mask)assert.ok(s.contains(d.x,d.z),d.id);
   }
   // Two egg towers and the older wing do not swallow each other.
   const [a,b]=['umnEgg1','umnEgg2'].map(id=>sites.find(s=>s.id===id));
   assert.ok(a.contains(a.x,a.z)&&b.contains(b.x,b.z)&&!a.contains(b.x,b.z)&&!b.contains(a.x,a.z));
+});
+
+test('older map names of a modelled building are dropped, neighbours keep theirs',()=>{
+  const s={name:'Mercure Serpong Alam Sutera',kind:'hotel',x:0,z:0,upgrade:true,contains:(x,z)=>Math.hypot(x,z)<30};
+  assert.ok(samePlace(s,'Mercure Hotel Alam Sutera',90,0,'hotel'));
+  assert.ok(samePlace(s,'Wisma Lama',10,0,'hotel'));
+  assert.ok(!samePlace(s,'Wisma Lama',90,0,'hotel'));
+  assert.ok(!samePlace(s,'Kopi Lobi',10,0,'food'));
+  assert.ok(!samePlace(s,'Hotel',90,0,'hotel'));
+  assert.ok(!samePlace(s,'Mercure Hotel Alam Sutera',400,0,'hotel'));
+});
+
+test('roadside props give way to dedicated models',()=>{
+  const site={x:0,z:0,kind:'health',upgrade:true,bounds:{},contains:(x,z)=>Math.abs(x)<30&&Math.abs(z)<15};
+  const inside=[0,0,0,'atm',4,3],near=[0,-26,0,'hospital',17,12],across=[0,-26,0,'atm',4,3],far=[500,0,0,'hospital',17,12];
+  assert.deepEqual(uncovered([inside,near,across,far],[site]),[across,far]);
 });
 
 test('animated attractions stay inside their bounds throughout a ride',()=>{
@@ -207,7 +225,7 @@ test('near and distant meshes fit their culling bounds and can be released',()=>
 
 test('scheduled stations align with rail tangents and CGK stays independent of the timetable',()=>{
   const rail=sites.filter(s=>s.draw===station);
-  assert.equal(rail.length,19);
+  assert.equal(rail.length,47);
   for(const s of rail){
     if(s.id==='airportRail'){
       assert.equal(s.stop,undefined);

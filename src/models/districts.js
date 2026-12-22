@@ -5,6 +5,11 @@ import { bsdSites } from './bsd.js';
 import { citySites, facade } from './city-sites.js';
 import { jakartaSites } from './jakarta-sites.js';
 import { bodetabekSites } from './bodetabek-sites.js';
+import { iconSites } from './bodetabek-icons.js';
+import { transitSites } from './bodetabek-transit.js';
+import { healthSites } from './bodetabek-health.js';
+import { retailSites } from './bodetabek-retail.js';
+import { staySites } from './bodetabek-stay.js';
 import { recreation } from './recreation.js';
 import { parking } from './neighborhoods.js';
 
@@ -488,3 +493,4 @@ citySites(building,edges,roofGarden);
 recreation(site,entrances);
 jakartaSites({site,building,outline,shell,edges,facade});
 bodetabekSites({site,building,outline,edges,facade});
+for(const add of [iconSites,transitSites,healthSites,retailSites,staySites])add({site,building,outline,edges,facade});
