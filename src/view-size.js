@@ -3,7 +3,7 @@
 // 100%: view.w and view.h replace innerWidth and innerHeight, and pointer
 // positions are multiplied by view.zoom.
 //
-// tools/build-monas.mjs also puts this file inline in index.html, so that the
+// tools/inline-view-size.mjs also puts this file inline in index.html, so that the
 // first paint already has the right size. Both copies share one object.
 
 const near=(a,b,part)=>Math.abs(a/b-1)<part;

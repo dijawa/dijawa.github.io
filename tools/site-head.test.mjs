@@ -53,3 +53,14 @@ test('the about popup has a picture and a view for every city',async()=>{
   const readme=read('README.md');
   for(const n of ['7.903','1.159'])assert.ok(html.includes(n)&&readme.includes(n),n);
 });
+
+test('the loading picture exists for every shape of screen and stays small',()=>{
+  const box=read('index.html').split('<div id="baseMap"')[1].split('</div>')[0];
+  const files=[...box.matchAll(/(?:src|srcset)="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(files.length,5);
+  for(const file of files){
+    const data=readFileSync(new URL(file,root));
+    assert.equal(data.toString('latin1',8,12),'WEBP',file);
+    assert.ok(data.length<90000,file+' '+data.length);
+  }
+});
