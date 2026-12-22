@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { commitInstances } from './viewport.js';
 import { makePeople } from './pedestrians.js';
 import { createHumanGeometry, generateContinuousHumanTraits, packAgeBuildRain,
-  CLIP_WALK, CLIP_IDLE, CLIP_JOG, CLIP_STRIDE_CYCLE_M, UPPER_UMBRELLA, PROFILE_RESIDENT } from './models/human-rig-bat.js';
+  CLIP_WALK, CLIP_IDLE, CLIP_JOG, CLIP_STRIDE_CYCLE_M, UPPER_UMBRELLA, UPPER_HAIL_WAVE, PROFILE_RESIDENT } from './models/human-rig-bat.js';
 
 import { instances, umbrellas } from './street-props.js';
 
@@ -18,7 +18,7 @@ export function streetActors(world){
   const rainGear=umbrellas(world,capacity);
   const m=new THREE.Matrix4(),size=new THREE.Vector3(),color=new THREE.Color();
   const traits=new Map();
-  let fleet,time,wet,view,density;
+  let fleet,time,wet,view,density,greeting;
   function begin(v,f,t,r,d){
     view=v;fleet=f;time=t;wet=r;density=d;
     people.count=shadows.count=0;
@@ -31,6 +31,12 @@ export function streetActors(world){
     const key=profile*1024+(seed&1023);
     if(!traits.has(key))traits.set(key,generateContinuousHumanTraits(key,0,profile,.5,false));
     const p=traits.get(key);
+    if(greeting){
+      if(time>greeting.until||time<greeting.until-3)greeting=null;
+      else if(Math.hypot(x-greeting.x,z-greeting.z)<.7){
+        gesture=UPPER_HAIL_WAVE;greeting.x=x;greeting.z=z;
+      }
+    }
     const umbrella=wet&&clip!==CLIP_JOG&&outdoors&&profile===PROFILE_RESIDENT&&seed%3!==0;
     if(umbrella)rainGear.draw(x,y,z,a,p.scaleY,seed);
     const action=clip??(travel===null?CLIP_IDLE:CLIP_WALK);
@@ -64,7 +70,9 @@ export function streetActors(world){
     }
     boxes.commit();lights.commit();rounds.commit();rainGear.commit();
   }
-  return {begin,person,vehicle,round:rounds.draw,box:boxes.draw,light:lights.draw,end};
+  // The tapped person waves. Follow them if they are walking.
+  const greet=(x,z)=>{greeting={x,z,until:time+2.4};};
+  return {begin,greet,person,vehicle,round:rounds.draw,box:boxes.draw,light:lights.draw,end};
 }
 
 // Rotate an activity with its road or platform. Local +Z is to the right.

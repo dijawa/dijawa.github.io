@@ -36,6 +36,10 @@ export function createCityMixer(ctx) {
     bus.connect(master);
     next[key]=0;
   }
+  // Answers to a tap play at full level, whatever the street noise is.
+  const direct=ctx.createGain();
+  direct.gain.value=.8;
+  direct.connect(master);
   next.horn=ctx.currentTime+random(3,6);
   next.moto=ctx.currentTime+.85;
   next.bird=ctx.currentTime+.45;
@@ -153,7 +157,23 @@ export function createCityMixer(ctx) {
       next[key]=t+delay;
     }
   }
-  return {update,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  function effect(kind){
+    const t=ctx.currentTime+.03;
+    const chord=(base,start,length,volume=.05)=>{
+      for(const hz of [base,base*1.225])note(direct,horn,t+start,length,[hz*.966,hz,hz*.994],volume,0);
+    };
+    if(kind==='car'){chord(415,0,.13);chord(415,.21,.24);}
+    else if(kind==='moto'){chord(560,0,.09,.035);chord(560,.15,.12,.035);}
+    else if(kind==='bus')chord(225,0,.62,.07);
+    else if(kind==='train'){chord(311,0,.45,.07);chord(311,.55,.9,.07);}
+    else if(kind==='siren')note(direct,'sine',t,1.5,[590,1120,590,1120,590],.07,0);
+    else if(kind==='bell')for(let i=0;i<6;i++)note(direct,'sine',t+i*.09+(i>2?.16:0),.16,[2350,2330],.045,0,0,.03);
+    else if(kind==='birds')for(let i=0;i<9;i++){
+      const hz=random(1900,3300);
+      note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
+    }
+  }
+  return {update,effect,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -217,6 +237,12 @@ export function setupCityAudio(icon) {
       if (!ctx || ctx.state!=='running' || ctx.currentTime<nextSample || !audible() || document.hidden) return;
       nextSample=ctx.currentTime+.12;
       return roads;
+    },
+    effect(kind) {
+      const channel=({birds:'bird',car:'horn',bus:'horn',moto:'horn',siren:'siren'})[kind];
+      if(channel&&!settings[channel])return;
+      unlock();
+      if(ctx&&audible())mixer.effect(kind);
     },
     update(traffic,weather,hour,height,drops) {
       mixer.update(soundMix(traffic,weather,hour,height,drops),settings);

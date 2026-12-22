@@ -23,7 +23,8 @@ export function replacePgnBlocks(tile) {
 }
 
 export function addPgn(viewport, tall) {
-  viewport.add(tall, bounds, buildCampus, {scaled:true, level:view=>view.height>2400 ? 2 : 1});
+  viewport.add(tall, bounds, buildCampus, {scaled:true, level:view=>view.height>2400 ? 2 : 1,
+    pick:{name:'PGN Pusat',kind:'office',x:-2219,z:-2377.5,w:95,d:66,h:50}});
 }
 
 const stone=0xd6d3cb, silver=0xa2adba, trim=0x364654, ink=0x17283b;

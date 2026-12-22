@@ -307,7 +307,8 @@ export function addIcons(tile,slot,viewport,tall){
       group.name=name;
       group.rotation.y=angle;
       return group;
-    },{scaled:true,level:view=>!view.eco && slot.tier===1 && view.height<2400?2:1});
+    },{scaled:true,level:view=>!view.eco && slot.tier===1 && view.height<2400?2:1,
+      pick:{name,kind:'culture',x,z,angle,w,d,h}});
   }
   if(remove.size){
     tile.blocks=tile.blocks.filter((_,i)=>!remove.has(i-i%6));

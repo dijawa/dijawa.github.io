@@ -5,6 +5,8 @@ import { jakartaDate, todayMode } from './timetable.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
+  photo:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 3l5 9M20 8H10M19.5 16.5 14.6 8M12 21l-5-9M4 16h10M4.5 7.5l5 8.5',
+  share:'M12 15V3M7.5 7 12 2.5 16.5 7M7 11H5v10h14V11h-2',
   explore:'M3 7h4l2-3h6l2 3h4v12H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   car:'M3 11l2-6h14l2 6v7H3zM3 11h18M5 18v2m14-2v2M6 14.5h2m8 0h2',
   moto:'M8 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 16l4-6h7l-5 6H5m14 0-5-11h-3M6 8h4l2 3',

@@ -179,5 +179,9 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     camera.position.add(delta);controls.target.add(delta);
     return lens;
   }
-  return {update,exit,get mode(){return mode;}};
+  function add(name,{pos,tgt}){
+    items.push({name:name.slice(0,60),pos:pos.toArray(),tgt:tgt.toArray()});
+    save();
+  }
+  return {update,exit,add,close:()=>open(false),get mode(){return mode;}};
 }

@@ -370,7 +370,8 @@ export function addVenues(tile,slot,viewport,tall,sites=[]) {
     tile.places ??= [];
     tile.places.push(['Paradise Dreamland',-15399,18645,'culture',1,15]);
     const bounds=new THREE.Box3(new THREE.Vector3(-15425,0,18606),new THREE.Vector3(-15362,16,18696));
-    viewport.add(tall,bounds,mode=>dreamland(mode===2),{scaled:true,level});
+    viewport.add(tall,bounds,mode=>dreamland(mode===2),{scaled:true,level,
+      pick:{name:'Paradise Dreamland',kind:'culture',x:-15393.5,z:18651,w:31,d:45,h:16}});
   }
   if(!venues.length)return;
   const replaced=new Set();
@@ -389,7 +390,8 @@ export function addVenues(tile,slot,viewport,tall,sites=[]) {
     const bounds=new THREE.Box3(), point=new THREE.Vector3();
     for(let k=0;k<outline.length;k+=2)bounds.expandByPoint(point.set(outline[k],0,outline[k+1]));
     bounds.max.y=place[0]==='Margo City' ? 46 : h+5+extra;
-    viewport.add(tall,bounds.expandByScalar(kind==='walk'||place[0]==='Margo City'?24:10),mode=>venueBuilding(row,mode===2,place[0]),{scaled:true,level});
+    viewport.add(tall,bounds.expandByScalar(kind==='walk'||place[0]==='Margo City'?24:10),mode=>venueBuilding(row,mode===2,place[0]),{scaled:true,level,
+      pick:{name:place[0],kind:place[3],ring:outline,h}});
   }
   tile.blocks=tile.blocks.filter((_,i)=>!replaced.has(Math.floor(i/6)));
   tile.count=tile.blocks.length/6;

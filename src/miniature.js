@@ -23,7 +23,7 @@ export function createFinish(renderer,eco){
       target.setSize(size.x,size.y);
       bloom?.setSize(size.x,size.y);
     },
-    draw(camera,focus,height,night,amount){
+    draw(camera,focus,height,night,amount,blur=1){
       if(bloom&&night>.05){
         bloom.strength=.5*night;
         bloom.render(renderer,null,target,0,false);
@@ -32,7 +32,7 @@ export function createFinish(renderer,eco){
       u.uRange.value.set(camera.near,camera.far);
       u.uOrtho.value=camera.isOrthographicCamera?1:0;
       u.uFocus.value=focus; u.uView.value=height;
-      u.uNight.value=night; u.uAmt.value=amount;
+      u.uNight.value=night; u.uAmt.value=amount; u.uBlur.value=blur;
       renderer.setRenderTarget(null);
       quad.render(renderer);
     },
