@@ -50,7 +50,7 @@ export function raised([x,z,height,bearing,pitch,y=0],aspect){
   return [x+Math.sin(b)*d,z+Math.cos(b)*d,height,bearing,pitch,y];
 }
 
-export function createGames({icons,places,move,vista,target,props,sound,onMode}){
+export function createGames({icons,places,move,vista,target,props,sound,onMode,tour}){
   const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
   if(!Array.isArray(found.value))found.set([]);
   const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
@@ -70,6 +70,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode})
     buttons.hidden=!actions.length;
   }
   function set(next){
+    if(mode==='tour'&&next!=='tour')tour.close();
     mode=next;
     if(mode)document.body.dataset.game=mode;
     else delete document.body.dataset.game;
@@ -210,11 +211,21 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode})
   new ResizeObserver(()=>document.body.style.setProperty('--game',bar.offsetHeight+'px')).observe(bar);
   props.onChange=()=>{if(mode==='build')build();};
 
-  $('gameClose').onclick=()=>set('');
+  async function leave(){
+    if(mode==='tour'&&tour.unsaved&&!await confirmed({title:'Tutup video ini?',text:'Kalau belum disimpan, video ini akan hilang.',yes:'Tutup video',no:'Belum'}))return;
+    set('');
+  }
+  $('gameClose').onclick=leave;
   $('playHunt').onclick=()=>{set('hunt');next();};
   $('playQuiz').onclick=()=>{set('quiz');quiz();};
+  $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
   $('playBuild').onclick=()=>{set('build');build();};
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&mode&&!document.body.dataset.ride&&!('photo' in document.body.dataset))set('');});
+  addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||!mode||e.defaultPrevented||document.body.dataset.ride||'photo' in document.body.dataset)return;
+    // The same key press would close the question again.
+    e.preventDefault();
+    leave();
+  });
   return {
     spot,exit:()=>mode&&set(''),
     // Tapping an own object outside the mode opens it for editing.

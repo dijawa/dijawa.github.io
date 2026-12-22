@@ -175,7 +175,7 @@ export function createCityMixer(ctx) {
       note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
     }
   }
-  return {update,effect,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  return {update,effect,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -239,6 +239,13 @@ export function setupCityAudio(icon) {
       if (!ctx || ctx.state!=='running' || ctx.currentTime<nextSample || !audible() || document.hidden) return;
       nextSample=ctx.currentTime+.12;
       return roads;
+    },
+    // A copy of the city sound for a video, or null when it is off.
+    record() {
+      if (!ctx || ctx.state!=='running' || !audible()) return null;
+      const out=ctx.createMediaStreamDestination();
+      mixer.output.connect(out);
+      return {track:out.stream.getAudioTracks()[0],stop:()=>mixer.output.disconnect(out)};
     },
     effect(kind) {
       const channel=({birds:'bird',car:'horn',bus:'horn',moto:'horn',siren:'siren'})[kind];

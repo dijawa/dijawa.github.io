@@ -36,6 +36,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
+import { createTour } from './tour.js';
 import { createGames } from './games.js';
 import { createProps } from './props.js';
 import { hunt, extras, resolveLandmarks } from './landmark-list.js';
@@ -1011,7 +1012,7 @@ function applyTime(cloud) {
 
 }
 
-let fly = null, interacting = false, explore, cgk, helicopter;
+let fly = null, interacting = false, tour, explore, cgk, helicopter;
 const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
   transit.track(null);
@@ -1023,11 +1024,15 @@ function placeView({x,z,h,span}) {
   const top = h * tall.scale.y;
   return viewOf(new THREE.Vector3(x, top * .42, z), Math.max(75, top * 2.5, span * 2.3) * Math.max(1, .95 / camera.aspect));
 }
-function viewLink({pos, tgt}) {
-  const offset = pos.clone().sub(tgt), s = new THREE.Spherical().setFromVector3(offset);
-  const hash = encodeView({x:tgt.x, y:tgt.y, z:tgt.z, minutes, weather:state.weather,
+// What the camera shows, independent of the lens and the shape of the window.
+function measure({pos, tgt}) {
+  const s = new THREE.Spherical().setFromVector3(pos.clone().sub(tgt));
+  return {x:tgt.x, y:tgt.y, z:tgt.z,
     height: s.radius * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-    bearing: THREE.MathUtils.radToDeg(s.theta), elevation: 90 - THREE.MathUtils.radToDeg(s.phi)});
+    bearing: THREE.MathUtils.radToDeg(s.theta), elevation: 90 - THREE.MathUtils.radToDeg(s.phi)};
+}
+function viewLink(view) {
+  const hash = encodeView({...measure(view), minutes, weather:state.weather});
   return location.href.split('#')[0] + hash;
 }
 
@@ -1117,7 +1122,16 @@ function ui() {
   });
   props=createProps(world,tall,()=>{lastShadow=null;});
   const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews);
-  games=createGames({icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
+  tour=createTour({canvas,area:()=>$('area').textContent,
+    // Mark where the camera is heading if it is still on its way.
+    current:()=>measure(fly?{pos:fly.p1,tgt:fly.t1}:{pos:camera.position,tgt:controls.target}),
+    go:v=>move(sharedView(v)),
+    place(v){
+      const {pos,tgt}=sharedView(v);
+      camera.position.copy(pos);controls.target.copy(tgt);
+    },
+    film:explore.film,sound:cityAudio.record});
+  games=createGames({tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,
     onMode(mode){
       explore.close();
@@ -1227,7 +1241,7 @@ function ui() {
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,
     p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',
     p => flyTo(p, Math.min(2400, viewDistance())));
-  canvas.addEventListener('dblclick', () => {if(!explore.mode&&!photo.active&&!interact.recent&&games.mode!=='quiz'&&games.mode!=='build')$('home').onclick();});
+  canvas.addEventListener('dblclick', () => {if(!explore.mode&&!photo.active&&!interact.recent&&games.mode!=='quiz'&&games.mode!=='build'&&games.mode!=='tour')$('home').onclick();});
 }
 
 // ------------------------------------------------------------------ loop
@@ -1398,6 +1412,7 @@ function loop(now, first=false) {
   interact.update(dt,active);
   props.update(dt);
   drawScene(now,active,height,lens);
+  tour.capture();
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels);
   helicopterLabel(active,height,lens);

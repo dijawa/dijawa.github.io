@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=7b7ae6a35a">
+<link rel="modulepreload" href="./app.js?v=334c4c7184">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -448,6 +448,16 @@
   .stamp span{font-weight:700;min-width:0}.stamp small{display:block;font-weight:500;font-size:12px;line-height:1.35;color:var(--muted)}
   body[data-game=build] #gameExtra{grid-template-columns:repeat(4,1fr)}
   body[data-game=build] #gameExtra>button{font-size:12px;padding:4px}
+  body[data-game=tour] #gameExtra{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));max-height:min(210px,calc(30*var(--dvh)));overflow:auto;scrollbar-width:thin}
+  body[data-game=tour] #gameExtra>button{min-height:42px;overflow-wrap:anywhere}
+  body[data-game=tour] #gameButtons{flex-wrap:wrap}
+  body[data-game=tour] #gameButtons button{flex:1 1 auto;padding:0 11px}
+  #gameExtra .set{background:none;border:1px solid var(--edge)}
+  #gameExtra video{grid-column:1/-1;width:100%;max-height:min(200px,calc(29*var(--dvh)));border-radius:12px;background:#0b1514}
+  #gameButtons button:disabled{opacity:.45;cursor:default}
+  #tourFrame{position:fixed;z-index:2;pointer-events:none;box-shadow:0 0 0 200vmax #06100f94;outline:1.5px solid #fffc}
+  body[data-photo] #tourFrame{display:none}
+  body[data-ride=film] :is(#heliWatch,#cgkPanel,#cgkPanel *,#exitTransit,#releaseCamera){visibility:hidden}
   body[data-game] #ui{visibility:hidden}
   @media(max-width:680px){
     body[data-game] #mapbox{visibility:hidden}
@@ -664,10 +674,11 @@
     <button data-view="car" data-icon="car">Ikuti mobil</button><button data-view="moto" data-icon="moto">Ikuti motor</button>
     <button data-view="cab" data-icon="train">Kabin kereta</button><button data-view="tour" data-icon="tour">Tur landmark</button>
   </div>
-  <h3>Bermain</h3>
-  <div id="games" role="group" aria-label="Permainan">
+  <h3>Bermain dan membuat</h3>
+  <div id="games" role="group" aria-label="Bermain dan membuat">
     <button id="playHunt" data-icon="hunt"><span>Berburu ikon<small>Pecahkan teka-teki, raih stempel</small></span></button>
     <button id="playQuiz" data-icon="quiz"><span>Tebak tempat<small>Delapan lokasi, tanpa label</small></span></button>
+    <button id="playTour" data-icon="film"><span>Tur sendiri<small>Tandai lokasi, putar, rekam jadi video</small></span></button>
     <button id="playBuild" data-icon="build"><span>Taruh benda<small>Pohon, gerobak, balon, papan nama</small></span></button>
   </div>
   <h3>Lokasi favorit</h3>
@@ -681,12 +692,12 @@
   <div id="placeActions"><button id="placeGo" data-icon="go">Lihat dekat</button><button id="placeSave" data-icon="save">Simpan</button><button id="placeShare" data-icon="share">Bagikan</button></div>
 </section>
 <div id="bubble" hidden></div>
-<section id="gameBar" hidden aria-label="Permainan">
-  <strong id="gameTitle"></strong><button id="gameClose" data-icon="close" title="Tutup permainan"></button>
+<section id="gameBar" hidden aria-label="Permainan dan tur">
+  <strong id="gameTitle"></strong><button id="gameClose" data-icon="close" title="Tutup panel"></button>
   <p id="gameText" role="status"></p><div id="gameExtra" hidden></div><div id="gameButtons"></div>
 </section>
 <div id="toast" role="status" hidden></div>
-<div id="photoFrame" hidden></div><div id="photoFocus" hidden></div>
+<div id="tourFrame" hidden></div><div id="photoFrame" hidden></div><div id="photoFocus" hidden></div>
 <section id="photoBar" hidden aria-label="Mode foto">
   <label>Buram<input id="photoBlur" type="range" min="0" max="250" value="100"></label>
   <div id="photoRatio" role="group" aria-label="Bentuk foto">
@@ -858,7 +869,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=7b7ae6a35a');
+    const app = await import('./app.js?v=334c4c7184');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;
