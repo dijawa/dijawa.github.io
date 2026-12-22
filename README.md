@@ -15,7 +15,7 @@ Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/
 ## Menjalankan
 Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain.
 
-Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`.
+Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`. Setelah itu alamat `app.js` di `index.html` diberi versi dari isi berkasnya, supaya browser tidak memakai bundel lama dari cache.
 
 ## Publikasi ke GitHub Pages
 
