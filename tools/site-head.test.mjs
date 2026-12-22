@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const root=new URL('../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
@@ -18,4 +18,9 @@ test('icons and the link preview point to published files',()=>{
   assert.ok(image.startsWith(site));
   const bytes=readFileSync(new URL(image.slice(site.length),root));
   assert.ok(bytes.length<300_000);
+});
+
+test('questions use the app dialog, not the browser one',()=>{
+  for(const file of readdirSync(new URL('src/',root)).filter(f=>f.endsWith('.js')))
+    assert.doesNotMatch(read('src/'+file),/(?<![\w.])(?:window\.)?(?:confirm|alert|prompt)\(/,file);
 });
