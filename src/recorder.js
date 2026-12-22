@@ -1,6 +1,7 @@
 import { cropFrame, credit } from './photo.js';
 import { view } from './view-size.js';
 import { mp4 } from './mp4.js';
+import { clear, encoding } from './encoding.js';
 
 // MP4 opens everywhere, so prefer it. Firefox only writes WebM.
 const types=['video/mp4;codecs=avc1.64002A','video/mp4;codecs=avc1.4D0028','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
@@ -10,16 +11,7 @@ export function videoType(sound,supported=t=>MediaRecorder.isTypeSupported(t)){
 }
 export const canRecord=()=>typeof MediaRecorder==='function'&&!!HTMLCanvasElement.prototype.captureStream&&!!videoType(false);
 
-const codecs=['avc1.64002A','avc1.640028','avc1.4D002A','avc1.42002A'];
 export const canRender=()=>typeof VideoEncoder==='function'&&typeof VideoFrame==='function';
-async function encoding(width,height,fps){
-  for(const codec of codecs){
-    const config={codec,width,height,framerate:fps,bitrate:Math.round(Math.max(4e6,width*height*fps*.2)),avc:{format:'avc'}};
-    try{if((await VideoEncoder.isConfigSupported(config)).supported)return config;}catch{}
-  }
-  return null;
-}
-
 // Encoders want even sides. Full HD is enough for sharing.
 export function videoSize(width,height){
   const k=Math.min(1,1920/Math.max(width,height));
@@ -49,8 +41,8 @@ export function renderScale(width,height,ratio,phone){
 export async function createRenderer(source,ratio,fps,phone){
   const shape=ratio||view.w/view.h,scale=renderScale(view.w,view.h,ratio,phone),f=cropFrame(view.w,view.h,shape);
   const [width,height]=videoSize(f.w*scale,f.h*scale);
-  const config=await encoding(width,height,fps);
-  if(!config)return null;
+  const found=await encoding(width,height,fps);
+  if(!found)return null;
   const {canvas,draw}=picture(source,shape,width,height);
   const frames=[];
   let count=0,failure=null,description=null;
@@ -64,9 +56,9 @@ export async function createRenderer(source,ratio,fps,phone){
     },
     error(e){failure=e;}
   });
-  encoder.configure(config);
+  encoder.configure(found.config);
   return {
-    width,height,scale,fps,
+    width,height,scale,fps,sharp:found.quality>=clear,
     get seconds(){return count/fps;},
     get failed(){return !!failure;},
     // The encoder is behind. Drawing more now would only fill the memory.
