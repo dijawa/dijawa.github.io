@@ -157,3 +157,13 @@ test('parking manoeuvres keep position and heading when reversing out of a bay',
     }
   }
 });
+
+test('the PGN car stays clear of the buildings on its way',()=>{
+  // Gedung C with its porch, the west tower with its canopy and the parked row.
+  const solid=[[-81,-26,-9.5,12.5],[-57.5,-49,12.5,17.6],[-17,17,-20.5,25.4]];
+  for(let t=0;t<36;t+=.1){
+    const {x,z}=parkingPose('garage',t);
+    for(const [x0,x1,z0,z1] of solid)
+      assert.ok(x<x0-1||x>x1+1||z<z0-1||z>z1+1,[t,x,z].join());
+  }
+});

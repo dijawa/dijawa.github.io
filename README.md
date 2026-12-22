@@ -15,7 +15,7 @@ Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/
 ## Menjalankan
 Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain.
 
-Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`.
+Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`. Setelah itu alamat `app.js` di `index.html` diberi versi dari isi berkasnya, supaya browser tidak memakai bundel lama dari cache.
 
 ## Publikasi ke GitHub Pages
 
@@ -134,6 +134,8 @@ Cari **The Breeze BSD**, **Grha Unilever**, **Eka Hospital BSD**, **BSD Junction
 ### Restoran, mal, dan gedung
 
 Nama 7.903 restoran, kafe, kedai, dan toko roti berasal dari OpenStreetMap. Sekitar 5.000 di antaranya punya bangunan, ruko, atau papan nama sendiri di tepi jalan. Yang berada di dalam mal, menara, atau tapak lain hanya memakai label. Perbesar peta sampai papan nama terbaca, atau pilih kategori **Restoran dan kafe** di **Tampilan → Label lokasi**. Cari **KFC**, **Rumah Makan Padang**, **Mie Gacoan** atau **Holland Bakery** untuk melihat contoh.
+
+Graha Pertamina di Medan Merdeka Timur memakai model sendiri di `src/models/pertamina.js`: dua menara, papan logo, taman dengan huruf emas, dan gerbang. Bangunan lama di petak rinci dilepas saat petak dimuat.
 
 Desain 47 merek ada di `src/models/dining-designs.js`: warna, tulisan nama, dan bentuk gerai umum tanpa logo. Gerai tanpa merek memakai bentuk menurut jenis masakan yang ditebak dari namanya. Bentuk tiap cabang bisa berbeda dari aslinya. Setelah memperbarui petak peta, jalan, `infrastructure.bin.gz`, atau lokasi model, jalankan `python tools/build_dining.py` dengan cache OpenFreeMap z14.
 

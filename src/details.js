@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { landmarkMaterial, parcelMaterial } from './shaders.js';
 import { nearLandmark } from './performance.js';
+import { clearGrounds } from './models/pertamina.js';
 
 const BASE = 'assets/landmarks/';
 const SIZE = 768;
@@ -203,6 +204,7 @@ export async function cityDetails(parent, at, refresh) {
       const mesh=new THREE.Mesh(decodeTile(buffer,part.k==='b'),materials[part.k]);
       mesh.position.copy(tile.center);
       mesh.scale.copy(tileScale);
+      clearGrounds(mesh.geometry,tile.center,tileScale,part.k==='b');
       partitionTile(mesh.geometry,tile.center);
       selectParts(mesh,view.tall);
       mesh.castShadow=part.k!=='d';

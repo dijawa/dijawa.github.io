@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -23,4 +24,18 @@ test('icons and the link preview point to published files',()=>{
 test('questions use the app dialog, not the browser one',()=>{
   for(const file of readdirSync(new URL('src/',root)).filter(f=>f.endsWith('.js')))
     assert.doesNotMatch(read('src/'+file),/(?<![\w.])(?:window\.)?(?:confirm|alert|prompt)\(/,file);
+});
+
+test('the page asks for the app.js that belongs to it',()=>{
+  const read=name=>readFileSync(new URL('../'+name,import.meta.url));
+  const version=createHash('sha256').update(read('app.js')).digest('hex').slice(0,10);
+  const asked=[...read('index.html').toString().matchAll(/\.\/app\.js[^"']*/g)].map(m=>m[0]);
+  assert.deepEqual(asked,Array(2).fill('./app.js?v='+version));
+});
+
+test('every icon named in the page exists',()=>{
+  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+  const icons=read('src/hud.js').split('const icons = {')[1].split('\n};')[0];
+  for(const [,name] of read('index.html').matchAll(/data-icon="([\w-]+)"/g))
+    assert.match(icons,new RegExp('\\b'+name+":'M"),name);
 });
