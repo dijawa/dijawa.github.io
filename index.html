@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=479e242047">
+<link rel="modulepreload" href="./app.js?v=99b53735b3">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -332,7 +332,7 @@
   @media(max-width:680px),(max-height:480px){
     #bar,#metres,#fps{display:none}
     header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px;max-width:calc(100*var(--vw) - 212px)}
-    h1{font-size:min(calc(4.6*var(--vw)),20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}
+    h1{font-size:min(calc(4.6*var(--vw)),20px)}#scale{right:12px;top:10px}#attr{right:10px;font-size:8px}#attr span{display:none}
     #mapbox{--diameter:102px;left:12px}
     #mapToggle{right:7px;bottom:7px}
     #cameraTools{right:12px}
@@ -507,6 +507,38 @@
   #dialog #dialogYes{background:var(--lime);color:var(--deep)}
   #dialog #dialogYes.danger{background:#ff9b7d;color:#3a0f06}
   #dialog :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #aboutOpen{width:100%;min-height:44px;margin-top:6px;color:var(--muted)}
+  #aboutLink{display:inline;font:inherit;color:inherit;text-shadow:inherit;text-decoration:underline;border-radius:3px}
+  #about{box-sizing:border-box;width:min(600px,calc(100*var(--vw) - 24px));max-height:min(780px,calc(100*var(--dvh) - 32px));margin:auto;padding:0;
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent;border:0;border-radius:22px;
+    background:var(--panel);color:var(--text);box-shadow:0 14px 50px #0009;font:500 14px/1.55 "Segoe UI",system-ui,sans-serif;color-scheme:light}
+  #about::backdrop{background:#04100fb0}
+  #aboutPicture{display:block;width:100%;height:auto;aspect-ratio:56/23;object-fit:cover;background:var(--raised)}
+  #aboutClose{position:sticky;float:right;top:12px;z-index:1;width:40px;height:40px;margin:12px 12px -52px 0;background:var(--panel);box-shadow:0 2px 10px #071d2340}
+  #aboutBody{padding:20px 24px 24px}
+  #about h2{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.02em}
+  #about h3{margin:24px 0 0;font-size:15px;line-height:1.3}
+  #about p,#about ul{margin:6px 0 0;color:var(--muted)}
+  #about ul{padding-left:18px}#about li{margin-top:3px}
+  #about a{color:var(--accent);text-underline-offset:2px}
+  #aboutCities{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+  #aboutCities button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;overflow:hidden;border-radius:14px;background:var(--well);text-align:left;white-space:normal}
+  #aboutCities img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+  #aboutCities span{display:block;padding:7px 9px 9px;font-size:14px;line-height:1.3}
+  #aboutCities b{font-weight:800;color:var(--accent)}
+  #aboutCities small{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
+  #about dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin:20px 0 0;padding:14px 0;border:solid var(--rule);border-width:1px 0}
+  #about dt{font-size:20px;line-height:1.2;font-weight:750;letter-spacing:-.02em}
+  #about dd{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  #aboutActions{display:flex;gap:8px;margin-top:12px}
+  #aboutActions a{flex:1;display:grid;place-items:center;min-height:46px;padding:0 10px;border-radius:12px;background:var(--raised);color:var(--text);font-weight:650;text-align:center;text-decoration:none}
+  #aboutActions a:first-child{background:var(--lime);color:var(--deep)}
+  #about :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #aboutCities :focus-visible{outline-offset:-3px}
+  @media(hover:hover){#aboutCities button:hover{background:var(--hover)}#aboutActions a:hover{filter:brightness(.95)}}
+  @media(max-width:520px){#aboutBody{padding:18px 16px 18px}#aboutCities{grid-template-columns:repeat(6,minmax(0,1fr))}#aboutCities button{grid-column:span 2}
+    #aboutCities button:nth-child(-n+2){grid-column:span 3}#about dt{font-size:17px}}
+  @media(prefers-reduced-motion:no-preference){#about[open]{animation:dialogIn .16s ease-out}}
   @media(prefers-reduced-motion:no-preference){#dialog[open]{animation:dialogIn .16s ease-out}}
   @keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
   #toast{position:fixed;z-index:9;left:50%;top:76px;transform:translateX(-50%);padding:10px 17px;border-radius:20px;background:#102e2bf5;
@@ -713,6 +745,7 @@
   <form id="saveView"><input aria-label="Nama favorit" maxlength="32" placeholder="Nama lokasi favorit"><button>Simpan</button></form>
   <div id="favorites"></div><small id="exploreNote" role="status"></small>
   <button id="shareView" data-icon="share">Bagikan tampilan ini</button>
+  <button id="aboutOpen" data-icon="info">Tentang diorama ini</button>
 </section>
 <section id="placeCard" hidden aria-label="Tempat yang dipilih">
   <div role="status"><strong id="placeName"></strong><span id="placeKind"></span> <span id="placeDetail"></span></div>
@@ -885,11 +918,46 @@
     <div id="stats"></div>
   </section>
 </section>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <button id="aboutClose" data-icon="close" title="Tutup"></button>
+  <img id="aboutPicture" src="assets/about/bundaran-hi.jpg" width="1120" height="460" loading="lazy" alt="Bundaran HI dan gedung di sekitarnya dalam diorama">
+  <div id="aboutBody">
+    <h2 id="aboutTitle">Tentang diorama ini</h2>
+    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam.</p>
+    <h3>Dari mana mau mulai?</h3>
+    <div id="aboutCities">
+      <button data-city="jakarta" title="Terbang ke Monas"><img src="assets/about/jakarta.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Ja</b>karta<small>Monas</small></span></button>
+      <button data-city="bogor" title="Terbang ke Istana Bogor"><img src="assets/about/bogor.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Bo</b>gor<small>Istana Bogor</small></span></button>
+      <button data-city="depok" title="Terbang ke Perpustakaan UI"><img src="assets/about/depok.jpg" width="240" height="180" loading="lazy" alt=""><span><b>De</b>pok<small>Perpustakaan UI</small></span></button>
+      <button data-city="tangerang" title="Terbang ke Pintu Air Sepuluh"><img src="assets/about/tangerang.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Ta</b>ngerang<small>Pintu Air Sepuluh</small></span></button>
+      <button data-city="bekasi" title="Terbang ke Piramida Terbalik"><img src="assets/about/bekasi.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Bek</b>asi<small>Piramida Terbalik</small></span></button>
+    </div>
+    <dl>
+      <div><dt>1,7 juta lebih</dt><dd>bangunan dari data peta</dd></div>
+      <div><dt>7.903</dt><dd>restoran, kafe, dan kedai</dd></div>
+      <div><dt>1.159</dt><dd>SPBU dan SPBG</dd></div>
+    </dl>
+    <h3>Mana yang asli, mana yang perkiraan</h3>
+    <p>Denah bangunan, jalan, rel, dan nama tempat berasal dari peta. Kereta dan bus mengikuti jadwal, bukan posisi sebenarnya saat ini. Fasad, warna, sebagian tinggi gedung, lalu lintas, dan keramaian adalah perkiraan, jadi jangan dipakai untuk navigasi.</p>
+    <h3>Sumber data</h3>
+    <ul>
+      <li>Peta: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></li>
+      <li>Batas wilayah: <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> (CC BY 3.0 IGO)</li>
+      <li>Jadwal: <a href="https://github.com/kangfarih/sobat-krl-master-data" target="_blank" rel="noopener">Sobat KRL</a>, <a href="https://gtfs.transjakarta.co.id/files/file_gtfs.zip" target="_blank" rel="noopener">GTFS TransJakarta</a>, <a href="https://www.lrtjakarta.co.id/schedule" target="_blank" rel="noopener">LRT Jakarta</a></li>
+      <li>Cuaca: <a href="https://www.bmkg.go.id" target="_blank" rel="noopener">BMKG</a> dan <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
+      <li>Tekstur tanah: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0)</li>
+    </ul>
+    <p>Merek dan logo milik pemiliknya masing-masing. Lihat <a href="assets/CREDITS.txt" target="_blank" rel="noopener">kredit lengkap</a> dan <a href="THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">lisensi komponen</a>.</p>
+    <h3>Ada yang kurang mirip?</h3>
+    <p>Beri tahu lokasinya, lebih baik lagi dengan foto.</p>
+    <div id="aboutActions"><a href="https://github.com/jabodetabek-id/jabodetabek-id.github.io/issues" target="_blank" rel="noopener">Kirim masukan</a><a href="https://github.com/jabodetabek-id/jabodetabek-id.github.io" target="_blank" rel="noopener">Lihat kode sumber</a></div>
+  </div>
+</dialog>
 <div id="startupError" role="alert" hidden>
   <span id="errorMessage"></span>
   <button id="retry" type="button">Coba lagi</button>
 </div>
-<div id="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></div>
+<div id="attr"><span><button id="aboutLink">Tentang</button> · </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></div>
 <div id="fps"></div>
 <script type="module">
   const controls = document.querySelectorAll('header,#ui,#cameraTools,#mapbox');
@@ -897,7 +965,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=479e242047');
+    const app = await import('./app.js?v=99b53735b3');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

@@ -41,6 +41,7 @@ import { createGames } from './games.js';
 import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
 import { hunt, extras, resolveLandmarks } from './landmark-list.js';
+import { createAbout } from './about.js';
 import { createPhoto } from './photo.js';
 import { encodeView, decodeView, shareLink } from './share.js';
 import { runoff } from './runoff.js';
@@ -1160,6 +1161,7 @@ function ui() {
     share:t=>shareLink(viewLink(placeView(t)),t.name+' · Jabodetabek')
   });
   $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jabodetabek');
+  createAbout({onOpen:()=>explore.close(),go(v){explore.exit();move(vista(...v));}});
   function openShared(v){
     if(v.minutes!==undefined)minutes=v.minutes;
     if(v.weather)document.querySelector('#weather [data-mode="'+v.weather+'"]').click();
