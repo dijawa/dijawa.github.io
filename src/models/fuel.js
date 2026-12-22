@@ -5,8 +5,9 @@ import { motorcycle } from './shops.js';
 import { lettering, pertaminaMark } from './pgn-sign.js';
 
 // Petrol and gas stations after photos of the ones in Jakarta. Half widths and
-// half depths of the three plots, as in tools/build_fuel.py.
-export const forecourts=[[20,15],[15,12],[11,9]];
+// half depths of the plots, as in tools/build_fuel.py. The last is the narrow
+// one in the PGN campus.
+export const forecourts=[[20,15],[15,12],[11,9],[9,13]];
 export const fuelLots=rows=>rows.map(([x,n,a,,size])=>[x,n,a,'fuel',...forecourts[size]]);
 
 const white=0xf7f8f4,pale=0xe3e6e2,grey=0x8d979b,steel=0xc4cbcd,coal=0x23292d,glass=0x35576a,paving=0xa7a69e,asphalt=0x7f8180;
@@ -319,18 +320,25 @@ function station(m,signs,[x,n,a,key,size,code],detail){
   box(leafy,0,1.5,D-1.1,strip-.4,.3,1.3);
   // Wall along the back and both sides.
   box(0xd3d1c6,0,2,-D+.15,W*2,1.9,.24);
-  for(const s of [-1,1])box(0xd3d1c6,s*(W-.12),1.8,-D*.42,.24,1.5,D*1.1);
-  const cd=[12.5,10,8][size],cw=[25,19.5,13][size],cv=[2.6,1.8,1.6][size],lanes=[[-8,0,8],[-6,0,6],[0]][size];
+  const narrow=size===3;
+  for(const s of narrow?[-1]:[-1,1])box(0xd3d1c6,s*(W-.12),1.8,-D*.42,.24,1.5,D*1.1);
+  const cd=[12.5,10,8,17][size],cw=[25,19.5,13,12.5][size],cv=[2.6,1.8,1.6,-2][size],lanes=[[-8,0,8],[-6,0,6],[0],[0]][size];
   canopy(k,key,{v:cv,w:cw,d:cd,islands:lanes});
-  const depth=[6,4.8,3.2][size],back=-D+.5+depth/2;
-  if(key==='gas')compressors(k,W*.2,back,W*1.3,depth);
-  if(key==='gas')shop(k,key,-W*.7,back,W*.45,depth);
+  const depth=[6,4.8,3.2,2.2][size],back=-D+.5+depth/2;
+  if(narrow){
+    compressors(k,0,back,W*1.8,depth);
+    // The small white roof over the gate.
+    box(white,5.6,4.7,9.2,6,.35,6.4);
+    for(const s of [-1,1])for(const t of [-1,1])box(steel,5.6+s*2.7,2.8,9.2+t*2.9,.18,3.6,.18);
+  }else if(key==='gas')compressors(k,W*.2,back,W*1.3,depth);
+  if(narrow);
+  else if(key==='gas')shop(k,key,-W*.7,back,W*.45,depth);
   else if(size===2)shop(k,key,0,back,W*1.5,depth);
   else{
     shop(k,key,-W*.3,back,W*1.15,depth);
     office(k,key,W*.62,back,W*.56,depth);
   }
-  totem(k,key,code,.9-strip/2,D-1.2,[9.4,8.6,7.2][size]);
+  totem(k,key,code,.9-strip/2,D-1.2,[9.4,8.6,7.2,7.6][size]);
   if(!detail)return;
   for(let i=0;i<Math.floor(strip/1.5)-2;i++)shape(bush,[leafy,0x6aa544,0xb8443a][i%3],strip/2-.9-i*1.5,1.85,D-1.1,1.15,.9,1.05,i);
   for(let i=0;i<3;i++){

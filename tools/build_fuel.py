@@ -6,7 +6,8 @@ Rows are [x, north, angle, brand, size, number, name]. Sizes index SIZES.
 The name is only what a map adds to brand and number, often a street or district.
 Shops that stand on a forecourt give way: the station has its own. Run this last,
 after build_infrastructure.py and build_dining.py, because it edits their files.
-Then run `node tools/clear_fuel.mjs`, which clears the detailed Jakarta tiles.
+Run `node tools/clear_fuel.mjs tall` before it, and `node tools/clear_fuel.mjs`
+after it, which clears the detailed Jakarta tiles.
 """
 import gzip
 import io
@@ -21,11 +22,12 @@ from pathlib import Path
 import shapely as sh
 from mapbox_vector_tile.decoder import TileData
 
-from build_dining import SIZES as SHOPS, blocks, coverage, oriented
-from walkways import core
+from build_dining import SIZES as SHOPS, blocks, centre_buildings, coverage, oriented
 from build_infrastructure import WIDTH, angle, project, roads, tracks
 
 SIZES = [(20, 15), (15, 12), (11, 9)]
+# The last plot is only for the narrow station of PGN, end on to the street.
+PLOTS = [*SIZES, (9, 13)]
 AREA = (106.38, -6.76, 107.31, -6.06)
 # The Dufan model covers this rectangle, a little more than the park itself.
 DUFAN = sh.box(-578, 6140, -58, 6520)
@@ -40,6 +42,10 @@ DRAWN = [
     (-5248.4, -6813.7, 'pertamina'), (-1387.2, -5717.2, 'pertamina'), (-916.9, -7363.9, 'pertamina'), (-960.3, -7218.9, 'shell'),
     (-4191.1, -5289, 'pertamina'),
 ]
+# The campus of PGN has a model of its own. On satellite images its
+# gas station stands at the west end, beside the gate, with the canopy end on.
+PGN = oriented(-2219.4, 2375.5, 88, 60, .091)
+FIXED = {'SPBG PGN Ketapang': (-2300, 2319.2, .091, 3)}
 OVERTURE = Path('raw/overture-fuel.json')
 
 GAS = re.compile(r'spbb?g|\bbbg\b|\bcng\b|envogas|\b31[.\-]?a[.\-]\d{3}', re.I)
@@ -187,9 +193,22 @@ def stations():
     return sorted(kept, key=lambda s: (round(s['x']), round(s['y']), s['name']))
 
 
+def own(shape, polygon, height):
+    """A mapped block that is mostly on the plot is the station itself, with a guessed height."""
+    return height < 25 and polygon.intersection(shape).area > polygon.area*.45
+
+
 def build(found):
     lines, cls, grades = zip(*roads())
-    streets, solid = sh.STRtree(lines), sh.STRtree([*blocks(), *(p for p, h in core()[0] if h > 12), DUFAN])
+    streets, solid = sh.STRtree(lines), None
+    centre = centre_buildings()
+    tall = [(p, 99) for p in [*blocks(), DUFAN, PGN]]+[(p, h) for p, h in centre if h > 12]
+    for h, *flat in json.loads(Path('raw/tile-tall.json').read_text()):
+        hull = sh.MultiPoint(list(zip(flat[::2], flat[1::2]))).convex_hull
+        if hull.geom_type == 'Polygon':
+            tall.append((hull, h))
+    solid = sh.STRtree([p for p, _ in tall])
+    low = sh.STRtree([p for p, _ in centre])
     rail = sh.STRtree([t for _, _, t in tracks()])
     covered = coverage()
     path = Path('data/infrastructure.bin.gz')
@@ -235,7 +254,9 @@ def build(found):
             return None
         x0, y0, x1, y1 = shape.bounds
         cells = [covered(x0+(i+.5)*(x1-x0)/6, y0+(j+.5)*(y1-y0)/6) for i in range(6) for j in range(6)]
-        return away*.35+size*9+len(taken)*6+sum(30+solid.geometries[i].intersection(shape).area*.15 for i in solid.query(shape, 'intersects'))+sum(cells)*.5
+        return away*.35+size*9+len(taken)*6+sum(30+tall[i][0].intersection(shape).area*.15 for i in solid.query(shape, 'intersects')
+                                                       if not own(shape, *tall[i])) \
+            + sum(3 for i in low.query(shape, 'intersects') if centre[i][0].area > 700)+sum(cells)*.5
 
     out, removed, report = [], [], Counter()
     for s in found:
@@ -247,7 +268,10 @@ def build(found):
             report['rest area'] += 1
             continue
         best = None
-        for reach, slides in ((45, (0, 7, -7, 15, -15)), (90, (0, 25, -25, 40, -40, 60, -60, 85, -85)), (220, range(-160, 161, 20)), (420, range(-160, 161, 20))):
+        if s['name'] in FIXED:
+            u, v, a, size = FIXED[s['name']]
+            best = (0, u, v, a, size, oriented(u, v, *PLOTS[size], a), 0)
+        for reach, slides in () if best else ((45, (0, 7, -7, 15, -15)), (90, (0, 25, -25, 40, -40, 60, -60, 85, -85)), (220, range(-160, 161, 20)), (420, range(-160, 161, 20))):
             near = sorted(streets.query(p, 'dwithin', reach), key=lambda i: (cls[i] == 0, lines[i].distance(p)))[:6]
             for i in near:
                 line = lines[i]
@@ -285,6 +309,18 @@ def build(found):
         report[f'size {size}'] += 1
         report['moved over 60 m'] += away > 60
         out.append([round(u, 1), round(v, 1), round((a+math.pi) % (2*math.pi)-math.pi, 4), s['brand'], size, s['code'], place(s['name'])])
+    # The page leaves these mapped buildings out, by their place in jakpus.bin.gz.
+    razed = set()
+    for r in out:
+        shape = oriented(r[0], r[1], *PLOTS[r[4]], r[2])
+        for i in low.query(shape.buffer(-.7), 'intersects'):
+            polygon, h = centre[i]
+            if h > 12 and not own(shape, polygon, h):
+                print('still cut', r, round(h), round(polygon.area), round(polygon.intersection(shape).area))
+            else:
+                razed.add(int(i))
+    base['razed'] = sorted(razed)
+    print(len(razed), 'razed')
     gone = {id(r) for _, r in removed}
     for kind, r in removed:
         if kind == 'dining':

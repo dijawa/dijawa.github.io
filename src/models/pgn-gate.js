@@ -85,7 +85,10 @@ export function addGate(group,{box,pane,circle,clump}) {
     for(let i=0;i<Math.round(length/.42);i++) box(iron,from+.2+i*.42,2.7,line,.055,1.55,.055);
     for(let i=0;i<length/1.5;i++) clump(i%2?0x3f6a30:0x557f3a,from+.8+i*1.5,1.85,line-1.15,1.75,1.35+.25*Math.sin(i*2.3),1.2,i);
   }
-  fence(-80,left-4.2);
+  // The gas station (tools/build_fuel.py) takes the west end.
+  fence(-72.6,left-4.2);
+  // Its ways in and out.
+  for(const s of [-1,1]) box(asphalt,-82+s*5.9,1.02,61.4,5,.42,6);
   fence(right+.9,90);
   // Stone planters where the fence meets the driveway, with green handrails.
   for(const [x,s] of [[left-2.2,-1],[right+2.6,1]]) {

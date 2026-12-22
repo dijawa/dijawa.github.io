@@ -8,7 +8,7 @@ const sites = [
   [-2222.5,-2372], [-2183,-2416.5], [-2220.5,-2414],
   [-2148.5,-2375.5], [-2161.5,-2421.5], [-2275.5,-2366]
 ];
-const bounds = new THREE.Box3(new THREE.Vector3(-2320,0,-2450),new THREE.Vector3(-2118,64,-2300));
+const bounds = new THREE.Box3(new THREE.Vector3(-2320,0,-2450),new THREE.Vector3(-2118,64,-2296));
 
 export function replacePgnBlocks(tile) {
   const [x0,y0,x1,y1] = tile.bounds;
@@ -333,7 +333,7 @@ function buildCampus(mode) {
     box(0x92928c,5,1,-5,172,.4,102);
     // Petak parkir di sisi barat dan taman di sepanjang jalan masuk.
     const paint=[0x333b46,0xc6c9cb,0x742e27,0x374454,0xdddacf];
-    for(let i=0;i<22;i++){
+    for(let i=2;i<22;i++){
       const px=-78+i*2.7;
       box(stone,px,1.24,32,.12,.06,5.2);
       if((i*7)%11<4 || i===21) continue;

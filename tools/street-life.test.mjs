@@ -34,7 +34,7 @@ function plot(key,detail=true){
 
 test('every retail, food, dispatch and civic preset has mapped examples and valid meshes',()=>{
   const lots=data.lots.filter(row=>row[3]==='convenience');
-  assert.equal(lots.length,1336);
+  assert.equal(lots.length,1335);
   assert(lots.every(row=>Object.hasOwn(brands,row[4])));
   assert(lots.some(row=>row[4]==='mini'));
   for(const [,options] of collections)for(const key of Object.keys(options)){

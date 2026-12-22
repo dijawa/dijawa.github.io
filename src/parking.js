@@ -38,12 +38,12 @@ export function parkingPose(kind,seconds){
 
 // Attendants at the pumps and a short queue of motorcycles, or of bajaj for gas.
 function attend(group,brand,size,seed,seconds){
-  const lanes=[[-8,0,8],[-6,0,6],[0]][size],shift=[2.6,1.8,1.6][size],shirt=brands[brand].shirt;
+  const lanes=[[-8,0,8],[-6,0,6],[0],[0]][size],shift=[2.6,1.8,1.6,-2][size],shirt=brands[brand].shirt;
   lanes.forEach((x,i)=>{
     if(x)group.person(seed+i*7,x+1.25,0,shift+(i-1)*1.1,-Math.PI/2,null,0,undefined,undefined,false,shirt);
     else group.person(seed+3,-1.2,0,shift-1.6,Math.PI/2,null,0,undefined,undefined,false,shirt);
   });
-  if(size===2)return;
+  if(size>1)return;
   for(let i=0;i<3;i++){
     const x=lanes[2]+2.3,z=shift+1.4+i*2.5;
     if(brand==='gas')group.vehicle('bajaj',x+.2,0,z+i*.9,Math.PI/2,0x1d5fb8);
@@ -70,7 +70,7 @@ export function parkingActivity(lots,jumps,fuel=[]){
       const t=garage?(seconds-origin)*.6:seconds+Math.abs(Math.round(u+v))%36;
       const p=parkingPose(kind,t);
       if(kind==='fuel'){
-        const [stretch,shift]=[[1,2.6],[.86,1.8],[.52,1.6]][size];
+        const [stretch,shift]=[[1,2.6],[.86,1.8],[.52,1.6],[.85,-2]][size];
         p.z=p.z*stretch+shift;
         attend(frame(actors,u,1.14,-v,a),brand,size,Math.abs(Math.round(u+v)),seconds);
       }

@@ -41,7 +41,20 @@ function drawn(){
   });
 }
 
-if(process.argv[2]==='find')console.log(JSON.stringify(drawn()));
+// Pieces of the tiles above 12 m, as [height, x, north, ...] outlines.
+function tall(){
+  const rows=[],whole=[{x:0,z:0}];
+  for(const layer of 'bm')for(const [geometry,center] of tiles(layer)){
+    whole[0]={x:center.x,z:center.z};
+    for(const p of pieces(geometry,center,tileScale,whole,600))if(p.top>12&&p.foot<6&&Math.min(p.x1-p.x0,p.z1-p.z0)>4)
+      rows.push([+p.top.toFixed(1),...new Set(p.points.filter((_,i)=>i%7%2===0&&i%7<6).map(([x,z])=>Math.round(x*2)/2+','+-Math.round(z*2)/2))].flatMap(v=>typeof v==='string'?v.split(',').map(Number):v));
+  }
+  writeFileSync('raw/tile-tall.json',JSON.stringify(rows));
+  console.log(rows.length,'tall pieces');
+}
+
+if(process.argv[2]==='tall')tall();
+else if(process.argv[2]==='find')console.log(JSON.stringify(drawn()));
 else{
   const base=json('infrastructure'),lots=fuelLots(json('fuel'));
   const old=drawn().map(([x,n])=>[x,n,0,'station',24,24]);

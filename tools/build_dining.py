@@ -127,6 +127,11 @@ def blocks():
                 yield oriented(tile['x']+x/2, tile['y']+y/2, w/8, d/8, a/1000)
 
 
+def centre_buildings():
+    """Mapped buildings of Central Jakarta with their height. The source counts south as positive."""
+    return [(sh.transform(p, lambda a: a*[1, -1]), h) for p, h in core()[0]]
+
+
 def coverage():
     data = gzip.decompress(Path('assets/landmarks/coverage.bin.gz').read_bytes())
     ox, oz = (106.82752125-106.83514670871315)*110672.82753326274, (6.1836195-6.181184035345233)*110540
@@ -141,7 +146,7 @@ def build(rows):
     lines, cls, grades = zip(*roads())
     streets = sh.STRtree(lines)
     solid = sh.STRtree(list(blocks()))
-    old = [p for p, _ in core()[0]]
+    old, heights = zip(*centre_buildings())
     centre = sh.STRtree(old)
     covered = coverage()
     base = json.load(gzip.open('data/infrastructure.bin.gz'))
@@ -178,8 +183,8 @@ def build(rows):
                     return None
         inner = plot.buffer(-.6)
         for i in centre.query(inner, 'intersects'):
-            # The renderer clears core buildings only by their centre.
-            if form == 2 or old[i].area > 700 or not plot.contains(old[i].centroid):
+            # The renderer clears core buildings only by their centre, and never tall ones.
+            if form == 2 or heights[i] > 12 or old[i].area > 700 or not plot.contains(old[i].centroid):
                 return None
         return plot
 
