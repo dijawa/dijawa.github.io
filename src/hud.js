@@ -5,6 +5,14 @@ import { jakartaDate, todayMode } from './timetable.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
+  walk:'M14.5 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0M12 8.5l-4 2.5-1 3.5M12 8.5l1 6 3.5 2.5 1 4.5M12 8.5l3 3.5 3.5 1M12.5 13.5 10.5 18 7 21.5',
+  drone:'M9 10h6v5H9zM9 10 6 7m9 3 3-3M9 15l-3 3m9-3 3 3M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M21 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M8 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M21 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+  tour:'M5 22V3M5 4h13l-3 4.5 3 4.5H5',
+  hunt:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M12 1.5V5m0 14v3.5M1.5 12H5m14 0h3.5',
+  quiz:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9.3 9.5a2.8 2.8 0 1 1 4 2.6Q12 12.8 12 14.2M12 17.2h.1',
+  build:'M12 22v-8M12 18l3.5-2.5M7 14.5a4.5 4.5 0 0 1-1-8.5 6 6 0 0 1 12 0 4.5 4.5 0 0 1-1 8.5z',
+  save:'M6 3h12v18l-6-4.5L6 21z',
+  go:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M15.5 15.5 21 21M10.5 8v5M8 10.5h5',
   photo:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 3l5 9M20 8H10M19.5 16.5 14.6 8M12 21l-5-9M4 16h10M4.5 7.5l5 8.5',
   share:'M12 15V3M7.5 7 12 2.5 16.5 7M7 11H5v10h14V11h-2',
   explore:'M3 7h4l2-3h6l2 3h4v12H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -164,6 +172,10 @@ export function setupPanel(state, stopFollowing) {
       select(btn.dataset);
     };
   }
+  group('viewTabs',({tab})=>{
+    for(const id of ['mapTab','eventTab'])$(id).hidden=id!==tab;
+    $('viewSheet').scrollTop=0;
+  });
   function clock(mode) {
     state.clock = mode;
     $('weatherNow').hidden = mode==='live';
@@ -190,7 +202,14 @@ export function setupPanel(state, stopFollowing) {
     };
   }
 
-  return setupCityAudio(icon);
+  const audio=setupCityAudio(icon);
+  // The filled part of each slider follows its value.
+  for(const range of document.querySelectorAll('input[type=range]:not(#time)')){
+    const fill=()=>range.style.setProperty('--fill',100*(range.value-range.min)/(range.max-range.min)+'%');
+    range.addEventListener('input',fill);
+    fill();
+  }
+  return audio;
 }
 
 export function reportWeather(reading,live,loading,{source,area,backup}) {
@@ -235,7 +254,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     cx = north ? -22300 : regional ? -7200 : -640;
     cz = north ? -59400 : regional ? 19000 : 4900;
     ctx.resetTransform();
-    ctx.fillStyle = '#102f35';
+    ctx.fillStyle = '#0a2430';
     ctx.fillRect(0,0,W,H);
     ctx.strokeStyle='#81c2c322';
     ctx.lineWidth=1.5;
@@ -249,7 +268,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     for (const poly of data.land) {
       ctx.beginPath();
       for (let i = 0; i < poly.length; i += 2) ctx.lineTo(poly[i], poly[i + 1]);
-      ctx.closePath(); ctx.fillStyle = '#306059'; ctx.fill();
+      ctx.closePath(); ctx.fillStyle = '#24524a'; ctx.fill();
       ctx.strokeStyle = '#9cc2af'; ctx.lineWidth = (north ? 7 : 2.4) / scale; ctx.stroke();
     }
     if(!north) {
@@ -274,18 +293,6 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       ctx.lineWidth = r.cls < 3 ? 165 : 78; ctx.stroke();
     }
     ctx.resetTransform();
-    ctx.translate(W/2,H/2);
-    ctx.strokeStyle='#effad5a8';
-    for(let i=0;i<60;i++){
-      if(i!==0) {
-        ctx.lineWidth=i%5?2:4;
-        ctx.beginPath();
-        ctx.moveTo(0,-H/2+10);
-        ctx.lineTo(0,-H/2+(i%5?17:26));
-        ctx.stroke();
-      }
-      ctx.rotate(Math.PI/30);
-    }
   }
   map.onclick = e => go(new THREE.Vector3((e.offsetX / map.clientWidth - .5) * W / scale + cx, 0,
     (e.offsetY / map.clientHeight - .5) * H / scale + cz));

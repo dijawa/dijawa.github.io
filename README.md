@@ -29,7 +29,7 @@ Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview
 
 ## Kontrol
 
-- **Tampilan → Simulasi Acara** menyediakan demo damai di pelataran selatan Monas, teras Plaza Indonesia di Bundaran HI dan sisi luar gerbang DPR/MPR di Gatot Subroto. Pilih **Lihat** untuk mengaktifkan acara sekaligus memusatkan kamera. Gunakan sakelar untuk menyalakan beberapa acara atau mematikannya satu per satu.
+- **Tampilan → Acara** menyediakan demo damai di pelataran selatan Monas, teras Plaza Indonesia di Bundaran HI dan sisi luar gerbang DPR/MPR di Gatot Subroto. Pilih **Lihat** untuk mengaktifkan acara sekaligus memusatkan kamera. Gunakan sakelar untuk menyalakan beberapa acara atau mematikannya satu per satu.
 - Lihat barisan dan pengibaran bendera saat **Upacara 17 Agustus**, panggung **HUT Jakarta** di Lapangan Banteng, serta deretan kios **Festival Kuliner Betawi** di Monas. Gerakan peserta berulang secara mandiri, terpisah dari jam simulasi. Semua acara fiktif. Demo memperlambat arus kendaraan di sekitar lokasi. Saat halaman dimuat ulang semua acara kembali mati.
 - Seret kiri untuk menggeser kamera, seret kanan untuk memutar, gulir untuk zoom. Klik dua kali pada tanah atau jalan untuk kembali ke tampilan awal Monas.
 - Aplikasi dimulai pada pukul 07.41 dengan waktu berjalan 1×. Tombol jeda dan penggeser waktu menghentikan simulasi angkutan umum. Setelan menyediakan 1×, 6× dan 30×. Live mengikuti jam dan kalender Jakarta.
