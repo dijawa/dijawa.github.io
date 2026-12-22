@@ -13,16 +13,25 @@ export const eventSites=[
   ['dpr','demo','DPR/MPR',-3544.52,2953.39,1.391,130,12,3.6,17,-16,26,'Depan gerbang Gatot Subroto'],
   ['august','ceremony','Upacara 17 Agustus',-884,-699,1.406,180,10,9,25,24,24,'Monas'],
   ['hut','birthday','HUT Jakarta',6.8,-1217.85,1.625,25,10,10,26,16,23,'Lapangan Banteng'],
-  ['betawi','food','Festival Kuliner Betawi',-824,-640,1.406,90,10,9,24,35,33,'Monas']
-].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location],i)=>({
+  ['betawi','food','Festival Kuliner Betawi',-824,-640,1.406,90,10,9,24,35,33,'Monas'],
+  // `monument` is the way to the tower, `view` a camera that shows the whole sky.
+  ['newyear','newyear','Tahun Baru di Monas',-946,-640,1.406,270,12.4,15,30,20,22,'Panggung dan kembang api',
+    {monument:[62,0],reach:320,far:3200,view:[-884,-640,340,24,12,122]}]
+].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location,extra],i)=>({
   id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
   bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
-  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207'})[kind]
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c'})[kind],...extra
 }));
 
 export function setupEvents(scene, focusSite) {
   const active = new Set();
-  let revision = 0, elapsed = 0;
+  let revision = 0, elapsed = 0, labels = false;
+  // One switch for the pins of every event and incident.
+  const labelSwitch=document.getElementById('eventLabels');
+  if(labelSwitch)labelSwitch.onclick=()=>{
+    labels=labelSwitch.classList.toggle('on');
+    labelSwitch.setAttribute('aria-pressed',String(labels));
+  };
   const screen = new THREE.Vector3();
   const placed = [];
   const incidentList=document.getElementById('incidentSites');
@@ -85,7 +94,7 @@ export function setupEvents(scene, focusSite) {
       }
       return false;
     },
-    update(camera,view,dt) {
+    update(camera,view,dt,{minutes=0,night=0,boom}={}) {
       elapsed+=dt;
       placed.length = 0;
       for (const site of active) {
@@ -93,8 +102,14 @@ export function setupEvents(scene, focusSite) {
         site.elapsed+=dt;
         point.y=site.kind==='incident'?site.base:site.base*view.scale+.025;
         model.group.position.y=point.y;
-        model.group.visible=view.height<900 && view.visible(point.x,point.y+5,point.z,18,false);
-        if(model.group.visible)model.update(elapsed,view.eco);
+        model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??18,false);
+        if(model.group.visible){
+          if(view.height<900)model.update(elapsed,view.eco);
+          const burst=model.stage?.(dt,{minutes,night,height:view.height,scale:view.scale,eco:view.eco});
+          if(burst)boom?.(burst);
+        }
+        marker.hidden = !labels;
+        if (!labels) continue;
         const close=view.height<45;
         screen.copy(point).setY(point.y+Math.min(13,view.height*.36)).project(camera);
         marker.hidden = Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) > 1;
@@ -104,7 +119,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && (site.kind==='ceremony'||site.kind==='birthday')) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear'].includes(site.kind)) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;

@@ -1053,6 +1053,15 @@ function ui() {
   syncTilt();
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
   state.events = setupEvents(scene, site => {
+    if(site.view){
+      // Arrive a few seconds before midnight, with a clear sky and the clock at its own pace.
+      const [x,z,height,bearing,elevation,y]=site.view;
+      document.querySelector('#weather [data-mode="sun"]').click();
+      document.querySelector('#speeds [data-speed="1"]').click();
+      minutes=1440-15/60;
+      move(vista(x,z,height,bearing,elevation,y*tall.scale.y));
+      return;
+    }
     const {x,z,height,bearing,elevation,base}=site;
     const compact=size.h<670 && size.w<1050;
     const targetHeight=site.kind==='ceremony'?3.9:site.kind==='birthday'?2.35:1.35;
@@ -1438,7 +1447,7 @@ function loop(now, first=false) {
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
   controlsRoad.begin(minutes*60,transit.running);
-  state.events.update(active,viewport,dt);
+  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom});
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
   updateSites(dt,null,fly?.strip);

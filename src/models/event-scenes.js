@@ -2,6 +2,7 @@
 import { makePeople } from '../pedestrians.js';
 import { destination } from './destinations.js';
 import { builder } from './venues.js';
+import { createFireworks } from './fireworks.js';
 import {
   CLIP_IDLE, CLIP_WALK, CLIP_STRIDE_CYCLE_M, UPPER_HAIL_WAVE, UPPER_CHAT, UPPER_DINE,
   UPPER_CARRY_TRAY, PROFILE_RESIDENT, PROFILE_MUSICIAN, PROFILE_PKL, PROFILE_EXECUTIVE,
@@ -117,11 +118,11 @@ function flag(group){
   };
 }
 
-function concert(k,add){
+function concert(k,add,site,title='HUT JAKARTA'){
   k.box(dark,0,.55,-6.7,15,1.1,6);
   k.box(0x92254d,0,3.47,-9.58,14.8,5.1,.28);
   k.box(teal,0,6.18,-6.7,15.6,.5,6.55);
-  k.text('HUT JAKARTA',0,6.12,-3.36,7.5,0,'#92254d');
+  k.text(title,0,6.12,-3.36,7.5,0,'#92254d');
   for(let i=-12;i<=12;i++){
     k.shape(fringe,gold,i*.6,5.65,-3.53,.76,.6,.36);
     k.light(i%2?0xffd378:0xff7798,i*.6,5.65,-3.92,.25,.2,.26);
@@ -186,7 +187,90 @@ function festival(k,add){
   for(let i=-3;i<=3;i++)add(i*1.48,.35*Math.sin(i),i%2?0:pi,UPPER_DINE);
 }
 
-const draw={demo:rally,food:festival,birthday:concert,ceremony};
+// The stage of the city birthday with a countdown, a larger crowd behind it,
+// and trumpet and balloon sellers at the sides.
+function newYear(k,add,site){
+  concert(k,add,site,'TAHUN BARU');
+  for(let i=0;i<78;i++){
+    const x=(i%13-6)*1.13+.4*(random(i,51)-.5),z=8.9+Math.floor(i/13)*.92+.35*random(i,52);
+    add(x,z,pi/2-x*.05,i%3?UPPER_HAIL_WAVE:UPPER_CHAT,(p,t)=>{
+      const beat=t*3.6+random(i,53)*6;
+      p.lean=.15*Math.sin(beat);
+      p.weight=.6+.4*Math.sin(beat*.5);
+      p.y=i%6===0 ? .2*Math.max(0,Math.sin(beat)) : 0;
+    });
+  }
+  for(const s of [-1,1]){
+    const x=s*10.6,z=3;
+    k.box(0x9c572e,x,.55,z,1.5,1.1,2.6);
+    k.box(s<0?red:teal,x,2.5,z,2.1,.12,3.2);
+    for(const a of [-1,1])for(const b of [-1,1])k.box(dark,x+a*.95,1.3,z+b*1.5,.07,2.5,.07);
+    k.light(0xffd589,x,2.36,z,.18,.12,2.6);
+    // Paper trumpets stand upright on the cart.
+    for(let j=0;j<12;j++)k.shape(fringe,[gold,red,teal,0xc44fa0][j%4],x+(j%3-1)*.42,1.55,z-1.05+Math.floor(j/3)*.7,.26,.95,.26);
+    for(let j=0;j<7;j++){
+      const a=j*2.4,bx=x+.75*Math.cos(a),bz=z+1.9+.6*Math.sin(a),y=3.6+j*.24;
+      k.shape(sphere,[red,gold,0x4fb3ff,0xff7ab8][j%4],bx,y,bz,.72,.86,.72);
+      k.beam(ivory,[bx,y-.4,bz],[x,1.2,z+1.7],.012);
+    }
+    add(x-s*1.5,z,s>0?pi:0,UPPER_CARRY_TRAY,null,false,PROFILE_PKL);
+    add(x-s*2.6,z+.7,s>0?0:pi,UPPER_CHAT);
+  }
+}
+
+// The next first of January in Jakarta, or this one during January.
+export function newYearNumber(date=new Date()){
+  const [year,month]=new Date(date.getTime()+7*3600e3).toISOString().split('-').map(Number);
+  return month>1?year+1:year;
+}
+// What the screen on the stage says at a time of the diorama clock.
+export function countdownText(minutes,year){
+  if(minutes<720)return [String(year),'SELAMAT TAHUN BARU'];
+  const left=Math.max(1,Math.ceil((1440-minutes)*60-1e-6));
+  if(left<=10)return [String(left),''];
+  const two=n=>String(n).padStart(2,'0');
+  return [(left>=3600?two(Math.floor(left/3600))+':':'')+two(Math.floor(left/60)%60)+':'+two(left%60),'MENUJU '+year];
+}
+function countdown(group){
+  if(typeof window==='undefined')return;
+  const canvas=document.createElement('canvas');
+  canvas.width=512;canvas.height=160;
+  const ctx=canvas.getContext('2d'),map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(11.6,3.63),new THREE.MeshBasicMaterial({map}));
+  screen.position.set(0,3.85,-9.12);
+  group.add(screen);
+  const year=newYearNumber();
+  let shown;
+  return minutes=>{
+    const [big,small]=countdownText(minutes,year);
+    if(shown===big+small)return;
+    shown=big+small;
+    ctx.fillStyle='#160b2c';ctx.fillRect(0,0,512,160);
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#ffd45e';ctx.font='800 '+(small?92:140)+'px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(big,256,small?64:86);
+    ctx.fillStyle='#ffffff';ctx.font='700 32px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(small,256,134);
+    map.needsUpdate=true;
+  };
+}
+
+// Phone lights of the people on the lawns, only for views from far away.
+function crowdLights(){
+  const pos=[];
+  for(let i=0;pos.length<2100;i++){
+    const x=(random(i,61)-.5)*250,z=(random(i,62)-.5)*250,r=Math.max(Math.abs(x),Math.abs(z));
+    // The ring of paths around the plaza of the monument.
+    if(r>66&&r<122)pos.push(x,1.7,z);
+  }
+  const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  const lights=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xb9a37c,size:1.25,sizeAttenuation:false,transparent:true}));
+  lights.frustumCulled=false;
+  return lights;
+}
+
+const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear};
 
 // The landmark detail layer containing the iron bars is omitted in eco mode.
 function gateRails(){
@@ -210,6 +294,16 @@ export function eventScene(site){
   const rails=site.id==='dpr'?gateRails():null;
   if(rails)group.add(rails);
   const wave=site.kind==='ceremony'?flag(group):null;
+  const show=site.kind==='newyear'?createFireworks():null,screen=show&&countdown(group),sky=show&&new THREE.Group();
+  if(show){
+    // The fireworks stand around the monument and keep the axes of the map.
+    const [dx,dz]=site.monument,c=Math.cos(site.angle),s=Math.sin(site.angle);
+    const lights=crowdLights();
+    sky.add(show.group,lights);
+    sky.position.set(dx*c-dz*s,0,dx*s+dz*c);
+    sky.rotation.y=-site.angle;
+    sky.userData.lights=lights;
+  }
   const batch=makePeople(group,people.length,createHumanGeometry());
   const [anim,upper,meta]=batch.attrs,mesh=batch.people;
   const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(),color=new THREE.Color();
@@ -237,6 +331,16 @@ export function eventScene(site){
     for(const tick of group.userData.ticks??[])tick(t);
     wave?.(t);
   }
+  // Everything on the ground hides from far away, the sky does not.
+  const ground=[...group.children];
+  function stage(dt,{minutes,night,height,scale,eco}){
+    screen?.(minutes);
+    sky.scale.y=scale;
+    sky.userData.lights.visible=height>170&&night>.5;
+    for(const child of ground)child.visible=height<900;
+    return show.update(dt,minutes,night,eco);
+  }
+  if(sky)group.add(sky);
   update(0);
-  return {group,update};
+  return {group,update,...(show&&{stage,show})};
 }

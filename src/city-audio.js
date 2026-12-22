@@ -1,6 +1,6 @@
 const random = (a,b) => a + (b-a)*Math.random();
 const pan = x => Math.max(-1,Math.min(1,x));
-const channels = ['car','moto','horn','bird','night','rain','siren'];
+const channels = ['car','moto','horn','bird','night','rain','siren','fireworks'];
 
 export function soundMix(roads,weather,hour,height,drops=1) {
   const total=roads.car+roads.moto;
@@ -14,6 +14,7 @@ export function soundMix(roads,weather,hour,height,drops=1) {
     moto:distance*Math.sqrt(roads.moto/(roads.moto+5)),
     horn:distance*Math.min(1,total/8),
     siren:distance*(roads.siren||0),
+    fireworks:Math.max(0,1-height/3600),
     bird:day && !wet ? nature*(dawn ? 1 : .7) : 0,
     night:!day && weather!=='storm' ? nature*(wet ? .55 : 1) : 0,
     rain:wet,
@@ -157,6 +158,29 @@ export function createCityMixer(ctx) {
       next[key]=t+delay;
     }
   }
+  // A distant shell: a low thump and the crackle that follows it.
+  let quiet=0;
+  function boom(size){
+    const t=ctx.currentTime+.02;
+    if(t<quiet)return;
+    quiet=t+.13;
+    const side=random(-.7,.7);
+    const hit=(type,hz,volume,start,length)=>{
+      const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
+      source.buffer=noise;
+      filter.type=type;
+      filter.frequency.setValueAtTime(hz,start);
+      filter.frequency.exponentialRampToValueAtTime(hz*.45,start+length);
+      gain.gain.setValueAtTime(volume,start);
+      gain.gain.exponentialRampToValueAtTime(.0008,start+length);
+      stereo.pan.value=side;
+      source.connect(filter).connect(gain).connect(stereo).connect(buses.fireworks);
+      source.start(start,random(0,1.5));
+      source.stop(start+length);
+    };
+    hit('lowpass',random(130,210),.55*Math.min(1.2,size),t,.85);
+    if(Math.random()<.45)for(let i=0;i<9;i++)hit('highpass',random(2600,4200),.035,t+.35+i*.06+random(0,.04),.05);
+  }
   function effect(kind){
     const t=ctx.currentTime+.03;
     const chord=(base,start,length,volume=.05)=>{
@@ -175,7 +199,7 @@ export function createCityMixer(ctx) {
       note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
     }
   }
-  return {update,effect,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  return {update,effect,boom,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -263,6 +287,10 @@ export function setupCityAudio(icon) {
       if(channel&&!settings[channel])return;
       unlock();
       if(ctx&&audible())mixer.effect(kind);
+    },
+    // Never starts the sound by itself: browsers only allow that after a tap.
+    boom(size) {
+      if(ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.boom(size);
     },
     update(traffic,weather,hour,height,drops) {
       mixer.update(soundMix(traffic,weather,hour,height,drops),settings);
