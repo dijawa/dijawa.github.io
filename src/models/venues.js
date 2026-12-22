@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { G } from '../shaders.js';
+import { G, PAINT } from '../shaders.js';
+import { NOISE } from '../materials/architecture.js';
 import { designs, signature } from './retail.js';
 import { parking } from './neighborhoods.js';
 
@@ -14,9 +15,9 @@ export const venueViews = {
 const wall = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
 wall.onBeforeCompile = shader => {
   shader.uniforms.uNight = G.uNight;
-  shader.vertexShader = 'attribute vec3 facade; varying vec3 vFacade;\n'+shader.vertexShader.replace(
-    '#include <begin_vertex>', '#include <begin_vertex>\nvFacade=facade;');
-  shader.fragmentShader = 'uniform float uNight; varying vec3 vFacade;\n'+shader.fragmentShader.replace(
+  shader.vertexShader = 'attribute vec3 facade; varying vec3 vFacade, vSolid;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\nvFacade=facade;vSolid=(modelMatrix*vec4(position,1.)).xyz;');
+  shader.fragmentShader = 'uniform float uNight; varying vec3 vFacade, vSolid;\n'+NOISE+PAINT+shader.fragmentShader.replace(
     '#include <color_fragment>', `
     #include <color_fragment>
     vec2 uv=vFacade.xy, cell=abs(fract(uv)-.5);
@@ -37,6 +38,7 @@ wall.onBeforeCompile = shader => {
       diffuseColor.rgb*=.94+.06*sin(uv.x*2.+sin(uv.y*2.3))*cos(uv.y*3.+sin(uv.x*1.6));
       diffuseColor.rgb+=vec3(.13)*pow(max(0.,sin(uv.x*1.4+sin(uv.y*1.65))*cos(uv.y*1.6)),6.);
     }
+    if(style!=5.)diffuseColor.rgb*=paint(vSolid);
     float light=fract(sin(dot(floor(uv),vec2(113.,327.)))*43758.54);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.114,.17)+.035*light,glass);
     totalEmissiveRadiance+=vec3(1.,.72,.36)*glass*uNight*(mall?.91:step(.62,light)*.7);

@@ -5,6 +5,7 @@ import { fitSites } from './models/sites.js';
 import { addShore } from './models/ancol.js';
 import { addVenues } from './models/venues.js';
 import { addPgn, replacePgnBlocks } from './models/pgn.js';
+import { planYards, yardLayer } from './models/yards.js';
 import { commitInstances } from './viewport.js';
 import * as THREE from 'three';
 import { fallbackMaterial, fallbackDepth } from './details.js';
@@ -215,6 +216,15 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     });
 
     if (!count)return detach;
+    // Central Jakarta has mapped parcels with their own grounds.
+    if(!a && !tile.island && Math.hypot(x,y)>9000){
+      let plan;
+      const taken=(e,z)=>onDeck(e,-z)||inIcon(e,z)||inSite(e,z);
+      viewport.add(world,forestBox,()=>yardLayer(x,y,plan??=planYards(tile,widths,inside,taken)),{
+        level:view=>slot.tier===1 && view.height<(view.eco?430:950) ? 1 : 0,
+        update:(group,view)=>group.userData.update(view)
+      });
+    }
     // Batas mencakup sudut bangunan yang menjorok melewati petak dan puncak atap.
     const box=new THREE.Box3();
     const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;

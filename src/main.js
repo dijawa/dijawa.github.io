@@ -32,14 +32,10 @@ import { cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { runoff } from './runoff.js';
-import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, TiltShiftShader, SURF } from './shaders.js';
+import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 
 // ------------------------------------------------------------------ konstanta peta
 const SLAB = 260;           // tebal alas diorama (m)
@@ -429,35 +425,17 @@ camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
 const clouds=cloudLayer(G);
 const sky = skyDome(clouds.uniforms);
 scene.add(sky,clouds.layer);
-// bloom hanya dipakai saat malam (lampu jendela, jalan, Monas)
 const ortho = new THREE.OrthographicCamera();
-let composer,renderPass,bloom,tilt;
-let tiltOn = true;
+let finish = null, tiltOn = true;
 const sizeAll = () => {
-  const ratio=renderRatio(phone,eco,devicePixelRatio,innerWidth,innerHeight);
-  renderer.setPixelRatio(ratio);
+  renderer.setPixelRatio(renderRatio(phone,eco,devicePixelRatio,innerWidth,innerHeight));
   renderer.setSize(innerWidth, innerHeight, false);
-  if(eco){
-    // Release offscreen color/depth targets when returning to low power mode.
-    if(composer){
-      for(const pass of composer.passes)pass.dispose();
-      composer.dispose();
-      composer=renderPass=bloom=tilt=null;
-    }
-    return;
-  }
-  if(!composer){
-    composer=new EffectComposer(renderer);
-    composer.renderTarget1.stencilBuffer=composer.renderTarget2.stencilBuffer=true;
-    renderPass=new RenderPass(scene,camera);
-    bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.4,.35,.92);
-    tilt=new ShaderPass(TiltShiftShader);
-    for(const pass of [renderPass,bloom,tilt,new OutputPass()])composer.addPass(pass);
-  }else{
-    composer.setPixelRatio(ratio);
-    composer.setSize(innerWidth,innerHeight);
-  }
-  tilt.uniforms.uRes.value.set(canvas.width,canvas.height);
+  // Release the offscreen target when neither the lens effect nor bloom needs it.
+  const wanted = tiltOn || !eco;
+  if (finish && (!wanted || finish.eco !== eco)) { finish.dispose(); finish = null; }
+  if (!wanted) return;
+  if (finish) finish.resize();
+  else { finish = createFinish(renderer, eco); finish.eco = eco; }
 };
 sizeAll();
 addEventListener('resize', () => {
@@ -1001,12 +979,13 @@ function applyTime(cloud) {
   sun.position.copy(controls.target).addScaledVector(dir.normalize(), 6000);
   sun.target.position.copy(controls.target);
   const warm = clamp(1 - el * 1.45, 0, 1);
-  sun.color.setRGB(1, 1 - warm * .25, 1 - warm * .5);
+  sun.color.setRGB(1, .965 - warm * .22, .89 - warm * .40);
   sun.intensity = sunUp ? 0.8 + 4.1 * clamp(el * 2.4, 0, 1) : .22;
   if (!sunUp) sun.color.setRGB(.6, .7, 1);
-  hemi.intensity = .12 + .57 * day;
-  hemi.color.setRGB(.46, .64, 1);
-  hemi.groundColor.setRGB(.22, .29, .48);
+  // Studio light by day: warm key, soft neutral fill. Nights stay blue.
+  hemi.intensity = .12 + .98 * day;
+  hemi.color.setRGB(.46 + .36 * day, .64 + .25 * day, 1);
+  hemi.groundColor.setRGB(.22 + .36 * day, .29 + .20 * day, .48 - .10 * day);
   G.uSunDir.value.copy(dir);
   G.uSunCol.value.copy(sun.color);
   G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (1-.9*cloud) : 0;
@@ -1028,9 +1007,7 @@ function flyTo(tgt, dist) {
 let cityAudio, updateMap;
 function ui() {
   function syncTilt(){
-    $('tilt').disabled=eco;
-    $('tilt').title=eco ? 'Matikan Mode hemat untuk menggunakan efek miniatur' : '';
-    $('tilt').classList.toggle('on',!eco && tiltOn);
+    $('tilt').classList.toggle('on',tiltOn);
   }
   $('eco').classList.toggle('on',eco);
   syncTilt();
@@ -1054,6 +1031,7 @@ function ui() {
   $('real').onclick = () => {
     const real = $('real').classList.toggle('on');
     tiltOn = !real;
+    sizeAll();
     syncTilt();
     camera.fov = real ? 29 : fov;
     syncZoom();
@@ -1074,7 +1052,7 @@ function ui() {
   $('labels').onclick = e => { showLabels = !showLabels; $('labelCategory').disabled = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => { if(Array.isArray(o.material))o.material.forEach(m=>m.needsUpdate=true); else if(o.material)o.material.needsUpdate=true; }); e.currentTarget.classList.toggle('on', shadows); };
   $('eco').onclick = e => { eco = !eco; sizeAll(); syncTilt(); e.currentTarget.classList.toggle('on', eco); };
-  $('tilt').onclick = () => { tiltOn = !tiltOn; syncTilt(); };
+  $('tilt').onclick = () => { tiltOn = !tiltOn; sizeAll(); syncTilt(); };
   function move({pos, tgt}) {
     transit.track(null);
     fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
@@ -1226,13 +1204,15 @@ function prepareView(now,lens,reading,storm,cover=0) {
 
 function drawScene(now,active,height,lens) {
   shadowCam(now);
-  const nt = G.uNight.value;
-  if (!lens && composer && (tiltOn || nt > .05)) {
-    renderPass.camera = active;
-    bloom.enabled = nt > .05; bloom.strength = .5 * nt;
-    tilt.uniforms.uAmt.value = tiltOn ? 1 - THREE.MathUtils.smoothstep(height, 4000, 32000) : 0;
-    composer.render();
-  } else renderer.render(scene, active);
+  const night = G.uNight.value;
+  if (!lens && finish && (tiltOn || night > .05)) {
+    renderer.setRenderTarget(finish.target);
+    renderer.render(scene, active);
+    finish.draw(active, camera.position.distanceTo(controls.target), height, night, tiltOn ? 1 : 0);
+  } else {
+    renderer.setRenderTarget(null);
+    renderer.render(scene, active);
+  }
 }
 
 // Peta dasar sudah dapat digeser sebelum simulasi dan panel siap.
