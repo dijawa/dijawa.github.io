@@ -1,6 +1,6 @@
 const random = (a,b) => a + (b-a)*Math.random();
 const pan = x => Math.max(-1,Math.min(1,x));
-const channels = ['car','moto','horn','bird','night','rain','siren','fireworks'];
+const channels = ['car','moto','horn','bird','night','rain','siren','fireworks','crowd'];
 
 export function soundMix(roads,weather,hour,height,drops=1) {
   const total=roads.car+roads.moto;
@@ -14,6 +14,7 @@ export function soundMix(roads,weather,hour,height,drops=1) {
     moto:distance*Math.sqrt(roads.moto/(roads.moto+5)),
     horn:distance*Math.min(1,total/8),
     siren:distance*(roads.siren||0),
+    crowd:distance*(roads.crowd||0),
     fireworks:Math.max(0,1-height/3600),
     bird:day && !wet ? nature*(dawn ? 1 : .7) : 0,
     night:!day && weather!=='storm' ? nature*(wet ? .55 : 1) : 0,
@@ -90,6 +91,54 @@ export function createCityMixer(ctx) {
     osc.start(start);
     osc.stop(start+duration);
   }
+  // A protest: the murmur of hundreds of people, and voices shaped by the
+  // formants of an open vowel. The speaker sounds through a megaphone.
+  const murmur=[[430,1.1,.16],[820,1.6,.1],[1500,1.3,.045]].map(([hz,q,volume])=>
+    [noiseLayer(buses.crowd,'bandpass',hz,q,volume),volume]);
+  const voice=harmonics([0,1,.86,.72,.63,.55,.47,.4,.34,.29,.25,.21,.18,.15,.13,.11]);
+  function throat(formants) {
+    const input=ctx.createGain();
+    for(const [hz,q,volume] of formants) {
+      const filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=volume;
+      input.connect(filter).connect(gain).connect(buses.crowd);
+    }
+    return input;
+  }
+  const mouths=throat([[640,2.6,1],[1120,4,.7],[2500,5,.25]]),megaphone=throat([[1350,2.2,1.1],[2200,3,.5]]);
+  const syllable=(bus,t,length,hz,volume,side)=>note(bus,voice,t,length,[hz*.93,hz*1.06,hz,hz*.86],volume,side,side,.16);
+  function clap(t,volume,side) {
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
+    source.buffer=noise;filter.type='bandpass';filter.frequency.value=random(1100,1900);filter.Q.value=1.4;
+    gain.gain.setValueAtTime(volume,t);
+    gain.gain.exponentialRampToValueAtTime(.0008,t+.07);
+    stereo.pan.value=side;
+    source.connect(filter).connect(gain).connect(stereo).connect(buses.crowd);
+    source.start(t,random(0,3.5));source.stop(t+.08);
+  }
+  // One call by the speaker and the answer of the crowd. Returns its length.
+  let calls=0;
+  function chant(t) {
+    const beat=.3,count=calls++%3===2?3:4,base=random(165,190);
+    for(const [gain,volume] of murmur) {
+      gain.setTargetAtTime(volume*random(.75,1),t,.5);
+      gain.setTargetAtTime(volume*1.7,t+count*beat,.18);
+      gain.setTargetAtTime(volume,t+2*count*beat,.6);
+    }
+    for(let i=0;i<count;i++)syllable(megaphone,t+i*beat,i===count-1?.42:.24,base*[1.12,1.25,1.2,1][i+4-count],.11,.12);
+    for(let k=0;k<7;k++) {
+      const hz=(k%3===2?random(255,320):random(125,205)),late=random(0,.07),side=random(-.8,.8);
+      for(let i=0;i<count;i++)syllable(mouths,t+(count+i)*beat+late,i===count-1?.46:.25,hz*[1.05,1.16,1.12,.96][i+4-count],.05,side);
+    }
+    for(let i=0;i<count;i++)for(let k=0;k<4;k++)clap(t+(count+i)*beat+random(0,.05),.13,random(-.8,.8));
+    if(Math.random()<.4) {
+      const start=t+random(.2,2),side=random(-.9,.9);
+      note(buses.crowd,'sine',start,.55,[2350,2900,2500,3050],.022,side);
+    }
+    // Loose shouts between the calls.
+    for(let k=0;k<3;k++)syllable(mouths,t+2*count*beat+random(.1,.7),random(.25,.55),random(170,340),.045,random(-.9,.9));
+    return 2*count*beat+random(.55,1.1);
+  }
   function passing(t,isBike,mix) {
     const bus=isBike ? buses.moto : buses.car;
     const rpm=(isBike ? random(54,82) : random(35,53))*(1.35-.62*mix.jam);
@@ -140,6 +189,7 @@ export function createCityMixer(ctx) {
           note(buses.siren,'sine',t,1.25,[590,1120,590],.065,mix.side);
           delay=1.12;
           break;
+        case 'crowd': delay=chant(t+.03); break;
         case 'car': passing(t,false,mix); delay=random(3.2,6); break;
         case 'moto': passing(t,true,mix); delay=random(2.6,5.4); break;
         case 'horn':

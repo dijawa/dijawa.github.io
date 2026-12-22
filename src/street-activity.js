@@ -155,10 +155,17 @@ export function streetActivity(world,data,network,jumps){
   function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false){
     time+=dt;
     areas=[];roads=[];closed=[];
-    if(sound)sound.siren=0;
+    if(sound)sound.siren=sound.crowd=0;
     for(const s of events?.active??[]){
       if(s.kind==='incident'||s.kind==='demo')areas.push(s);
       if(s.closure)closed.push(s);
+    }
+    if(sound)for(const s of areas)if(s.kind==='demo'){
+      const near=1-ease(Math.hypot(target.x-s.x,target.z-s.z),50,330);
+      sound.crowd=Math.max(sound.crowd,near);
+      // The patrol cars sound their sirens in turns, with a pause to hear the crowd.
+      const u=time%24;
+      sound.siren=Math.max(sound.siren,.9*near*Math.min(ease(u,2,4),1-ease(u,13,15)));
     }
     cast??=streetActors(world);
     cast.begin(view,fleet,time,wet<1,peds);
