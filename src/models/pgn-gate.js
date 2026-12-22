@@ -134,14 +134,18 @@ export function addGate(group,{box,pane,circle,clump}) {
     box(0xe7b52c,bx+s*.85,2.5,z+s*1.7,.47,.25,.52);
   }
 
-  // Guard office with stone walls under two white roof slabs.
-  box(rock,56.6,2.6,41.6,6.6,2.9,4.6);
-  pane(0x2f4c60,54.9,3,43.95,2.6,1.3,.12);
-  box(white,57.9,2.5,43.95,.95,2.5,.12);
-  box(white,56.2,4.2,41.8,8.4,.32,6.2);
-  box(white,57.2,4.7,41.2,5,.75,3.6);
-  box(white,57.2,5.15,41.2,5.7,.18,4.3);
-  // Covered parking behind it.
+  // Guard office inside the fence, left of the canopy: stone walls under two
+  // white roof slabs, with its door and windows facing the driveway.
+  const ox=28.2,oz=43.9;
+  box(rock,ox,2.6,oz,4.6,2.9,6.6);
+  pane(0x2f4c60,ox+2.35,3,oz+1.1,.12,1.3,3);
+  pane(0x2f4c60,ox,3,oz-3.35,2.6,1.3,.12);
+  box(white,ox+2.35,2.5,oz-1.9,.12,2.5,.95);
+  box(0xb9b8b0,ox+2.9,1.28,oz,1.3,.24,6.8);
+  box(white,ox+.2,4.2,oz,6.2,.32,8.4);
+  box(white,ox-.4,4.7,oz-.6,3.6,.75,5);
+  box(white,ox-.4,5.15,oz-.6,4.3,.18,5.7);
+  // Covered parking right of the gate.
   box(0x4a5257,75.5,4.1,43.9,26,.2,5.4);
   for(let i=0;i<6;i++) for(const dz of [-2.3,2.3]) box(white,63.2+i*4.9,2.6,43.9+dz,.14,3,.14);
   [0x20242a,0xd8d8d4,0x20242a,0x4a4f57,0x20242a,0x8d9298].forEach((color,i)=>{
