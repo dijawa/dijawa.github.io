@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { builder, signPanel } from './venues.js';
 import { shop } from './shops.js';
+import { signAtlas } from './dining.js';
+import { restForecourt } from './fuel.js';
 
 const silver=0xd3dadd, grey=0x657580, glass=0x264855, white=0xf8f3dd;
 const red=0xc93629, yellow=0xf1b62a, blue=0x1965a3;
@@ -26,7 +28,7 @@ function panel(m,label,bg,x,y,z,w,h,a){
 }
 
 export function roadside(rows,detail){
-  const m=builder(0,0);
+  const m=builder(0,0),signs=signAtlas();
   for(const {kind,row:[x,n,a,b,c]} of rows){
     const box=m.frame(x,-n,a);
     const text=(label,bg,u,y,v,w,h,rotation=0)=>panel(m,label,bg,
@@ -36,17 +38,16 @@ export function roadside(rows,detail){
         shop({box,light:m.frame(x,-n,a,true),text,detail},c);
         continue;
       }
-      const rest=b==='rest';
-      const w=rest?66:26,d=rest?42:20;
+      const w=66,d=42;
       box(0x999a94,0,.84,0,w,.55,d);
-      if(rest || Math.round(x)%4===0){
-        const offset=rest?25:-11.4;
+      {
+        const offset=25;
         box(grey,offset,6,-7,.55,12,.55);
         box(blue,offset,11,-7,11,5,.46);
         box(yellow,offset,9.1,-6.71,10.95,.58,.14);
         if(detail)text('JELAJAH NUSANTARA','#1965a3',offset,11.4,-6.72,10.2,1.89);
       }
-      if(rest){
+      {
         const z=-12;
         box(white,0,3.4,z,w*.9,4.9,7);
         box(glass,0,3.15,z+3.56,w*.83,3.45,.16);
@@ -58,22 +59,8 @@ export function roadside(rows,detail){
         }
       }
       {
-        const u=rest?-16:0,v=rest?6:1;
-        box(white,u,7,v,21,.75,12);
-        box(red,u,7.46,v,21.15,.55,12.1);
-        for(const i of [-7,0,7]){
-          box(white,u+i,4,v,.72,6,.72);
-          box(0xabab9e,u+i,1.3,v,1.84,.34,7);
-          for(const side of [-1,1]){
-            box(red,u+i,2.34,v+side*2,1.1,1.75,.91);
-            box(glass,u+i,2.77,v+side*2,1.14,.62,.95);
-            if(detail)box(white,u+i,3.21,v+side*2,1.26,.26,1.11);
-          }
-        }
-        box(grey,u+11,4.5,v+6,.47,7,.47);
-        box(red,u+11,7,v+6,3.1,2,.43);
-        if(detail)text('SPBU','#b32926',u+11,7,v+6.24,3,1.2);
-        if(rest)for(let j=0;j<8;j++){
+        restForecourt(m,signs,[x,n,a,b,c],detail);
+        for(let j=0;j<8;j++){
           box(white,3+j*3.4,1.15,8,.1,.05,6.3);
           if(j%3){
             box(j%2?silver:blue,1.3+j*3.4,1.78,8,2,1.3,4.5);
@@ -105,7 +92,9 @@ export function roadside(rows,detail){
       if(detail)text((c?'↖  ':'↑  ')+b,bg,-.17,8.24,-5.8,8.76,2.3,-Math.PI/2);
     }
   }
-  return m.finish();
+  const group=m.finish();
+  signs.finish(group);
+  return group;
 }
 
 export function crossingModel(x,n,a,width,offset){

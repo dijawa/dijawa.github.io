@@ -33,6 +33,11 @@ wall.onBeforeCompile = shader => {
       glass=0.;
       totalEmissiveRadiance+=diffuseColor.rgb*uNight*2.8;
     }
+    // Lit by lamps close by, such as under the canopy of a petrol station.
+    if(style==6.) {
+      glass=0.;
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.85)*uNight*.8;
+    }
     if(style==4.) {
       glass=0.;
       diffuseColor.rgb*=.94+.06*sin(uv.x*2.+sin(uv.y*2.3))*cos(uv.y*3.+sin(uv.x*1.6));
@@ -84,7 +89,7 @@ export function builder(x,z) {
     for(let i=0;i<p.count;i++){
       v.fromBufferAttribute(p,i).applyMatrix4(matrix);
       if(water)vertex(v.x,v.y,v.z,v.x,v.z,4);
-      else vertex(v.x,v.y,v.z,0,0,lit?5:0);
+      else vertex(v.x,v.y,v.z,0,0,lit===true?5:+lit);
     }
     if(geo.index)for(const j of geo.index.array)indices.push(j+start);
     else for(let i=0;i<p.count;i++)indices.push(start+i);

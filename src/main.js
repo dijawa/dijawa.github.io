@@ -16,7 +16,7 @@ import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
 import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './models/sites.js';
 import { streets } from './models/utilities.js';
-import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces } from './infrastructure.js';
+import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces, fuelPlaces } from './infrastructure.js';
 import { loadRegion } from './metro.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
@@ -29,7 +29,7 @@ import { createLocalWeather, sceneWeather } from './weather.js';
 import { cloudLayer } from './clouds.js';
 import { createBotany } from './materials/botany.js';
 import { masonryTextures } from './materials/architecture.js';
-import { cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
+import { clearings, cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -38,6 +38,7 @@ import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
 import { createTour } from './tour.js';
 import { createGames } from './games.js';
+import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
 import { hunt, extras, resolveLandmarks } from './landmark-list.js';
 import { createPhoto } from './photo.js';
@@ -602,7 +603,8 @@ async function buildMap() {
   Object.assign(G,masonryTextures(renderer));
   updateDetails = details;
   addFlyovers(world,viewport,flyovers);
-  const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining)]);
+  const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel)]);
+  Object.assign(clearings,{lots:fuelLots(props.fuel),old:props.cleared});
   D.buildings=clearCore(D.buildings).filter(b=>{
     if(b.h>12)return true;
     const p=b.rings[0];
@@ -654,7 +656,7 @@ async function build() {
   destinations=siteCatalog(network);
   for(const key of ['life','lots'])props[key]=uncovered(props[key],destinations.sites);
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
-  places.push(...diningPlaces(props.dining));
+  places.push(...diningPlaces(props.dining),...fuelPlaces(props.fuel));
   updateSites=mountSites(destinations,viewport,tall,world,places,$('region'));
   transit = createTransit(world,viewport,network);
   // JIS has a higher label supplied by its stadium tile.
@@ -663,7 +665,7 @@ async function build() {
     // Labels of whole districts have no building to outline.
     if (!r.d || r.kind !== 'landmark' || singles.has(r.name)) interact.show(r); else interact.close();
     const target = new THREE.Vector3(r.x,r.d ? 0 : r.y * tall.scale.y * .38,r.z);
-    const distance = r.d ?? Math.max(r.kind==='food' ? 48 : 275, r.y * tall.scale.y * 1.75);
+    const distance = r.d ?? Math.max(r.kind==='food' ? 48 : r.kind==='fuel' ? 62 : 275, r.y * tall.scale.y * 1.75);
     flyTo(target, Math.min(viewDistance(), distance));
   },transit);
   updatePedestrians = createPedestrians(world, routes);

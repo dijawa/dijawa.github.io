@@ -11,6 +11,72 @@ const resident = new THREE.DataTexture(new Uint8Array(32*32),32,32,THREE.RedForm
 const occupancy = new THREE.DataTexture(null,512,4096,THREE.RedFormat);
 const origin = new THREE.Vector2();
 
+// Forecourts [x, north, angle, type, half width, half depth] that replace
+// what a detailed tile draws there. Filled before the first tile loads.
+// The old rows, from tools/clear_fuel.mjs, cover the stations and buildings
+// that go, so that nothing on their roofs stays behind.
+export const clearings={lots:[],old:[]};
+const local=([x,n,a,type,w,d])=>{
+  const c=Math.cos(a),s=Math.sin(a);
+  return {x,z:-n,w,d,low:type==='station',at:(u,v)=>[(u-x)*c-(v+n)*s,(u-x)*s+(v+n)*c]};
+};
+const within=(p,x,z,spare=0)=>{const [u,v]=p.at(x,z);return Math.abs(u)<p.w-spare&&Math.abs(v)<p.d-spare;};
+
+// Whole pieces of a tile, walls with their roof, that are close to a plot.
+export function pieces(geometry,center,scale,plots,reach=90){
+  const index=geometry.index.array,pos=geometry.attributes.position.array,parent=new Map(),near=[];
+  const root=k=>{let r=k;while(parent.get(r)!==r)r=parent.get(r);while(parent.get(k)!==r){const next=parent.get(k);parent.set(k,r);k=next;}return r;};
+  const key=i=>((pos[i*3]+32768)*65536+pos[i*3+1]+32768)*65536+pos[i*3+2]+32768;
+  for(let i=0;i<index.length;i+=3){
+    const x=center.x+pos[index[i]*3]*scale.x,z=center.z+pos[index[i]*3+2]*scale.z;
+    if(!plots.some(p=>Math.abs(x-p.x)<reach&&Math.abs(z-p.z)<reach))continue;
+    near.push(i);
+    const ks=[0,1,2].map(j=>key(index[i+j]));
+    for(const k of ks)if(!parent.has(k))parent.set(k,k);
+    parent.set(root(ks[1]),root(ks[0]));
+    parent.set(root(ks[2]),root(ks[0]));
+  }
+  const found=new Map();
+  for(const i of near){
+    const id=root(key(index[i]));
+    if(!found.has(id))found.set(id,{faces:[],points:[],x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,top:0,foot:Infinity});
+    const p=found.get(id);
+    p.faces.push(i);
+    const t=[0,1,2].map(j=>[center.x+pos[index[i+j]*3]*scale.x,center.z+pos[index[i+j]*3+2]*scale.z]);
+    for(let j=0;j<3;j++){
+      const [x,z]=t[j],[u,v]=t[(j+1)%3];
+      p.x0=Math.min(p.x0,x);p.x1=Math.max(p.x1,x);p.z0=Math.min(p.z0,z);p.z1=Math.max(p.z1,z);
+      const y=pos[index[i+j]*3+1]*scale.y;
+      p.top=Math.max(p.top,y);p.foot=Math.min(p.foot,y);
+      p.points.push([x,z],[(x+u)/2,(z+v)/2]);
+    }
+    p.points.push([(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3]);
+  }
+  return [...found.values()];
+}
+// A mapped building goes as a whole once a forecourt cuts into it.
+export const cut=(piece,plot)=>Math.max(piece.x1-piece.x0,piece.z1-piece.z0)<60&&piece.points.some(([x,z])=>within(plot,x,z,.7));
+
+export function clearLots(geometry,center,scale,buildings=false,{lots,old}=clearings){
+  const reach=SIZE/2+90,close=rows=>rows.filter(([x,n])=>Math.abs(x-center.x)<reach&&Math.abs(-n-center.z)<reach).map(local);
+  const plots=close(lots),gone=close(old);
+  if(!plots.length&&!gone.length)return;
+  const drop=new Set(),index=geometry.index.array;
+  for(const p of pieces(geometry,center,scale,[...plots,...gone],buildings?90:50)){
+    const x=(p.x0+p.x1)/2,z=(p.z0+p.z1)/2,size=Math.max(p.x1-p.x0,p.z1-p.z0);
+    const whole=buildings?plots.some(q=>cut(p,q))||p.top<9&&gone.some(q=>q.low&&within(q,x,z,8)):
+      size<60&&(plots.some(q=>within(q,x,z)||size<8&&cut(p,q))||gone.some(q=>within(q,x,z)&&!(q.low&&p.foot>8.6)));
+    for(let i=0;i<p.faces.length;i++){
+      const [u,v]=p.points[i*7+6];
+      if(whole||plots.some(q=>within(q,u,v)))drop.add(p.faces[i]);
+    }
+  }
+  if(!drop.size)return;
+  const keep=[];
+  for(let i=0;i<index.length;i+=3)if(!drop.has(i))keep.push(index[i],index[i+1],index[i+2]);
+  geometry.setIndex(new THREE.BufferAttribute(new index.constructor(keep),1));
+}
+
 async function binary(name,signal) {
   const response = await fetch(BASE + name + '.bin.gz',{signal});
   if (!response.ok) throw Error('Gagal memuat petak ' + name);
@@ -205,6 +271,7 @@ export async function cityDetails(parent, at, refresh) {
       mesh.position.copy(tile.center);
       mesh.scale.copy(tileScale);
       clearGrounds(mesh.geometry,tile.center,tileScale,part.k==='b');
+      clearLots(mesh.geometry,tile.center,tileScale,part.k==='b');
       partitionTile(mesh.geometry,tile.center);
       selectParts(mesh,view.tall);
       mesh.castShadow=part.k!=='d';

@@ -5,16 +5,17 @@ import { roadside, crossingModel, tollModel, signalModel } from './models/roadsi
 import { collections, lifeModel } from './models/street-life.js';
 import { destination } from './models/destinations.js';
 import { diningCell, plots } from './models/dining.js';
+import { fuelCell, fuelLots, stationName } from './models/fuel.js';
 import { streetActivity } from './street-activity.js';
 import { signalPhase } from './junctions.js';
 
 export async function loadInfrastructure(){
-  const [data,dining]=await Promise.all(['infrastructure','dining'].map(async name=>{
+  const [data,dining,fuel]=await Promise.all(['infrastructure','dining','fuel'].map(async name=>{
     const response=await fetch('data/'+name+'.bin.gz');
     if(!response.ok)throw Error('Gagal memuat infrastruktur');
     return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
   }));
-  return {...data,dining};
+  return {...data,dining,fuel};
 }
 
 // Kerbside signs and labels inside malls leave the mapped buildings in place.
@@ -25,6 +26,11 @@ export function diningLots(rows){
 // Name restaurants on the map only once their storefronts can be recognised.
 export function diningPlaces(rows){
   return rows.map(([x,n,,,form,name])=>[name,x,-n,'food',4,form===2?6:9]);
+}
+
+// Petrol and gas stations, named by their brand and number.
+export function fuelPlaces(rows){
+  return rows.map(row=>[stationName(row),row[0],-row[1],'fuel',3,13]);
 }
 
 // Distances use the same centre-of-consist convention as transit.update.
@@ -56,7 +62,7 @@ function index(grid,item,r){
 export function lotIndex(rows){
   const grid=new Map();
   for(const [x,n,a,type,width,depth] of rows){
-    const [w,d]=type==='rest'?[33,21]:type==='fuel'?[13,10]:depth?[width,depth]:[7,6];
+    const [w,d]=type==='rest'?[33,21]:depth?[width,depth]:[7,6];
     index(grid,{x,n,w,d,c:Math.cos(a),s:Math.sin(a)},w+d+55);
   }
   return (x,n,w=0,d=0,a=0,split)=>grid.get(cell(x,n))?.some(p=>{
@@ -132,6 +138,9 @@ export function infrastructure(data,world,view,network,jumps){
   view.batch(world,data.dining.filter(r=>r[4]<3),([x,n])=>mapBounds([x,n],14,11),
     (items,mode)=>diningCell(items,mode===2),
     {level:v=>v.height>(v.eco?900:2100)?0:v.height<(v.eco?270:520)?2:1},260);
+  view.batch(world,data.fuel,([x,n])=>mapBounds([x,n],15,26),
+    (items,mode)=>fuelCell(items,mode===2),
+    {level:v=>v.height>(v.eco?1150:3000)?0:v.height<(v.eco?330:640)?2:1},260);
   const fixed=[];
   for(const kind of ['lots','sign','jpo'])for(const row of data[kind])fixed.push({kind,row});
   view.batch(world,fixed,({row:[x,n]})=>mapBounds([x,n],15,42),
@@ -181,7 +190,14 @@ export function infrastructure(data,world,view,network,jumps){
   jump('jpo','Jembatan penyeberangan',data.jpo,-14200,-10300,44,58);
   jump('apill','Simpang dan lampu lalu lintas',data.signals.filter(r=>r[2].length>=4).map(([x,n])=>[x,n,0]),-2200,-23000,90,41);
   jump('restArea','Rest area',data.lots.filter(r=>r[3]==='rest'),1600,-40500,96,18);
-  jump('spbu','SPBU',data.lots.filter(r=>r[3]==='fuel'),18000,-6800,58,18);
+  // One example of each brand that no tower or flyover hides.
+  for(const [id,name,x,n,turn=20] of [['pertamina','SPBU Pertamina',2216,-11546],['shell','SPBU Shell',586,-13556],['bp','SPBU bp',916,-13589],
+    ['vivo','SPBU Vivo',-899,-11436,-24],['gas','SPBG · bahan bakar gas',3557,-8736]]){
+    const rows=data.fuel.filter(r=>r[3]===id&&r[4]===0);
+    if(!rows.length)continue;
+    const [u,v,a]=rows.reduce((p,q)=>Math.hypot(p[0]-x,p[1]-n)<Math.hypot(q[0]-x,q[1]-n)?p:q);
+    jumps.set('spbu-'+id,{name,group:'SPBU dan SPBG',view:[u,-v,44,a*180/Math.PI+turn,18,4]});
+  }
   jump('miniShop','Minimarket',data.lots.filter(r=>r[3]==='convenience'),-2100,-23800,43,19);
   jump('sutet','Menara SUTET',data.power.filter(r=>r[4]).map(([x,n])=>[x,n,0]),18000,-7200,174,33);
 

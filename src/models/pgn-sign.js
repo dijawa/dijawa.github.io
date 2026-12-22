@@ -58,6 +58,15 @@ const mark=[
   [0x0069b4,s=>s.moveTo(0,319).lineTo(105,155).quadraticCurveTo(115,140,136,137).lineTo(246,137).lineTo(135,304).quadraticCurveTo(126,318,104,319)],
   [0xc8d400,s=>s.moveTo(216,242).lineTo(276,153).quadraticCurveTo(286,138,302,137).lineTo(412,137).lineTo(350,230).quadraticCurveTo(341,242,326,242)]
 ];
+// The three shapes on their own, about one unit wide around the origin.
+let alone;
+export const pertaminaMark=()=>alone??=mark.map(([color,draw],i)=>{
+  const path=new THREE.Path();
+  draw({moveTo(x,y){path.moveTo(x,y);return this;},lineTo(x,y){path.lineTo(x,y);return this;},
+    quadraticCurveTo(...p){path.quadraticCurveTo(...p);return this;}});
+  return [color,new THREE.ExtrudeGeometry(new THREE.Shape(path.getPoints(5).map(({x,y})=>new THREE.Vector2(x/206-1,(160-y)/206))),
+    {depth:1,bevelEnabled:false}),.08+i*.001];
+});
 const words=[
   [0x101214,137,242,22,[['P',480,545],['E',559,619],['R',633,715],['T',718,790],['A',785,888],['M',889,1011],['I',1026,1048],['N',1069,1167],['A',1177,1280]]],
   [0xe30613,287,370,14,[['G',485,563],['A',566,643],['S',648,698],['N',748,818],['E',836,881],['G',893,971],['A',973,1050],['R',1061,1116],['A',1117,1193]]]

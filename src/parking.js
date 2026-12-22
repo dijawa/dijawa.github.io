@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { frame } from './street-actors.js';
+import { brands } from './models/fuel.js';
 
 // Local X follows the frontage. Include the reversing segment in the same
 // manoeuvre so the car does not turn round in the bay.
@@ -35,8 +36,25 @@ export function parkingPose(kind,seconds){
   return {x,z,angle,brake:f>.72,backing:!!backing,turn:t<7?-1:t>=20&&t<31?1:0};
 }
 
-export function parkingActivity(lots,jumps){
-  const sites=lots.filter(r=>r[3]==='fuel'||r[3]==='rest');
+// Attendants at the pumps and a short queue of motorcycles, or of bajaj for gas.
+function attend(group,brand,size,seed,seconds){
+  const lanes=[[-8,0,8],[-6,0,6],[0]][size],shift=[2.6,1.8,1.6][size],shirt=brands[brand].shirt;
+  lanes.forEach((x,i)=>{
+    if(x)group.person(seed+i*7,x+1.25,0,shift+(i-1)*1.1,-Math.PI/2,null,0,undefined,undefined,false,shirt);
+    else group.person(seed+3,-1.2,0,shift-1.6,Math.PI/2,null,0,undefined,undefined,false,shirt);
+  });
+  if(size===2)return;
+  for(let i=0;i<3;i++){
+    const x=lanes[2]+2.3,z=shift+1.4+i*2.5;
+    if(brand==='gas')group.vehicle('bajaj',x+.2,0,z+i*.9,Math.PI/2,0x1d5fb8);
+    else group.vehicle(i%2?'motoSport':'moto',x,0,z,Math.PI/2,[0xb33a34,0x2d3a44,0xe8e8e2][(seed+i)%3]);
+  }
+}
+
+export function parkingActivity(lots,jumps,fuel=[]){
+  const sites=lots.filter(r=>r[3]==='rest');
+  // The way round the middle island, shorter on a small forecourt.
+  for(const [u,n,a,brand,size] of fuel)sites.push([u,n,a,'fuel',brand,size]);
   const angle=.091,x=-2222.5,n=2372;
   sites.push([x,n,angle,'garage']);
   let origin=0;
@@ -45,14 +63,20 @@ export function parkingActivity(lots,jumps){
   return (actors,view,seconds,level,target)=>{
     if(origin===undefined)origin=seconds-9;
     if(!level||view.height>380)return;
-    for(const [u,v,a,kind] of sites){
+    for(const [u,v,a,kind,brand,size] of sites){
       const garage=kind==='garage';
       if(Math.hypot(target.x-u,target.z+v)>view.height*5+120 || !view.visible(u,2,-v,garage?96:42,false))continue;
       // The way to the car park is longer, so the cycle runs slower.
       const t=garage?(seconds-origin)*.6:seconds+Math.abs(Math.round(u+v))%36;
       const p=parkingPose(kind,t);
+      if(kind==='fuel'){
+        const [stretch,shift]=[[1,2.6],[.86,1.8],[.52,1.6]][size];
+        p.z=p.z*stretch+shift;
+        attend(frame(actors,u,1.14,-v,a),brand,size,Math.abs(Math.round(u+v)),seconds);
+      }
       const group=frame(actors,u,garage?1.26*view.scale:1.14,-v,a);
-      group.vehicle(garage?'mpv':'car',p.x,0,p.z,p.angle,garage?0x2474a2:0xad3239,p.brake,p.turn);
+      const gas=brand==='gas';
+      group.vehicle(garage?'mpv':gas?'bajaj':'car',p.x,0,p.z,p.angle,garage?0x2474a2:gas?0x1d5fb8:0xad3239,p.brake,p.turn);
       if(p.backing){
         const car=frame(actors,u+Math.cos(a)*p.x+Math.sin(a)*p.z,garage?1.26*view.scale:1.14,
           -v-Math.sin(a)*p.x+Math.cos(a)*p.z,a+p.angle);
