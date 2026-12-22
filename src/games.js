@@ -1,4 +1,5 @@
 import { cities } from './landmark-list.js';
+import { ask as confirmed } from './dialog.js';
 import { toast } from './share.js';
 
 const $=id=>document.getElementById(id);
@@ -109,7 +110,9 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode})
         return row;
       });
       return paint(title,'',[button('Kembali',()=>{album=false;drawHunt();}),
-        ...(total?[button('Ulang dari awal',()=>{if(confirm('Hapus semua stempel dan mulai lagi?')){found.set([]);next();}})]:[])],rows);
+        ...(total?[button('Ulang dari awal',async()=>{
+          if(await confirmed({title:'Mulai dari awal?',text:total+' stempel yang sudah kamu kumpulkan akan dihapus dan tidak bisa dikembalikan.',yes:'Hapus stempel',danger:true})){found.set([]);next();}
+        })]:[])],rows);
     }
     if(!current)return paint(title,'Semua ikon sudah ditemukan. Hebat!',[button('Lihat stempel',()=>{album=true;drawHunt();},'main')]);
     let body=current.clue;
@@ -198,7 +201,9 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode})
       kinds.push(input);
     }
     paint('Taruh benda · '+props.count+' dari '+props.limit,'Pilih benda, lalu ketuk tanah atau atap. Ketuk benda untuk mengubahnya.',
-      props.count?[button('Hapus semua',()=>{if(confirm('Hapus semua benda yang kamu taruh?'))props.clear();},'warn')]:[],kinds);
+      props.count?[button('Hapus semua',async()=>{
+        if(await confirmed({title:'Hapus semua benda?',text:props.count+' benda yang kamu taruh di peta akan dihapus dan tidak bisa dikembalikan.',yes:'Hapus semua',danger:true}))props.clear();
+      },'warn')]:[],kinds);
   }
   // Map and camera buttons move up with the panel on narrow screens.
   new ResizeObserver(()=>document.body.style.setProperty('--game',bar.offsetHeight+'px')).observe(bar);

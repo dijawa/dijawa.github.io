@@ -1,3 +1,4 @@
+import { offerLink } from './dialog.js';
 import { LON0, LAT0, KX, KY } from './jakpus.js';
 
 const skies=['sun','cloud','rain','storm'];
@@ -46,6 +47,6 @@ export async function shareLink(url,title){
     await navigator.clipboard.writeText(url);
     toast('Tautan disalin');
   }catch{
-    prompt('Salin tautan ini:',url);
+    if(await offerLink(url))toast('Tautan disalin');
   }
 }

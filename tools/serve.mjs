@@ -14,12 +14,14 @@ const types = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webmanifest': 'application/manifest+json',
   '.gz': 'application/gzip'
 };
 
 // Hanya berkas publik diorama. Jangan sajikan raw, kode sumber, atau metadata Git.
 const pages = new Set(['index.html', 'app.js', 'v1-canvas.html', 'THIRD_PARTY_NOTICES.txt']);
-const asset = /^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:svg|webp|png|json|txt|bin\.gz)$/;
+const asset = /^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:svg|webp|png|jpg|json|webmanifest|txt|bin\.gz)$/;
 const dataset = /^data\/[\w-]+\.bin\.gz$/;
 
 createServer((req, res) => {
