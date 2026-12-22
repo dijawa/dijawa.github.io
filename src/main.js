@@ -1264,7 +1264,7 @@ function ui() {
   areasForHud.push(['Jakarta Utara · Ancol',new THREE.Vector3(210,0,-6280)]);
   for (const option of $('region').options) {
     const preset = icons[option.value]?.view ?? venueViews[option.value] ?? pedestrianViews[option.value] ?? destinations.jumps.get(option.value)?.view;
-    if (preset && !destinations.jumps.get(option.value)?.scene && !destinations.jumps.get(option.value)?.flood && option.value!=='monas') areasForHud.push([option.text,new THREE.Vector3(preset[0],0,preset[1])]);
+    if (preset && !destinations.jumps.get(option.value)?.scene && !destinations.jumps.get(option.value)?.event && !destinations.jumps.get(option.value)?.flood && option.value!=='monas') areasForHud.push([option.text,new THREE.Vector3(preset[0],0,preset[1])]);
   }
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,
     p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',

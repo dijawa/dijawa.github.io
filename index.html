@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=ca2d553474">
+<link rel="modulepreload" href="./app.js?v=27a6d71fb4">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -330,7 +330,7 @@
     #mapbox.expanded{bottom:calc(var(--bottom) + 145px);--diameter:min(285px,calc(100*var(--dvh)) - 272px)}
   }
   @media(max-width:680px),(max-height:480px){
-    #bar,#metres,#fps,#attr{display:none}
+    #bar,#metres,#fps,body[data-start] #attr{display:none}
     :root{--bottom:max(12px,env(safe-area-inset-bottom))}
     header{left:12px;top:12px;gap:9px}header div{padding-left:8px;font-size:10px;max-width:calc(100*var(--vw) - 212px)}
     h1{font-size:min(calc(4.6*var(--vw)),20px)}#scale{right:12px;top:10px}
@@ -510,6 +510,14 @@
   #dialog :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #aboutOpen{width:100%;min-height:44px;margin-top:6px;color:var(--muted)}
   #aboutLink{display:inline;font:inherit;color:inherit;text-shadow:inherit;text-decoration:underline;border-radius:3px}
+  #aboutLink svg{display:none}
+  /* On phones the link is a round icon under the compass, in the same style. */
+  @media(max-width:680px),(max-height:480px){
+    #attr{top:54px;right:11px;bottom:auto}
+    #aboutLink{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff}
+    #aboutLink span{display:none}
+    #aboutLink svg{display:block;box-sizing:border-box;width:34px;height:34px;padding:6px;border:1px solid #fffa;border-radius:50%;background:#181c2180}
+  }
   #about{box-sizing:border-box;width:min(600px,calc(100*var(--vw) - 24px));max-height:min(780px,calc(100*var(--dvh) - 32px));margin:auto;padding:0;
     overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent;border:0;border-radius:22px;
     background:var(--panel);color:var(--text);box-shadow:0 14px 50px #0009;font:500 14px/1.55 "Segoe UI",system-ui,sans-serif;color-scheme:light}
@@ -961,7 +969,7 @@
   <span id="errorMessage"></span>
   <button id="retry" type="button">Coba lagi</button>
 </div>
-<div id="attr"><button id="aboutLink">Tentang</button></div>
+<div id="attr"><button id="aboutLink" data-icon="info" title="Tentang dan sumber data peta" aria-label="Tentang dan sumber data peta"><span>Tentang</span></button></div>
 <div id="fps"></div>
 <script type="module">
   const controls = document.querySelectorAll('header,#ui,#cameraTools,#mapbox');
@@ -969,7 +977,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=ca2d553474');
+    const app = await import('./app.js?v=27a6d71fb4');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;
