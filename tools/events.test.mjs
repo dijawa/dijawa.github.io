@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { setupEvents, eventSites } from '../src/events.js';
-import { eventScene } from '../src/models/event-scenes.js';
+import { eventScene, countdownText, newYearNumber } from '../src/models/event-scenes.js';
+import { createFireworks } from '../src/models/fireworks.js';
 import { Viewport } from '../src/viewport.js';
 
 function element() {
@@ -34,7 +35,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   let target;
   const events = setupEvents(scene, site => { target = site.point; });
   const rows = [...containers.demoSites.children, ...containers.otherSites.children];
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 7);
   assert.equal(events.active.size, 0);
   const meshes = [];
   for (const {children: [toggle, focus]} of rows) {
@@ -49,7 +50,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
     assert.ok(events.occupied(target.x,target.z));
     meshes.push(mesh);
   }
-  assert.equal(new Set(meshes).size, 6);
+  assert.equal(new Set(meshes).size, 7);
   const camera = new THREE.OrthographicCamera(-150000,150000,150000,-150000,1,50000);
   camera.position.set(0,20000,0);
   camera.lookAt(0,0,0);
@@ -59,10 +60,10 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   for(const site of eventSites)assert.ok(events.occupied(site.x,site.z));
   assert.ok(meshes.every((m,i)=>!m.visible && Math.abs(m.position.y-eventSites[i].base*2-.025)<.001));
   const pins = document.body.children;
-  assert.equal(pins.length, 6);
+  assert.equal(pins.length, 7);
   assert.ok(pins.every(pin => !pin.hidden));
-  assert.equal(new Set(pins.map(pin => pin.style.top)).size, 6);
-  for (const i of [0,3,1,5,2,4]) {
+  assert.equal(new Set(pins.map(pin => pin.style.top)).size, 7);
+  for (const i of [0,3,6,1,5,2,4]) {
     rows[i].children[0].onclick();
     assert.ok(!scene.children.includes(meshes[i]));
     assert.ok(!document.body.children.includes(pins[i]));
@@ -118,4 +119,38 @@ test('Senayan demonstrators stay between the outer gate and the cycle lane',()=>
       assert.ok(depth>11 && depth<20 && along>-19 && along<7);
     }
   }
+});
+
+test('the new year screen counts down with the clock of the diorama',()=>{
+  assert.deepEqual(countdownText(1200,2027),['04:00:00','MENUJU 2027']);
+  assert.deepEqual(countdownText(1440-15/60,2027),['00:15','MENUJU 2027']);
+  assert.deepEqual(countdownText(1440-10/60,2027),['10','']);
+  assert.deepEqual(countdownText(1439.999,2027),['1','']);
+  assert.deepEqual(countdownText(0,2027),['2027','SELAMAT TAHUN BARU']);
+  // Midnight in Jakarta is 17.00 UTC.
+  assert.equal(newYearNumber(new Date('2026-12-31T16:59:00Z')),2027);
+  assert.equal(newYearNumber(new Date('2026-12-31T17:01:00Z')),2027);
+  assert.equal(newYearNumber(new Date('2027-02-01T05:00:00Z')),2028);
+});
+
+test('fireworks wait for the night, pause for the count and peak at midnight',()=>{
+  const run=(from,seconds,night)=>{
+    const show=createFireworks();
+    let bursts=0;
+    const launched=new Set();
+    for(let t=0;t<seconds;t+=1/30){
+      if(show.update(1/30,(from+t/60)%1440,night))bursts++;
+      for(const v of show.shells)if(v.w>0){
+        launched.add(v.w+','+v.x+','+v.z);
+        // Never through the tower, never outside the park.
+        assert.ok(Math.hypot(v.x,v.z)>60&&Math.hypot(v.x,v.z)<180&&v.y>100&&v.y<240);
+      }
+    }
+    return {bursts,shells:launched.size};
+  };
+  assert.equal(run(720,30,0).shells,0);
+  const evening=run(1200,40,1).shells,midnight=run(1,40,1).shells;
+  assert.ok(evening>10&&midnight>evening*3,[evening,midnight].join());
+  assert.equal(run(1440-9/60,8,1).shells,0);
+  assert.ok(run(1440-1/60,2,1).shells>=8);
 });
