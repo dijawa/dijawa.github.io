@@ -135,6 +135,8 @@ Cari **The Breeze BSD**, **Grha Unilever**, **Eka Hospital BSD**, **BSD Junction
 
 Nama 7.903 restoran, kafe, kedai, dan toko roti berasal dari OpenStreetMap. Sekitar 5.000 di antaranya punya bangunan, ruko, atau papan nama sendiri di tepi jalan. Yang berada di dalam mal, menara, atau tapak lain hanya memakai label. Perbesar peta sampai papan nama terbaca, atau pilih kategori **Restoran dan kafe** di **Tampilan → Label lokasi**. Cari **KFC**, **Rumah Makan Padang**, **Mie Gacoan** atau **Holland Bakery** untuk melihat contoh.
 
+Graha Pertamina di Medan Merdeka Timur memakai model sendiri di `src/models/pertamina.js`: dua menara, papan logo, taman dengan huruf emas, dan gerbang. Bangunan lama di petak rinci dilepas saat petak dimuat.
+
 Desain 47 merek ada di `src/models/dining-designs.js`: warna, tulisan nama, dan bentuk gerai umum tanpa logo. Gerai tanpa merek memakai bentuk menurut jenis masakan yang ditebak dari namanya. Bentuk tiap cabang bisa berbeda dari aslinya. Setelah memperbarui petak peta, jalan, `infrastructure.bin.gz`, atau lokasi model, jalankan `python tools/build_dining.py` dengan cache OpenFreeMap z14.
 
 Kelompok **Jakarta · Pusat belanja**, **Perkantoran**, **Rumah sakit**, dan **Seni dan sejarah** memuat mal seperti Ciputra, Citos, dan Artha Gading, perkantoran Pondok Indah dan TB Simatupang, Tzu Chi PIK, Menara Saidah, Candra Naya, Taman Ismail Marzuki, serta JIExpo (`src/models/jakarta-sites.js`). Denahnya mengikuti peta. Fasad, warna, papan nama, dan ketinggian yang tidak tercatat merupakan perkiraan. Untuk menambah denah tanpa mengubah yang lama, isi `CENTRES` lalu jalankan `python tools/build_districts.py --missing`.

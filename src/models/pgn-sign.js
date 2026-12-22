@@ -27,12 +27,13 @@ function arc(cx,cy,rx,ry,from,to,steps=12){
 }
 
 export function letter(char,x0,x1,y0,y1,t){
-  const w=x1-x0,h=y1-y0,c=(x0+x1)/2,s=t*1.12;
+  const w=x1-x0,h=y1-y0,c=(x0+x1)/2,c0=(y0+y1)/2,s=t*1.12;
   const bowl=()=>{
     const r=(h*.58-t)/2,edge=x1-t/2-(char==='R'?w*.08:0);
     return stroke([[x0+t/2,y0+t/2],...arc(edge-r,y0+t/2+r,r,r,-90,90),[x0+t/2,y0+t/2+2*r]],t);
   };
   switch(char){
+    case 'H':return [rect(x0,y0,x0+t,y1),rect(x1-t,y0,x1,y1),rect(x0,c0-t/2,x1,c0+t/2)];
     case 'I':return [rect(x0,y0,x1,y1)];
     case 'T':return [rect(x0,y0,x1,y0+t),rect(c-t/2,y0,c+t/2,y1)];
     case 'E':return [rect(x0,y0,x0+t,y1),...[y0,(y0+y1-t)/2,y1-t].map(y=>rect(x0,y,x1,y+t))];
@@ -62,7 +63,9 @@ const words=[
   [0xe30613,287,370,14,[['G',485,563],['A',566,643],['S',648,698],['N',748,818],['E',836,881],['G',893,971],['A',973,1050],['R',1061,1116],['A',1117,1193]]]
 ];
 
-function signGeometry(){
+// The square version stacks two words under the mark. The wide one puts
+// PERTAMINA beside it, as on Grha Pertamina.
+function signGeometry(wide){
   const parts=[];
   const add=(geometry,color)=>{
     const c=new THREE.Color(color),n=geometry.attributes.position.count;
@@ -70,20 +73,22 @@ function signGeometry(){
     geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).map((_,i)=>c.toArray()[i%3]),3));
     parts.push(geometry);
   };
-  const raise=(shapes,color)=>add(new THREE.ExtrudeGeometry(shapes,{depth:.022,bevelEnabled:false,curveSegments:5}),color);
+  const raise=(shapes,color)=>add(new THREE.ExtrudeGeometry(shapes,{depth:wide?.012:.022,bevelEnabled:false,curveSegments:5}),color);
   // From the square of 512 units to one metre around the origin.
-  const point=(x,y)=>new THREE.Vector2(x/512-.5,.5-y/512);
+  const point=wide?(x,y)=>new THREE.Vector2(x/1280-.5,(160-y)/1280):(x,y)=>new THREE.Vector2(x/512-.5,.5-y/512);
+  const lift=wide?[0,0]:[50,18];
   for(const [color,draw] of mark){
     const path=new THREE.Path();
     draw({moveTo(x,y){path.moveTo(x,y);return this;},lineTo(x,y){path.lineTo(x,y);return this;},
       quadraticCurveTo(...p){path.quadraticCurveTo(...p);return this;}});
-    raise(new THREE.Shape(path.getPoints(5).map(({x,y})=>point(x+50,y+18))),color);
+    raise(new THREE.Shape(path.getPoints(5).map(({x,y})=>point(x+lift[0],y+lift[1]))),color);
   }
   const k=.584;
-  for(const [color,top,bottom,width,row] of words)
+  for(const [color,top,bottom,width,row] of wide?words.slice(0,1):words)
     raise(row.flatMap(([char,x0,x1])=>letter(char,x0,x1,top,bottom,width))
-      .map(outline=>new THREE.Shape(outline.map(([x,y])=>point(20+(x-472)*k,352+(y-130)*k)))),color);
-  return mergeGeometries(parts);
+      .map(outline=>new THREE.Shape(outline.map(([x,y])=>wide?point(x,y):point(20+(x-472)*k,352+(y-130)*k)))),color);
+  const merged=mergeGeometries(parts);
+  return merged.setIndex([...Array(merged.attributes.position.count).keys()]);
 }
 
 const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6});
@@ -95,11 +100,32 @@ material.onBeforeCompile=shader=>{
     '#include <emissivemap_fragment>\n  vec3 lit=mix(vec3(.85),diffuseColor.rgb,step(.05,max(diffuseColor.r,diffuseColor.b)));\n  totalEmissiveRadiance+=mix(diffuseColor.rgb*.3,lit*.85,uNight);');
 };
 
-let geometry;
-export function pgnSign(size){
-  geometry??=signGeometry();
-  const sign=new THREE.Mesh(geometry,material);
-  sign.name='Papan PGN';
-  sign.scale.setScalar(size);
-  return sign;
+const shapes=new Map();
+function sign(name,size,wide){
+  if(!shapes.has(wide))shapes.set(wide,signGeometry(wide));
+  const mesh=new THREE.Mesh(shapes.get(wide),material);
+  mesh.name=name;
+  mesh.scale.setScalar(size);
+  return mesh;
+}
+export const pgnSign=size=>sign('Papan PGN',size,false);
+export const pertaminaSign=width=>sign('Papan Pertamina',width,true);
+
+// Free-standing capitals, one unit high from y=0 and centred on x.
+const widths={I:.17,A:.86,M:.96},rows=new Map();
+export function lettering(text,depth){
+  const key=text+depth;
+  if(!rows.has(key)){
+    let x=0;
+    const outlines=[...text].flatMap(char=>{
+      if(char===' '){x+=.42;return [];}
+      const start=x,w=widths[char]??.7;
+      x+=w+.17;
+      return letter(char,start,start+w,0,1,.17);
+    });
+    const solid=new THREE.ExtrudeGeometry(outlines.map(o=>new THREE.Shape(o.map(([a,b])=>new THREE.Vector2(a-(x-.17)/2,1-b)))),
+      {depth,bevelEnabled:false}).translate(0,0,-depth/2);
+    rows.set(key,solid.setIndex([...Array(solid.attributes.position.count).keys()]));
+  }
+  return rows.get(key);
 }

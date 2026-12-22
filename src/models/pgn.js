@@ -51,6 +51,20 @@ function finish(material, fragment) {
       '#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+fragment);
   };
 }
+// Reflecting panes with lit rooms at night. Floors start at a given height.
+export function glazing(floor,base,split){
+  const material=glass.clone();
+  finish(material,`
+    float u=vSite.x+vSite.z;
+    diffuseColor.rgb*=1.-.45*smoothstep(.44,.49,abs(fract(u/${split.toFixed(2)})-.5));
+    float sky=1.-abs(dot(normal,normalize(vViewPosition)));
+    totalEmissiveRadiance+=diffuseColor.rgb*(.34+.48*sky+.12*sin(u*.13+vSite.y*.07))*(1.-uNight);
+    vec2 room=floor(vec2(u/4.6,(vSite.y-${base.toFixed(1)})/${floor.toFixed(1)}));
+    float lamp=fract(sin(dot(room,vec2(11.73,57.32)))*2145.72);
+    totalEmissiveRadiance+=vec3(.77,.58,.36)*smoothstep(.5,.84,lamp)*uNight;
+  `);
+  return material;
+}
 finish(glass,`
   float u=vSite.x+vSite.z;
   float sky=1.-abs(dot(normal,normalize(vViewPosition)));
