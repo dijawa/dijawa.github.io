@@ -768,7 +768,7 @@ export const offices=[
   row('parama','Tamansari Parama · PertaLife Wahid Hasyim',87,parama,{zoom:260,bearing:18,pitch:24},{alias:['Tamansari Parama','Tamansari Parama Boutique Office']}),
   row('pertaShipping','Pertamina International Shipping · Yos Sudarso',35,shipping,{zoom:170,bearing:62,pitch:26},{alias:['PT. Pertamina']}),
   row('pdsi','Graha PDSI · Pertamina Drilling Matraman',46,pdsi,{zoom:170,bearing:-48,pitch:26}),
-  row('pertaPtc','Pertamina Training dan Pelita Air · Abdul Muis',24,ptc,{zoom:140,bearing:62,pitch:30}),
+  row('pertaPtc','Pertamina Training dan Pelita Air · Abdul Muis',24,ptc,{zoom:140,bearing:62,pitch:30},{alias:['Pelita Air Service']}),
   row('pertaKontinental','Pertamina Trans Kontinental · Kramat Raya',27,kontinental,{zoom:170,bearing:-58,pitch:28}),
   row('tuguRaden','Wisma Tugu Raden Saleh · Cikini',40,raden,{zoom:150,bearing:46,pitch:28}),
   row('pertaDana','Dana Pensiun Pertamina · Ridwan Rais',18,dana,{zoom:120,bearing:-22,pitch:32},{alias:['Pensiun Pertamina']}),
