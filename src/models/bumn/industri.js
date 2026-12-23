@@ -50,20 +50,9 @@ export const plans={
   aneta_side:[-129.8,-1708.0,-1.1357,18.5,10.9,5,[[-9.0,-5.4,9.3,-5.4,8.7,5.4,0.3,5.4,0.5,3.6,-9.3,3.6]]],
   aneta_mid:[-143.7,-1708.4,-1.122,31.5,13.5,5,[[-15.1,-6.8,15.0,-6.8,15.7,6.8,-15.7,2.8]]],
   dkb_main:[8724.7,-8448.9,-0.0369,64.8,64.3,5,[[-31.8,-32.1,32.4,-32.2,32.4,32.2,9.8,31.8,10.1,-10.1,-9.5,-10.0,-9.2,30.7,-32.4,30.4]]],
-  sarinah_main:[-1246.9,725.8,-1.5708,64.8,44.5,55,[[-32.4,22.3,-32.4,-22.3,32.4,-22.3,32.4,21.7]]],
-  sarinah_podium:[-1260.6,719.0,-1.5708,90.2,87.3,15,[[-45.1,34.7,-45.1,-43.6,44.5,-43.6,45.1,34.7,14.4,34.7,14.4,43.6,-0.3,43.6,-0.3,34.7]]],
-  danareksa_main:[-1135.3,-1.0,-1.5038,53.2,32.7,77,[[26.4,-15.8,26.6,16.3,-26.6,16.3,-26.2,-16.3]]],
-  danareksa_back:[-1135.0,61.4,-1.5131,72.2,38.7,30,[[-36.1,-19.3,-13.1,-19.2,-13.3,-14.4,3.8,-14.6,3.6,-11.7,36.1,-11.6,36.1,19.3,-36.0,19.3]]],
   rekind_main:[1183.8,8698.4,0.0338,52.4,49.4,5,[[-26.2,24.7,-25.7,-24.3,-3.7,-24.7,-4.1,2.4,26.2,2.9,26.1,24.7]]],
-  peruri_main:[-3868.9,6600.9,-1.5614,63.1,31.6,5,[[-31.4,5.7,18.7,5.6,18.9,-15.8,31.2,-15.7,31.5,15.8,-31.5,15.8]]],
-  peruri_a:[-3913.8,6594.6,0.0,57.6,12.4,5,[[-28.2,6.2,-28.8,-6.2,28.8,-6.2,28.8,5.6]]],
-  peruri_b:[-3913.8,6578.9,0.0,57.6,18.9,5,[[28.8,-9.4,28.8,9.4,-28.8,9.4,-28.8,-8.8]]],
-  peruri_c:[-3897.8,6563.3,0.0079,89.8,12.9,5,[[29.9,6.5,-44.9,6.5,-44.8,1.7,-37.7,1.2,-37.6,-6.5,44.9,-6.4,44.8,3.0,30.0,2.9]]],
-  peruri_d:[-3934.6,6625.5,0.0059,100.3,14.8,5,[[49.7,-7.4,50.2,7.3,-36.5,7.4,-36.5,3.9,-50.2,3.8,-50.1,-7.4]]],
-  peruri_e:[-3927.5,6646.1,0.0,90.8,18.9,5,[[-45.4,-8.8,45.4,-9.4,45.4,9.4,-45.4,8.8]]],
   indofarma_office:[28243.5,10698.0,-0.13,68.0,17.0,9.0,[[-34.0,8.5,-34.0,-8.5,34.0,-8.5,34.0,8.5]]],
   indofarma_lab:[28312.0,10675.0,1.44,60.0,24.0,9.0,[[-30.0,12.0,-30.0,-12.0,30.0,-12.0,30.0,12.0]]],
-  peruri_front:[-3864.0,6594.6,-1.5589,50.4,21.4,5,[[-25.2,10.7,-24.9,-10.1,-10.2,-10.5,-10.3,-5.2,8.6,-4.9,8.7,-10.3,25.2,-10.7,24.9,10.7]]],
 };
 
 const drum=new THREE.CylinderGeometry(.5,.5,1,40);
@@ -577,21 +566,6 @@ function film(k,p){
   canopy(k,s,3.8,9,4,0xf6f2e8);
 }
 
-function peruri(k,p){
-  // Art deco mint of the 1950s: a long tiled front and rows of printing halls.
-  const q=p.parts,white={style:'punched',wall:0xf4efe3,glass:0x47626a,trim:0xd8ceb9,floor:4,bay:3.2,parapet:0};
-  mass(k,p.path,0,6.6,{...white,floor:6.6});hip(k,p.path,6.9,3.6,5.3,tiles.orange,.4);
-  mass(k,q.peruri_front,0,9,{...white,floor:4.5});hip(k,q.peruri_front,9.3,4.2,4.6,tiles.orange,.5);
-  for(const [key,color,h] of [['peruri_a',tiles.orange,7],['peruri_b',tiles.orange,7.4],['peruri_c',tiles.orange,6.4],['peruri_d',0x86877f,6],['peruri_e',0xb8643f,7.6]]){
-    mass(k,q[key],0,h,{...white,floor:h});hip(k,q[key],h+.3,3,5.2,color,.1);
-  }
-  const f=side(q.peruri_front,heading(p,90)),face=k.frame(...at(f,0,.2),f.yaw);
-  // Stepped porch with vertical ribs and the company name.
-  face(0xfaf6ec,0,6,1.4,15,12,3.2);face(0xfaf6ec,0,12.6,1.4,10,1.6,3);face(0x3f5a62,0,5.6,3.1,10,7.6,.2);
-  for(let i=-3;i<=3;i++)face(0xfaf6ec,i*1.6,5.8,3.4,.5,8,.6);
-  sign(k,f,'PERURI',10.8,1.9,{color:'#b42d30',out:3.6});logo.uang(k,...(([x,z])=>[x,14.8,z])(at(f,0,1.6)),2.8,f.yaw);
-  flags(k,...at(f,0,13),3,10,f.yaw);trees(k,f,[-16,16],13,7);
-}
 
 function antara(k,p){
   // White art deco front with its stepped corner tower, and two tiled houses.
@@ -624,40 +598,7 @@ function kodja(k,p){
   flags(k,...at(n,16,11),3,10,n.yaw);trees(k,n,[-26,-18,27],9,7);
 }
 
-function sarinah(k,p){
-  // Jakarta's first high-rise: a slab in a fine white sunscreen on a wide podium.
-  const {sarinah_podium:pod}=p.parts,w=heading(p,-90),s=heading(p,0),e=heading(p,90),n=heading(p,180);
-  mass(k,pod,0,13.4,{style:'grid',wall:0xe9e6dd,glass:0x40565e,trim:0xf3f1ea,floor:6.7,bay:7.5,roof:0x8d9184,parapet:1.2});
-  mass(k,p.path,13.4,68,{style:'curtain',glass:0x34474f,trim:0x8b9694,floor:3.9,bay:3.7,roof:tiles.blue,parapet:0});
-  for(const [a,cols] of [[w,17],[e,17],[s,12],[n,12]]){
-    const f=side(p.path,a);
-    shelves(k,f,14,13.4,68,{color:0xefede5,h:.45,d:1.5});bars(k,f,cols+1,13.4,68,{color:0xefede5,w:.3,d:1.5,span:f.len*(cols+1)/cols});
-  }
-  mass(k,grow(p.path,1.6),68,70.2,{style:'plain',wall:0xf6f4ed,roof:0x3558a5,parapet:1});
-  k.box(0xd8d2c0,24,72.4,0,11,4.4,22);k.box(0xaba691,24,74.7,0,12,.4,23);
-  for(const z of [6,13])k.shape(drum,0xd9d6cb,12+(z>10?7:0),71.4,z>10?14:14,4.4,2.4,4.4);
-  for(const a of [w,s,n]){const f=side(p.path,a);k.frame(...at(f,0,1.8),f.yaw)(0xf6f4ed,0,64.4,0,f.len*.62,5.6,.5);sign(k,f,'SARINAH',64.4,4,{color:'#b01f2e',out:2.3});}
-  const f=side(pod,w);
-  sign(k,f,'SARINAH',10,3,{color:'#b01f2e',out:1.3});canopy(k,f,6.4,18,9,0xf6f4ed);
-  // Terrace garden and the ramped canopy on the podium roof.
-  if(k.detail)for(let i=0;i<6;i++){const [x,z]=at(f,-34+i*13,-9);k.box(0x6d8b57,x,14,z,4.2,1.2,4.2);}
-}
 
-function danareksa(k,p){
-  // Dark ribbed glass rising into a toothed white crown on Merdeka Selatan.
-  const {danareksa_back:back}=p.parts;
-  mass(k,grow(p.path,-.8),0,10,{style:'curtain',glass:0x56757f,trim:0xcfd5d5,floor:5,bay:4,parapet:0});
-  mass(k,p.path,10,86,{style:'fins',wall:0x3a5364,glass:0x2e4c60,trim:0x6f8896,floor:3.8,bay:3,roof:0xcdc8ba,parapet:0});
-  walls(p.path,(a,b,len,x,z,yaw)=>{
-    const f=k.frame(x,z,yaw);f(0xf4f3ee,0,88.6,.3,len+1.4,5.2,1);
-    const n=Math.round(len/(k.detail?2:6));for(let i=0;i<n;i++)f(0xf4f3ee,((i+.5)/n-.5)*len,83.2,.7,.7,6,1);
-    for(const s of [-1,1])f(0xe6e9e8,s*(len/2-.5),48,.35,1.2,76,1);
-  });
-  plant(k,8,0,86.2,16,12);k.box(0x3d6cb0,18,88,8,6,3.6,5);
-  mass(k,back,0,24,{style:'band',wall:0xe6e2d6,glass:0x47636f,floor:4,roof:0xd6cfbd});
-  for(const b of [180,90,-90]){const f=side(p.path,heading(p,b));sign(k,f,'DANAREKSA',88.7,3,{color:'#1d3f7f',mark:logo.dana,out:1.1});}
-  const f=side(p.path,heading(p,180));canopy(k,f,6.6,16,8,0xf4f3ee);
-}
 
 function rekind(k,p){
   // Brown-roofed block with a sloping blue glass front and a taller rear wing.
@@ -702,9 +643,6 @@ export const offices=[
   {id:'kbnPusat',plan:'kbn_main',name:'Kawasan Berikat Nusantara · Cakung',h:18,draw:kbn,view:{zoom:165,bearing:130,pitch:34},alias:['PT KBN Prima Logistik','Kawasan Berikat Nusantara PT Persero']},
   {id:'balaiPustaka',plan:'balaiPustaka_main',name:'Balai Pustaka · Matraman',h:18,draw:pustaka,view:{zoom:155,bearing:-160,pitch:38},alias:['PT Balai Pustaka (Persero)','PT Balai Pustaka','Kafe Sastra Balai Pustaka','Perpustakaan Heritage Balai Pustaka','Akademi Padya Paramita']},
   {id:'pfn',plan:'pfn_studio',parts:['pfn_hall'],name:'Produksi Film Negara · Otista',h:18,draw:film,view:{zoom:190,bearing:-35,pitch:38},alias:['PT Produksi Film Negara','Gedung FPN','Perusahaan Film Negara']},
-  {id:'peruri',plan:'peruri_main',parts:parts('peruri','front','a','b','c','d','e'),name:'Peruri · Palatehan, Blok M',h:20,draw:peruri,view:{zoom:230,bearing:60,pitch:38},alias:['Peruri','Kantor PERURI','Perusahaan Umum Percetakan Uang Republik Indonesia']},
   {id:'antaraHeritage',plan:'aneta_mid',parts:parts('aneta','side','main'),name:'LKBN ANTARA Heritage Center · Pasar Baru',h:34,draw:antara,view:{zoom:130,bearing:12,pitch:30},alias:['Lembaga Kantor Berita Nasional Antara','Kantor berita ANTARA..pasar baru jakarta pusat','Galeri Foto Jurnalistik Antara']},
-  {id:'kodjaBahari',plan:'dkb_main',name:'Dok & Perkapalan Kodja Bahari · Cilincing',h:17,draw:kodja,view:{zoom:190,bearing:-155,pitch:38},alias:['PT Dok & Perkapalan Kodja Bahari (Persero) - Kantor Pusat','PT Dok dan Perkapalan Kodja Bahari']},
-  {id:'sarinah',plan:'sarinah_main',parts:['sarinah_podium'],name:'Sarinah · MH Thamrin',h:76,draw:sarinah,view:{zoom:270,bearing:-55,pitch:26},alias:['Sarinah Persero','Mal Sarinah','Sarinah']},
-  {id:'danareksa',plan:'danareksa_main',parts:['danareksa_back'],clear:[[[-1160,-46],[-1112,-46],[-1112,-28.5],[-1160,-28.5]]],name:'Menara Danareksa · Medan Merdeka Selatan',h:92,draw:danareksa,view:{zoom:270,bearing:205,pitch:24},alias:['Menara Danareksa','Gedung Danareksa','PT Perusahaan Pengelola Aset','Danareksa Pusat']}
+  {id:'kodjaBahari',plan:'dkb_main',name:'Dok & Perkapalan Kodja Bahari · Cilincing',h:17,draw:kodja,view:{zoom:190,bearing:-155,pitch:38},alias:['PT Dok & Perkapalan Kodja Bahari (Persero) - Kantor Pusat','PT Dok dan Perkapalan Kodja Bahari']}
 ];
