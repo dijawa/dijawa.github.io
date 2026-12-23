@@ -213,12 +213,12 @@ function bandar(k){
   const dx=hx+20429,dz=hz-6866;
   const a=dx*Math.cos(angle)-dz*Math.sin(angle),b=dx*Math.sin(angle)+dz*Math.cos(angle);
   k.box(0xd1bda1,0,.14,0,47,.46,34);
-  k.box(0x745641,-4,2.8,-7.3,w,5.6,d);
-  k.shape(roof,0x64523f,-4,7.7,-7.3,w+2,4.6,d+2);
+  k.box(0xf3efe6,-4,2.8,-7.3,w,5.6,d);
+  k.shape(roof,0x8f3a2c,-4,7.7,-7.3,w+2,4.6,d+2);
   k.box(wood,-4,5.7,1,26,.54,7);
-  k.box(0xf0e7d8,-4,5,4.56,20,2.6,.27);
-  k.text('Bandar Djakarta',-4,5.45,4.74,11,0,'#245688');
-  k.text('PASAR IKAN',-4,4.18,4.77,7.5,0,'#aa372b');
+  k.box(0xb8322a,-4,5,4.56,20,2.6,.27);
+  k.text('Bandar Djakarta',-4,5.45,4.74,11,0,'#ffffff');
+  k.text('PASAR IKAN',-4,4.18,4.77,7.5,0,'#ffe2a0');
   for(let j=-2;j<=2;j++){
     const x=-4+j*4.6;
     k.box(wood,x,2.87,3.7,.21,5.72,.21);
@@ -227,7 +227,7 @@ function bandar(k){
     k.shape(bush,0xd63c2e,x,3.63,4.3,.8,1.03,.8);
   }
   k.lake(14,-5,16,18);
-  k.shape(roof,0x9a7142,a,6.2,b,hw+1,4.6,hd+1,ha-angle);
+  k.shape(roof,0x8f3a2c,a,6.2,b,hw+1,4.6,hd+1,ha-angle);
   const hall=k.frame(a,b,ha-angle);
   hall(wood,0,1.1,0,hw,.6,hd);
   for(const s of [-1,1])for(const t of [-1,1])hall(wood,s*6,2.7,t*5,.36,3.7,.36);

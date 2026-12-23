@@ -202,6 +202,8 @@ PIK 1 dan PIK 2 memakai denah bangunan Overture Maps (OpenStreetMap, Google, Mic
 
 Dua puluh dua landmark BSD (`src/models/bsd-landmarks.js`) dibentuk ulang dari foto dan citra satelit, antara lain Sinar Mas Land Plaza, Grha Unilever, Traveloka Campus, Monash, TerasKota, ITC BSD, dan Pasar Modern Intermoda. Denahnya dari Overture Maps dan OpenStreetMap, sedangkan tinggi lantai adalah perkiraan. Tenda besar The Breeze ada di `src/models/bsd.js`. RS Medika BSD memakai nama barunya, RS Columbia Asia BSD.
 
+Tiga puluh dua landmark Alam Sutera dan Gading Serpong (`src/models/serpong-landmarks.js`) dibentuk ulang dengan cara yang sama, antara lain IKEA, Living World, Binus, JHL Solitaire, Bethsaida, Carstensz, Gereja Santo Laurensius, dan Christ Cathedral. Bentuk atap Mall @ Alam Sutera, Jakarta Premium Outlets, dan Summarecon Mall Serpong terutama mengikuti citra satelit.
+
 BSD City, Alam Sutera, Gading Serpong, dan kampung di antaranya memakai cara yang sama (`python3 tools/build_clusters.py serpong`). Tinggi bangunan yang tidak tercatat di peta diperkirakan dari jenisnya: rumah kampung satu lantai, rumah klaster dua lantai, ruko empat lantai.
 
 Tujuh petak wisata tambahan memuat taman, perairan beserta pulau di dalamnya, jalur dan titik pohon sesuai bidang pandang. Bentuk pesisir PIK, danau, lokasi utama dan jalur berasal dari OpenStreetMap melalui OpenFreeMap. Model arsitektur, kandang, tanaman, hewan, letak wahana di dalam tapak dan sudut kamera merupakan interpretasi diorama. Kabin kereta gantung TMII bersifat statis.

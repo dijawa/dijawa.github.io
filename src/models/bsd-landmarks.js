@@ -18,7 +18,7 @@ const sail=new THREE.ExtrudeGeometry(new THREE.Shape(vec([[0,0],[7,0],[7,9],[0,2
 const white=0xf4f2ec,leaf=0x6f9550;
 
 // The wall of an outline that looks towards a compass bearing (90 is east).
-function side(path,p,bearing){
+export function side(path,p,bearing){
   const t=bearing*pi/180,yaw=Math.atan2(Math.sin(t),-Math.cos(t))-p.angle;
   let best;
   walls(path,(a,b,len,x,z,y)=>{
@@ -27,12 +27,12 @@ function side(path,p,bearing){
   });
   return best;
 }
-const at=(f,u,out)=>[f.x+Math.cos(f.yaw)*u+Math.sin(f.yaw)*out,f.z-Math.sin(f.yaw)*u+Math.cos(f.yaw)*out];
-function sign(k,f,text,y,height,color='#ffffff',out=1,u=0){const [x,z]=at(f,u,out);wordmark(k,text,x,y,z,height,f.yaw,color);}
-const local=(p,x,z)=>{const a=x-p.x,b=z-p.z,c=Math.cos(p.angle),s=Math.sin(p.angle);return [a*c-b*s,a*s+b*c];};
+export const at=(f,u,out)=>[f.x+Math.cos(f.yaw)*u+Math.sin(f.yaw)*out,f.z-Math.sin(f.yaw)*u+Math.cos(f.yaw)*out];
+export function sign(k,f,text,y,height,color='#ffffff',out=1,u=0){const [x,z]=at(f,u,out);wordmark(k,text,x,y,z,height,f.yaw,color);}
+export const local=(p,x,z)=>{const a=x-p.x,b=z-p.z,c=Math.cos(p.angle),s=Math.sin(p.angle);return [a*c-b*s,a*s+b*c];};
 
 // Round the corners of an outline.
-function soft(path,radius,n=4){
+export function soft(path,radius,n=4){
   const out=[];
   path.forEach((b,i)=>{
     const a=path[(i+path.length-1)%path.length],c=path[(i+1)%path.length];
@@ -42,7 +42,7 @@ function soft(path,radius,n=4){
   return out;
 }
 // Glass storeys between projecting floor edges.
-function layers(k,path,y0,floors,tall,{glass,edge,thick=1.1,out=()=>1.4,roof=0xb9bab4,blades=0}){
+export function layers(k,path,y0,floors,tall,{glass,edge,thick=1.1,out=()=>1.4,roof=0xb9bab4,blades=0}){
   mass(k,path,y0,y0+floors*tall,{style:'plain',wall:glass,roof,parapet:0});
   glaze(k,path,y0,y0+floors*tall,glass,tall);
   for(let i=1;i<=floors;i++){
@@ -54,7 +54,7 @@ function layers(k,path,y0,floors,tall,{glass,edge,thick=1.1,out=()=>1.4,roof=0xb
   }
 }
 // Window glass that lights up at night, just outside a wall.
-function glaze(k,path,y0,y1,glass,tall,bay=3.4){
+export function glaze(k,path,y0,y1,glass,tall,bay=3.4){
   walls(path,(p,q,len,x,z,yaw)=>{
     const m=k.m,i=m.next,n=Math.max(1,Math.round(len/bay)),f=Math.max(1,Math.round((y1-y0)/tall)),u=Math.sin(yaw)*.06,v=Math.cos(yaw)*.06;
     m.c.setHex(glass);
@@ -63,8 +63,8 @@ function glaze(k,path,y0,y1,glass,tall,bay=3.4){
   });
 }
 const bush=new THREE.IcosahedronGeometry(.5,0);
-function shrub(k,x,y,z,r=3){k.shape(bush,(x+z)%2>0?0x5d8a43:0x4a7a3b,x,y+r*.4,z,r*1.3,r,r*1.2);}
-function trees(k,f,n,step,out,h=7){for(let i=0;i<n;i++)k.tree(...at(f,(i-(n-1)/2)*step,out),h+i%2);}
+export function shrub(k,x,y,z,r=3){k.shape(bush,(x+z)%2>0?0x5d8a43:0x4a7a3b,x,y+r*.4,z,r*1.3,r,r*1.2);}
+export function trees(k,f,n,step,out,h=7){for(let i=0;i<n;i++)k.tree(...at(f,(i-(n-1)/2)*step,out),h+i%2);}
 
 function sinarmas(k,p){
   // Two rounded wings of white rings around a glazed lobby, gardens on top.
