@@ -33,6 +33,7 @@ Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview
 - Tag `google-site-verification` di `index.html` dipakai Google Search Console. Jangan dihapus selama situs terdaftar.
 - Situs bisa dipasang sebagai aplikasi lewat **Jelajah → Pasang aplikasi**. Nama, ikon, tangkapan layar, dan pintasannya ada di `assets/icons/site.webmanifest`.
 - `sw.js` membuat kawasan yang pernah dibuka tetap bisa dilihat tanpa internet. Jaringan selalu didahulukan, sehingga rilis baru langsung tampil; salinan dipakai jika jaringan putus atau tidak menjawab dalam lima detik. Petak peta dibatasi 600 berkas.
+- `kunjungan.js` mengirim statistik ke Google Analytics 4 (`G-EDVVEDZBGN`), hanya di `dijawa.github.io` dan setelah diorama siap. Fitur yang dipakai dicatat sebagai peristiwa `select_content` dengan `content_type` seperti `acara`, `cuaca`, `permainan`, atau `kota`. Pengunjung bisa mematikannya di popup Tentang atau `tentang.html`.
 - `npm run build` mengisi baris versi di `sw.js`. Commit berkas itu bersama `app.js` dan `index.html`, dan jalankan build lagi setelah mengubah `data/` atau `assets/`.
 
 ## Kontrol
