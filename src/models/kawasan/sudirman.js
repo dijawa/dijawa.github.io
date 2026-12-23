@@ -381,11 +381,13 @@ function intiland(k,p){
   mass(k,p.path,0,9,{style:'band',wall:paint,glass:0x4c5350,floor:4.5,roof:0xa9b295});
   mass(k,grow(p.path,-5),9,18,{style:'band',wall:paint,glass:0x4c5350,floor:4.5,roof:0xb8b8a9});
   const arm=(n,r,turn)=>Array.from({length:n},(_,i)=>{const a=turn+i*2*pi/n;return new THREE.Vector2(c.x+r[i%r.length]*Math.cos(a),c.y+r[i%r.length]*Math.sin(a));});
-  const core=arm(8,[19,17.5],0);
-  mass(k,core,0,92,{style:'band',wall:0xd9d5ca,glass:0x46504e,floor:3.7,roof:0xb9b8ae});
+  const core=arm(8,[21.8,21.2],0);
+  // One storey of glass between each pair of eaves, so the rooms light up.
+  mass(k,core,0,13,{style:'band',wall:0xd9d5ca,glass:0x46504e,parapet:0});
+  mass(k,core,13,92,{style:'curtain',trim:0xd9d5ca,glass:0x46504e,floor:79/22,roof:0xb9b8ae});
   const tiers=k.detail?22:11;
   for(let i=0;i<tiers;i++){
-    const y=13+i*78/tiers,star=arm(16,i%2?[26.5,21,24,20]:[22.5,24.5,21,26],i%2?pi/8:0);
+    const y=13+i*79/tiers,star=arm(16,i%2?[26.5,21,24,20]:[22.5,24.5,21,26],i%2?pi/8:0);
     slab(k,star,y,y+1.1,paint,0xf5f3ec);
     if(k.detail)for(let j=0;j<16;j+=2){
       const a=star[j];
@@ -393,7 +395,7 @@ function intiland(k,p){
       if((i+j)%5===0)shrub(k,c.x+(a.x-c.x)*.9,y+1,c.y+(a.y-c.y)*.9,2.4);
     }
   }
-  for(let i=0;i<8;i++){const a=i*pi/4+pi/8;k.box(paint,c.x+20.4*Math.cos(a),52,c.y+20.4*Math.sin(a),1.6,86,1.6);}
+  for(let i=0;i<8;i++){const a=i*pi/4+pi/8;k.box(paint,c.x+21*Math.cos(a),52,c.y+21*Math.sin(a),1.6,86,1.6);}
   slab(k,arm(8,[21,20],pi/8),92,95,paint);k.shape(drum,0xd7d6cd,c.x,97,c.y,18,5,18);
   // Service shaft with the pitched top and the name.
   const yaw=pi/4+pi/2,x=c.x+24*Math.cos(pi/4),z=c.y-24*Math.sin(pi/4),f=k.frame(x,z,yaw-pi/2+pi/2);
@@ -660,6 +662,8 @@ function bniCity(k,p){
   }
   for(const s of [-1,1]){
     k.frame(11,.2+s*11.4,s>0?0:pi)(0x0f7a83,0,14,.7,44,5,.8);
+    // Light strips under the long eaves.
+    for(const u of [-1,1])k.frame(11,.2+s*11.4,s>0?0:pi,true)(0xffe3b0,u*73,14.6,.1,98,.6,.3);
     wordmark(k,'BNI CITY',11,14,.2+s*12.8,3.8,s>0?0:pi,'#ffffff');
   }
 }
