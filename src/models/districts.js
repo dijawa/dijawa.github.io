@@ -459,8 +459,6 @@ const mori=[[40.5,10.3],[39.6,16.5],[35.5,19.6],[-41,19.6],[-39.8,-8.3],[-36.5,-
 const crowns=[
   ['astra','Menara Astra · Sudirman',-1526,2864,261,0xa0e8ff,'ASTRA',
     [[-18,-29.5],[-24,-28],[-32,-24],[-38,-18],[-42,-10],[-43,-2],[-42,6],[-38,14],[-32,20],[-24,24],[17,30],[23,29],[31,25],[37,19],[41,11],[42,3],[41,-6],[37,-13],[31,-19],[23,-23]]],
-  ['gama','Gama Tower · Kuningan',-143,4729,286,0xffd18a,'',
-    Array.from({length:24},(_,i)=>[16*Math.sin(i*pi/12),16*Math.cos(i*pi/12)])],
   ['sahid','Sahid Sudirman Center',-1829,3281,261,0xb2e0f3,'SAHID',
     [[25,-25],[-28,-22],[-25,25],[27,22]]],
   ['mandarin','Mandarin Oriental · Thamrin',-1268,1657,115,0xffce70,'MANDARIN ORIENTAL',
@@ -477,10 +475,7 @@ for(const [id,name,x,z,h,tint,title,points] of crowns){
     edges(path,(p,q,len,a,b,yaw)=>{
       const lit=k.frame(a,b,yaw,true);
       lit(tint,0,h+.28,.18,len+.22,.54,.42);
-      if(k.detail){
-        k.frame(a,b,yaw)(slate,0,h-.31,.06,len+.14,.48,.55);
-        if(id==='gama')lit(tint,0,h-1,.31,.25,2.8,.3);
-      }
+      if(k.detail)k.frame(a,b,yaw)(slate,0,h-.31,.06,len+.14,.48,.55);
       if(!best||len>best.len)best={a,b,yaw,len};
     });
     if(title){
@@ -488,7 +483,6 @@ for(const [id,name,x,z,h,tint,title,points] of crowns){
       k.frame(a,b,yaw)(0x234457,0,y,.68,w,w*.17,.72);
       k.text(title,a+Math.sin(yaw)*1.5,y,b+Math.cos(yaw)*1.5,w,yaw);
     }
-    if(id==='gama')k.light(0xff4539,0,306,0,.76,.74,.76);
   },{overlay:true,scaled:true,pitch:28,bearing:id==='thamrin'?110:18});
 }
 excursions(site,entrances);
