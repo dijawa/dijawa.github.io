@@ -41,6 +41,7 @@
   .cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 22px;margin-top:20px}
   article img{display:block;width:100%;height:auto;border-radius:12px}article p{margin:0 0 6px;font-size:16px}
   li{max-width:40em;margin:7px 0}
+  button{min-height:44px;padding:0 16px;border:1px solid #b9c8c0;border-radius:12px;background:#fff;color:inherit;font:600 16px system-ui,sans-serif;cursor:pointer}
   footer{margin-top:56px;padding-top:22px;padding-bottom:44px;border-top:1px solid #d8e0d9;font-size:15px;color:#4b625e}
 </style>
 </head>
@@ -106,9 +107,13 @@
   <p>Bisa untuk kawasan yang sudah pernah Anda buka di perangkat itu. Kawasan baru, cuaca Realtime, dan data penerbangan tetap membutuhkan internet.</p>
   <h3>Perangkat apa yang didukung?</h3>
   <p>HP, tablet, dan komputer dengan browser terbaru yang mendukung WebGL 2.</p>
+  <h2>Privasi</h2>
+  <p>Situs ini memakai Google Analytics untuk menghitung kunjungan dan fitur yang dipakai. Google menyimpan cookie dan menerima data seperti jenis perangkat dan perkiraan lokasi kota. Posisi yang Anda buka di peta dan tulisan yang Anda ketik tidak dikirim, dan fitur iklannya dimatikan.</p>
+  <button id="statsToggle" type="button" hidden></button>
   <h2>Sumber data</h2>
   <p>Peta © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), lewat <a href="https://overturemaps.org">Overture Maps</a> dan <a href="https://openfreemap.org/">OpenFreeMap</a>. Batas wilayah dari <a href="https://www.geoboundaries.org/">geoBoundaries</a>. Cuaca dari <a href="https://www.bmkg.go.id">BMKG</a> dan <a href="https://open-meteo.com">Open-Meteo</a>. Lihat <a href="assets/CREDITS.txt">kredit lengkap</a>.</p>
 </main>
 <footer>Merek dan logo milik pemiliknya masing-masing. <a href="https://github.com/dijawa/dijawa.github.io/issues">Kirim masukan</a> atau <a href="https://github.com/dijawa/dijawa.github.io">lihat kode sumber</a>.</footer>
+<script type="module" src="./kunjungan.js"></script>
 </body>
 </html>

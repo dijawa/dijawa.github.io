@@ -66,6 +66,7 @@ export function setupEvents(scene, focusSite) {
     const row = document.createElement('div');
     const toggle = document.createElement('button');
     toggle.className = 'switch';
+    toggle.setAttribute('data-event', config.id);
     toggle.textContent = name;
     if (location) {
       const subtitle = document.createElement('small');
@@ -74,6 +75,7 @@ export function setupEvents(scene, focusSite) {
     }
     const focus = document.createElement('button');
     focus.textContent = 'Lihat';
+    focus.setAttribute('data-event', config.id);
     focus.setAttribute('aria-label', 'Lihat ' + name);
     focus.onclick = direct => {
       if (direct!==true) document.getElementById('layers').click();

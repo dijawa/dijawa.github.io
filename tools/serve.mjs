@@ -21,7 +21,7 @@ const types = {
 };
 
 // Hanya berkas publik diorama. Jangan sajikan raw, kode sumber, atau metadata Git.
-const pages = new Set(['index.html', 'app.js', 'v1-canvas.html', 'tentang.html', '404.html', 'sw.js', 'robots.txt', 'sitemap.xml', 'THIRD_PARTY_NOTICES.txt']);
+const pages = new Set(['index.html', 'app.js', 'v1-canvas.html', 'tentang.html', '404.html', 'kunjungan.js', 'sw.js', 'robots.txt', 'sitemap.xml', 'THIRD_PARTY_NOTICES.txt']);
 const asset = /^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:svg|webp|png|jpg|json|webmanifest|txt|bin\.gz)$/;
 const dataset = /^data\/[\w-]+\.bin\.gz$/;
 

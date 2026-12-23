@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=202d200f08">
+<link rel="modulepreload" href="./app.js?v=49e55e5976">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -550,6 +550,7 @@
   #about dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin:20px 0 0;padding:14px 0;border:solid var(--rule);border-width:1px 0}
   #about dt{font-size:20px;line-height:1.2;font-weight:750;letter-spacing:-.02em}
   #about dd{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  #statsToggle{min-height:44px;margin-top:8px;padding:0 14px;border:1px solid var(--edge);border-radius:12px}
   #aboutActions{display:flex;gap:8px;margin-top:12px}
   #aboutActions a{flex:1;display:grid;place-items:center;min-height:46px;padding:0 10px;border-radius:12px;background:var(--raised);color:var(--text);font-weight:650;text-align:center;text-decoration:none}
   #aboutActions a:first-child{background:var(--lime);color:var(--deep)}
@@ -968,6 +969,9 @@
       <li>Tekstur tanah: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0)</li>
     </ul>
     <p>Merek dan logo milik pemiliknya masing-masing. Lihat <a href="assets/CREDITS.txt" target="_blank" rel="noopener">kredit lengkap</a> dan <a href="THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">lisensi komponen</a>.</p>
+    <h3>Privasi</h3>
+    <p>Situs ini memakai Google Analytics untuk menghitung kunjungan dan fitur yang dipakai. Google menyimpan cookie dan menerima data seperti jenis perangkat dan perkiraan lokasi kota. Posisi yang Anda buka di peta dan tulisan yang Anda ketik tidak dikirim, dan fitur iklannya dimatikan.</p>
+    <button id="statsToggle" type="button" hidden></button>
     <h3>Ada yang kurang mirip?</h3>
     <p>Beri tahu lokasinya, lebih baik lagi dengan foto.</p>
     <div id="aboutActions"><a href="https://github.com/dijawa/dijawa.github.io/issues" target="_blank" rel="noopener">Kirim masukan</a><a href="https://github.com/dijawa/dijawa.github.io" target="_blank" rel="noopener">Lihat kode sumber</a></div>
@@ -985,10 +989,12 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=202d200f08');
+    const app = await import('./app.js?v=49e55e5976');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;
+    // Statistics may be blocked or offline, the map does not need them.
+    import('./kunjungan.js').catch(() => {});
   } catch (error) {
     console.error(error);
     document.body.dataset.start = 'error';
