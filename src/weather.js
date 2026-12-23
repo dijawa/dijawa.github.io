@@ -6,13 +6,16 @@ const fields = 'weather_code,temperature_2m,wind_speed_10m';
 // Keep cloud cover independent of precipitation. Both providers use 'sun'
 // for dry forecasts, including overcast skies and fog.
 export function sceneWeather(selection,minutes,reading){
-  let mode=selection,cloud;
+  let mode=selection,cloud,haze=mode==='smog'?1:0;
   if(selection==='realtime'){
     mode=reading?.mode??'sun';
     cloud=reading?.cloud;
+    haze=reading?.haze??0;
     if(mode==='sun'&&cloud>0&&!reading.fog)mode='cloud';
   }else if(selection==='auto'){
-    if(minutes>=840&&minutes<970)mode='rain';
+    // The storm sits in the middle of the afternoon rain.
+    if(minutes>=870&&minutes<910)mode='storm';
+    else if(minutes>=840&&minutes<970)mode='rain';
     else if(minutes>=720&&minutes<1080)mode='cloud';
     else{
       mode='sun';
@@ -20,7 +23,7 @@ export function sceneWeather(selection,minutes,reading){
     }
   }
   const wet=mode==='rain'||mode==='storm';
-  return {mode,wet,cloud:cloud ?? (wet ? 1 : mode==='cloud' ? .78 : 0)};
+  return {mode,wet,cloud:cloud ?? (wet ? 1 : mode==='cloud' ? .78 : mode==='smog' ? .3 : 0),...(haze&&{haze})};
 }
 
 // Open-Meteo WMO codes. Cloud cover changes the light without wetting the roads.

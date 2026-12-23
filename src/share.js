@@ -1,7 +1,7 @@
 import { offerLink } from './dialog.js';
 import { LON0, LAT0, KX, KY } from './jakpus.js';
 
-const skies=['sun','cloud','rain','storm'];
+const skies=['sun','cloud','rain','storm','smog'];
 
 // Camera, clock and any weather picked by hand, short enough for a chat message.
 export function encodeView({x,y,z,height,bearing,elevation,minutes,weather}){

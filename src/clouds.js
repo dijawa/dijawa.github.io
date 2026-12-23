@@ -38,7 +38,7 @@ function cloudTexture(){
 // The dome and the aerial layer sample the same wind-driven cloud field.
 export const cloudShader=/* glsl */`
 uniform sampler2D uCloudMap;
-uniform float uCover, uDrift, uStorm;
+uniform float uCover, uDrift, uStorm, uFlash;
 vec4 cloudAt(vec2 uv, float overhead){
   uv-=vec2(1.,.32)*uDrift;
   vec2 detail=uv.yx*3.17+vec2(.31,.57+uDrift*.27);
@@ -55,6 +55,7 @@ vec4 cloudAt(vec2 uv, float overhead){
   bright+=vec3(.33,.082,.018)*4.*uNight*(1.-uNight);
   vec3 color=mix(shade,bright,light);
   color*=1.-.38*uWet-.27*uStorm;
+  color+=vec3(.26,.3,.42)*uFlash*(.35+.65*light);
   return vec4(color,alpha);
 }
 `;

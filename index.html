@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=1e91ed97d2">
+<link rel="modulepreload" href="./app.js?v=ec8efb8f68">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -122,11 +122,13 @@
   :is(#today,#realtime) svg{flex:none}
   :is(#today,#realtime) small{display:block;font-size:12px;font-weight:500;line-height:1.45;margin-top:1px;opacity:.8}
   #todayMode{margin-left:auto;font-size:12px;border:1px solid currentColor;border-radius:8px;padding:3px 8px;white-space:nowrap}
-  #weather{grid-template-columns:repeat(5,minmax(0,1fr))}
-  #weather button{height:72px;flex-direction:column;gap:8px;font-size:12px}
+  #weather{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #weather button{height:62px;flex-direction:column;gap:6px;font-size:12px}
   #weather svg{width:24px;height:24px}
   #weather #realtime{flex-direction:row;font-size:13px}
   #realtime.on:after{content:"✓";margin-left:auto;font-size:16px}
+  #airQuality{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 10px;padding:0 3px}
+  #airQuality b{color:var(--text)}
   #weatherDetails{font-size:12px;color:var(--muted);line-height:1.65;padding:0 3px 10px;border-bottom:1px solid var(--rule)}
   #weatherDetails .choices{color:var(--text)}
   #weatherDetails a{color:inherit}
@@ -815,8 +817,10 @@
       <button data-icon="cloud" data-mode="cloud">Berawan</button>
       <button data-icon="rain" data-mode="rain">Hujan</button>
       <button data-icon="storm" data-mode="storm">Badai</button>
+      <button data-icon="smog" data-mode="smog">Polusi</button>
       <button id="realtime" data-icon="realtime" data-mode="realtime"><span>Realtime<small id="weatherSummary" role="status">Ikuti lokasi kamera dan waktu WIB</small></span></button>
     </div>
+    <p id="airQuality" hidden></p>
     <div id="weatherDetails" hidden>
       <div id="weatherSource" class="choices" role="group" aria-label="Sumber cuaca">
         <button data-source="bmkg" class="on">BMKG</button>
@@ -966,7 +970,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=1e91ed97d2');
+    const app = await import('./app.js?v=ec8efb8f68');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

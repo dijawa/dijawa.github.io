@@ -65,6 +65,6 @@ export function bmkgAt(slots,now,minutes,live) {
   const [name,mode,cloud,drops]=conditions[weather];
   const local=Date.parse(datetime)+wib;
   const time=new Date(local).toISOString().slice(11,16);
-  return {name,mode,cloud,drops,fog:weather===10 || weather===45,temperature:t,wind:ws,
+  return {name,mode,cloud,drops,fog:weather===45,...(weather===10&&{haze:.7}),temperature:t,wind:ws,
     time:local>=midnight+wib+day ? 'Besok '+time : time};
 }

@@ -19,6 +19,8 @@ export const G = {
   uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() },
   uSunCol: { value: new THREE.Color(1, 1, 1) },
   uSunAmt: { value: 1 },
+  uFlash: { value: 0 },
+  uHaze: { value: 0 },
 };
 
 const UNI = `uniform float uFlood; uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
@@ -344,6 +346,7 @@ export function skyDome(uniforms) {
     vertexShader: 'varying vec3 vDir;\nvoid main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: UNI + cloudShader + /* glsl */`
 varying vec3 vDir;
+uniform float uHaze;
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 void main(){
   vec3 d = normalize(vDir);
@@ -352,6 +355,7 @@ void main(){
   col = mix(col, uHorizon * .9, clamp(-d.y * 3.0, 0.0, 1.0));
   float s = max(dot(d, uSunDir), 0.0);
   col += uSunCol * (pow(s, 900.0) * 6.0 + pow(s, 12.0) * .22) * uSunAmt;
+  col += vec3(.42,.47,.62) * uFlash;
   vec3 q = floor(d * 420.0);
   col += vec3(step(.9978, h31(q))) * uNight * smoothstep(.0, .25, d.y) * (.5 + .5 * sin(uTime * 2.0 + h31(q + 1.0) * 30.0));
   if(uCover>0. && d.y>0.){
@@ -359,6 +363,8 @@ void main(){
     vec4 cloud=cloudAt(uv,0.);
     col=mix(col,cloud.rgb,cloud.a*smoothstep(.0,.14,d.y));
   }
+  // Haze hides the clouds near the horizon, the stars and most of the sun.
+  col = mix(col, uHorizon, uHaze * (1.0 - .55 * smoothstep(.05, .7, d.y)));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`,
