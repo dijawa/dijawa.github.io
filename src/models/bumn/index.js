@@ -1,5 +1,5 @@
 import { footprints } from '../district-plans.js';
-import { grow, placed, vec, within, worldRing } from './kit.js';
+import { grow, mountPlans, vec, within, worldRing } from './kit.js';
 import * as pln from './pln.js';
 import * as energi from './energi.js';
 import * as keuangan from './keuangan.js';
@@ -31,13 +31,4 @@ export const replaced=offices.flatMap(o=>outlines(o).map(ring=>{
 // {zoom,bearing,pitch}, alias (other map names for it), clear (world outlines of
 // more old buildings to remove from the detailed tiles), keep (a test in local
 // metres for generic map buildings that must go although no part covers them).
-export function bumnSites({site,outline}){
-  for(const o of offices){
-    const {id,plan=id,name,group,parts=[],h,draw,pad=14,extra=8,view={},alias,keep}=o,p=outline(plan);
-    p.path=p.paths[0];
-    p.parts=Object.fromEntries(parts.map(key=>[key,placed(key,plan)]));
-    const all=[p.path,...Object.values(p.parts)],reach=axis=>Math.max(...all.flat().map(v=>Math.abs(v[axis])))+pad;
-    site(group,id,name,'office',p.x,p.z,p.angle,reach('x'),reach('y'),h+extra,k=>draw(k,p,o),{core:true,scaled:true,alias,
-      mask:(u,v)=>p.mask(u,v)||Math.hypot(u,v)<.5||all.some(path=>within(path,u,v))||!!keep?.(u,v),...view});
-  }
-}
+export const bumnSites=tools=>mountPlans(offices,tools,true);

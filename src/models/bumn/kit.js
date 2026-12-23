@@ -158,3 +158,16 @@ export function plant(k,x,z,y,w,d,color=0x8f999f){
     k.box(0xb5bcc0,x+s*(w/2+2),y+.8,z,2.2,1.6,Math.min(4,d*.6));
   }
 }
+
+// Add rows of `offices` (see index.js) as sites. `core` also clears the
+// buildings of the city centre map.
+export function mountPlans(rows,{site,outline},core){
+  for(const o of rows){
+    const {id,plan=id,name,group,parts=[],h,draw,pad=14,extra=8,view={},alias,keep}=o,p=outline(plan);
+    p.path=p.paths[0];
+    p.parts=Object.fromEntries(parts.map(key=>[key,placed(key,plan)]));
+    const all=[p.path,...Object.values(p.parts)],reach=axis=>Math.max(...all.flat().map(v=>Math.abs(v[axis])))+pad;
+    site(group,id,name,o.kind??'office',p.x,p.z,p.angle,reach('x'),reach('y'),h+extra,k=>draw(k,p,o),{core,scaled:true,alias,
+      mask:(u,v)=>p.mask(u,v)||Math.hypot(u,v)<.5||all.some(path=>within(path,u,v))||!!keep?.(u,v),...view});
+  }
+}

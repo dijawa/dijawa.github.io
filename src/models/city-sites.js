@@ -290,25 +290,15 @@ export function citySites(building,edges,roofGarden){
     [bsd,'navaTower','apartments',0xd9d4bd,0x73624a],[bsd,'navaHome','house',0xece2d6,steel],
     [dep,'gdcHome','house',0xead6bd,brick],[tng,'carTower','apartments',0xc6c4bc,steel],
     [bks,'meikEast','apartments',0xd3cbc2,0x7b6049],[tng,'tokyo','apartments',0xefe3d2,0x6e7883],
-    [bog,'resortWing','house',0xe4c69b,wood],[jkt,'golfRow','house',0xe9ddc7,0x60534d]
+    [bog,'resortWing','house',0xe4c69b,wood]
   ]){
     for(const id of Object.keys(footprints).filter(n=>n.startsWith(prefix))){
       const name=id==='tokyo0'?'Tokyo Riverside · PIK 2':'';
-      const h=prefix==='golfRow'?11:footprints[id][5];
+      const h=footprints[id][5];
       building(region,id,name,kind,'',paint,accent,h,0,{
         extra:6,secondary:kind!=='apartments',camera:name?{zoom:406,pitch:42}:{},
         draw(k,p){
-          if(prefix==='golfRow'){
-            const n=Math.round(p.w/7),span=p.w/n;
-            for(let i=0;i<n;i++){
-              const x=span*(i+.5)-p.w/2;
-              k.shape(hip,i%3?accent:steel,x,h+1.6,0,span,3.4,p.d+.5);
-              for(const s of [-1,1]){
-                k.box(i%2?white:wood,x-span/2,h/2,s*p.d/2,.52,h,.85);
-                if(k.detail)k.box(white,x,4,s*p.d/2,span,.41,2);
-              }
-            }
-          }else if(kind==='house')k.shape(hip,accent,0,h+2.4,0,p.w+1,5,p.d+1);
+          if(kind==='house')k.shape(hip,accent,0,h+2.4,0,p.w+1,5,p.d+1);
           if(kind==='mall'){
             facade(k,p,h,'dining',accent,edges);
             if(p.mask(0,0)){

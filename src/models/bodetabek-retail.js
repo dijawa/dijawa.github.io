@@ -15,7 +15,7 @@ const malls=[
   [tng,['malRobinson','Robinson Plaza Tangerang','ROBINSON',18,83,0xefe6d6,0xc2342f,'screen'],'none'],
   [tng,['malBarn','The Barn · Gading Serpong','THE BARN',9,-150,0xb5573b,0x5b3d2c,'brick'],'none'],
   [tgs,['malBsdSquare','BSD Square','BSD SQUARE',11,179,0xe6dccb,0x35677d,'terrace'],'none'],
-  [tgs,['malOrange','Orange Groves · Alam Sutera','ORANGE GROVES',9,180,0xf1e2c8,0xe07a2a,'dining'],'none'],
+  [tgs,['malOrange','Orange Groves · PIK 2','ORANGE GROVES',9,180,0xf1e2c8,0xe07a2a,'dining'],'none'],
   [tgs,['malParadise','Paradise Walk Serpong','PARADISE WALK',12,179,0xeadbc2,0x4f7f52,'garden'],'none'],
   [tng,['malOneDistrict','One District · Puri','ONE DISTRICT',14,-48,0xd9d5cb,0x3c4c57,'boxes'],'none'],
   [tng,['malRamayanaCld','Ramayana Ciledug','RAMAYANA',18,-2,0xf2e7d0,0xd4502a,'arcade'],'lantern'],
