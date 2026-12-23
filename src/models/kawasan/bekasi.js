@@ -149,7 +149,7 @@ function summarecon(k,p){
     const m=k.m,start=m.next;m.c.setHex(0xf8f3e6);
     for(let a=0;a<=along;a++)for(let b=0;b<=across;b++){
       const q=a/along,t=-1+2*(j+b/across)/5,ridge=Math.sin(b/across*pi),[x,z]=spot(-36+t*(29-22*q**1.5+5*Math.sin(pi*q)),15.6+37*q+2.4*ridge*q);
-      m.vertex(x,8.4+8.6*(1-t*t)*(1-q**1.7)+2.2*Math.sin(pi*q)+2.2*ridge*(1-.45*q)-4.6*Math.abs(t)**3*(1-q),z,0,0,6);
+      m.vertex(x,8.4+8.6*(1-t*t)*(1-q**1.7)+2.2*Math.sin(pi*q)+2.2*ridge*(1-.45*q)-4.6*Math.abs(t)**3*(1-q),z);
     }
     const w=across+1;for(let a=0;a<along;a++)for(let b=0;b<across;b++){const i=start+a*w+b;m.indices.push(i,i+w,i+1,i+1,i+w,i+w+1);}
   }
@@ -159,7 +159,7 @@ function summarecon(k,p){
     const [x,z]=spot(u,o),f=k.frame(x,z,axis+pi);
     f(teal,flip*w*.12,h*.4,0,w*.7,h*.8,d*.86);f(0xd9d5c8,flip*w*.12,h*.84,-1,w*.62,.5,d*.7);
     glow(k,...spot(u+flip*w*.12,o),axis+pi,w*.62,.5,h*.55,d*.43+.2,3);
-    lamp(k,flip>0?swoosh:hsoows,0xfaf7ee,x+Math.sin(axis+pi)*-d/2,.1,z+Math.cos(axis+pi)*-d/2,w,h,d,axis+pi);
+    k.shape(flip>0?swoosh:hsoows,0xfaf7ee,x+Math.sin(axis+pi)*-d/2,.1,z+Math.cos(axis+pi)*-d/2,w,h,d,axis+pi);
   };
   pavilion(-55,45,22,14,9,1);pavilion(-17,45,22,14,9,-1);pavilion(13,28,24,15,9,-1);pavilion(-82,40,26,16,9,1);pavilion(-116,42,24,17,9.5,1);
   for(const [x,z] of [[-10,-30],[44,-58],[44,-48],[72,-60],[86,-62],[104,-70],[0,-52]])k.tree(x,z,8);
@@ -170,9 +170,9 @@ function summarecon(k,p){
   if(k.detail)for(let i=0;i<8;i++)k.tree(-236+i*9,-76-(i%3)*9,6);
   // Lettering on the garden side; frame positions run against the axis.
   // The hall band with green glass, the name and the five-petal flower above it.
-  front(white,-39,20.5,15,56,5.4,2.4);front(0x8cc7a4,-39,20,16.25,50,3.4,.2);
+  flood(k,0,0,axis+pi)(0xd8d2c2,-39,20.5,15,56,5.4,2.4);front(0x8cc7a4,-39,20,16.25,50,3.4,.2);
   const text=(u,o,y,t,h,color)=>{const [x,z]=spot(u,o);bold(k,t,x,y,z,h,axis+pi,color);};
-  text(-39,17,28,'MAL BEKASI',8,'#141d20');text(-39,17,34.4,'SUMMARECON',3.6,'#141d20');
+  text(-39,17,28,'MAL BEKASI',8,'#7a2a12');text(-39,17,34.4,'SUMMARECON',3.8,'#7a2a12');
   for(const [i,c] of [0xd8262c,0xf08a1c,0x2f9a48,0x2468b0,0x6a3a94].entries()){const a=(i-2)*.5,q=t=>{const [x,z]=spot(-39-Math.sin(a)*t,17);return [x,36.6+Math.cos(a)*t,z];};k.beam(c,q(.4),q(5),1);}
   text(-104,16.4,14.6,'XXI',6,'#8a1512');text(-86,16.4,14.6,'IMAX',5.4,'#1260b4');text(-150,17.2,15,'STAR',4,'#b81a14');text(8,-4,21.6,'FOODHALL',4.4,'#c81a1a');text(38,-9,21.8,'ACE',5,'#cc0f18');
   front(white,-94,14.6,14.8,38,7,2);front(white,-150,14.6,15.8,18,5,2);
@@ -196,6 +196,7 @@ function harris(k,p){
   k.box(0xd8d8d2,-2,h+2.4,2,22,4.4,8);
   k.box(0x55bcae,-12,26.5,-25,9,.4,11);
   // Rounded lobby behind copper louvres.
+  for(let i=0;i<8;i++){const a=(i+.5)/8*pi;glow(k,19+9.7*Math.cos(a),-9-8.2*Math.sin(a),pi/2+a,3.4,5.8,12.6,.35,9);}
   k.shape(drum,0x4c4038,19,6.6,-9,20,13.2,17);k.shape(drum,white,19,13.6,-9,21.5,1.1,18.5);k.shape(drum,0x9a5a34,19,5,-9,21,.8,18);
   if(k.detail)for(let i=0;i<13;i++){const a=i/12*pi;k.shape(tube,i%2?0xc9702f:0x8d6a4a,19+10.4*Math.cos(a),7.6,-9-8.8*Math.sin(a),.7,10,.7);}
   k.box(white,3,5.2,-15,16,.8,11);for(const x of [-3.5,9.5])k.box(orange,x,2.5,-19,.8,5,.8);
@@ -213,7 +214,7 @@ function azhar(k,p){
     if(k.detail)for(let j=0;j<7;j++)f(0xa85a3a,0,2+j*2.1,.06,len,.14,.16);
   });
   for(const [x,z,w,d] of [[-1.2,1,1.4,24],[4.6,13.4,13,2.6]])k.box(white,x,5.6,z,w,2.4,d);
-  k.shape(gate,0xefebe2,-9.4,0,15.6,17,8.6,14);k.shape(gate,0x6e7276,-9.4,0,17.05,13.2,7.6,1.2);k.box(0x3a3532,-9.4,3,15.7,11,6,.3);glow(k,-9.4,15.7,0,10.4,.4,5.8,.32,3.5);
+  k.shape(gate,0xefebe2,-9.4,0,15.6,17,8.6,14);k.shape(gate,0x6e7276,-9.4,0,17.05,13.2,7.6,1.2);k.box(0x3a3532,-9.4,3,15.7,11,6,.3);for(let i=0;i<8;i++)glow(k,-9.4,16.95,0,10.2*Math.sqrt(1-((i+.5)/8)**2),.3+i*.68,.98+i*.68,.32,99);
   k.box(0xefebe2,-19.6,1.2,2,.6,2.4,30);
   wordmark(k,'MASJID RAYA AL-AZHAR',-9.7,13.6,8.1,1.25,0,'#e9e9e6');wordmark(k,'SUMMARECON BEKASI',-9.7,12.1,8.1,1,0,'#e9e9e6');
   const x=-22,z=-21;
@@ -247,7 +248,7 @@ function grandMetro(k,p){
   const north={x:70,z:-33,yaw:pi,len:60};
   porch(k,north,0,7.4,10,42,14,0xc9cccb,4);
   for(let i=0;i<6;i++){const a=i/6*pi*2;k.beam(0xb3322a,[60+i*4,1+4*Math.abs(Math.sin(a)),-51],[64+i*4,1+4*Math.abs(Math.sin(a+1.05)),-51],.45);}
-  bold(k,'GRAND METROPOLITAN',62,30,-34.2,4.2,pi,'#33434e');k.box(white,62,25.6,-32,46,3.4,4);
+  bold(k,'GRAND METROPOLITAN',62,30,-34.2,4.6,pi,'#2f6a99');k.box(white,62,25.6,-32,46,3.4,4);
   bold(k,'GRAND METROPOLITAN',84,25,57.6,4.4,0,'#ffffff');wordmark(k,'XXI',14,20,-52.6,2,pi+.5,'#c9a14a');
 }
 
@@ -376,7 +377,7 @@ function revoTown(k,p){
     const [px,pz]=at(f,0,26),prow=vec([[cx-s*22,cz-15],[px,pz],[cx+s*17,cz+20],[cx-s*20,cz+20]]);
     mass(k,prow,27,29.4,plain(0xd5d8d9,0xb8bcbc));mass(k,grow(prow,-2.4),24,27,plain(0x59646b));
     for(const u of [-12,0,12])for(const t of [-1,1]){const [a,b]=at(f,u,18-Math.abs(u)*.6),[c,d]=at(f,u+t*2.6,18-Math.abs(u)*.6);k.beam(0xe3e6e6,[a,0,b],[c,27,d],.55);}
-    const [x,z]=at(f,0,13);bold(k,'REVO TOWN',x,33,z,6,yaw,'#d2300c');k.frame(x,z,yaw)(0xb9bfc1,0,29.9,-.4,34,.6,.6);
+    const [x,z]=at(f,0,13);bold(k,'REVO TOWN',x,34,z,7.6,yaw,'#d2300c');k.frame(x,z,yaw)(0xb9bfc1,0,29.9,-.4,34,.6,.6);
   }
   bold(k,'REVO TOWN',14,h+8.6,-64.4,5.6,pi,'#d2300c');
 }
@@ -486,7 +487,7 @@ function galaxyPark(k,p){
   fan(13,39,-pi*.98,-pi*.5,h+3,h+1,0x7fa3a6);fan(20,46,-pi*.86,-pi*.62,h+9,h+13.5,0x9cc3c4);
   for(const a of [-pi*.84,-pi*.74,-pi*.64]){const q=r=>[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)],[x,z]=q(33),[u,v]=q(24),[s,t]=q(42);k.beam(white,[x,0,z],[x,h+2,z],.5);k.beam(white,[x,h+2,z],[u,h+9.4,v],.35);k.beam(white,[x,h+2,z],[s,h+12.4,t],.35);}
   const yaw=-pi*.75,x=c[0]+40*Math.cos(-pi*.74),z=c[1]+40*Math.sin(-pi*.74);bold(k,'GGP',x,h+5,z,7,yaw,'#0f9a50');
-  bold(k,'GRAND GALAXY PARK',-8,h+3.8,-47.4,4.6,pi,'#27363b');k.box(0x9aa3a5,-8,h+1.2,-46.6,36,.4,.4);
+  bold(k,'GRAND GALAXY PARK',-8,h+3.8,-47.4,4.6,pi,'#1f7a42');k.box(0x9aa3a5,-8,h+1.2,-46.6,36,.4,.4);
 }
 
 function barkah(k,p){
@@ -617,8 +618,8 @@ function lippoMall(k,p){
   k.shape(drum,0xc9b9a6,3,7,-4,27,14,27);lamp(k,drum,0x8fb0bb,3,8.6,-4,27.6,5,27.6);k.shape(drum,0x7c4a3a,3,13.4,-4,28.2,4.4,28.2);k.shape(drum,0xb9b3a6,3,15.7,-4,25,.5,25);
   if(k.detail)for(let i=0;i<20;i++){const a=i/10*pi,b=(i+1)/10*pi,q=(t,y)=>[3+13.2*Math.cos(t),y,-4+13.2*Math.sin(t)];k.beam(0xe6e6e2,q(a,15.4),q(a,19.6),.16);k.beam(0xe6e6e2,q(a,19.6),q(b,19.6),.18);k.beam(0xe6e6e2,q(a,17.6),q(b,17.6),.12);k.beam(0xe6e6e2,q(a,15.6),q(b,19.4),.1);}
   else k.shape(drum,0xe6e6e2,3,17.6,-4,26,3,26);
-  const wall=face(38,1,24),w=k.frame(wall.x,wall.z,wall.yaw);w(0xf8f7f3,0,11.8,0,26,13.2,2.4);w(0x454d52,0,2.4,.6,26,4.6,2);{const [x,z]=at(wall,0,1.5);bold(k,'LIPPO MALL',x,15.4,z,3.6,wall.yaw,'#23292d');}sign(k,wall,'CIKARANG',12.6,1.5,'#33383c',1.4);
-  lamp(k,dome,0xfaf8f1,57,8,9,42,17,28,-.72);k.frame(57,9,-.72)(0x4f5a5e,0,4,0,34,7.6,20);k.frame(57,9,-.72)(0xf2efe6,0,8,0,38,.7,25);
+  const wall=face(38,1,24),w=k.frame(wall.x,wall.z,wall.yaw);flood(k,wall.x,wall.z,wall.yaw)(0xf0ece2,0,11.8,0,26,13.2,2.4);w(0x454d52,0,2.4,.6,26,4.6,2);{const [x,z]=at(wall,0,1.5);bold(k,'LIPPO MALL',x,15.4,z,3.6,wall.yaw,'#23292d');}sign(k,wall,'CIKARANG',12.6,1.5,'#33383c',1.4);
+  k.shape(dome,0xfaf8f1,57,8,9,42,17,28,-.72);k.frame(57,9,-.72)(0x4f5a5e,0,4,0,34,7.6,20);glow(k,57,9,pi-.72,32,.6,7,10.3);glow(k,57,9,-.72,32,.6,7,10.3);k.frame(57,9,-.72)(0xf2efe6,0,8,0,38,.7,25);
   for(const s of [-1,1])for(const t of [-1,1]){const x=57+s*17*Math.cos(.72)-t*10*Math.sin(.72),z=9+s*17*Math.sin(.72)+t*10*Math.cos(.72);k.beam(steel,[x,0,z],[x,9.5,z],.4);}
   k.beam(0xc9594a,[34,h,20],[34,38,20],.3);
 }
@@ -850,5 +851,5 @@ const slabs={
 for(const [id,[skin,street,deep,crown]] of Object.entries(slabs)){
   const main=id==='meik4';
   rows.push({id,group:bks,name:main?'Meikarta · Lippo Cikarang':'',kind:'apartments',h:footprints[id][5]+6,pad:20,draw:meikarta,skin,street,deep,crown,
-    view:{zoom:main?400:300,bearing:main?52:40,pitch:main?26:30}});
+    view:{zoom:main?440:300,bearing:main?150:40,pitch:30}});
 }
