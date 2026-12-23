@@ -5,6 +5,8 @@ import { builder } from './venues.js';
 import { createFireworks } from './fireworks.js';
 import { plans, rally, turmoil } from './demo.js';
 import { natal, candles, churchLights, bells } from './natal.js';
+import { padam, workLight } from './padam.js';
+import { powerCues } from '../outage.js';
 import { imlek, capgomeh, festoon, lionDrum } from './imlek.js';
 import {
   CLIP_IDLE, CLIP_WALK, CLIP_STRIDE_CYCLE_M, UPPER_HAIL_WAVE, UPPER_CHAT, UPPER_DINE,
@@ -435,7 +437,7 @@ function torches(group,bearers){
   };
 }
 
-const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran,natal,imlek,capgomeh};
+const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran,natal,imlek,capgomeh,padam};
 
 // The landmark detail layer containing the iron bars is omitted in eco mode.
 function gateRails(){
@@ -472,7 +474,7 @@ export function eventScene(site){
   const bearers=people.filter(p=>p.torch),fire=bearers.length?torches(group,bearers):null;
   const lunar=site.kind==='imlek'||site.kind==='capgomeh';
   const lit=people.filter(p=>p.candle),glimmer=lit.length?candles(group,lit):null;
-  const lights=site.kind==='takbiran'?illumination(site):site.kind==='natal'?churchLights(site):lunar?festoon(site):null;
+  const lights=site.kind==='takbiran'?illumination(site):site.kind==='natal'?churchLights(site):lunar?festoon(site):site.kind==='padam'?workLight():null;
   if(lights)group.add(lights.group);
   // In economy mode only the first part is drawn: police, then a thinner crowd.
   if(site.kind==='demo')people.sort((a,b)=>(a.rank??0)-(b.rank??0));
@@ -521,7 +523,7 @@ export function eventScene(site){
   }
   if(sky)group.add(sky);
   update(0);
-  return {group,update,...(chaos&&{fleet:plans[site.id].fleet}),...(show&&{stage,show}),...(lights&&{...(site.kind==='natal'?{toll:bells()}:{beat:lunar?lionDrum():bedug(),loud:lunar?.42:1}),stage(dt,{night,scale}){
+  return {group,update,...(chaos&&{fleet:plans[site.id].fleet}),...(show&&{stage,show}),...(lights&&{...(site.kind==='natal'?{toll:bells()}:site.kind==='padam'?{cue:powerCues(site)}:{beat:lunar?lionDrum():bedug(),loud:lunar?.42:1}),stage(dt,{night,scale}){
     lights.update(night,scale);
     // Torches and lamps brighten the clothes of the crowd.
     const k=1+2.4*night;

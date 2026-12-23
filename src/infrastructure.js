@@ -8,6 +8,7 @@ import { diningCell, plots } from './models/dining.js';
 import { fuelCell, fuelLots, stationName } from './models/fuel.js';
 import { streetActivity } from './street-activity.js';
 import { signalPhase } from './junctions.js';
+import { powered } from './outage.js';
 
 export async function loadInfrastructure(){
   const [data,dining,fuel]=await Promise.all(['infrastructure','dining','fuel'].map(async name=>{
@@ -213,7 +214,8 @@ export function infrastructure(data,world,view,network,jumps){
         const t=(seconds+p.phase)%56;
         const color=p.junction?signalPhase(seconds,...p.junction).color:t<23?2:t<26?1:0;
         p.stopped=color===0;
-        lamps.forEach((lamp,i)=>lamp.visible=i===color);
+        const live=powered(p.x,-p.n);
+        lamps.forEach((lamp,i)=>lamp.visible=live&&i===color);
       }
     }
   }

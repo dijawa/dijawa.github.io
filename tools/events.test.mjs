@@ -36,7 +36,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   let target;
   const events = setupEvents(scene, site => { target = site.point; });
   const rows = [...containers.demoSites.children, ...containers.otherSites.children];
-  assert.equal(rows.length, 12);
+  assert.equal(rows.length, 13);
   assert.equal(events.active.size, 0);
   const meshes = [];
   for (const {children: [toggle, focus]} of rows) {
@@ -51,7 +51,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
     assert.ok(events.occupied(target.x,target.z));
     meshes.push(mesh);
   }
-  assert.equal(new Set(meshes).size, 12);
+  assert.equal(new Set(meshes).size, 13);
   const camera = new THREE.OrthographicCamera(-150000,150000,150000,-150000,1,50000);
   camera.position.set(0,20000,0);
   camera.lookAt(0,0,0);
@@ -61,14 +61,14 @@ test('simulated events have independent meshes, pins and camera targets', t => {
   for(const site of eventSites)assert.ok(events.occupied(site.x,site.z));
   assert.ok(meshes.every((m,i)=>!m.visible && Math.abs(m.position.y-(eventSites[i].road?eventSites[i].base:eventSites[i].base*2+.025))<.001));
   const pins = document.body.children;
-  assert.equal(pins.length, 12);
+  assert.equal(pins.length, 13);
   // Labels are off until the switch turns all of them on.
   assert.ok(pins.every(pin => pin.hidden));
   containers.eventLabels.onclick();
   events.update(camera,view,.1);
   assert.ok(pins.every(pin => !pin.hidden));
-  assert.equal(new Set(pins.map(pin => pin.style.top)).size, 12);
-  for (const i of [0,3,8,6,11,9,1,7,5,10,2,4]) {
+  assert.equal(new Set(pins.map(pin => pin.style.top)).size, 13);
+  for (const i of [0,3,8,6,11,9,1,7,12,5,10,2,4]) {
     rows[i].children[0].onclick();
     assert.ok(!scene.children.includes(meshes[i]));
     assert.ok(!document.body.children.includes(pins[i]));
@@ -82,8 +82,8 @@ test('simulated events have independent meshes, pins and camera targets', t => {
 });
 
 test('crowds keep moving inside their footprints through full walking circuits',()=>{
-  for(const site of eventSites){
-    const {group,update}=eventScene(site);
+  for(const config of eventSites){
+    const site={...config,elapsed:0},{group,update}=eventScene(site);
     const mesh=group.getObjectByName('Pejalan kaki');
     const m=new THREE.Matrix4(),v=new THREE.Vector3();
     const origins=Array.from({length:mesh.count},(_,i)=>{
@@ -94,6 +94,7 @@ test('crowds keep moving inside their footprints through full walking circuits',
     const phase=mesh.geometry.attributes.aAnim0;
     const start=phase.array.slice();
     for(let t=.25;t<=50;t+=.25){
+      site.elapsed=t;
       update(t);
       for(let i=0;i<mesh.count;i++){
         mesh.getMatrixAt(i,m);

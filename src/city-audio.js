@@ -96,24 +96,24 @@ export function createCityMixer(ctx) {
   const murmur=[[430,1.1,.16],[820,1.6,.1],[1500,1.3,.045]].map(([hz,q,volume])=>
     [noiseLayer(buses.crowd,'bandpass',hz,q,volume),volume]);
   const voice=harmonics([0,1,.86,.72,.63,.55,.47,.4,.34,.29,.25,.21,.18,.15,.13,.11]);
-  function throat(formants) {
+  function throat(formants,bus=buses.crowd) {
     const input=ctx.createGain();
     for(const [hz,q,volume] of formants) {
       const filter=ctx.createBiquadFilter(),gain=ctx.createGain();
       filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=volume;
-      input.connect(filter).connect(gain).connect(buses.crowd);
+      input.connect(filter).connect(gain).connect(bus);
     }
     return input;
   }
   const mouths=throat([[640,2.6,1],[1120,4,.7],[2500,5,.25]]),megaphone=throat([[1350,2.2,1.1],[2200,3,.5]]);
   const syllable=(bus,t,length,hz,volume,side)=>note(bus,voice,t,length,[hz*.93,hz*1.06,hz,hz*.86],volume,side,side,.16);
-  function clap(t,volume,side) {
+  function clap(t,volume,side,bus=buses.crowd) {
     const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
     source.buffer=noise;filter.type='bandpass';filter.frequency.value=random(1100,1900);filter.Q.value=1.4;
     gain.gain.setValueAtTime(volume,t);
     gain.gain.exponentialRampToValueAtTime(.0008,t+.07);
     stereo.pan.value=side;
-    source.connect(filter).connect(gain).connect(stereo).connect(buses.crowd);
+    source.connect(filter).connect(gain).connect(stereo).connect(bus);
     source.start(t,random(0,3.5));source.stop(t+.08);
   }
   // One call by the speaker and the answer of the crowd. Returns its length.
@@ -260,6 +260,25 @@ export function createCityMixer(ctx) {
       osc.start(t);osc.stop(t+length);
     }
   }
+  // A power cut: the fuse that blows, a small generator, and the cheers of the
+  // neighbours when the light is back.
+  const neighbours=throat([[640,2.6,1],[1120,4,.7],[2500,5,.25]],buses.fireworks);
+  function power(cue,near){
+    const level=near*2.2;
+    const t=ctx.currentTime+.02,bus=buses.fireworks;
+    if(cue==='run'){
+      for(const [hz,side] of [[49,-.3],[61,.4]])note(bus,bike,t,1.95,[hz,hz*1.02,hz*.99,hz],.045*level,side,side,.1);
+    }else if(cue==='off'){
+      quiet=0;boom(near);
+      note(bus,engine,t+.05,1.5,[100,96,58,30],.11*level,0,0,.03);
+    }else{
+      for(let i=0;i<16;i++){
+        const hz=i%3?random(230,360):random(130,190),start=t+random(0,.45),side=random(-.8,.8);
+        note(neighbours,voice,start,random(.7,1.3),[hz*.9,hz*1.25,hz*1.3,hz],.075*level,side,side,.18);
+      }
+      for(let i=0;i<26;i++)clap(t+.5+random(0,2.2),.09*level,random(-.8,.8),bus);
+    }
+  }
   function effect(kind){
     const t=ctx.currentTime+.03;
     const chord=(base,start,length,volume=.05)=>{
@@ -278,7 +297,7 @@ export function createCityMixer(ctx) {
       note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
     }
   }
-  return {update,effect,boom,drum,bell,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  return {update,effect,boom,drum,bell,power,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -376,6 +395,9 @@ export function setupCityAudio(icon) {
     },
     bell(hz,level) {
       if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.bell(hz,level);
+    },
+    power(cue,level) {
+      if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.power(cue,level);
     },
     update(traffic,weather,hour,height,drops) {
       mixer.update(soundMix(traffic,weather,hour,height,drops),settings);

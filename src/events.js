@@ -2,6 +2,7 @@
 import { view as size } from './view-size.js';
 import { eventScene } from './models/event-scenes.js';
 import { incidents, incidentScene } from './incidents.js';
+import { cutPower } from './outage.js';
 import { calendarDay, exodus, seasons } from './lebaran.js';
 
 // Scene metres, local +Z faces the street. Ground heights are measured on
@@ -34,11 +35,14 @@ export const eventSites=[
   ['imlek','imlek','Imlek di Pantjoran PIK',-10189,-10143,1.3,-41.83,57,8.3,60,20,30,'Barongsai dan liong',
     {reach:80,view:[-10182,-10137,54,52,37,3],portrait:[-10187,-10141,62,48,36,3],start:18.75}],
   ['capgomeh','capgomeh','Kirab Cap Go Meh',-2449.3,-4390.9,1.16,-27.46,78,8,60,20,30,'Jalan Pancoran, Glodok',
-    {road:true,reach:100,closure:[80,6.5],view:[-2440,-4386,64,10,34,3],portrait:[-2440,-4386,66,48,36,3],start:16.5}]
+    {road:true,reach:100,closure:[80,6.5],view:[-2440,-4386,64,10,34,3],portrait:[-2440,-4386,66,48,36,3],start:16.5}],
+  // A side street of Menteng, local +X runs north. The dark area is in `outage.js`.
+  ['padam','padam','Mati lampu',-895.2,1470,1.05,90,17,12,60,20,30,'Menteng dan Bundaran HI',
+    {road:true,reach:40,view:[-1040,1500,1650,40,36,10],portrait:[-1040,1500,2100,40,46,10],start:20}]
 ].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location,extra],i)=>({
   id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
   bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
-  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f',imlek:'#b3261e',capgomeh:'#b3261e'})[kind],...extra
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f',imlek:'#b3261e',capgomeh:'#b3261e',padam:'#3d4b5c'})[kind],...extra
 }));
 
 export function setupEvents(scene, focusSite) {
@@ -135,13 +139,20 @@ export function setupEvents(scene, focusSite) {
       }
       return false;
     },
-    update(camera,view,dt,{minutes,night=0,boom,drum,bell}={}) {
+    update(camera,view,dt,{minutes,night=0,boom,drum,bell,power}={}) {
       elapsed+=dt;
       if(minutes!==undefined)calendar(minutes);
       placed.length = 0;
+      let dark;
       for (const site of active) {
         const {point,marker,model}=site;
         site.elapsed+=dt;
+        if(site.kind==='padam'){
+          dark=site;
+          // The bang and the cheers carry further than the generator.
+          const cue=model.cue();
+          if(cue)power?.(cue,Math.max(0,1-view.height/(cue==='run'?500:3000)));
+        }
         point.y=site.kind==='incident'||site.road?site.base:site.base*view.scale+.025;
         model.group.position.y=point.y;
         model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??(site.kind==='demo'?62:18),false);
@@ -166,7 +177,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh'].includes(site.kind)) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam'].includes(site.kind)) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;
@@ -179,6 +190,7 @@ export function setupEvents(scene, focusSite) {
         marker.style.setProperty('--line', (shift ? 0 : Math.abs(y - site.screenY)) + 'px');
         marker.classList.toggle('below', site.screenY > y);
       }
+      cutPower(dark);
     }
   };
 }

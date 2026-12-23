@@ -4,13 +4,15 @@ import { GROUND_SAMPLERS, WATER_COLOR } from './materials/surface.js';
 import { floodShader } from './runoff.js';
 import { lampSpacing } from './ribbons.js';
 import { cloudShader } from './clouds.js';
+import { GENERATORS, POWER, night, outage } from './outage.js';
 
 // uniform bersama, diperbarui tiap frame dari main.js
 export const G = {
   uFlood:{value:0}, uHour: { value: 7.68 }, uWet: { value: 0 },
   uWind: { value: 1 },
   uTime: { value: 0 },
-  uNight: { value: 0 },
+  uNight: night,
+  uOutage: outage,
   uHScale: { value: 1 },
   uHorizon: { value: new THREE.Color('#d4ecfa') },
   uZenith: { value: new THREE.Color('#6aaee6') },
@@ -20,7 +22,7 @@ export const G = {
 };
 
 const UNI = `uniform float uFlood; uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt;\n`;
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt;\n${POWER}`;
 // pantulan langit + kilau matahari untuk permukaan mengilap (kaca, air)
 const REFLECT = /* glsl */`
 vec3 skyReflect(vec3 N, out float fres){
@@ -65,10 +67,10 @@ function patch(mat, { vHead = '', vBegin = '', vBody = '', fHead = '', color = '
 const architecture = /* glsl */ `
 uniform sampler2D uWallPBR, uTilePBR;
 ` + BLD_ALBEDO_GLSL + /* glsl */ `
-float winMask, glassLevel, roofAO, rough, bump, metal, zinc, seed;
+float winMask, glassLevel, roofAO, rough, bump, metal, zinc, seed, storeys;
 vec2 windowCell;
 vec3 facade(float id, float H, float kind, vec2 wall, vec3 N, float roof, float style) {
-  seed = id;
+  seed = id; storeys = H;
   vec4 win;
   vec3 P = vec3(vWPos.x, vWPos.y/uHScale, vWPos.z);
   vec3 base = bldWallBase(vec4(id,style,roof,H),-1.,P,win);
@@ -102,9 +104,14 @@ vec3 illumination(vec3 N) {
   float fres;
   vec3 reflection = skyReflect(N, fres);
   float lit = step(hash12(windowCell + seed), mix(.18,.52,glassLevel));
+  float supply = power(vWPos.xz);
+  // Some towers have a generator for a part of their lights.
+  if (supply < .5 && storeys > 40. && hash11(seed*3.7) > .45 && uOutage.w > ${GENERATORS.toFixed(1)} + 5.*hash11(seed*1.9)) {
+    supply = .8; lit *= step(hash12(windowCell*1.7 + seed),.34);
+  }
   vec3 nightColor = mix(vec3(1.,.68,.34),vec3(.79,.89,1.),step(.7,hash11(seed)));
   return winMask * (reflection * (.026 + .24*fres) * (1.-.9*uNight)
-    + nightColor * lit * uNight * .94) + reflection * zinc * .045 * (1.-uNight);
+    + nightColor * lit * uNight * supply * .94) + reflection * zinc * .045 * (1.-uNight);
 }
 float roofType(float h) {
   return h < .38 ? 6. : h < .51 ? 6.1 : h < .64 ? 6.18 : h < .71 ? 6.26 :
@@ -322,8 +329,9 @@ export function roadMaterial(color, kind, layer) {
       vec2 side = vRd.y + vec2(-across, across);
       vec2 pools = exp2(-.008 * (along*along + side*side));
       float pool = mix(pools.x + pools.y, .34, smoothstep(5., 20., fwidth(vRd.x)));
-      totalEmissiveRadiance += uNight * diffuseColor.rgb * vec3(.88,.63,.4) * pool;
-      totalEmissiveRadiance+=uNight*uWet*vec3(.69,.4,.14)*dot(exp2(-.065*along*along-.24*side*side),vec2(1.));
+      float supply = power(vWPos.xz);
+      totalEmissiveRadiance += uNight * supply * diffuseColor.rgb * vec3(.88,.63,.4) * pool;
+      totalEmissiveRadiance+=uNight*supply*uWet*vec3(.69,.4,.14)*dot(exp2(-.065*along*along-.24*side*side),vec2(1.));
       ${water}
     ` : '',
   });
@@ -472,7 +480,7 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     base=mix(base,vec3(.035,.093,.099),river);
     base=mix(base,vec3(.46,.427,.34),artery);
     c=mix(c,base,distant);
-    cityGlow=uNight*distant*(vec3(.05,.042,.032)*artery+vec3(.085,.048,.017)*urban);
+    cityGlow=uNight*power(vWPos.xz)*distant*(vec3(.05,.042,.032)*artery+vec3(.085,.048,.017)*urban);
     diffuseColor.rgb = c;
   }` : /* glsl */`
   {
@@ -546,13 +554,15 @@ export function landmarkMaterial() {
     `,
     surface:'if (role == 1. || role == 3.) { roughnessFactor=.23; metalnessFactor=.38; }',
     emissive:`
+      float supply = power(vWPos.xz);
       if (role == 1.) {
         float f;
         totalEmissiveRadiance += skyReflect(inverseTransformDirection(normal,viewMatrix),f) * .064 * (1.-uNight);
-        totalEmissiveRadiance += vec3(.96,.70,.36)*uNight*step(.71,hash12(floor(uv/vec2(2.55,3.7))));
+        totalEmissiveRadiance += vec3(.96,.70,.36)*uNight*step(.71,hash12(floor(uv/vec2(2.55,3.7))))
+          *(supply<.5 && uOutage.w>${GENERATORS.toFixed(1)}+2. ? .8*step(.6,hash12(floor(uv/vec2(2.55,3.7))+7.3)) : supply);
       }
-      if (role == 3.) totalEmissiveRadiance += vec3(.55,.32,.022)*(.36+uNight);
-      if (role == 4.) totalEmissiveRadiance += diffuseColor.rgb * .37 * uNight;
+      if (role == 3.) totalEmissiveRadiance += vec3(.55,.32,.022)*(.36+uNight*supply);
+      if (role == 4.) totalEmissiveRadiance += diffuseColor.rgb * .37 * uNight * supply;
     `
   });
 }
