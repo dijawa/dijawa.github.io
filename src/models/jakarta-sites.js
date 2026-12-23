@@ -16,13 +16,9 @@ export const groups={mall:'Jakarta · Pusat belanja',office:'Jakarta · Perkanto
 const malls=[
   ['ciputraMall','Mal Ciputra Jakarta (Citraland)','MAL CIPUTRA',31,90,0xe9dccb,0x9c3f4c,'arcade'],
   ['citos','Citos / Cilandak Town Square','CILANDAK TOWN SQUARE',14,0,0xc98a5e,0x8f3526,'brick'],
-  ['artha','Artha Gading Mall','MAL ARTHA GADING',29,-103,0xecdcc0,0xa8703a,'arcade'],
-  ['itcMangdu','ITC Mangga Dua','ITC MANGGA DUA',24,9,0xeceae2,0x1f5ca3,'band'],
   ['wtcMangdu','WTC Mangga Dua','WTC MANGGA DUA',38,102,0xdfe4e6,0x2b6a9c,'screen'],
   ['mangduSquare','Mangga Dua Square','MANGGA DUA SQUARE',34,102,0xe8d1ab,0xb2542f,'arcade'],
-  ['malMangdu','Mal Mangga Dua','MAL MANGGA DUA',22,-171,0xf0e6d2,0xb23a35,'band'],
   ['harcoMangdu','Harco Mangga Dua','HARCO MANGGA DUA',18,0,0xe6e7e4,0x23549b,'boxes'],
-  ['pasarPagi','Pasar Pagi Mangga Dua','PASAR PAGI MANGGA DUA',24,8,0xf0dfbd,0x2f7d5a,'band'],
   ['cempakaMas','ITC Cempaka Mas','ITC CEMPAKA MAS',36,24,0xf1e4c9,0xc0392b,'band'],
   ['bassura','Mall@Bassura','MALL@BASSURA',24,-29,0xf0ede5,0xe0792b,'boxes'],
   ['gpSquare','Green Pramuka Square','GREEN PRAMUKA',16,87,0xeef0e6,0x4c9a43,'garden'],
@@ -36,7 +32,6 @@ const malls=[
   ['tamanPalem','Mall Taman Palem','MALL TAMAN PALEM',25,-98,0xf0dcb6,0x3b7f50,'arcade'],
   ['kramatJati','Lippo Plaza Kramatjati','LIPPO PLAZA',20,-101,0xeee4d3,0x8d6a3c,'band'],
   ['arion','Arion Mall','ARION MALL',20,179,0xe9e5da,0xa33139,'screen'],
-  ['lindeteves','Lindeteves Trade Center','LTC GLODOK',36,-74,0xe5e2d8,0x2a5a8f,'band'],
   ['pejatenPark','The Park','THE PARK PEJATEN',22,-121,0xe0d8c8,0x5f7d43,'garden'],
   ['mgk','Mega Glodok Kemayoran','MGK KEMAYORAN',34,100,0xe9e3d3,0xc23b2e,'boxes'],
   ['plazaKalibata','Plaza Kalibata','PLAZA KALIBATA',18,146,0xefe1c8,0x2e6fa1,'band'],
@@ -148,21 +143,6 @@ const features={
       k.box(0x8f3526,x,h+1.1,s*20,18,2.2,11);
       k.box(0xd9b48a,x,h+2.4,s*20,19,.4,12);
     }
-  },
-  artha(k,p,h){
-    k.shape(vault,0x86aab6,0,h-.2,0,150,24,24);
-    if(k.detail)for(let x=-72;x<=72;x+=9)k.shape(vault,white,x,h-.1,0,.6,24.6,24.6);
-    for(const x of [-78,78])if(p.mask(x,0)){
-      k.shape(drum,0xf3e6cc,x,h+5,0,30,10,30);
-      k.shape(dome,0xa8703a,x,h+10,0,31,16,31);
-      k.light(gold,x,h+19,0,.6,3,.6);
-    }
-  },
-  itcMangdu(k,p,h){
-    // The mapped office wing continues above the trading floors.
-    block(k,76,-6,48,38,24,0xe4e6e2,h);
-    k.box(0x1f5ca3,76,h+25,-6,49,2.6,39);
-    k.text('ITC',76,h+18,13.6,16,0,'#1f5ca3');
   },
   wtcMangdu(k,p,h){
     for(const x of [-62,8,70])if(p.mask(x,0)){
@@ -312,7 +292,7 @@ export function catalog(building,edges,facade,core=false){
   return {mall,office,hospital,flats};
 }
 
-const tops={ciputraMall:60,itcMangdu:36,mangduSquare:44,cempakaMas:38,artha:26,tamini:32};
+const tops={ciputraMall:60,mangduSquare:44,cempakaMas:38,tamini:32};
 function citySite(building,edges,facade){
   const add=catalog(building,edges,facade,true);
   for(const row of malls)add.mall(groups.mall,row,features[row[0]],tops[row[0]]);
@@ -417,54 +397,6 @@ export function swallow(k,x,z,w,d,y,r){
     k.beam(0x65321f,[x+j,y+r,z],[x+j,y+.12,z+s*(d/2+1.1)],.11);
 }
 
-// Green Central City wraps the relocated wings of the 19th-century mansion.
-function candraNaya(site,outline){
-  const p=outline('centralCity');
-  site(groups.culture,'candraNaya','Candra Naya old Chinese house','culture',p.x,p.z,p.angle,96,28,134,k=>{
-    const {box,detail}=k;
-    box(0xb9b1a3,0,.35,0,184,.7,46);
-    // Open court from u=-14 to 40; podiums and towers stand on both sides.
-    for(const [u,w,towers] of [[-54,74,[[-72,27,104],[-36,27,104]]],[67,48,[[69,42,121]]]]){
-      block(k,u,0,w,45,19,0xd9d5ca,.7);
-      for(const [x,tw,h] of towers){
-        block(k,x,0,tw,30,h-19,0xe5e1d6,19.7);
-        box(0x4c7d5c,x,h+2,0,tw*.6,3.4,16);
-        for(const s of [-1,1])box(0x4c7d5c,x+s*tw*.46,(h+20)/2,0,1.4,h-20,30.8);
-      }
-    }
-    k.text('GREEN CENTRAL CITY',91.4,14,0,26,pi/2,'#3c6a4b');
-    // Main hall, two side wings and the rear pavilion around small courts.
-    const hall=(x,z,w,d,h,r,front)=>{
-      box(0xf3ead6,x,.7+h/2,z,w,h,d);
-      box(0x7c2f22,x,1.2,z,w+.4,1,d+.4);
-      if(front)for(let i=0;i<=5;i++){
-        const u=x+(i/5-.5)*(w-1.4);
-        k.shape(drum,0x8e2a1e,u,.7+h/2,z+front*(d/2+2),.7,h,.7);
-        if(i<5&&detail)box(0x5b2a1d,u+(w-1.4)/10,2.6,z+front*(d/2+.1),2.2,3.4,.2);
-      }
-      swallow(k,x,z+(front||0)*1,w,d+(front?3.6:0),.7+h,r);
-    };
-    // The ridge runs across the block, so the hall faces Jalan Gajah Mada.
-    const yard=k.frame(13,0,0);
-    yard(0xc9b99c,0,.75,0,52,.12,44);
-    hall(12,-15.5,34,7,4.2,2.6,1);
-    hall(12,15.5,34,7,4.2,2.6,-1);
-    hall(10,0,24,12,5.6,4.4,0);
-    for(let i=0;i<=4;i++)k.shape(drum,0x8e2a1e,24,3.4,(i-2)*2.7,.7,5.4,.7);
-    box(0x5b2a1d,22.1,3,0,.3,4,3.4);
-    box(0x8d2b20,22.4,5.6,0,.5,.9,5);
-    k.text('CANDRA NAYA',22.8,5.6,0,5,pi/2,'#5b1f17');
-    hall(-8,0,8,20,3.6,2.4,0);
-    if(!detail)return;
-    for(const z of [-4,4]){
-      k.light(0xe34a35,24.6,5.1,z,.8,1,.8);
-      k.shape(foliage,0x4f7f43,33,1.9,z*2,2.4,2.2,2.4);
-    }
-    box(0x7fa7a4,32,.95,0,7,.2,5);
-    k.tree(35,9,7);k.tree(35,-9,7);
-  },{core:true,zoom:128,bearing:13,pitch:46,mask:p.mask});
-}
-
 function jiexpo(building,edges){
   building(groups.culture,'jiexpoTheatre','JIExpo Convention Centre & Theatre','culture','JIEXPO THEATRE',0x8b9ba4,0xc39a56,34,96*rad,
     {extra:14,core:true,roof:0xd5d7d5,camera:{zoom:150,pitch:31},draw(k,p,h){
@@ -479,23 +411,6 @@ function jiexpo(building,edges){
       k.box(0x5d6b73,0,h+4,-6,38,8,24);
       k.box(0xc39a56,0,h+8.3,-6,39,.7,25);
     }});
-  for(const [id,name,bearing] of [['jiexpoHallA','Jakarta International Expo',11],['jiexpoHallB','',100],['jiexpoHallC','',100],['jiexpoHallD','',92]])
-    building(groups.culture,id,name,'culture',name?'JIEXPO KEMAYORAN':'JIEXPO',0xe5e8e8,0x1f64a8,14,bearing*rad,
-      {extra:12,core:true,roof:0xd8dcdc,camera:{zoom:330,pitch:38},draw(k,p,h){
-        // Column-free exhibition bays below a row of shallow barrel roofs.
-        const n=Math.max(3,Math.round(p.w/24)),span=p.w*.9/n;
-        for(let i=0;i<n;i++){
-          const x=(i-(n-1)/2)*span;
-          if(!p.mask(x,0)||!p.mask(x,p.d*.3)||!p.mask(x,-p.d*.3))continue;
-          k.shape(vault,i%2?0xf1f3f2:0xdfe5e7,x,h-.3,0,p.d*.8,9,span,pi/2);
-          k.box(0x1f64a8,x+span/2,h+.6,0,.8,1.2,p.d*.8);
-        }
-        rhythm(edges,p.paths[0],k,12,(face,m,len)=>{
-          if(len<14)return;
-          face(0x1f64a8,0,h-1.4,.6,len,1.8,.8);
-          if(k.detail)for(let i=0;i<m;i++)face(0x8d9aa0,((i+.5)/m-.5)*len,3,.5,7.4,5.4,.4);
-        });
-      }});
 }
 
 // Taman Ismail Marzuki after the 2022 renovation, as one group of buildings.
@@ -566,7 +481,6 @@ export function jakartaSites({site,building,outline,shell,edges,facade}){
   tzuChi(building);
   southQuarter(site,building,edges);
   saidah(building,edges);
-  candraNaya(site,outline);
   jiexpo(building,edges);
   marzuki(site,outline,shell,edges);
 }

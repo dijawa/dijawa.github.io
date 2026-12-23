@@ -8,6 +8,7 @@ import { pertaminaSites } from './pertamina.js';
 import { bumnSites } from './bumn/index.js';
 import { mountPlans } from './bumn/kit.js';
 import { bsdLandmarks } from './bsd-landmarks.js';
+import { around, inJakarta } from './kawasan/index.js';
 import { serpongLandmarks } from './serpong-landmarks.js';
 import { landmarks as pikLandmarks, pikGroup } from './pik.js';
 import { bodetabekSites } from './bodetabek-sites.js';
@@ -380,16 +381,6 @@ function mallFront(k,plan,h,entry){
   }
   k.shape(vault,0x7a9ba9,0,h,0,plan.w*.15,6,plan.d*.62);
 }
-function revo(k,plan,h,entry){
-  const {x,z,yaw}=entry;
-  const side=k.frame(x,z,yaw);
-  for(let j=-7;j<=7;j++){
-    side(j%2?0xb34130:0xf3632d,j*2.25,15,1.1+Math.cos(j*.52),2.16,10,2.4);
-    side(white,j*2.25,21+Math.cos(j*.5),1.3,2.33,1,3.2);
-  }
-  for(const t of [-1,1])side(0x494b4d,t*18,13,1,2.4,17,3.8);
-}
-
 const bsd='Tangerang Selatan dan BSD',dep='Depok',bog='Bogor',tng='Tangerang',bks='Bekasi';
 bsdSites(bsd,site,entrances,outline,shell,edges);
 building(bsd,'iceBsd','Indonesia Convention Exhibition · ICE BSD','culture','ICE',0x82a1ac,0x365979,12,pi*1.5,
@@ -411,20 +402,10 @@ building(tng,'medicine','Fakultas Kedokteran UPH','campus','FK UPH',0xd6e0e1,0x3
 building(tng,'citra','Citra Raya · Pusat belanja Cikupa','mall','CITRA RAYA',0xebd6bc,0x3365a3,13,0,{roof:0x8d9fab});
 building(tng,'amaris','Amaris Hotel Citra Raya','hotel','AMARIS',0xebe5d8,0xc44537,25,0,{draw:fins});
 
-building(bks,'pakuwon','Pakuwon Mall Bekasi','mall','PAKUWON MALL',0xd9c3ac,0x906044,44,-1.2,
-  {draw:roofGarden,camera:{zoom:306,pitch:40}});
-for(const id of ['tpa','tpb'])building(bks,id,'','apartments','',0xe5daca,0x89725d,147);
-building(bks,'revo','Revo Town · Bekasi','mall','REVO TOWN',0xebe2d5,0xbb442d,22,-pi/2,{draw:revo});
-building(bks,'metropolitan','Metropolitan Mall Bekasi · Kalimalang','mall','METROPOLITAN',0xe9e6d9,0x31647e,19,pi);
-building(bks,'horison','Hotel Horison Bekasi · Kalimalang','hotel','HORISON',0xe4cfb8,0x766052,37,pi);
-for(let i=0;i<10;i++)building(bks,'meik'+i,i===4?'Meikarta · Lippo Cikarang':'','apartments',i===4?'MEIKARTA':'',
-  i%2?0xd8d7cd:0xe6ddd2,i%3?0x536579:0x947056,0,0,{camera:{zoom:435,bearing:29,pitch:44}});
-
 building(bog,'ipb','IPB University · Rektorat Dramaga','campus','IPB UNIVERSITY',0xf0e5ca,0x26558a,19,pi,{draw:fins});
 building(bog,'ipbLibrary','Perpustakaan IPB Dramaga','campus','PERPUSTAKAAN',0xe4dbcb,0x445c76,11);
 building(bog,'ipbGym','Gymnasium IPB','campus','IPB',0xcbd5dd,0x2a5f8b,12,0,
   {draw:(k,p,h)=>k.shape(vault,0x98aaba,0,h-.1,0,p.w,p.d*.28,p.d),extra:8});
-building(bog,'ipbBaranang','IPB · Kampus Baranangsiang','campus','IPB',0xf0e6d4,0x824731,12,1.55,{roof:tile});
 building(bog,'resort','Novotel Bogor Golf Resort','hotel','NOVOTEL',0xe2c9ac,0x633d30,15,0,{extra:8,draw:pitched});
 for(const wing of ['resort2','resort3','resort4'])
   building(bog,wing,'','hotel','',0xe7d4b6,0x623c2c,9,0,{extra:8,draw:pitched});
@@ -450,46 +431,6 @@ building(dep,'wiyata','Hotel Bumi Wiyata · Margonda','hotel','BUMI WIYATA',0xed
 building(dep,'wiyata2','','hotel','',0xe7d6be,0x754a38,12,0,{extra:8,draw:pitched});
 building(bog,'jungleGate','JungleLand · Gerbang utama','culture','JUNGLELAND',0xd6ad7d,0x8d482a,11,.55,{roof:tile});
 
-// Roof lines sampled in metres from the high-resolution Jakarta meshes.
-// Preserve the existing tower and its podium at both detail levels.
-const mori=[[40.5,10.3],[39.6,16.5],[35.5,19.6],[-41,19.6],[-39.8,-8.3],[-36.5,-12.4],[-32.4,-13.7],[-32.3,-19.6],[-7.8,-19.6],[-7.6,-13.3],[3.7,-10.3],[5.6,-5],[41,-4.4]]
-  // The detailed tower has a slightly wider cornice than the mapped outline.
-  .map(([u,v])=>[u*1.015,v*1.065]).reverse();
-const crowns=[
-  ['astra','Menara Astra · Sudirman',-1526,2864,261,0xa0e8ff,'ASTRA',
-    [[-18,-29.5],[-24,-28],[-32,-24],[-38,-18],[-42,-10],[-43,-2],[-42,6],[-38,14],[-32,20],[-24,24],[17,30],[23,29],[31,25],[37,19],[41,11],[42,3],[41,-6],[37,-13],[31,-19],[23,-23]]],
-  ['gama','Gama Tower · Kuningan',-143,4729,286,0xffd18a,'',
-    Array.from({length:24},(_,i)=>[16*Math.sin(i*pi/12),16*Math.cos(i*pi/12)])],
-  ['sahid','Sahid Sudirman Center',-1829,3281,261,0xb2e0f3,'SAHID',
-    [[25,-25],[-28,-22],[-25,25],[27,22]]],
-  ['mandarin','Mandarin Oriental · Thamrin',-1268,1657,115,0xffce70,'MANDARIN ORIENTAL',
-    [[9,-23],[-20,-4],[-20,6],[11,24],[20,18],[19,-18]]],
-  ['mori','Jakarta Mori Tower · Sudirman',-2206.7,3897.7,268,0xd8efff,'JAKARTA MORI TOWER',
-    mori],
-  ['thamrin','Menara Thamrin',-1427,486,94,0xc4e1ef,'MENARA THAMRIN',
-    [[9,-22],[-20,-20],[-30,-15],[-30,-9],[-19,11],[-15,14],[9,22]]]
-];
-for(const [id,name,x,z,h,tint,title,points] of crowns){
-  const path=points.map(([u,v])=>new THREE.Vector2(u,v)).reverse();
-  site('Jakarta',id,name,id==='mandarin'?'hotel':'office',x,z,id==='mori'?.6788:0,46,33,h+21,k=>{
-    let best;
-    edges(path,(p,q,len,a,b,yaw)=>{
-      const lit=k.frame(a,b,yaw,true);
-      lit(tint,0,h+.28,.18,len+.22,.54,.42);
-      if(k.detail){
-        k.frame(a,b,yaw)(slate,0,h-.31,.06,len+.14,.48,.55);
-        if(id==='gama')lit(tint,0,h-1,.31,.25,2.8,.3);
-      }
-      if(!best||len>best.len)best={a,b,yaw,len};
-    });
-    if(title){
-      const {a,b,yaw,len}=best,w=Math.min(id==='mori'?34:21,len*.75),y=h-(id==='mori'?7:2);
-      k.frame(a,b,yaw)(0x234457,0,y,.68,w,w*.17,.72);
-      k.text(title,a+Math.sin(yaw)*1.5,y,b+Math.cos(yaw)*1.5,w,yaw);
-    }
-    if(id==='gama')k.light(0xff4539,0,306,0,.76,.74,.76);
-  },{overlay:true,scaled:true,pitch:28,bearing:id==='thamrin'?110:18});
-}
 excursions(site,entrances);
 citySites(building,edges,roofGarden);
 recreation(site,entrances);
@@ -498,6 +439,8 @@ pertaminaSites({site});
 bumnSites({site,outline});
 mountPlans(bsdLandmarks.map(o=>({...o,group:bsd})),{site,outline},false);
 mountPlans(serpongLandmarks,{site,outline},false);
+mountPlans(inJakarta,{site,outline},true);
+mountPlans(around,{site,outline},false);
 mountPlans(pikLandmarks.map(o=>({...o,group:pikGroup})),{site,outline},false);
 bodetabekSites({site,building,outline,edges,facade});
 for(const add of [iconSites,transitSites,healthSites,retailSites,staySites])add({site,building,outline,edges,facade});

@@ -22,7 +22,6 @@ const schemes=[
   [jkt,'centralPik','Central Market PIK','CENTRAL MARKET',11,-46,0xe0c5a1,0x406048,'garden'],
   [jkt,'puri','Lippo Mall Puri 2','LIPPO MALL PURI',24,-90,0xd9cbbb,0x947348,'screen'],
   [jkt,'puriOne','Lippo Mall Puri 1','LIPPO MALL PURI',23,-90,0xe9dfd0,0x947348,'band'],
-  [jkt,'moi','Mall of Indonesia · Kelapa Gading','MALL OF INDONESIA',30,154,0xf6dec1,0x925044,'arcade'],
   [jkt,'emporium','Emporium Pluit Mall','EMPORIUM PLUIT',23,88,0xf2ddba,0x763942,'wave'],
   [jkt,'blokm','Blok M Square','BLOK M SQUARE',26,175,0xe9d9b2,0xb74d38,'arcade'],
   [jkt,'spark','Senayan Park · SPARK','SENAYAN PARK',15,12,0xdad7ca,0x725a45,'garden'],
@@ -33,13 +32,8 @@ const schemes=[
   [jkt,'bySea','By The Sea · Golf Island PIK 1','BY THE SEA',7,-10,0xe2d0b8,0x477570,'dining'],
 
   [bog,'royal','Royal Safari Garden · Cisarua','ROYAL SAFARI GARDEN',12,0,0xdbb784,0x65523a,'heritage','hotel'],
-  [bog,'zoologi','Museum Zoologi Bogor','MUSEUM ZOOLOGI',8,45,0xf0ead6,0x496359,'heritage','culture'],
-  [bog,'btm','Bogor Trade Mall · BTM','BTM',23,45,0xead9bc,0xb65231,'band'],
   [bog,'boxies','Boxies 123 Mall','BOXIES 123',18,98,0xafb5b4,0xc85e28,'boxes'],
-  [bog,'keboen','Lippo Plaza Keboen Raya Bogor','LIPPO PLAZA',18,-75,0xf1e7d4,0x766045,'terrace'],
   [bog,'kotaWisata','Living World Kota Wisata','LIVING WORLD',19,-73,0xe3d4bf,0x426747,'garden'],
-  [bog,'aeonSentul','AEON Mall Sentul City','AEON MALL',22,-4,0xf1eae9,0xb42a75,'wave'],
-  [bog,'bellanova','Bellanova Country Mall · Sentul','BELLANOVA',14,150,0xe4c6a3,0x794636,'arcade'],
   [bog,'alanaSentul','The Alana Hotel · Sentul City','THE ALANA',30,28,0xcdbcac,0x6a5444,'hotel','hotel'],
 
   [dep,'pesona','Pesona Square Depok','PESONA SQUARE',22,179,0xe5dcca,0x96573d,'wave'],
@@ -49,16 +43,7 @@ const schemes=[
   [dep,'thohir','Masjid At-Thohir · Tapos','AT-THOHIR',10,63,0xf9f8ef,0x847454,'mosque','culture'],
   [dep,'gdc','Grand Depok City · Pertokoan dan perumahan','GRAND DEPOK CITY',9,24,0xf4e7d0,0x427158,'dining','market'],
 
-  [bks,'mega','Mega Bekasi Hypermall','MEGA BEKASI',19,-103,0xe6cd9e,0xae5033,'boxes'],
-  [bks,'cyber','Bekasi Cyber Park','BEKASI CYBER PARK',19,12,0xdde2e1,0x275d8e,'screen'],
-  [bks,'lwGrand','Living World Grand Wisata Tambun','LIVING WORLD',17,-169,0xe4c9a9,0x4b653a,'garden'],
-  [bks,'transPark','Trans Park Mall Juanda Bekasi','TRANS PARK',19,137,0xede7d9,0x8d373a,'wave'],
-  [bks,'lagoon','Lagoon Avenue Bekasi','LAGOON AVENUE',14,112,0xe0ded2,0x356474,'terrace'],
-  [bks,'lippoCik','Mall Lippo Cikarang','MAL LIPPO CIKARANG',14,46,0xefe3c9,0x995239,'arcade'],
-  [bks,'hollywood','Hollywood Junction · Jababeka','HOLLYWOOD JUNCTION',9,-23,0xdc9e65,0x7f3028,'dining'],
-  [bks,'livingJab','Living Plaza Jababeka · Cikarang','LIVING PLAZA',13,0,0xe3ded0,0xb63626,'boxes'],
-  [bks,'president','President University · Kota Jababeka','PRESIDENT UNIVERSITY',18,172,0xeee2be,0x254e70,'screen','campus'],
-  [bks,'javaPalace','Java Palace Hotel · Jababeka','JAVA PALACE',37,0,0xe6d9c6,0x69553c,'hotel','hotel']
+  [bks,'hollywood','Hollywood Junction · Jababeka','HOLLYWOOD JUNCTION',9,-23,0xdc9e65,0x7f3028,'dining']
 ];
 
 function mosque(k){
@@ -224,17 +209,14 @@ export function citySites(building,edges,roofGarden){
   for(const [region,id,h,kind,paint,accent] of [
     [tng,'tangWest',22,'mall',0xdac2a7,brick],
     [tng,'tangSouth',19,'mall',0xdfcdba,brick],
-    [jkt,'setuHall',8,'culture',white,0x43633b],
-    [bks,'presidentNorth',14,'campus',0xeee2be,blue],
-    [bks,'presidentEast',11,'campus',0xeee2be,blue],
-    [bks,'presidentSouth',10,'campus',0xeee2be,blue]
+    [jkt,'setuHall',8,'culture',white,0x43633b]
   ])building(region,id,'',kind,'',paint,accent,h);
 
   for(const [region,prefix,kind,paint,accent] of [
     [bsd,'eastWing','mall',0xedd7bc,wood],[jkt,'seaShop','mall',white,0x3a605b],
     [bsd,'navaTower','apartments',0xd9d4bd,0x73624a],[bsd,'navaHome','house',0xece2d6,steel],
     [dep,'gdcHome','house',0xead6bd,brick],
-    [bks,'meikEast','apartments',0xd3cbc2,0x7b6049],[tng,'tokyo','apartments',0xefe3d2,0x6e7883],
+    [tng,'tokyo','apartments',0xefe3d2,0x6e7883],
     [bog,'resortWing','house',0xe4c69b,wood]
   ]){
     for(const id of Object.keys(footprints).filter(n=>n.startsWith(prefix))){

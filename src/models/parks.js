@@ -349,31 +349,6 @@ function farm(k){
   text('SCIENTIA SQUARE PARK',6,5,55,29,0,'#477636');
 }
 
-function garden(k,id){
-  const {box,shape,building,text}=k;
-  if(id==='lawang'){
-    for(let i=0;i<3;i++)box(0xc9c5b6,0,.6+i*.3,0,59-i, .38,8-i*1.4);
-    for(let i=0;i<10;i++){
-      const x=(i-4.5)*6;
-      box(white,x,2,0,2.7,2,2.7);
-      shape(drum,white,x,6,0,1.7,7,1.7);
-      box(white,x,9.7,0,2.9,1,2.9);
-    }
-    box(white,0,11,0,57,2.3,3);
-    box(0xe9dcbc,0,12.4,0,58,.55,3.5);
-    text('LAWANG SALAPAN',0,11,1.54,14,0,'#867c69');
-  }else{
-    for(let i=-1;i<=1;i++){
-      const x=i*18;
-      building(x,0,16,31,6,white,null);
-      shape(hip,0x699e9c,x,9,0,17,6,32);
-      for(let j=-5;j<=5;j++)box(white,x+j*1.42,3.5,15.7,.31,6,.4);
-    }
-    text('GRIYA ANGGREK',0,5,16.1,14,0,'#476f56');
-    for(let i=-6;i<=6;i++)for(let j=0;j<3;j++)shape(ball,[0xe07baf,0xf6bd54,0xb884d2][j],i*4,1.6,21+j*3,3.4,2,2.8);
-  }
-}
-
 // Same local frame as the other landmarks. Camera-only overviews must not
 // clear any surrounding buildings, particularly around the two large lakes.
 export const parkViews={
@@ -402,7 +377,5 @@ export const parkSites=[
   ['pelikan','Danau Pelikan · Ragunan',-1467,14176,0,43,50,14,zoo],
   ['ragunanGate','Gerbang Utara Ragunan',-1651,13841,Math.PI,43,15,15,zoo],
   ['scientia','Scientia Square Park · Serpong',-24348,8404,-.31,88,57,17,farm],
-  ['aviary','Aviary Park Indonesia · Bintaro',-10509,10550,0,65,106,28,birdPark],
-  ['lawang','Lawang Salapan · Bogor',-3366,46435,.65,30,5,14,garden],
-  ['anggrek','Griya Anggrek · Kebun Raya Bogor',-3529,45790,0,29,29,15,garden]
+  ['aviary','Aviary Park Indonesia · Bintaro',-10509,10550,0,65,106,28,birdPark]
 ];

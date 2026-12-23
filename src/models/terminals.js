@@ -1,5 +1,6 @@
 import { apron } from './airfield.js';
 ﻿import * as THREE from 'three';
+import { glow, wordmark } from './bumn/kit.js';
 
 const silver=0xd7dddf,white=0xf2f0e6,glass=0x315468,red=0xa34d30,steps=0x9da3a3;
 const roof=new THREE.ConeGeometry(.7071,1,4).rotateY(Math.PI/4);
@@ -28,7 +29,7 @@ export const stations={
   'Serpong':['serpongRail',0x446c90,148,'gable',1],
   'Rawa Buntu':['rawaRail',0x728952,156,'bridge',1],
   'Sudimara':['sudimaraRail',0xa56031,126,'gable',1],
-  'Bekasi':['bekasiRail',0x316782,184,'bridge',-1],
+  'Bekasi':['bekasiRail',0xd9532c,184,'bridge',-1,{at:46,wide:86,depth:44}],
   'Cikarang':['cikarangRail',0x436c9a,174,'vault',1],
   'Rangkasbitung':['rangkasRail',0x306278,188,'vault',-1],
   'Bandara Soekarno-Hatta':['airportRail',0x3e899d,152,'airport',1],
@@ -107,6 +108,51 @@ function lrtStation(k,name,accent,length,side,{at=0,bend}){
   text('STASIUN LRT '+name.toUpperCase(),at+7,15.4,side*8.3,19,side<0?Math.PI:0,'#b93a33');
 }
 
+// Bekasi: a wide concourse above all tracks, east of the middle of the
+// platforms, under one long wave of silver roof with four skylight strips.
+const wave=(()=>{
+  const n=20,y=t=>4.6*Math.sin(Math.PI*Math.min(1,t*.8+.12))+.35*Math.cos(t*8*Math.PI),top=Array.from({length:n+1},(_,i)=>new THREE.Vector2(i/n-.5,y(i/n)));
+  const shape=new THREE.Shape([...top,...top.slice().reverse().map(p=>new THREE.Vector2(p.x,p.y-.8))]);
+  return Object.assign(new THREE.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateY(Math.PI/2),{height:y});
+})();
+function bekasiHall(k){
+  const {box,shape,beam,detail,m}=k,u=48,v=-11.5,w=60,d=55,orange=0xd9532c;
+  box(0xb9bdbb,u,8.7,v,w,1,d);
+  for(const s of [-1,1]){
+    box(0xe9ebe8,u,10.4,v+s*d/2,w,2.6,.6);box(0xe9ebe8,u+s*w/2,10.4,v,.6,2.6,d);
+    box(orange,u,9,v+s*(d/2+.1),w,.5,.7);
+    // Glazed upper wall, lit from inside at night.
+    const face=m.frame(u,v,s>0?0:Math.PI),n=detail?12:4;
+    for(let i=0;i<n;i++)face(glass,((i+.5)/n-.5)*w,13.2,d/2-.3,w/n-.5,3.2,.3);
+    m.frame(u,v,s>0?0:Math.PI,6)(0xf0d9a4,0,13.2,d/2-.7,w-1,2.6,.2);
+    glow(k,{x:u,z:v+s*(d/2-.12),yaw:s>0?0:Math.PI},0,11.9,0,w-1,2.7,15);
+    glow(k,{x:u+s*(w/2-.12),z:v,yaw:s*Math.PI/2},0,11.9,0,d-1,2.7,14);
+    const end=m.frame(u,v,s*Math.PI/2);
+    for(let i=0;i<n;i++)end(glass,((i+.5)/n-.5)*d,13.2,w/2-.3,d/n-.5,3.2,.3);
+  }
+  shape(wave,0xcfd3d2,u,14.6,v,w+7,1,d+8);
+  for(const t of [.2,.42,.58,.8]){
+    const y=14.9+wave.height(t),z=v-(t-.5)*(d+8);
+    box(glass,u,y,z,34,.7,1.9);
+    // The hall lights shine through the panes after dark.
+    const j=m.next;m.c.setHex(glass);
+    for(const [a,b] of [[0,1],[1,1],[1,0],[0,0]])m.vertex(u+(a-.5)*33.4,y+.37,z+(b-.5)*1.6,a*17,.5,2);
+    m.indices.push(j,j+1,j+2,j,j+2,j+3);
+  }
+  // Columns only between the tracks and along both edges.
+  for(const z of [-37,-7.7,7.7,15.2])for(let i=0;i<(detail?6:3);i++){
+    const x=u-w/2+2+i*(w-4)/(detail?5:2);box(silver,x,4.3,z,1,8.4,1);
+  }
+  if(detail)for(let i=0;i<7;i++)for(const s of [-1,1]){const x=u+(i/6-.5)*(w-2),z=v+s*(d/2+.4);beam(white,[x,9,z],[x,14.6,z+s*2.6],.22);}
+  // Stair from the forecourt, between orange pylons under its own canopy.
+  const z=-36;
+  for(let i=0;i<9;i++)box(steps,16-i*2,8-i*.95,z,2.1,.9,7);
+  for(const s of [-1,1]){beam(silver,[17,10,z+s*3.6],[-1,1.6,z+s*3.6],.16);box(orange,-2.6,4,z+s*4.3,1.6,8,1.4);}
+  box(white,-2.6,7.4,z,1.2,1.2,7.4);beam(silver,[-6,9,z],[18,14,z],.5);
+  for(let i=0;i<8;i++)box(0xdde0de,-4+i*2.9,9.8+i*.62,z,3,.35,10);
+  for(const s of [-1,1])wordmark({...k,detail:true},'STASIUN BEKASI',u,11.2,v+s*(d/2+.8),3,s>0?0:Math.PI,'#d0321c');
+}
+
 export function station(k,id){
   const {box,shape,building,text,detail,frame}=k;
   const [name,[,accent,length,style,side,opt={}]]=Object.entries(stations).find(([,p])=>p[0]===id);
@@ -141,6 +187,7 @@ export function station(k,id){
       box(accent,i,2.84,6.5*s,2,.8,.61);
     }
   }
+  if(id==='bekasiRail')return bekasiHall(k);
   // The two carriageways of the Tanah Abang flyover pass diagonally above
   // the centre of the platforms. Keep the upper hall entirely to one side.
   if(id==='abangRail'){

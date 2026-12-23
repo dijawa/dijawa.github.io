@@ -65,39 +65,6 @@ function kit(m,detail){
   return {m,box,light:m.frame(0,0,0,true),beam,shape,building,tree,lake,text,detail,frame:m.frame,actor};
 }
 
-function heritage(k,id){
-  const {box,building,shape,text,detail}=k;
-  if(id==='bahari'){
-    for(let i=-1;i<=1;i++){
-      building(0,i*20,114-Math.abs(i)*17,14,9,0xe3dac6,0x9e432d);
-      for(let j=-4;j<=4;j++)box(0x42645b,j*10,2.6,i*20+7.4,3.3,4,.4);
-    }
-    building(52,19,11,12,18);
-    return;
-  }
-  const bank=id==='bank';
-  const w=bank?78:99,h=bank?16:13;
-  box(0xb5ad9b,0,.65,0,w+4,.7,79);
-  building(0,0,w,bank?21:25,h,ivory,bank?0x747e75:tile);
-  for(const s of [-1,1]){
-    building(s*(w/2-7),-22,14,35,h-1,ivory,bank?0x747e75:tile);
-    if(bank)building(s*(w/2-7),6,17,18,18,ivory,0x6c7a72);
-  }
-  if(bank)building(0,-38,w,13,14,ivory,0x626e68);
-  box(ivory,0,h*.5,12,23,h,5);
-  box(0x405850,0,h*.46,14.6,18,h*.85,.4);
-  for(let i=-3;i<=3;i++)shape(drum,ivory,i*3.3,h*.46,15.4,1.1,h*.92,1.1);
-  box(ivory,0,h,15,24,1.6,4);
-  shape(hip,ivory,0,h+2.9,14,24,5,5);
-  if(!bank){
-    shape(drum,ivory,0,24,0,6,8,6);
-    shape(dome,0x344b4e,0,28,0,7,7,7);
-    shape(spire,brass,0,34,0,1,6,1);
-    if(detail)for(let i=-4;i<=4;i++)box(0x2f5448,i*9,2.8,12.9,3.5,5,.55);
-  }
-  text(bank?'BANK INDONESIA':'MUSEUM SEJARAH JAKARTA',0,h,17.1,13);
-}
-
 export function wheel(k,x,z,r){
   const {shape,beam,box,detail}=k,y=r+5;
   for(const s of [-1,1]){
@@ -230,4 +197,4 @@ export function destination(site,detail){
   g.rotation.y=site.angle;
   return g;
 }
-export {heritage,leisure,campus,hotel};
+export {leisure,campus,hotel,kit};

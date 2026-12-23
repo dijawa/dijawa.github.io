@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { venueBuilding } from './venues.js';
 import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
-import { destination, heritage, leisure, campus, hotel } from './destinations.js';
+import { destination, leisure, campus, hotel } from './destinations.js';
 import { station, stations, terminal, depot } from './terminals.js';
 import { islandBridge, parkSites, parkViews } from './parks.js';
 import { ancolSites, gondola, reserveGarden } from './ancol.js';
@@ -17,9 +17,6 @@ import { airportStrip, flightViews, halimStrip } from './flights.js';
 // Centre and rotation in scene metres/radians, half extents, maximum height.
 // Keep each site independent of the tile containing the centre of the camera.
 const landmarks=[
-  ['fatahillah','Museum Sejarah Jakarta · Fatahillah, Kota Tua',-2410,-5077.5,Math.PI+.234,53,40,38,heritage],
-  ['bank','Museum Bank Indonesia',-2474,-4864,1.837,43,45,26,heritage],
-  ['bahari','Museum Bahari',-2975.5,-6025,2.338,62,29,26,heritage],
   ['keong','Keong Emas · TMII',6180.5,13624.5,-.098,40,25,40,leisure],
   ['elephants','Area Gajah · Ragunan',-1489,14395,0,72,53,19,leisure],
   ['pagoda','Pagoda Pantjoran Chinatown PIK',-10315,-10184,0,18,18,49,leisure],
@@ -44,15 +41,11 @@ const landmarks=[
 
 const malls=[
   ['bintaroPlaza','Plaza Bintaro Jaya',-10324,10114,212],
-  ['galaxyPark','Grand Galaxy Park',15170,9905,228],
   ['qbig','QBig',-22020,11415,358],
   ['supermal','Supermall Karawaci',-25224,5033,480],
   ['bx1','Bintaro Xchange Mall 1',-11858,11550,218],
   ['bx2','Bintaro Xchange Mall 2',-11729,11555,208],
-  ['smb','Summarecon Mall Bekasi',18362,4955,385],
-  ['grandMetro','Grand Metropolitan',16556,7534,235],
   ['tsm','Trans Studio Mall Cibubur',7441,21389,338],
-  ['botani','Botani Square',-3078,46444,243],
   ['ccm1','Cibinong City Mall 1',800,33481,290],
   ['ccm2','Cibinong City Mall 2',647,33481,234],
   ['pullman','Pullman Ciawi Vimala Hills Resort',3625,53581,144],
@@ -161,6 +154,7 @@ export function siteCatalog(network){
   jumps.get('aviary').view=[-10509,10549,205,67,47,4];
   jumps.get('scientia').view=[-24348,8404,168,-9,49,3];
   jumps.get('landsEnd').view=[-13580,-13310,241,119,36,5];
+  jumps.get('office-bogor').view.splice(2,3,84,66,26);
   // Align elongated sites with the portrait screen. Heights leave room for
   // the search bar and two rows of controls at the bottom.
   for(const [id,height,bearing,elevation] of [
@@ -179,6 +173,11 @@ export function siteCatalog(network){
     site.reserveGarden=reserveGarden[site.id];
     jumps.get(site.id).group='Ancol';
   }
+  // The hotel stands inside the south-west corner of the theme park.
+  const park=sites.find(s=>s.id==='dufan'),lot=park.contains;
+  park.contains=(x,z,...rest)=>lot(x,z,...rest) && x>-556 && !(x<-365 && z>-6172);
+  jumps.get('dufan').view=[-300,-6325,400,18,42,4];
+  jumps.get('atlantis').view=[455,-6280,300,-35,42,3];
   jumps.set('ecopark',{name:'Allianz Ecopark Ancol',group:'Ancol',view:[132,-6150,415,12,59,1]});
   jumps.get('pantaiAncol').view=[1390,-6820,410,166,46,3];
   sites.find(s=>s.id==='pantaiAncol').contains=(x,z)=>
@@ -194,7 +193,7 @@ export function siteCatalog(network){
     for(let i=0;i<outline.length;i+=2)site.bounds.expandByPoint(new THREE.Vector3(outline[i],0,outline[i+1]));
     site.bounds.expandByScalar(12);
     site.plan=[0,'mall',-1,h,rings,center];
-    jump(id,name,'mall',x,z,name.includes('Kelapa')?410:287,designs[name][4]+18,39,h*.5);
+    jump(id,name,'mall',x,z,287,designs[name][4]+18,39,h*.5);
   }
   for(const [id,name,x,z,height] of malls)
     jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);

@@ -317,30 +317,6 @@ function promenade(k){
   box(steel,0,2.15,1.62,8,2.9,.56);
 }
 
-function barkah(k){
-  const {shape,box,light}=k;
-  box(0xe8dbc3,0,6,0,45,12,41);
-  box(0x537169,0,12,0,47,1,43);
-  shape(drum,0xe3c997,0,14,0,27,4,27);
-  shape(dome,0x476553,0,15.6,0,29,27,29);
-  shape(cone,yellow,0,31,0,1.6,6,1.6);
-  for(const x of [-21,21])for(const z of [-19,19]){
-    shape(drum,0xe9d9b6,x,18,z,4.6,36,4.6);
-    for(const h of [18,28,35]){
-      shape(drum,0x496653,x,h,z,6.3,1.3,6.3);
-      light(0xffcd69,x,h+.88,z,4.9,.27,4.9);
-    }
-    shape(dome,0x44624e,x,36,z,5.6,9,5.6);
-    shape(cone,yellow,x,42,z,.89,4,.89);
-  }
-  for(let j=-3;j<=3;j++){
-    box(0x32564d,j*5,4,20.6,4.2,7,.56);
-    shape(dome,0x32564d,j*5,7.4,20.66,4.2,5,.58);
-    light(0xffc46f,j*5,6,21,.51,1.3,.34);
-  }
-  k.text('AL BARKAH',0,10.8,21.2,12,0,'#245447');
-}
-
 export function excursions(site,entrances){
   site('Bogor','jungle','JungleLand Adventure Theme Park · Sentul','culture',6594,43248,.58,81,63,55,jungle,{zoom:201});
   site('Bogor','safari','Taman Safari Indonesia · Jalur gajah Cisarua','park',12664,59175,0,85,65,19,safari,{zoom:165});
@@ -351,7 +327,6 @@ export function excursions(site,entrances){
   site('Tangerang','cisadane','Cisadane Walk · Kota Tangerang','park',-22839,-1093,0,7,80,12,promenade,{bearing:72});
   site('Tangerang','transCitra','Terminal Bus Trans Citra Raya','transit',-34635,5652,0,33,25,15,terminal);
   site('Bekasi','grandWisata','Jembatan Grand Wisata · Tambun','landmark',23340,10172,.817,53,18,44,bridge,{overlay:true,scaled:true,bearing:28,pitch:29});
-  site('Bekasi','barkah','Masjid Agung Al-Barkah Bekasi','culture',18197,6589,-.47,26,24,45,barkah);
   for(const [x,z,angle,w] of [[-22839,-1093,-pi/2,110],[-870,28524,0,57],[-4836,45733,-.18,50],[7460,52148,0,78]])
     entrances.push({kind:'park',x,z,angle,w});
 }
