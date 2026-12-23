@@ -209,7 +209,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
           if(failed)throw Error('Perekam tidak bisa dimulai');
           if(!r)return;
           const blob=await r.stop();
-          const file=new File([blob],'tur-jabodetabek-'+new Date().toISOString().slice(0,19).replace(/\D/g,'')+
+          const file=new File([blob],'tur-dijawa-'+new Date().toISOString().slice(0,19).replace(/\D/g,'')+
             (blob.type==='video/mp4'?'.mp4':'.webm'),{type:blob.type});
           drop();
           result={file,url:URL.createObjectURL(blob),seconds:r.seconds,width:r.width,height:r.height};

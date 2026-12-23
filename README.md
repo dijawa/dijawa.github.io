@@ -1,8 +1,8 @@
-# Diorama Jabodetabek
+# Diorama Jawa
 
-**[Buka diorama](https://jabodetabek-id.github.io/)**
+**[Buka diorama](https://dijawa.github.io/)**
 
-[![Bundaran HI dan gedung-gedung di sekitarnya dalam diorama](docs/bundaran-hi.jpg)](https://jabodetabek-id.github.io/)
+[![Bundaran HI dan gedung-gedung di sekitarnya dalam diorama](docs/bundaran-hi.jpg)](https://dijawa.github.io/)
 
 | Berburu ikon | Taruh benda | Malam hari |
 |:---:|:---:|:---:|
