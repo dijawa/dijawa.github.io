@@ -1,4 +1,4 @@
-# Diorama Jabodetabek
+# DIJAWA · Diorama 3D Jabodetabek
 
 **[Buka diorama](https://dijawa.github.io/)**
 

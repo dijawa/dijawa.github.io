@@ -59,7 +59,7 @@ export function createPhoto({render,resize,onChange}){
     credit(ctx,canvas.width,canvas.height);
     const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.93));
     if(!blob)throw Error('Foto kosong');
-    return new File([blob],'jabodetabek-'+new Date().toISOString().slice(0,19).replace(/\D/g,'')+'.jpg',{type:'image/jpeg'});
+    return new File([blob],'dijawa-'+new Date().toISOString().slice(0,19).replace(/\D/g,'')+'.jpg',{type:'image/jpeg'});
   }
   function download(file){
     const a=document.createElement('a'),url=URL.createObjectURL(file);
