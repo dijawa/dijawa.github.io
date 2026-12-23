@@ -23,9 +23,17 @@ Di **Settings → Pages → Build and deployment**, pilih **GitHub Actions** seb
 
 Setiap push ke `main` menjalankan [Publish GitHub Pages](.github/workflows/pages.yml). Untuk menerbitkan ulang secara manual, buka **Actions → Publish GitHub Pages → Run workflow** dan pilih `main`.
 
-Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan pengujian. Jika berhasil, GitHub Pages menerima kedua halaman HTML, bundel, pemberitahuan lisensi, serta folder `assets/` dan `data/`. Tautan situs tersedia di ringkasan deployment. Untuk Vercel atau Netlify, gunakan susunan berkas publik yang sama.
+Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan pengujian. Jika berhasil, GitHub Pages menerima halaman HTML, bundel, `sw.js`, `robots.txt`, `sitemap.xml`, pemberitahuan lisensi, serta folder `assets/` dan `data/`. Tautan situs tersedia di ringkasan deployment. Untuk Vercel atau Netlify, gunakan susunan berkas publik yang sama.
 
 Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview.jpg`. Media sosial membutuhkan alamat lengkap, jadi perbarui tag `canonical` dan `og:` di `index.html` jika alamat situs berubah. Tangkapan layar untuk README ada di `docs/` dan tidak ikut diterbitkan.
+
+## Pencarian dan pemasangan
+
+- `tentang.html` menjelaskan diorama dalam teks biasa agar terbaca mesin pencari. Alamatnya ada di `sitemap.xml`, dan `robots.txt` menunjuk ke sana. Jika alamat situs berubah, perbarui keduanya bersama tag `canonical`, `og:`, dan data JSON-LD.
+- Tag `google-site-verification` di `index.html` dipakai Google Search Console. Jangan dihapus selama situs terdaftar.
+- Situs bisa dipasang sebagai aplikasi lewat **Jelajah → Pasang aplikasi**. Nama, ikon, tangkapan layar, dan pintasannya ada di `assets/icons/site.webmanifest`.
+- `sw.js` membuat kawasan yang pernah dibuka tetap bisa dilihat tanpa internet. Jaringan selalu didahulukan, sehingga rilis baru langsung tampil; salinan dipakai jika jaringan putus atau tidak menjawab dalam lima detik. Petak peta dibatasi 600 berkas.
+- `npm run build` mengisi baris versi di `sw.js`. Commit berkas itu bersama `app.js` dan `index.html`, dan jalankan build lagi setelah mengubah `data/` atau `assets/`.
 
 ## Kontrol
 

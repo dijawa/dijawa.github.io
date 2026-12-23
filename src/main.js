@@ -45,6 +45,7 @@ import { createProps } from './props.js';
 import { onGrid } from './outage.js';
 import { hunt, extras, resolveLandmarks } from './landmark-list.js';
 import { createAbout } from './about.js';
+import { createInstall } from './pwa.js';
 import { createPhoto } from './photo.js';
 import { encodeView, decodeView, shareLink } from './share.js';
 import { runoff } from './runoff.js';
@@ -1514,3 +1515,4 @@ export const ready = build().finally(() => { building=false; }).then(async () =>
   last=performance.now();
   loop(await raf(), true);
 });
+createInstall($('install'),ready);

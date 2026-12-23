@@ -1,15 +1,30 @@
 {
+  "id": "/",
   "name": "Diorama Jawa",
   "short_name": "Diorama Jawa",
-  "description": "Jelajahi Jabodetabek dan Kepulauan Seribu dalam diorama 3D.",
+  "description": "Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.",
   "lang": "id",
+  "dir": "ltr",
   "start_url": "../../",
   "scope": "../../",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0f2b2a",
   "theme_color": "#14403c",
+  "categories": ["travel", "navigation", "education"],
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "../screens/bundaran-hi.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Bundaran HI dan gedung di sekitarnya"},
+    {"src": "../screens/monas.jpg", "sizes": "780x1328", "type": "image/jpeg", "form_factor": "narrow", "label": "Berburu ikon di sekitar Monas"},
+    {"src": "../screens/malam.jpg", "sizes": "780x1328", "type": "image/jpeg", "form_factor": "narrow", "label": "Bundaran HI pada malam hari"}
+  ],
+  "shortcuts": [
+    {"name": "Monas", "url": "../../#lihat=-6.175394,106.827159,62,340,48,25&jam=0800&cuaca=sun", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Bundaran HI malam hari", "url": "../../#lihat=-6.194953,106.823202,10,420,45,36&jam=1900&cuaca=sun", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Bogor", "url": "../../#lihat=-6.597965,106.797378,7,228,207,32&jam=0930&cuaca=sun", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
   ]
 }
