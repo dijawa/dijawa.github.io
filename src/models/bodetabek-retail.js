@@ -295,8 +295,7 @@ const markets=[
   [tng,'psrAnyarTgr','Pasar Anyar Tangerang','PASAR ANYAR',14,-90,0xf0e9da,0xb5472f,'block',T(terra,21,4.6)],
   // Mapped wings
   [tng,'psrTanahTinggi2','','',7,5,0xe2d8c2,0x2f7f4a,'bulk',T(green,17,3.2)],
-  [bks,'psrIndukCibitung2','','',8,73,0xe4dcc9,0x2f63a4,'bulk',T(bluish,19,3.4)],
-  [bog,'psrAnyarBgr2','','',14,78,0xe9dcc0,0x2f7a55,'block',T(zinc,13,2.6)]
+  [bks,'psrIndukCibitung2','','',8,73,0xe4dcc9,0x2f63a4,'bulk',T(bluish,19,3.4)]
 ];
 
 function pasarLama(site){

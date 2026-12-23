@@ -32,13 +32,8 @@ const schemes=[
   [jkt,'bySea','By The Sea · Golf Island PIK 1','BY THE SEA',7,-10,0xe2d0b8,0x477570,'dining'],
 
   [bog,'royal','Royal Safari Garden · Cisarua','ROYAL SAFARI GARDEN',12,0,0xdbb784,0x65523a,'heritage','hotel'],
-  [bog,'zoologi','Museum Zoologi Bogor','MUSEUM ZOOLOGI',8,45,0xf0ead6,0x496359,'heritage','culture'],
-  [bog,'btm','Bogor Trade Mall · BTM','BTM',23,45,0xead9bc,0xb65231,'band'],
   [bog,'boxies','Boxies 123 Mall','BOXIES 123',18,98,0xafb5b4,0xc85e28,'boxes'],
-  [bog,'keboen','Lippo Plaza Keboen Raya Bogor','LIPPO PLAZA',18,-75,0xf1e7d4,0x766045,'terrace'],
   [bog,'kotaWisata','Living World Kota Wisata','LIVING WORLD',19,-73,0xe3d4bf,0x426747,'garden'],
-  [bog,'aeonSentul','AEON Mall Sentul City','AEON MALL',22,-4,0xf1eae9,0xb42a75,'wave'],
-  [bog,'bellanova','Bellanova Country Mall · Sentul','BELLANOVA',14,150,0xe4c6a3,0x794636,'arcade'],
   [bog,'alanaSentul','The Alana Hotel · Sentul City','THE ALANA',30,28,0xcdbcac,0x6a5444,'hotel','hotel'],
 
   [dep,'pesona','Pesona Square Depok','PESONA SQUARE',22,179,0xe5dcca,0x96573d,'wave'],

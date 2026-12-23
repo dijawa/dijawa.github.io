@@ -122,37 +122,6 @@ function museums(site,outline,edges){
     }
   },{...onPlan(row),zoom:74,bearing:125,pitch:19});
 
-  const soil=outline('iknTanah');
-  site(bog,'iknTanah','Museum Tanah dan Pertanian · Bogor','culture',soil.x,soil.z,soil.angle,26,16,21,k=>{
-    const {box,frame,detail}=k,green=0x47695a,z=-soil.d/2;
-    outerWalls(k,soil,edges,9,white,tile);
-    rhythm(edges,soil.paths[0],k,3.6,(face,n,len,lit,x,v)=>{
-      face(0x9a9488,0,.6,.06,len+.1,1.2,.4);
-      face(0xd9cfb8,0,4.9,.1,len+.1,.4,.5);
-      if(len>4)for(let i=0;i<n;i++){
-        const u=((i+.5)/n-.5)*len;
-        if(v<-8&&Math.abs(u)<5.5)continue;
-        for(const y of [3,6.9])sash(k,face,u,y,1.1,2.2,green);
-      }
-    });
-    box(white,0,8.95,-1.2,soil.w+.6,.35,16.6);
-    k.shape(hip,tile,0,11.8,-1.2,soil.w+2.2,5.6,17.6);
-    for(const s of [-1,1])k.shape(hip,tile,s*16.3,11,2.6,12.6,4,14.4);
-    // Central bay and gable facing Jalan Juanda.
-    box(white,0,5.4,z-1,11,10.8,3);
-    k.shape(gable,tile,0,10.8,z-.4,3.4,3.6,12.2,pi/2);
-    k.shape(gable,white,0,10.7,z-1.95,.6,3.2,10.8,pi/2);
-    const f=frame(0,z-2.5,pi);
-    for(const s of [-1,1]){f(0xe3dac6,s*4.9,5.4,.15,1,10.8,.5);sash(k,f,s*3.1,7.2,1.1,2.4,green);}
-    sash(k,f,0,7.2,1.5,2.6,green);
-    f(0x5b4030,0,2.2,.1,2.8,3.6,.3);
-    for(const s of [-1,1])f(white,s*3.4,2.4,2.3,.6,4.6,.6);
-    f(white,0,4.8,1.3,8.6,.5,3);
-    if(detail)for(let i=0;i<3;i++)f(stone,0,.2+i*.2,3.6-i*.5,8-i*.6,.4+i*.1,.6);
-    k.text('MUSEUM TANAH DAN PERTANIAN',0,9.7,z-2.85,9,pi,'#47695a');
-    for(const s of [-1,1])k.tree(s*22,-13,8);
-  },{...onPlan(soil),zoom:78,bearing:-125,pitch:25});
-
   const fight=outline('iknPerjuangan');
   site(bog,'iknPerjuangan','Museum Perjuangan · Bogor','culture',fight.x,fight.z,fight.angle,22,11,16,k=>{
     const {box,frame,detail}=k,ink=0x23262e,west=-15.9,mid=1.5;
