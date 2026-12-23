@@ -164,8 +164,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const seen=[];
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
   // One set of phases for each kind of flow: normal, packed and empty roads.
-  const phases=[0,1,2].map(()=>new Float64Array(16)), slowPhases=new Float64Array(16);
-  const loads=[0,0,0];
+  const phases=[0,1,2,3].map(()=>new Float64Array(16)), slowPhases=new Float64Array(16);
+  const loads=[0,0,0,0];
   let mood;
   let time=0;
   const activity=controls?.activity;
@@ -183,11 +183,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       sound.car=sound.moto=sound.pan=sound.siren=0;
       sound.level=level;
     }
-    loads[0]=level;loads[1]=level&&.84;loads[2]=level*.3;
+    loads[0]=level;loads[1]=level&&.84;loads[2]=level*.3;loads[3]=level&&Math.max(level,.96);
     if(mood!==events?.mood){mood=events?.mood;dirty=true;}
     for(let i=0;i<16;i++) {
       const speed=laneSpeed(level,time,i*.87);
-      for(let k=0;k<3;k++)phases[k][i]+=dt*rain*(k?laneSpeed(loads[k],time,i*.87):speed);
+      for(let k=0;k<4;k++)phases[k][i]+=dt*rain*(k?laneSpeed(loads[k],time,i*.87):speed);
       slowPhases[i]+=dt*rain*Math.min(3.2,speed);
     }
     const simulate=view.height<(view.eco?550:1250) || !!api.follow;

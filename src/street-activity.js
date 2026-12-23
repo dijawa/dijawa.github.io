@@ -170,9 +170,9 @@ export function streetActivity(world,data,network,jumps){
     cast??=streetActors(world);
     cast.begin(view,fleet,time,wet<1,peds);
     parking(cast,view,time,level,target);
-    // Street performers and stalls leave when a protest takes their place.
+    // Performers, stalls and the small weekend shows leave when an event takes their place.
     city.update(view,cast,time,seconds/3600,day,level,preview,
-      (x,z)=>areas.some(s=>s.kind==='demo'&&Math.abs((x-s.x)*s.c-(z-s.z)*s.s)<s.w&&Math.abs((x-s.x)*s.s+(z-s.z)*s.c)<s.d));
+      (x,z)=>(events?[...events.active]:[]).some(s=>['demo','laga','konser'].includes(s.kind)&&Math.abs((x-s.x)*s.c-(z-s.z)*s.s)<s.w&&Math.abs((x-s.x)*s.s+(z-s.z)*s.c)<s.d));
     intersections.begin(view,cast,dt,time,seconds,level,peds,wet,day,slowdown,following);
     if(view.height>600)return;
     visitors(cast,view,time,seconds/3600,level,peds);
