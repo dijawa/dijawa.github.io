@@ -139,11 +139,13 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
   const vehicles=vehicleLabels(wrap,transit,shown);
   const point = new THREE.Vector3();
   let previous = null;
-  function update(view, changed, enabled) {
+  function update(view, changed, enabled, events) {
     const category = filter.value;
     const w = size.w, h = size.h;
     const focused = transit.state.mode || transit.state.route;
-    const key = [enabled,category,w,h,transit.state.revision].join('/');
+    // The name of a stadium would hang in front of the show inside it.
+    const shows = events ? [...events.active].filter(s=>s.kind==='laga'||s.kind==='konser') : [];
+    const key = [enabled,category,w,h,transit.state.revision,shows.map(s=>s.id)].join('/');
     if (!changed && key === previous) return vehicles(view,enabled,category);
     previous = key;
     const candidates = [];
@@ -152,6 +154,7 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
     if (enabled) for (const cell of cells) {
       if (!view.tall.intersectsBox(cell.box) && !view.world.intersectsBox(cell.box)) continue;
       for (const r of cell.items) {
+        if (!r.stop && shows.some(s=>Math.hypot(r.x-s.x,r.z-s.z)<150)) continue;
         if (focused) {
           if(!r.stop || !r.stop.routes.some(transit.active))continue;
         } else {

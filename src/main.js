@@ -1083,9 +1083,9 @@ function ui() {
   $('time').addEventListener('input', e => { minutes = +e.target.value; });
   state.events = setupEvents(scene, site => {
     if(site.view){
-      // Arrive at the right moment, with a clear sky and the clock at its own pace.
+      // Arrive at the right moment, with the sky of the scene and the clock at its own pace.
       const [x,z,height,bearing,elevation,y]=camera.aspect<.85&&site.portrait||site.view;
-      document.querySelector('#weather [data-mode="sun"]').click();
+      document.querySelector('#weather [data-mode="'+(site.weather??'sun')+'"]').click();
       document.querySelector('#speeds [data-speed="1"]').click();
       minutes=site.start*60;
       move(vista(x,z,height,bearing,elevation,y*tall.scale.y));
@@ -1500,7 +1500,7 @@ function loop(now, first=false) {
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
   controlsRoad.begin(minutes*60,transit.running);
-  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell,power:cityAudio.power,port:cityAudio.port});
+  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell,power:cityAudio.power,port:cityAudio.port,play:cityAudio.play});
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
   updateSites(dt,null,fly?.strip);
@@ -1513,7 +1513,7 @@ function loop(now, first=false) {
   drawScene(now,active,height,lens);
   if (!clip || stepDone()) tour.capture();
   updateMap(active, height);
-  updateLabels(viewport,changed||tilesChanged,showLabels);
+  updateLabels(viewport,changed||tilesChanged,showLabels,state.events);
   helicopterLabel(active,height,lens);
   const m = Math.floor(minutes);
   if(m!==displayedMinute){

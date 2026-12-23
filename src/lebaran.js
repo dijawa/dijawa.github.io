@@ -28,12 +28,13 @@ export const seasons={
   natal:(d,h)=>d.date==='12-24'&&h>=17||d.date==='12-25'&&h<22,
   imlek:(d,h)=>d.imlek!==null&&d.imlek<3&&h>=9&&h<22,
   capgomeh:(d,h)=>d.imlek===14&&h>=15&&h<21,
+  lomba:(d,h)=>d.date==='08-17'&&h>=7&&h<17,
   mudik:d=>d.lebaran!==null&&d.lebaran>=1,
   takbiran:(d,h)=>d.lebaran===1&&h>=18.5||d.lebaran===0&&h<1
 };
 
 // How a road takes part in the exodus.
-export const NORMAL=0,PACKED=1,EMPTY=2;
+export const NORMAL=0,PACKED=1,EMPTY=2,JAMMED=3;
 // The mapped westbound carriageway at Cibitung, where one lane is reversed.
 export const contraflow={from:[21433,-9474],to:[23865,-10330]};
 export function exodus(path){

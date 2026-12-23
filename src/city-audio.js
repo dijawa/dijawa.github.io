@@ -328,7 +328,8 @@ export function createCityMixer(ctx) {
       note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
     }
   }
-  return {update,effect,boom,drum,bell,power,port,thunder,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  const play=(voice,near)=>voice({ctx,bus:buses.fireworks,noise,horn,note,random},near);
+  return {update,effect,boom,drum,bell,power,port,play,thunder,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -432,6 +433,10 @@ export function setupCityAudio(icon) {
     },
     thunder(level) {
       if(ctx&&ctx.state==='running'&&settings.rain&&audible()&&!document.hidden)mixer.thunder(level);
+    },
+    // Sounds that a scene brings along, see `sounds` in its file.
+    play(voice,level) {
+      if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.play(voice,level);
     },
     port(cue,level) {
       if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.port(cue,level);

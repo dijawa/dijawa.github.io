@@ -60,7 +60,7 @@ export function cityPresets(jumps){
   }
   jumps.set('home-school',{...jumps.get('school'),name:'Anak sekolah \u00b7 Pulang',h:13.45});
   // These open an event of the Acara tab.
-  for(const [event,name] of [['newyear','Tahun baru \u00b7 Kembang api Monas'],['mudik','Mudik Lebaran \u00b7 Tol Cikampek'],['takbiran','Malam takbiran \u00b7 Istiqlal'],['natal','Malam Natal \u00b7 Katedral'],['imlek','Imlek \u00b7 Pantjoran PIK'],['capgomeh','Cap Go Meh \u00b7 Glodok'],['padam','Mati lampu \u00b7 Menteng'],['port','Pelabuhan sibuk \u00b7 Tanjung Priok']])
+  for(const [event,name] of [['newyear','Tahun baru \u00b7 Kembang api Monas'],['mudik','Mudik Lebaran \u00b7 Tol Cikampek'],['takbiran','Malam takbiran \u00b7 Istiqlal'],['natal','Malam Natal \u00b7 Katedral'],['imlek','Imlek \u00b7 Pantjoran PIK'],['capgomeh','Cap Go Meh \u00b7 Glodok'],['padam','Mati lampu \u00b7 Menteng'],['port','Pelabuhan sibuk \u00b7 Tanjung Priok'],['laga','Laga malam di GBK'],['banjir','Banjir besar \u00b7 Kampung Melayu'],['kebakaran','Kebakaran di permukiman padat'],['lomba','Lomba 17 Agustus \u00b7 Kampung'],['konser','Konser besar \u00b7 JIS']])
     jumps.set('event-'+event,{name,group:'Khas Jabodetabek',event,view:eventSites.find(s=>s.id===event).view});
   jumps.set('smog',{name:'Kabut polusi \u00b7 Jalan Sudirman',group:'Khas Jabodetabek',smog:true,view:[-1500,1950,620,200,20,30]});
   jumps.set('asongan',{name:'Pedagang asongan · Simpang',group:'Khas Jabodetabek',view:[-663,11583,19,41,39,2]});

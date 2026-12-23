@@ -1,6 +1,11 @@
 ﻿import * as THREE from 'three';
 import { view as size } from './view-size.js';
 import { eventScene } from './models/event-scenes.js';
+import * as laga from './models/laga.js';
+import * as banjir from './models/banjir.js';
+import * as kebakaran from './models/kebakaran.js';
+import * as lomba from './models/lomba.js';
+import * as konser from './models/konser.js';
 import { incidents, incidentScene } from './incidents.js';
 import { cutPower } from './outage.js';
 import { calendarDay, exodus, seasons } from './lebaran.js';
@@ -41,11 +46,17 @@ export const eventSites=[
     {road:true,reach:40,view:[-1040,1500,1650,40,36,10],portrait:[-1040,1500,2100,40,46,10],start:20}],
   // The empty pier east of the container berth. Local -Z is the open sea.
   ['port','port','Pelabuhan sibuk',6611.9,-9200.5,1.45,-1.02,140,62,300,30,34,'Tanjung Priok',
-    {road:true,reach:420,far:2400,closure:[141,63],view:[6620,-9252,250,-32,35,6],portrait:[6625,-9250,330,-52,38,6],start:16}]
+    {road:true,reach:420,far:2400,closure:[141,63],view:[6620,-9252,250,-32,35,6],portrait:[6625,-9250,330,-52,38,6],start:16}],
+  // These scenes keep their place, sounds and schedule in their own files.
+  ['laga','laga','Laga malam di GBK',...laga.place],
+  ['banjir','banjir','Banjir besar',...banjir.place],
+  ['kebakaran','kebakaran','Kebakaran kampung',...kebakaran.place],
+  ['lomba','lomba','17 Agustus di kampung',...lomba.place],
+  ['konser','konser','Konser besar',...konser.place]
 ].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location,extra],i)=>({
   id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
   bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
-  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f',imlek:'#b3261e',capgomeh:'#b3261e',padam:'#3d4b5c',port:'#1d5478'})[kind],...extra
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f',imlek:'#b3261e',capgomeh:'#b3261e',padam:'#3d4b5c',port:'#1d5478',laga:'#a01c2c',banjir:'#2b6777',kebakaran:'#b8431a',lomba:'#c5202e',konser:'#6b2fa0'})[kind],...extra
 }));
 
 export function setupEvents(scene, focusSite) {
@@ -135,7 +146,7 @@ export function setupEvents(scene, focusSite) {
     active,
     open(id) { sites.find(s=>s.id===id).open(true); },
     // Roads ask this during the exodus how busy they are.
-    get mood() { for(const site of active)if(site.id==='mudik')return exodus; },
+    get mood() { for(const site of active){if(site.id==='mudik')return exodus;if(site.id==='laga'&&laga.traffic)return laga.traffic;} },
     get revision() { return revision; },
     occupied(x,z) {
       for(const site of active){
@@ -144,7 +155,7 @@ export function setupEvents(scene, focusSite) {
       }
       return false;
     },
-    update(camera,view,dt,{minutes,night=0,boom,drum,bell,power,port}={}) {
+    update(camera,view,dt,{minutes,night=0,boom,drum,bell,power,port,play}={}) {
       elapsed+=dt;
       if(minutes!==undefined)calendar(minutes);
       placed.length = 0;
@@ -162,7 +173,7 @@ export function setupEvents(scene, focusSite) {
         model.group.position.y=point.y;
         model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??(site.kind==='demo'?62:18),false);
         if(model.group.visible){
-          if(view.height<900)model.update(elapsed,view.eco);
+          if(view.height<(site.detail??900))model.update(elapsed,view.eco);
           const burst=model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});
           if(burst)boom?.(burst);
           const near=Math.max(0,1-view.height/700);
@@ -170,6 +181,11 @@ export function setupEvents(scene, focusSite) {
           if(hit)drum?.(near*(model.loud??1),hit===2);
           const note=model.toll?.(site.elapsed);
           if(note!==undefined)bell?.(note,near);
+        }
+        // Called on every frame, also out of sight, so that no cue is played late.
+        if(model.sounds){
+          const cue=model.cue?.();
+          if(cue&&model.sounds[cue])play?.(model.sounds[cue],Math.max(0,1-view.height/(model.hear??1100)));
         }
         if(site.kind==='port'){
           const cue=model.cue();
@@ -186,7 +202,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam','port'].includes(site.kind)) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam','port','laga','banjir','kebakaran','lomba','konser'].includes(site.kind)) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;

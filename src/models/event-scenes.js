@@ -7,6 +7,11 @@ import { plans, rally, turmoil } from './demo.js';
 import { natal, candles, churchLights, bells } from './natal.js';
 import { padam, workLight } from './padam.js';
 import { pelabuhan, floodlight, portCues } from './pelabuhan.js';
+import * as laga from './laga.js';
+import * as banjir from './banjir.js';
+import * as kebakaran from './kebakaran.js';
+import * as lomba from './lomba.js';
+import * as konser from './konser.js';
 import { powerCues } from '../outage.js';
 import { imlek, capgomeh, festoon, lionDrum } from './imlek.js';
 import {
@@ -438,6 +443,8 @@ function torches(group,bearers){
   };
 }
 
+// Scenes that bring their own moving parts, see `live` in each file.
+const shows={laga,banjir,kebakaran,lomba,konser};
 const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran,natal,imlek,capgomeh,padam,port:pelabuhan};
 
 // The landmark detail layer containing the iron bars is omitted in eco mode.
@@ -458,7 +465,7 @@ export function eventScene(site){
     people.push(p);
     return p;
   }
-  const group=destination({...site,x:0,z:0,draw:k=>draw[site.kind](k,add,site)},typeof window!=='undefined');
+  const group=destination({...site,x:0,z:0,draw:k=>(draw[site.kind]??shows[site.kind].draw)(k,add,site)},typeof window!=='undefined');
   const rails=site.id==='dpr'?gateRails():null;
   if(rails)group.add(rails);
   const wave=site.kind==='ceremony'?flag(group):null;
@@ -490,6 +497,8 @@ export function eventScene(site){
     mesh.setColorAt(i,p.uniform?color.setHex(0xffffff):p.tint?color.setHex(p.tint):color.fromArray(a.rgb));
     meta.setXYZW(i,a.seed24,packAgeBuildRain(a.ageNorm,a.buildNorm,0),p.uniform?PROFILE_EXECUTIVE:a.traitWord,.82+.37*p.phase);
   }
+  const module=shows[site.kind],own=module?.live(site,group,people);
+  if(own?.group)group.add(own.group);
   let bright=1;
   function update(t,eco=false){
     if(rails)rails.visible=eco;
@@ -512,6 +521,7 @@ export function eventScene(site){
     fire?.(t);
     glimmer?.(t);
     chaos?.(t);
+    own?.update?.(t,eco);
   }
   // Everything on the ground hides from far away, the sky does not.
   const ground=[...group.children];
@@ -524,13 +534,19 @@ export function eventScene(site){
   }
   if(sky)group.add(sky);
   update(0);
+  if(own)return {group,update,sounds:module.sounds,cue:own.cue,hear:own.hear,stage(dt,view){
+    own.stage?.(dt,view);
+    brighten(own.glow?.(view.night)??1+1.2*view.night);
+  }};
   return {group,update,...(chaos&&{fleet:plans[site.id].fleet}),...(show&&{stage,show}),...(lights&&{...(site.kind==='natal'?{toll:bells()}:site.kind==='padam'?{cue:powerCues(site)}:site.kind==='port'?{cue:portCues(site)}:{beat:lunar?lionDrum():bedug(),loud:lunar?.42:1}),stage(dt,{night,scale}){
     lights.update(night,scale);
     // Torches and lamps brighten the clothes of the crowd.
-    const k=1+2.4*night;
+    brighten(1+2.4*night);
+  }})};
+  function brighten(k){
     if(Math.abs(k-bright)<.02)return;
     bright=k;
     for(const [i,p] of people.entries())mesh.setColorAt(i,(p.uniform?color.setHex(0xffffff):p.tint?color.setHex(p.tint):color.fromArray(p.look.rgb)).multiplyScalar(k));
     mesh.instanceColor.needsUpdate=true;
-  }})};
+  }
 }
