@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Diorama 3D Monas dan taman di sekelilingnya">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="modulepreload" href="./app.js?v=d9548d8dfe">
+<link rel="modulepreload" href="./app.js?v=2da5f619e3">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -966,7 +966,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=d9548d8dfe');
+    const app = await import('./app.js?v=2da5f619e3');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

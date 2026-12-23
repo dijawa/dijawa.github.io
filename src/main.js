@@ -40,6 +40,7 @@ import { createTour } from './tour.js';
 import { createGames } from './games.js';
 import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
+import { onGrid } from './outage.js';
 import { hunt, extras, resolveLandmarks } from './landmark-list.js';
 import { createAbout } from './about.js';
 import { createPhoto } from './photo.js';
@@ -913,7 +914,7 @@ function landmarks() {
 // ------------------------------------------------------------------ lampu jalan (titik bercahaya)
 const glowTex = glowTexture();
 function streetLights(roads,scope) {
-  mats.street ??= new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  mats.street ??= onGrid(new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),true);
   scope.batch(world,roads,r=>mapBounds(r.pts,8,20),streets,
     {level:v=>v.height<(v.eco?330:810)?1:0},520);
   scope.batch(world,roads,r=>mapBounds(r.pts,7,20),rows=>{
@@ -1447,7 +1448,7 @@ function loop(now, first=false) {
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
   controlsRoad.begin(minutes*60,transit.running);
-  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell});
+  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell,power:cityAudio.power});
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
   updateSites(dt,null,fly?.strip);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onGrid } from '../outage.js';
 import { builder } from './venues.js';
 import { motorcycle } from './shops.js';
 import { designs, brands } from './dining-designs.js';
@@ -32,7 +33,7 @@ export function signAtlas(){
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv.flatMap(([slot,u,v])=>
         [(slot%columns+.01+.98*u)/columns,1-(Math.floor(slot/columns)+.97-.94*v)/rows]),2));
       geo.setIndex(index);
-      const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+      const material=onGrid(new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
       if(typeof document!=='undefined'){
         const canvas=document.createElement('canvas'),W=384,H=72;
         canvas.width=W*columns;canvas.height=H*rows;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, PAINT } from '../shaders.js';
 import { NOISE } from '../materials/architecture.js';
 import { designs, signature } from './retail.js';
+import { POWER, onGrid } from '../outage.js';
 import { parking } from './neighborhoods.js';
 
 // World X points east, Z south.
@@ -15,9 +16,10 @@ export const venueViews = {
 const wall = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
 wall.onBeforeCompile = shader => {
   shader.uniforms.uNight = G.uNight;
+  shader.uniforms.uOutage = G.uOutage;
   shader.vertexShader = 'attribute vec3 facade; varying vec3 vFacade, vSolid;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>', '#include <begin_vertex>\nvFacade=facade;vSolid=(modelMatrix*vec4(position,1.)).xyz;');
-  shader.fragmentShader = 'uniform float uNight; varying vec3 vFacade, vSolid;\n'+NOISE+PAINT+shader.fragmentShader.replace(
+  shader.fragmentShader = 'uniform float uNight; varying vec3 vFacade, vSolid;\n'+POWER+NOISE+PAINT+shader.fragmentShader.replace(
     '#include <color_fragment>', `
     #include <color_fragment>
     vec2 uv=vFacade.xy, cell=abs(fract(uv)-.5);
@@ -29,24 +31,26 @@ wall.onBeforeCompile = shader => {
     pane=mix(pane,edge*2.,smoothstep(.35,1.,aa));
     float glass=style==0. ? 0. : pane.x*pane.y;
     if(mall && uv.y>1.) glass*=.11;
-    if(style==5.) {
+    float lamps=uNight*power(vSolid.xz);
+    // Styles 7 and 8 run on a battery and stay on during a power cut.
+    if(style==5. || style==7.) {
       glass=0.;
-      totalEmissiveRadiance+=diffuseColor.rgb*uNight*2.8;
+      totalEmissiveRadiance+=diffuseColor.rgb*(style==7.?uNight:lamps)*2.8;
     }
     // Lit by lamps close by, such as under the canopy of a petrol station.
-    if(style==6.) {
+    if(style==6. || style==8.) {
       glass=0.;
-      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.85)*uNight*.8;
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.85)*(style==8.?uNight*.55:lamps*.8);
     }
     if(style==4.) {
       glass=0.;
       diffuseColor.rgb*=.94+.06*sin(uv.x*2.+sin(uv.y*2.3))*cos(uv.y*3.+sin(uv.x*1.6));
       diffuseColor.rgb+=vec3(.13)*pow(max(0.,sin(uv.x*1.4+sin(uv.y*1.65))*cos(uv.y*1.6)),6.);
     }
-    if(style!=5.)diffuseColor.rgb*=paint(vSolid);
+    if(style!=5. && style!=7.)diffuseColor.rgb*=paint(vSolid);
     float light=fract(sin(dot(floor(uv),vec2(113.,327.)))*43758.54);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.114,.17)+.035*light,glass);
-    totalEmissiveRadiance+=vec3(1.,.72,.36)*glass*uNight*(mall?.91:step(.62,light)*.7);
+    totalEmissiveRadiance+=vec3(1.,.72,.36)*glass*lamps*(mall?.91:step(.62,light)*.7);
   `);
 };
 
@@ -67,7 +71,7 @@ export function signPanel(name, background, width, height) {
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
     map.anisotropy=4;
-    signs.set(key,new THREE.MeshBasicMaterial({map}));
+    signs.set(key,onGrid(new THREE.MeshBasicMaterial({map})));
   }
   return new THREE.Mesh(new THREE.PlaneGeometry(width,height),signs.get(key));
 }

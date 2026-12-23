@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onGrid } from './outage.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { landmarkMaterial, parcelMaterial } from './shaders.js';
@@ -348,9 +349,9 @@ function fountain(parent, at) {
       jets.push(new THREE.TubeGeometry(arc,10,.25,4).rotateY(i*2*Math.PI/count));
     }
   }
-  const spray = new THREE.Mesh(mergeGeometries(jets),new THREE.MeshBasicMaterial({
+  const spray = new THREE.Mesh(mergeGeometries(jets),onGrid(new THREE.MeshBasicMaterial({
     color:'#deefff',transparent:true,opacity:.74,depthWrite:false
-  }));
+  })));
   spray.position.copy(at(106.82752125-492.038/110672.31794,-6.1836195-1256.34/110574));
   parent.add(spray);
 }
