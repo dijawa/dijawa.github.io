@@ -595,7 +595,7 @@ async function buildTerrain() {
   landBase(region.land);
 
   // laut di sekeliling diorama
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000), waterMaterial(0, '#0e2830', .45));
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6e5,6e5,40,40), waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
