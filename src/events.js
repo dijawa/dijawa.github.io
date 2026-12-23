@@ -38,11 +38,14 @@ export const eventSites=[
     {road:true,reach:100,closure:[80,6.5],view:[-2440,-4386,64,10,34,3],portrait:[-2440,-4386,66,48,36,3],start:16.5}],
   // A side street of Menteng, local +X runs north. The dark area is in `outage.js`.
   ['padam','padam','Mati lampu',-895.2,1470,1.05,90,17,12,60,20,30,'Menteng dan Bundaran HI',
-    {road:true,reach:40,view:[-1040,1500,1650,40,36,10],portrait:[-1040,1500,2100,40,46,10],start:20}]
+    {road:true,reach:40,view:[-1040,1500,1650,40,36,10],portrait:[-1040,1500,2100,40,46,10],start:20}],
+  // The empty pier east of the container berth. Local -Z is the open sea.
+  ['port','port','Pelabuhan sibuk',6611.9,-9200.5,1.45,-1.02,140,62,300,30,34,'Tanjung Priok',
+    {road:true,reach:420,far:2400,closure:[141,63],view:[6620,-9252,250,-32,35,6],portrait:[6625,-9250,330,-52,38,6],start:16}]
 ].map(([id,kind,name,x,z,base,rotation,w,d,height,offset,elevation,location,extra],i)=>({
   id,kind,name,x,z,base,angle:THREE.MathUtils.degToRad(rotation),w,d,height,
   bearing:rotation+offset,elevation,location,seed:(i+1)*1000,
-  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f',imlek:'#b3261e',capgomeh:'#b3261e',padam:'#3d4b5c'})[kind],...extra
+  color:({demo:'#833e91',ceremony:'#ac2635',birthday:'#006862',food:'#954207',newyear:'#4b2f9c',mudik:'#1f6f8b',takbiran:'#1d6b3a',natal:'#a3202f',imlek:'#b3261e',capgomeh:'#b3261e',padam:'#3d4b5c',port:'#1d5478'})[kind],...extra
 }));
 
 export function setupEvents(scene, focusSite) {
@@ -139,7 +142,7 @@ export function setupEvents(scene, focusSite) {
       }
       return false;
     },
-    update(camera,view,dt,{minutes,night=0,boom,drum,bell,power}={}) {
+    update(camera,view,dt,{minutes,night=0,boom,drum,bell,power,port}={}) {
       elapsed+=dt;
       if(minutes!==undefined)calendar(minutes);
       placed.length = 0;
@@ -166,6 +169,10 @@ export function setupEvents(scene, focusSite) {
           const note=model.toll?.(site.elapsed);
           if(note!==undefined)bell?.(note,near);
         }
+        if(site.kind==='port'){
+          const cue=model.cue();
+          if(cue)port?.(cue,Math.max(0,1-view.height/1100));
+        }
         marker.hidden = !labels;
         if (!labels) continue;
         const close=view.height<45;
@@ -177,7 +184,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam'].includes(site.kind)) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam','port'].includes(site.kind)) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;

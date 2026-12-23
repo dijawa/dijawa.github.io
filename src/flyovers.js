@@ -161,6 +161,23 @@ export function cutGround(material) {
   return material;
 }
 
+// Small roads and rails are drawn with a depth bias and shine through a low
+// deck above them. The second stencil bit leaves them out below that deck.
+const covering=opening.clone();
+Object.assign(covering,{stencilRef:2,stencilWriteMask:2});
+export function cutRoad(material) {
+  material.stencilWrite=true;
+  material.stencilRef=2;
+  material.stencilFuncMask=2;
+  material.stencilFunc=THREE.NotEqualStencilFunc;
+  return material;
+}
+export function deckOver(width,depth) {
+  const mask=new THREE.Mesh(new THREE.PlaneGeometry(width,depth).rotateX(-Math.PI/2),covering);
+  mask.renderOrder=-10;
+  return mask;
+}
+
 function cutGeometry(paths) {
   const pos=[],idx=[];
   for(const {sections} of paths) {

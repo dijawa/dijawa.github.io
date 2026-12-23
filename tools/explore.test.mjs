@@ -42,7 +42,7 @@ test('city shortcuts reveal their scenes, with finite positions for people, prop
   const types=new Set();
   function draw(...args){assert.ok(args.slice(0,4).every(Number.isFinite));}
   const actors={person:(id,...p)=>draw(...p),vehicle(type,...p){types.add(type);draw(...p);},box:draw,light:draw,round:draw};
-  for(const id of ['newyear','mudik','takbiran','natal','imlek','capgomeh','padam'])assert.equal(jumps.get('event-'+id).event,id);
+  for(const id of ['newyear','mudik','takbiran','natal','imlek','capgomeh','padam','port'])assert.equal(jumps.get('event-'+id).event,id);
   assert.equal([...jumps.values()].filter(j=>/Kembang api/.test(j.name)).length,1);
   for(const {view:pose,scene,h} of jumps.values()){
     assert.ok(pose.every(Number.isFinite));

@@ -9,7 +9,7 @@ import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
 import { phoneProfile, renderRatio } from './performance.js';
 import { createTraffic } from './traffic.js';
-import { addFlyovers, cutGround, deckIndex, loadFlyovers } from './flyovers.js';
+import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
 import { icons } from './models/regional-icons.js';
@@ -517,7 +517,7 @@ async function buildStreets() {
 
   const minor = D.roads.filter(r => r.cls >= 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
   const major = D.roads.filter(r => r.cls < 5).map(r => ({ pts: r.pts, w: RW[r.cls] }));
-  mats.minor = roadMaterial(phone?'#55575a':'#66686a', 'minor', 3); mats.major = roadMaterial('#45484c', 'major', 4);
+  mats.minor = cutRoad(roadMaterial(phone?'#55575a':'#66686a', 'minor', 3)); mats.major = roadMaterial('#45484c', 'major', 4);
 
   const tracks = D.rails.map(r => ({ pts:r.pts, w:4.2 }));
   const viaduct = tracks.filter(r => r.pts.some((x,i,p) => !(i%2) && trackHeight(x,p[i+1]) > 1.3));
@@ -674,7 +674,7 @@ async function build() {
   mats.head = traffic.head;
   districts = addDistricts(region,viewport,world,tall,mats,{
     sites:destinations.sites,inLot,
-    surfaces,rail:roadMaterial('#8a7c6d','rail',5),inside:inPoly,onDeck,traffic,
+    surfaces,rail:cutRoad(roadMaterial('#8a7c6d','rail',5)),inside:inPoly,onDeck,traffic,
     addPlaces:updateLabels.addPlaces,addWalks:updatePedestrians.addWalks
   });
   makeRain();
@@ -1448,7 +1448,7 @@ function loop(now, first=false) {
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
   controlsRoad.begin(minutes*60,transit.running);
-  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell,power:cityAudio.power});
+  state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell,power:cityAudio.power,port:cityAudio.port});
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
   updateSites(dt,null,fly?.strip);
