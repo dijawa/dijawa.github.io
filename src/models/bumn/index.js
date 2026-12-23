@@ -5,6 +5,7 @@ import * as energi from './energi.js';
 import * as keuangan from './keuangan.js';
 import * as karya from './karya.js';
 import * as industri from './industri.js';
+import { inJakarta } from '../kawasan/index.js';
 
 // Offices of state-owned companies. Each file lists `offices` and the mapped
 // `plans` they stand on, in the format of district-plans.js.
@@ -19,7 +20,7 @@ function outlines({id,plan=id,parts=[],clear=[],margin=1.5}){
   return [...[plan,...parts].map(key=>grow(vec(worldRing(key)),margin).map(p=>[p.x,p.y])),...clear];
 }
 const span=(path,axis)=>[Math.min(...path.map(p=>p[axis])),Math.max(...path.map(p=>p[axis]))];
-export const replaced=offices.flatMap(o=>outlines(o).map(ring=>{
+export const replaced=[...offices,...inJakarta].flatMap(o=>outlines(o).map(ring=>{
   const [x0,x1]=span(ring,0),[z0,z1]=span(ring,1),path=vec(ring),trim=grow(path,3.5);
   return {x:(x0+x1)/2,z:(z0+z1)/2,reach:Math.max(x1-x0,z1-z0)/2,inside:(x,z)=>x>x0&&x<x1&&z>z0&&z<z1&&within(path,x,z),
     trim:(x,z)=>x>x0-4&&x<x1+4&&z>z0-4&&z<z1+4&&within(trim,x,z)};
