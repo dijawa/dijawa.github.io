@@ -11,7 +11,6 @@ targets = {
     'Pondok Indah Mall 2': (-5795, 9349, 24),
     'Pondok Indah Mall 3': (-5898, 9140, 25),
     'Gandaria City': (-5717, 6974, 26),
-    'Kota Kasablanka': (835, 4651, 29),
     'Summarecon Mall Kelapa Gading': (8103, -2629, 22),
     'PIK Avenue': (-10480, -7963, 24)
 }
