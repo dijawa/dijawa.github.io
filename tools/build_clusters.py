@@ -1,14 +1,16 @@
-"""Real footprints and roof colours for Pantai Indah Kapuk 1 and 2.
+"""Real footprints and roof colours for new towns: pik, serpong.
+
+    python3 tools/build_clusters.py serpong
 
 The regional tiles hold few of the houses and shophouses there. This replaces
-their blocks inside AREA with Overture outlines (OpenStreetMap, Google and
+their blocks inside one of AREAS with Overture outlines (OpenStreetMap, Google and
 Microsoft) and reads the colour of every roof from satellite imagery.
 
 A box looks the same after a full turn, so the roof is stored as whole turns
 added to the angle of a block. src/dki.js reads it with roofOf().
-Running this again replaces only the blocks it wrote before.
+Running this again gives the same tiles.
 """
-import gzip, io, json, math, struct
+import gzip, io, json, math, multiprocessing, struct, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -18,10 +20,15 @@ import shapely.ops
 from PIL import Image
 from build_metro import OUT, overview
 
-RAW = Path('raw/pik')
 RELEASE = 'release/2026-12-16.0'
-AREA = sh.Polygon([(-19000,-17100),(-11900,-17100),(-8700,-11500),(-8700,-7350),
-                   (-11950,-7350),(-12300,-10800),(-19000,-10800)])
+AREAS = dict(
+    pik=sh.Polygon([(-19000,-17100),(-11900,-17100),(-8700,-11500),(-8700,-7350),
+                    (-11950,-7350),(-12300,-10800),(-19000,-10800)]),
+    # BSD City, Alam Sutera, Gading Serpong and the kampungs between them.
+    serpong=sh.box(-27150,5250,-15600,19600),
+)
+NAME = sys.argv[1] if __name__=='__main__' else 'serpong'
+AREA, RAW = AREAS[NAME], Path('raw')/NAME
 TURN = 2*math.pi
 # Order of ROOFS in src/dki.js.
 WHITE, LIGHT, GREY, DARK, BROWN, ORANGE, TAN, BLUE = 1, 2, 3, 4, 5, -1, -2, -3
@@ -109,8 +116,8 @@ class Imagery:
 
     def tile(self, x, z):
         n = 2**self.ZOOM
-        lat = math.radians(-6.18118404-z/110540)
-        return (106.83514671+x/110672.83+180)/360*n, (1-math.asinh(math.tan(lat))/math.pi)/2*n
+        lat = np.radians(-6.18118404-z/110540)
+        return (106.83514671+x/110672.83+180)/360*n, (1-np.arcsinh(np.tan(lat))/math.pi)/2*n
 
     def roof(self, x, z, w, d, angle):
         """Median colour of the middle of a roof."""
@@ -118,9 +125,9 @@ class Imagery:
         c, s = math.cos(angle), math.sin(angle)
         # Same turn as Three.js rotateY.
         xs, zs = x+a*c+b*s, z-a*s+b*c
-        px = [self.tile(p,q) for p,q in zip(xs.flat,zs.flat)]
-        i = np.clip([int((p[0]-self.u)*256) for p in px],0,self.data.shape[1]-1)
-        j = np.clip([int((p[1]-self.v)*256) for p in px],0,self.data.shape[0]-1)
+        px, py = self.tile(xs.ravel(),zs.ravel())
+        i = np.clip(((px-self.u)*256).astype(int),0,self.data.shape[1]-1)
+        j = np.clip(((py-self.v)*256).astype(int),0,self.data.shape[0]-1)
         return np.median(self.data[j,i],axis=0)
 
     def row_is_white(self, x, z, w, d, angle):
@@ -168,6 +175,8 @@ def colour(rgb):
         return GREY
     if b>r+34 and high>110:                # a bluish dark roof is still dark
         return BLUE
+    if NAME!='pik' and warm>21 and spread/high>.16 and high<=165:
+        return BROWN if r<128 else ORANGE  # weathered clay tiles
     if warm>34 and spread/high>.22:
         return ORANGE if r>150 else BROWN if r>95 else DARK
     if warm>20 and high>150:
@@ -219,6 +228,44 @@ def slabs(poly, out, depth=0):
         slabs(g,out,depth+1)
 
 
+WORK = {}
+def house(i):
+    return list(boxes(i,**WORK))
+
+
+def boxes(i, sky, rows, tree, used):
+    """Coloured boxes for one outline."""
+    p, r, _ = rows[i]
+    out = []
+    slabs(p,out)
+    row = sum(used[j] and j<i for j in tree.query(p.buffer(.7),'intersects'))
+    for x,z,w,d,a in out:
+        c = colour(sky.roof(x,z,w,d,a))
+        high = r['h'] or r['f'] and max(3.2,r['f']*(3.9 if r['f']>8 else 3.5))
+        strip = w>22 and w/d>(1.4 if d>21 else 2) and 8<d<36 and not (high and high>24)
+        if strip and p.area<4200 and (d<22 or c in (GREY,DARK)):
+            if sky.row_is_white(x,z,w,d,a):
+                for u in units(x,z,w,min(d,21),a,9):
+                    yield *u,high or 14.8,WHITE
+                continue
+            if c in (GREY,DARK,LIGHT):  # terraced houses
+                for u in units(x,z,w,d,a,8):
+                    yield *u,high or 8.4,GREY if c==LIGHT else c
+                continue
+        if p.area>600 and c in (ORANGE,BROWN):
+            c = TAN                     # metal warehouse roofs
+        if not high:
+            if p.area>900:
+                high = 11.6 if c in (WHITE,LIGHT) else 10.8
+            elif c in (WHITE,LIGHT) and d>8.5 and p.area>60 and row:
+                high = 14.8             # shophouses drawn one by one
+            elif NAME!='pik' and c in (ORANGE,BROWN,TAN,BLUE) and p.area<130:
+                high = 4.8              # single storey kampung houses
+            else:
+                high = 8.4 if p.area>48 else 4.2
+        yield x,z,w,d,a,high,c
+
+
 def blocks():
     sky, rows = Imagery(), []
     for r in footprints():
@@ -235,8 +282,11 @@ def blocks():
         rows.append((p,r,mapped))
     # Mapped outlines first: a machine drawn one on top of them is a double.
     rows.sort(key=lambda t:(not t[2],-t[0].area))
+    tops = [r['h'] or 3.6*(r['f'] or 2) for _,r,_ in rows]
+    stacked = lambda i,j:rows[i][2] and rows[j][2] and max(tops[i],tops[j])>max(24,1.7*min(tops[i],tops[j]))
     strips = []
-    for (x1,z1,x2,z2,d),width,h,c in [(r,9,14.8,WHITE) for r in STRIPS]+[(r,6,8.4,DARK) for r in ROWS]:
+    for (x1,z1,x2,z2,d),width,h,c in (
+            [(r,9,14.8,WHITE) for r in STRIPS]+[(r,6,8.4,DARK) for r in ROWS] if NAME=='pik' else []):
         strips.append(sh.LineString([(x1,z1),(x2,z2)]).buffer(d/2,cap_style='flat'))
         for x,z,w,e,a in units((x1+x2)/2,(z1+z2)/2,math.hypot(x2-x1,z2-z1),d,math.atan2(-(z2-z1),x2-x1),width):
             yield x,z,w,e,a,h,c
@@ -246,35 +296,14 @@ def blocks():
     for i,(p,r,mapped) in enumerate(rows):
         if p.intersection(shut).area>.25*p.area:
             continue
-        if any(used[j] and p.intersection(rows[j][0]).area>.3*min(p.area,rows[j][0].area) for j in tree.query(p,'intersects')):
+        # A tower and the mapped podium below it both stay.
+        if any(used[j] and not stacked(i,j) and p.intersection(rows[j][0]).area>.3*min(p.area,rows[j][0].area) for j in tree.query(p,'intersects')):
             continue
         used[i] = True
-        out = []
-        slabs(p,out)
-        row = sum(used[j] and j!=i for j in tree.query(p.buffer(.7),'intersects'))
-        for x,z,w,d,a in out:
-            c = colour(sky.roof(x,z,w,d,a))
-            high = r['h'] or r['f'] and max(3.2,r['f']*(3.9 if r['f']>8 else 3.5))
-            strip = w>22 and w/d>(1.4 if d>21 else 2) and 8<d<36 and not (high and high>24)
-            if strip and p.area<4200 and (d<22 or c in (GREY,DARK)):
-                if sky.row_is_white(x,z,w,d,a):
-                    for u in units(x,z,w,min(d,21),a,9):
-                        yield *u,high or 14.8,WHITE
-                    continue
-                if c in (GREY,DARK,LIGHT):  # terraced houses
-                    for u in units(x,z,w,d,a,8):
-                        yield *u,high or 8.4,GREY if c==LIGHT else c
-                    continue
-            if p.area>600 and c in (ORANGE,BROWN):
-                c = TAN                     # metal warehouse roofs
-            if not high:
-                if p.area>900:
-                    high = 11.6 if c in (WHITE,LIGHT) else 10.8
-                elif c in (WHITE,LIGHT) and d>8.5 and p.area>60 and row:
-                    high = 14.8             # shophouses drawn one by one
-                else:
-                    high = 8.4 if p.area>48 else 4.2
-            yield x,z,w,d,a,high,c
+    WORK.update(sky=sky,rows=rows,tree=tree,used=used)
+    with multiprocessing.get_context('fork').Pool(4) as pool:
+        for part in pool.imap(house,np.flatnonzero(used).tolist(),400):
+            yield from part
     taken = sh.STRtree([p for i,(p,_,_) in enumerate(rows) if used[i]]+strips)
     found = 0
     for x,z,w,d,a in sky.strips(taken):
@@ -288,7 +317,8 @@ def main():
     raw = gzip.decompress(Path('data/metro.bin.gz').read_bytes())
     index = json.loads(raw[4:4+struct.unpack_from('<I',raw)[0]])
     venues = json.loads(gzip.decompress(Path('data/venues.bin.gz').read_bytes()))
-    made = list(blocks())
+    made = [b for b in blocks() if AREA.contains(sh.Point(b[0],b[1]))]
+    grounds = AREA.buffer(1)                # half metre steps in the tiles
     pos = np.array([(b[0],b[1]) for b in made])
     x0, z0, x1, z1 = AREA.bounds
     tiles = [t for t in index['tiles'] if t['count'] and not t['id'].startswith('pik')
@@ -306,16 +336,18 @@ def main():
         end = 4+struct.unpack_from('<I',raw)[0]
         meta = json.loads(raw[4:end])
         old = np.frombuffer(raw[end:],'<i2').reshape(-1,6)
-        shops = {row[2] for row in venues.get(entry['id'],[])}
-        keep = [i for i,b in enumerate(old) if i in shops or abs(b[4])<3500 and
-                not AREA.contains(sh.Point(meta['x']+b[0]/2,-meta['y']-b[1]/2))]
+        shops = {row[2] for row in venues.get(entry['id'],[]) if row[2]>=0}
+        shops |= {i for row in venues.get(entry['id'],[]) for i in (row[6] if len(row)>6 else []) if i>=0}
+        keep = [i for i,b in enumerate(old) if i in shops or not grounds.contains(sh.Point(meta['x']+b[0]/2,-meta['y']-b[1]/2))]
         seat = {i:j for j,i in enumerate(keep)}
         for row in venues.get(entry['id'],[]):
-            row[2] = seat[row[2]]
+            row[2] = seat.get(row[2],-1)    # some have no block
+            if len(row)>6:
+                row[6] = [seat.get(i,-1) for i in row[6]]
         fresh = []
         for i in np.flatnonzero(owner==k):
             x,z,w,d,a,h,c = made[i]
-            if any(math.hypot(meta['x']+old[j,0]/2-x,-meta['y']-old[j,1]/2-z)<max(old[j,2:4])/9 for j in shops):
+            if any(h<1.7*max(24,old[j,5]/10) and math.hypot(meta['x']+old[j,0]/2-x,-meta['y']-old[j,1]/2-z)<max(old[j,2:4])/9 for j in shops):
                 continue
             a = (a+math.pi/2)%math.pi-math.pi/2
             if c==5 and a>0:                # keep within 16 bits

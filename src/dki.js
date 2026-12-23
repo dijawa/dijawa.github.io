@@ -131,7 +131,7 @@ export function districtTrees(region, tile, inside) {
   return trees;
 }
 
-// Order in tools/build_pik.py: a block keeps its roof as whole turns of its angle.
+// Order in tools/build_clusters.py: a block keeps its roof as whole turns of its angle.
 const ROOFS=new Map([[1,[.8,.8,.78]],[2,[.5,.52,.55]],[3,[.2,.21,.23]],[4,[.075,.08,.095]],
   [5,[.24,.13,.08]],[-1,[.42,.16,.08]],[-2,[.47,.4,.29]],[-3,[.11,.23,.4]]]);
 const PLAIN=[-1,-1,-1];
