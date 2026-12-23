@@ -7,7 +7,7 @@ const root=new URL('../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 
 test('icons and the link preview point to published files',()=>{
-  for(const page of ['index.html','v1-canvas.html']){
+  for(const page of ['index.html','v1-canvas.html','tentang.html']){
     const files=[...read(page).matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map(m=>m[1]);
     assert.equal(files.length,4,page);
     for(const file of files)assert.ok(file.startsWith('assets/')&&existsSync(new URL(file,root)),file);
@@ -51,7 +51,7 @@ test('the about popup has a picture and a view for every city',async()=>{
   for(const source of ['openstreetmap.org/copyright','overturemaps.org','openfreemap.org','geoboundaries.org'])assert.ok(html.includes(source),source);
   // The README lists the same counts.
   const readme=read('README.md');
-  for(const n of ['7.903','1.159'])assert.ok(html.includes(n)&&readme.includes(n),n);
+  for(const n of ['7.903','1.159'])assert.ok(html.includes(n)&&readme.includes(n)&&read('tentang.html').includes(n),n);
 });
 
 test('the loading picture exists for every shape of screen and stays small',()=>{
