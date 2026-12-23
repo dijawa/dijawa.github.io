@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { grow, mass, walls, wordmark } from '../bumn/kit.js';
-import { at, local, shrub, side, sign, soft, trees } from '../bsd-landmarks.js';
+import { at, glaze, local, shrub, side, sign, soft, trees } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
 
 // Landmarks of Kuningan and Mega Kuningan after photos and satellite imagery.
@@ -497,7 +497,7 @@ function setiabudi(k,p){
   mass(k,p.path,0,20,{style:'plain',wall:0xe8e1d2,roof:0xb6aa97,parapet:0});
   walls(p.path,(a,b,len,x,z,yaw)=>{
     const f=k.frame(x,z,yaw),n=Math.max(1,Math.round(len/8.5)),w=len/n;
-    f(white,0,19.2,.9,len+1.2,3,2);f(0x565e62,0,3,.15,len-1,5.4,.3);
+    f(white,0,19.2,.9,len+1.2,3,2);
     for(let i=0;i<n;i++){
       const u=(i+.5)*w-len/2;
       f(brick,u-w*.27,11.7,.3,w*.36,11,.6);f(brick,u+w*.27,11.7,.3,w*.36,11,.6);
@@ -505,6 +505,7 @@ function setiabudi(k,p){
       f(white,u-w/2,9.4,1,.9,18.8,1.6);
     }
   });
+  glaze(k,grow(p.path,.3),.3,5.7,0x46565e,5.4,4);
   const g=side(p.path,p,90),[cx,cz]=at(g,0,0),bay={x:cx,z:cz,yaw:g.yaw},f=frameOf(k,bay);
   k.shape(drum,0xead9bb,cx,10.6,cz,20,21.2,14,g.yaw);k.shape(drum,0xd97a3d,cx,5.6,cz,20.5,1.4,14.5,g.yaw);k.shape(drum,0xd97a3d,cx,13.6,cz,20.5,1.4,14.5,g.yaw);
   f(0x4d7f9c,0,10,6.9,5,18,.8);f(0xd0592c,0,3,7.4,9,5.6,1);
@@ -524,8 +525,9 @@ function festival(k,p){
   mass(k,p.path,0,8,{style:'plain',wall:0xe6dfd0,roof:0xc3b39b,parapet:.8});
   walls(p.path,(a,b,len,x,z,yaw)=>{
     if(len<6)return;const f=k.frame(x,z,yaw);
-    f(0x50636d,0,2.8,.15,len-1,4.4,.3);f(0xb79b5a,0,6,.9,len,.6,1.8);
+    f(0xb79b5a,0,6,.9,len,.6,1.8);
   });
+  glaze(k,grow(p.path,.3),.6,5,0x50636d,4.4,4);
   const roof=(x,z,w,d,h,y=8)=>{
     const s=spot(p,x,z,.07);
     frameOf(k,s)(0xefe9dc,0,y+.7,0,w-2,1.6,d-2);k.shape(pyramid,0x6d9cc4,s.x,y+1.5+h/2,s.z,w,h,d,s.yaw);
