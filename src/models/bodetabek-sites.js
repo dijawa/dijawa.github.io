@@ -45,8 +45,6 @@ const malls=[
   [bks,['pondokGede','Plaza Pondok Gede','PLAZA PONDOK GEDE',20,-46,0xf0e1c3,0x2f6ea0,'arcade']],
   [bks,['plazaCibubur','Plaza Cibubur','PLAZA CIBUBUR',18,70,0xeee4d0,0x3f8a56,'arcade']],
   [bks,['timesSquare','Cibubur Times Square','TIMES SQUARE',14,151,0xe5ddd0,0x99442f,'brick']],
-  [bks,['citywalkCik','CityWalk Lippo Cikarang','CITYWALK',13,155,0xe8dcc6,0x8a5b3b,'dining']],
-  [bks,['aeonDelta','AEON Mall Deltamas','AEON MALL DELTAMAS',21,14,0xeae6e0,0xb22371,'screen']],
   [bks,['proyekTc','Pasar Proyek Trade Center · Bekasi Junction','BEKASI JUNCTION',20,113,0xefe3c9,0xc4512f,'boxes']],
   [bks,['borobudurBks','Borobudur Bekasi','BOROBUDUR',18,149,0xf1e4c6,0xd0432f,'band']],
   [bks,['nagaPekayon','Mall Naga Pekayon','NAGA PEKAYON',16,-110,0xf0e6d0,0xc53a2f,'band']]
@@ -54,7 +52,6 @@ const malls=[
 
 // Hospital groups share their brand colour.
 const hospitals=[
-  [bks,['siloamCik','Siloam Hospitals Lippo Cikarang','SILOAM HOSPITALS',37,-34,0xe9ecec,0x1f8a86]],
   [bks,['emcCibitung','RS EMC Cibitung','EMC',30,37,0xeef0ee,0x2f77b8]],
   [tng,['mkGading','RS Mitra Keluarga Gading Serpong','MITRA KELUARGA',33,-109,0xf0efe6,0x2f9a5c]],
   [tgs,['sariAsih','RS Sari Asih Bintaro','RS SARI ASIH',33,121,0xf1ece0,0x3f9a48]],
@@ -80,7 +77,7 @@ const hospitals=[
   [bog,['emcSentul','RS EMC Sentul','EMC',22,-8,0xeef0ee,0x2f77b8]],
   [bog,['herminaMek','Rumah Sakit Hermina Mekarsari','RS HERMINA',26,-6,0xf1efe6,0x3b9b4d]],
   [tng,['herminaBitung','RS Hermina Bitung','RS HERMINA',24,-106,0xf1efe6,0x3b9b4d]],
-  [bks,['rsudBekasi','RSUD dr. Chasbullah Abdul Majid Kota Bekasi','RSUD KOTA BEKASI',40,-108,0xe9ecea,0x2f9a8c]],
+  [bks,['rsudBekasi','RSUD dr. Chasbullah Abdul Majid Kota Bekasi','RSUD KOTA BEKASI',40,-108,0xe9ecea,0x2f9a8c]]
 ];
 
 // id, name, sign, height, bearing, cladding, brand colour, facade, clear camera side
@@ -90,7 +87,6 @@ const hotels=[
   [tng,['mercureTgr','Mercure Tangerang Centre','MERCURE',55,-81,0xd8d3cb,0x5a2f79,'bands']],
   [tng,['aryadutaLv','Aryaduta Lippo Village','ARYADUTA',24,170,0xeadcc0,0x7d5534,'resort']],
   [tng,['hiltonPik','Hilton Jakarta PIK 2','HILTON',74,62,0xcfd3d2,0x1d4b7f,'bands']],
-  [bks,['harrisBks','HARRIS Hotel & Conventions Bekasi','HARRIS',66,-169,0xf2eee4,0xe8762c,'pixels']],
   [bks,['astonBks','Aston Imperial Bekasi','ASTON',51,84,0xe2d2b8,0x7a4630,'frames']],
   [bks,['amaroosaBks','Amaroossa Grande Bekasi','AMAROOSSA',55,-102,0xe8dcc6,0x8c3350,'bands']],
   [dep,['margoHotel','The Margo Hotel','THE MARGO',62,-105,0xdcd3c4,0x4f3f38,'frames']],
@@ -128,17 +124,11 @@ const offices=[
   [tgs,['grhaTelkom','Grha Telkom BSD','TELKOM INDONESIA',40,-59,0x8a9ba3,0xd0353a,'band']],
   [tgs,['xlsmartBsd','XLSMART Telecom Sejahtera BSD','XLSMART',21,74,0xb9c2c6,0x2b57a6,'band']],
   [dep,['dibaleka','Gedung Dibaleka Kota Depok','GEDUNG DIBALEKA',33,45,0xe3dcc9,0x7b5a3a,'band']],
-  [bks,['pemkotBekasi','Gedung 10 Lantai Pemerintah Kota Bekasi','PEMERINTAH KOTA BEKASI',40,-94,0xdfe0da,0x4b7f5c,'band']],
   [tng,['bupatiTgr','Kantor Bupati Tangerang','KANTOR BUPATI TANGERANG',22,-38,0xeae3cf,0x8a5a3a,'band']],
   [bog,['bupatiBogor','Kantor Bupati Bogor','KANTOR BUPATI BOGOR',14,-111,0xeee7d5,0x8f4a34,'band']]
 ];
 
 const features={
-  aeonDelta(k,p,h){
-    // Long concourse skylight with the magenta sign towers of the chain.
-    for(let x=-190;x<=190;x+=k.detail?10:38)if(p.mask(x-6,0)&&p.mask(x+6,0))k.box(0x8fb0ba,x,h+1.4,0,k.detail?9:37,2.8,11);
-    for(const x of [-150,0,150])if(p.mask(x,22)){k.box(0xb22371,x,h+3.4,22,20,6.8,3);k.text('AEON',x,h+3.8,23.7,17,0,'#b22371');}
-  },
   bluPlaza(k,p,h){
     for(const x of [-70,-25,25,70])if(p.mask(x,0))k.box(0x1c6fb5,x,h+1.7,0,24,3.4,24);
   },
@@ -540,35 +530,11 @@ function heritage(site,building,outline,edges){
     if(detail)for(let i=0;i<8;i++)k.light(0xe8402f,(i-3.5)*2.5,5.8,12.2,.8,1,.8);
     k.text('VIHARA DHANAGUN',0,6,11.7,9,0,'#7a1a14');
   },{mask:undefined,zoom:84,bearing:-118,pitch:21});
-
-  const mosque=outline('azharSmb');
-  site(bks,'azharSmb','Masjid Raya Al Azhar Summarecon Bekasi','culture',mosque.x,mosque.z,mosque.angle,24,24,46,k=>{
-    const {box,shape,detail}=k,{w,d}=mosque,teal=0x2f7f86;
-    box(0xd8d2c4,0,.4,0,w+8,.8,d+8);
-    box(white,0,6.4,0,w,11.2,d);
-    for(const yaw of [0,pi/2,pi,-pi/2]){
-      const r=(yaw%pi===0?d:w)/2,f=k.frame(r*Math.sin(yaw),r*Math.cos(yaw),yaw);
-      for(let i=-2;i<=2;i++){
-        f(teal,i*6,5.6,.1,3.8,8,.3);
-        if(detail)for(let j=-2;j<=2;j++){f(0xe6e0d0,i*6+j*.8,5.6,.3,.14,8,.14);f(0xe6e0d0,i*6,5.6+j*1.6,.3,3.8,.14,.14);}
-      }
-      f(white,0,12.4,.7,w+1.6,1,2);
-    }
-    box(white,0,14,0,w*.62,4,d*.62);
-    shape(drum,teal,0,16.6,0,18.6,1.4,18.6);
-    shape(dome,0x4a9aa0,0,17,0,18,19,18);
-    k.beam(gold,[0,26,0],[0,30,0],.18);
-    const x=w/2+1,z=-d/2-1;
-    box(white,x,16,z,3.4,32,3.4);
-    box(teal,x,27,z,4.6,1,4.6);
-    shape(spire,teal,x,35.4,z,3.8,7,3.8);
-    k.beam(gold,[x,38.6,z],[x,41,z],.12);
-  },{mask:mosque.mask,zoom:105,bearing:32,pitch:32});
 }
 
 export function bodetabekSites({site,building,outline,edges,facade}){
   const add=catalog(building,edges,facade);
-  const solid=new Set(['bluPlaza','itcDepok','primaOrchard','lotteBintaro','aeonDelta','transDepok','transYasmin']);
+  const solid=new Set(['bluPlaza','itcDepok','primaOrchard','lotteBintaro','transDepok','transYasmin']);
   for(const [i,[group,row]] of malls.entries())add.mall(group,row,features[row[0]],{metropolis:36,primaOrchard:36}[row[0]],
     solid.has(row[0])?'none':row[0]==='metropolis'?'dome':['lantern','barrel','saw','dome'][i%4]);
   for(const [group,row] of hospitals)add.hospital(group,row);

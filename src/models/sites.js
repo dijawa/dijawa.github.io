@@ -44,13 +44,10 @@ const landmarks=[
 
 const malls=[
   ['bintaroPlaza','Plaza Bintaro Jaya',-10324,10114,212],
-  ['galaxyPark','Grand Galaxy Park',15170,9905,228],
   ['qbig','QBig',-22020,11415,358],
   ['supermal','Supermall Karawaci',-25224,5033,480],
   ['bx1','Bintaro Xchange Mall 1',-11858,11550,218],
   ['bx2','Bintaro Xchange Mall 2',-11729,11555,208],
-  ['smb','Summarecon Mall Bekasi',18362,4955,385],
-  ['grandMetro','Grand Metropolitan',16556,7534,235],
   ['tsm','Trans Studio Mall Cibubur',7441,21389,338],
   ['botani','Botani Square',-3078,46444,243],
   ['ccm1','Cibinong City Mall 1',800,33481,290],

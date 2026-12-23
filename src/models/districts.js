@@ -381,16 +381,6 @@ function mallFront(k,plan,h,entry){
   }
   k.shape(vault,0x7a9ba9,0,h,0,plan.w*.15,6,plan.d*.62);
 }
-function revo(k,plan,h,entry){
-  const {x,z,yaw}=entry;
-  const side=k.frame(x,z,yaw);
-  for(let j=-7;j<=7;j++){
-    side(j%2?0xb34130:0xf3632d,j*2.25,15,1.1+Math.cos(j*.52),2.16,10,2.4);
-    side(white,j*2.25,21+Math.cos(j*.5),1.3,2.33,1,3.2);
-  }
-  for(const t of [-1,1])side(0x494b4d,t*18,13,1,2.4,17,3.8);
-}
-
 const bsd='Tangerang Selatan dan BSD',dep='Depok',bog='Bogor',tng='Tangerang',bks='Bekasi';
 bsdSites(bsd,site,entrances,outline,shell,edges);
 building(bsd,'iceBsd','Indonesia Convention Exhibition · ICE BSD','culture','ICE',0x82a1ac,0x365979,12,pi*1.5,
@@ -412,12 +402,6 @@ building(tng,'medicine','Fakultas Kedokteran UPH','campus','FK UPH',0xd6e0e1,0x3
 building(tng,'citra','Citra Raya · Pusat belanja Cikupa','mall','CITRA RAYA',0xebd6bc,0x3365a3,13,0,{roof:0x8d9fab});
 building(tng,'amaris','Amaris Hotel Citra Raya','hotel','AMARIS',0xebe5d8,0xc44537,25,0,{draw:fins});
 
-building(bks,'pakuwon','Pakuwon Mall Bekasi','mall','PAKUWON MALL',0xd9c3ac,0x906044,44,-1.2,
-  {draw:roofGarden,camera:{zoom:306,pitch:40}});
-for(const id of ['tpa','tpb'])building(bks,id,'','apartments','',0xe5daca,0x89725d,147);
-building(bks,'revo','Revo Town · Bekasi','mall','REVO TOWN',0xebe2d5,0xbb442d,22,-pi/2,{draw:revo});
-building(bks,'metropolitan','Metropolitan Mall Bekasi · Kalimalang','mall','METROPOLITAN',0xe9e6d9,0x31647e,19,pi);
-building(bks,'horison','Hotel Horison Bekasi · Kalimalang','hotel','HORISON',0xe4cfb8,0x766052,37,pi);
 for(let i=0;i<10;i++)building(bks,'meik'+i,i===4?'Meikarta · Lippo Cikarang':'','apartments',i===4?'MEIKARTA':'',
   i%2?0xd8d7cd:0xe6ddd2,i%3?0x536579:0x947056,0,0,{camera:{zoom:435,bearing:29,pitch:44}});
 
