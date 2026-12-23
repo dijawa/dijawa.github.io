@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import * as THREE from 'three';
+import { decodeJakpus } from '../src/jakpus.js';
+import { deckIndex } from '../src/flyovers.js';
+import { roadGraph, finish, at, along, nextTurn } from '../src/arcade/roads.js';
+import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/drive.js';
+import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
+import { leftLane } from '../src/arcade/stage.js';
+
+export const data=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
+export const json=name=>JSON.parse(data(name));
+const D=decodeJakpus(new Uint8Array(data('jakpus'))),flow=json('traffic').core;
+D.roads.forEach((r,i)=>{r.flow=flow[i];});
+const graph=roadGraph(D.roads,deckIndex(json('flyovers')));
+const places=json('places')[0].map(r=>({name:r[0],x:r[1],n:-r[2],kind:r[3]}));
+const dining=json('dining').map(r=>({x:r[0],n:r[1],name:r[5]}));
+
+let seed=5;
+const random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+const somewhere=()=>{const s=graph.segments[Math.floor(random()*graph.segments.length)];return {x:s.x,n:s.n};};
+
+// The panels and the camera replaced by plain values.
+function fakeStage(){
+  const said=[],stage={time:0,playing:false,said,signs:{target(){},path(){},clear(){}},notch(n){stage.lever=n;},
+    hud:{goal(a,b){stage.goal=a+' · '+b;},meter(){},chips(rows){stage.chips=rows;},say(text){said.push(text);}},
+    show(game){stage.game=game;stage.playing=true;},stop(){if(stage.playing){stage.playing=false;stage.game.end();}}};
+  const view={eye:new THREE.Vector3(),forward:new THREE.Vector3(),far:0,fov:0};
+  stage.run=(seconds,pilot,until)=>{
+    for(let t=0;t<seconds&&stage.playing;t+=1/30){
+      const input={steer:0,thrust:0,rise:0,gas:false,brake:false,action:false,notch:stage.lever??0};
+      pilot(input,stage.game.map(),1/30);
+      stage.time+=1/30;
+      if(stage.game.step(1/30,input,view)===false){stage.stop();return;}
+      assert.ok([...view.eye.toArray(),...view.forward.toArray(),view.fov].every(Number.isFinite),'camera');
+      if(until?.())return;
+    }
+  };
+  return stage;
+}
+// Follows the route in the left lane and stops at the marker.
+function rider(input,m){
+  const {s}=along(m.line,m.x,m.n),q=at(m.line,s+11),t=Math.atan2(q.dn,q.dx),road=graph.nearest(q.x,q.n,30);
+  const lane=road?leftLane(road.s):0,e=wrap(Math.atan2(q.n+Math.cos(t)*lane-m.n,q.x-Math.sin(t)*lane-m.x)-m.heading);
+  const d=Math.hypot(m.dots[0].x-m.x,m.dots[0].n-m.n);
+  input.steer=Math.max(-1,Math.min(1,-e*2.2));
+  // Slows down for the marker and for bends, like a person would.
+  const speed=Math.hypot(m.x-(rider.x??m.x),m.n-(rider.n??m.n))*30;
+  Object.assign(rider,{x:m.x,n:m.n});
+  let limit=17;
+  for(let k=10;k<=40;k+=10){
+    const f=at(m.line,s+k),bend=Math.abs(wrap(Math.atan2(f.dn,f.dx)-m.heading));
+    if(bend>.5)limit=Math.min(limit,5+k*.25);
+  }
+  if(d<9)limit=0;else if(d<35)limit=Math.min(limit,6);
+  input.brake=speed>limit+1.5||limit===0;
+  input.gas=!input.brake&&speed<limit;
+}
+
+test('every pair of streets in the centre has a route along real streets',()=>{
+  assert.ok(graph.segments.length>20000);
+  let against=0;
+  for(let i=0;i<120;i++){
+    const a=somewhere(),b=somewhere(),line=graph.route(a,b);
+    assert.ok(line,'no route');
+    assert.ok(line.length+.5>=Math.hypot(a.x-b.x,a.n-b.n));
+    assert.ok(Math.hypot(line.p[0]-a.x,line.p[1]-a.n)<1&&Math.hypot(line.p.at(-2)-b.x,line.p.at(-1)-b.n)<1);
+    for(let s=5;s<line.length;s+=60){
+      const p=at(line,s,{}),road=graph.nearest(p.x,p.n,20);
+      assert.ok(road&&road.edge<=0,'route leaves the street');
+      const {oneWay,dx,dn}=road.s,dot=(dx*p.dx+dn*p.dn)*oneWay;
+      if(dot<-.95&&Math.hypot(road.x-p.x,road.n-p.n)<.05)against+=60;
+    }
+  }
+  assert.ok(against<2500,'against one-way traffic: '+against+' m');
+});
+
+test('turns are announced as left or right',()=>{
+  const line=finish([0,0,100,0,100,80]);
+  assert.deepEqual(nextTurn(line,0),{distance:100,side:'kiri',back:false});
+  assert.equal(nextTurn(finish([0,0,100,0,100,-80]),40).side,'kanan');
+  assert.equal(nextTurn(finish([0,0,100,0,200,8]),0),null);
+});
+
+test('steering right turns right and the vehicle never leaves the street',()=>{
+  const v=vehicle(motor,0,0,0),free={nearest:()=>null};
+  for(let i=0;i<30;i++)step(v,{steer:0,gas:true},1/30,free);
+  assert.ok(v.x>1&&Math.abs(v.n)<1e-9);
+  for(let i=0;i<20;i++)step(v,{steer:1,gas:true},1/30,free);
+  assert.ok(v.heading<-.2&&v.n<0,'south of the start when it faces east');
+  for(const spec of [motor,van])for(let k=0;k<25;k++){
+    const p=somewhere(),w=vehicle(spec,p.x,p.n,random()*6.28);
+    for(let i=0;i<400;i++){
+      step(w,{steer:random()*2-1,gas:random()<.9,brake:random()<.1},1/30,graph);
+      const near=graph.nearest(w.x,w.n,60);
+      assert.ok(near.edge<spec.margin+1.5,'left the street by '+near.edge);
+      assert.ok(Math.abs(w.speed)<=spec.top+.01);
+    }
+  }
+});
+
+test('only running into something ahead counts as a crash',()=>{
+  const v=vehicle(motor,0,0,0);v.speed=14;
+  const b=body(v);
+  assert.ok(contact(v,b,{x:2,n:.1,w:1.1,speed:0},{x:-.5,n:0},1/30)>10);
+  assert.equal(v.x,-.5);
+  v.speed=14;v.x=0;
+  assert.equal(contact(v,b,{x:1,n:1.5,w:1.1,speed:0},{x:-.5,n:0},1/30),0);
+  assert.ok(v.speed>12&&v.n<0,'pushed away from it');
+  assert.equal(contact(v,b,{x:-3,n:0,w:1.1,speed:9},{x:0,n:0},1/30),0);
+});
+
+test('stars fall with bumps and delay, and pay follows the stars',()=>{
+  assert.equal(rating(0,-5),5);
+  assert.equal(rating(1,0),4.5);
+  assert.equal(rating(0,9),4);
+  assert.equal(rating(9,500),1);
+  assert.ok(fare(900,5)>fare(900,3)&&fare(900,5,1.5)>fare(900,5)&&fare(1500,5)>fare(900,5));
+  assert.ok(allowance(1000)>1000/17+20);
+});
+
+test('a rider can finish several orders in one shift',()=>{
+  const stage=fakeStage();
+  let result;
+  const traffic={player:null,touching:()=>null};
+  const game=createOjol({stage,graph,places,dining,traffic,sound(){},aspect:()=>1.6,start:()=>({x:-1370,n:-1480})});
+  assert.equal(game.play(r=>{result=r;}),true);
+  assert.ok(traffic.player.body&&traffic.player.draw);
+  stage.run(shift+5,rider);
+  assert.ok(result.rows.length>=2,'orders '+result.rows.length+' '+stage.goal);
+  assert.ok(result.score>=15000);
+  assert.equal(result.rows.length+' pesanan selesai',result.lines[0]);
+});

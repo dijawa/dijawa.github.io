@@ -39,7 +39,8 @@ import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
 import { createTour } from './tour.js';
-import { createGames } from './games.js';
+import { createGames, store } from './games.js';
+import { createArcade } from './arcade/index.js';
 import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
 import { onGrid } from './outage.js';
@@ -518,6 +519,7 @@ const surfaces={
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
+let gameData;
 let D, region, districts, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
@@ -673,6 +675,7 @@ async function build() {
   landmarks();
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
+  gameData={onDeck,dining:props.dining,places:places.slice()};
   destinations=siteCatalog(network);
   for(const key of ['life','lots'])props[key]=uncovered(props[key],destinations.sites);
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
@@ -1177,7 +1180,17 @@ function ui() {
       camera.position.copy(pos);controls.target.copy(tgt);
     },
     film:explore.film,sound:cityAudio.record});
-  games=createGames({tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
+  // A game sets its own traffic and weather and gives the old ones back.
+  function conditions({weather,density:cars}){
+    const old=[state.weather,density],pick=mode=>document.querySelector('#weather [data-mode="'+mode+'"]').click();
+    if(weather)pick(weather);
+    if(cars!==undefined)density=cars;
+    return ()=>{if(weather)pick(old[0]);density=old[1];};
+  }
+  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,dining:gameData.dining,places:gameData.places,
+    explore,traffic,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
+    start:()=>({x:controls.target.x,n:-controls.target.z})});
+  games=createGames({arcade,tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,
     onMode(mode){
       explore.close();

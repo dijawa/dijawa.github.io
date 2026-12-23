@@ -50,7 +50,7 @@ export function raised([x,z,height,bearing,pitch,y=0],aspect){
   return [x+Math.sin(b)*d,z+Math.cos(b)*d,height,bearing,pitch,y];
 }
 
-export function createGames({icons,places,move,vista,target,props,sound,onMode,tour}){
+export function createGames({icons,places,move,vista,target,props,sound,onMode,tour,arcade}){
   const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
   if(!Array.isArray(found.value))found.set([]);
   const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
@@ -69,8 +69,10 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
+  const starts={ojol:'playOjol'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
+    if(starts[mode]&&next!==mode)arcade.close();
     mode=next;
     if(mode)document.body.dataset.game=mode;
     else delete document.body.dataset.game;
@@ -220,6 +222,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   $('playQuiz').onclick=()=>{set('quiz');quiz();};
   $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
   $('playBuild').onclick=()=>{set('build');build();};
+  for(const [id,name] of Object.entries(starts))$(name).onclick=()=>{set(id);arcade.open(id,{paint,button,close:()=>set('')});};
   addEventListener('keydown',e=>{
     if(e.key!=='Escape'||!mode||e.defaultPrevented||document.body.dataset.ride||'photo' in document.body.dataset)return;
     // The same key press would close the question again.
