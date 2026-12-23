@@ -1173,9 +1173,9 @@ function ui() {
     sound:cityAudio.effect,view:()=>lastView,blocked:()=>!!explore.mode||games.mode==='quiz',
     go:t=>move(placeView(t)),
     save:t=>explore.add(t.name,placeView(t)),
-    share:t=>shareLink(viewLink(placeView(t)),t.name+' · DIJAWA')
+    share:t=>shareLink(viewLink(placeView(t)),t.name+' · Diorama Jawa')
   });
-  $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'DIJAWA · Diorama 3D Jabodetabek');
+  $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jawa');
   createAbout({onOpen:()=>explore.close(),go(v){explore.exit();move(vista(...v));}});
   function openShared(v){
     if(v.minutes!==undefined)minutes=v.minutes;
