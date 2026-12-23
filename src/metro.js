@@ -85,7 +85,7 @@ export function streamDistricts(tiles,mount,load=loadTile) {
       pending--;
     }
   }
-  function update(view,target,changed,traveling=false) {
+  function update(view,target,changed,traveling=false,due=Infinity) {
     let dirty=false;
     if(changed) {
       wanted=selectTiles(entries,target,view);
@@ -101,9 +101,10 @@ export function streamDistricts(tiles,mount,load=loadTile) {
         let slot=active.get(entry.id);
         if(!slot)active.set(entry.id,slot={entry});
         slot.tier=tier;
-        if(slot.layers && slot.layers.update(view))dirty=true;
+        if(slot.layers && slot.layers.update(view,due))dirty=true;
       }
-    }
+    } else for(const {layers} of active.values())
+      if(layers?.waiting && layers.update(view,due))dirty=true;
     if(traveling)return dirty;
     let mounted=0;
     const now=performance.now();
@@ -111,11 +112,11 @@ export function streamDistricts(tiles,mount,load=loadTile) {
       const slot=active.get(entry.id);
       if(slot.layers || slot.request || slot.retry>now)continue;
       if(slot.data) {
-        if(mounted>=1)continue;
+        if(mounted>=1 || dirty && now>=due)continue;
         slot.layers=new Viewport();
         slot.dispose=mount(slot.data,slot.layers,slot);
         slot.data=null;
-        slot.layers.update(view);
+        slot.layers.update(view,due);
         dirty=true;
         mounted++;
       } else if(pending<4)fetchTile(slot);
@@ -124,7 +125,7 @@ export function streamDistricts(tiles,mount,load=loadTile) {
   }
   update.busy=()=>wanted.some(({entry})=>{
     const slot=active.get(entry.id);
-    return slot&&!slot.layers&&!(slot.retry>performance.now());
+    return slot&&(slot.layers?slot.layers.waiting:!(slot.retry>performance.now()));
   });
   return update;
 }

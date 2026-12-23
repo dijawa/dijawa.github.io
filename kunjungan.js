@@ -1,7 +1,6 @@
-// Visitor statistics with Google Analytics 4, shared by index.html and
-// tentang.html. It only runs on the published site, without advertising
-// features, and never with the map position from the address. The button in the
-// privacy text turns it off on this device.
+// Visitor statistics with Google Analytics 4. They only run on the published
+// site, without advertising features, and never with the map position from the
+// address. The button in the privacy text turns them off on this device.
 export const ID='G-EDVVEDZBGN';
 const HOST='dijawa.github.io',KEY='dijawa.statistik';
 

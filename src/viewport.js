@@ -24,14 +24,28 @@ export function release(object) {
   });
 }
 
+// The same test as in Three.js without its function call per plane. Thousands
+// of boxes are checked every time the camera moves.
+export class QuickFrustum extends THREE.Frustum {
+  intersectsBox(box) {
+    const {min,max}=box;
+    for(let i=0;i<6;i++){
+      const {normal:n,constant}=this.planes[i];
+      if(n.x*(n.x>0?max.x:min.x)+n.y*(n.y>0?max.y:min.y)+n.z*(n.z>0?max.z:min.z)+constant<0)return false;
+    }
+    return true;
+  }
+}
+
 export class Viewport {
-  world = new THREE.Frustum();
-  tall = new THREE.Frustum();
+  world = new QuickFrustum();
+  tall = new QuickFrustum();
   matrix = new THREE.Matrix4();
   previous = new THREE.Matrix4();
   stretch = new THREE.Vector3();
   sphere = new THREE.Sphere();
   layers = [];
+  waiting = false;
 
   // Perbarui sebelum simulasi dan render, juga saat beralih kamera ortografis.
   sync(camera, scale, height, eco, lights) {
@@ -88,14 +102,20 @@ export class Viewport {
   clear() {
     for(const layer of this.layers)if(layer.object)release(layer.object);
     this.layers.length=0;
+    this.waiting=false;
   }
 
-  update(view=this) {
-    let changed=false;
+  // New objects past `due` wait for the next frame, at least one is always
+  // made. An object that changes its detail stays until its successor exists.
+  update(view=this,due=Infinity) {
+    let changed=false,made=false;
+    this.waiting=false;
     for(const layer of this.layers) {
       const frustum=layer.scaled ? view.tall : view.world;
       const mode=frustum.intersectsBox(layer.bounds) ? layer.level(view) : 0;
-      if(layer.mode!==mode) {
+      if(layer.mode!==mode && mode && made && performance.now()>=due)this.waiting=true;
+      else if(layer.mode!==mode) {
+        if(mode)made=true;
         if(layer.object)release(layer.object);
         layer.object=mode ? layer.create(mode) : null;
         if(layer.object){

@@ -16,3 +16,24 @@ export function renderRatio(phone,eco,dpr,width,height) {
 export function nearLandmark(distance,height,resident) {
   return height<(resident?2850:2700) && distance<(resident?680:600);
 }
+
+// Milliseconds of loading work in one frame. Slow frames take a larger share,
+// otherwise a computer that draws slowly would also load slowly.
+export const frameShare=ms=>Math.min(120,Math.max(8,ms*.4));
+
+// Spread heavy work over several frames. Every frame starts jobs until its
+// share is used up, and at least one, so that the queue always moves.
+export function frameQueue(next=f=>requestAnimationFrame(f),clock=()=>performance.now()) {
+  const jobs=[];
+  let last=-Infinity;
+  function run(){
+    const start=clock(),share=frameShare(Math.min(1000,start-last));
+    last=start;
+    do jobs.shift()();while(jobs.length && clock()-start<share);
+    if(jobs.length)next(run);
+  }
+  return job=>new Promise((done,fail)=>{
+    jobs.push(()=>{try{done(job());}catch(e){fail(e);}});
+    if(jobs.length===1){last=clock();next(run);}
+  });
+}

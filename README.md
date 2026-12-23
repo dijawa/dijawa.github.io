@@ -29,11 +29,11 @@ Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview
 
 ## Pencarian dan pemasangan
 
-- `tentang.html` menjelaskan diorama dalam teks biasa agar terbaca mesin pencari. Alamatnya ada di `sitemap.xml`, dan `robots.txt` menunjuk ke sana. Jika alamat situs berubah, perbarui keduanya bersama tag `canonical`, `og:`, dan data JSON-LD.
+- `robots.txt` menunjuk ke `sitemap.xml`. Jika alamat situs berubah, perbarui keduanya bersama tag `canonical`, `og:`, dan data JSON-LD.
 - Tag `google-site-verification` di `index.html` dipakai Google Search Console. Jangan dihapus selama situs terdaftar.
 - Situs bisa dipasang sebagai aplikasi lewat **Jelajah → Pasang aplikasi**. Nama, ikon, tangkapan layar, dan pintasannya ada di `assets/icons/site.webmanifest`.
 - `sw.js` membuat kawasan yang pernah dibuka tetap bisa dilihat tanpa internet. Jaringan selalu didahulukan, sehingga rilis baru langsung tampil; salinan dipakai jika jaringan putus atau tidak menjawab dalam lima detik. Petak peta dibatasi 600 berkas.
-- `kunjungan.js` mengirim statistik ke Google Analytics 4 (`G-EDVVEDZBGN`), hanya di `dijawa.github.io` dan setelah diorama siap. Fitur yang dipakai dicatat sebagai peristiwa `select_content` dengan `content_type` seperti `acara`, `cuaca`, `permainan`, atau `kota`. Pengunjung bisa mematikannya di popup Tentang atau `tentang.html`.
+- `kunjungan.js` mengirim statistik ke Google Analytics 4 (`G-EDVVEDZBGN`), hanya di `dijawa.github.io` dan setelah diorama siap. Fitur yang dipakai dicatat sebagai peristiwa `select_content` dengan `content_type` seperti `acara`, `cuaca`, `permainan`, atau `kota`. Pengunjung bisa mematikannya di popup Tentang.
 - `npm run build` mengisi baris versi di `sw.js`. Commit berkas itu bersama `app.js` dan `index.html`, dan jalankan build lagi setelah mengubah `data/` atau `assets/`.
 
 ## Kontrol
@@ -68,6 +68,7 @@ Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview
 - Di **Tampilan**, aktifkan **Label lokasi** dan pilih kategori. Klik label untuk mendekat. Jumlah label menyesuaikan zoom dan ruang di layar. Ikon penunjuk menampilkan koordinat kursor. Ikon angin mengatur gerak pohon dan arah hujan. Suara latar sintetis mulai setelah interaksi pengguna.
 - Buka **Suara** untuk mengatur volume atau mematikan semua suara. Mobil, motor, klakson, kicau burung, jangkrik dan katak, hujan dan guntur, sirene, massa demo, serta kembang api dan bedug memiliki sakelar masing-masing. Suara kendaraan mengikuti lalu lintas di sekitar kamera. Burung terdengar pada pagi dan siang yang kering, sedangkan jangkrik dan katak terdengar malam hari. Pengaturan tersimpan di peramban.
 - Pilih **Aktivitas pejalan kaki** dari daftar kawasan kiri atas untuk melihat pelataran Monas, pelari di GBK, Pasar Jaya Gondangdia, Plaza Indonesia, atau Hotel Borobudur dari dekat. Di **Hari**, geser **Kepadatan pejalan kaki** dari 0% sampai 100%. Jam, jenis hari, dan cuaca memengaruhi jumlah orang. Pejalan kaki dan lalu lintas jalan biasa tetap bergerak saat jam simulasi dijeda.
+- Petak rinci hanya disimpan di kartu grafis setelah dimuat, ditambah data asli yang masih terkompresi untuk ketukan pada gedung. Kanvas tidak memakai penghalus tepi bawaan karena hanya menerima gambar jadi. Tanpa efek miniatur, `src/miniature.js` memakai target empat sampel sendiri. Lapisan baru dibuat bertahap sesuai `frameShare` di `src/performance.js`. Kendaraan yang dilihat dari ketinggian lebih dari 1.250 m dihitung ulang setiap bergerak sekitar setengah piksel. Jika browser mengambil memori grafis, halaman memuat ulang tampilan yang sama.
 - Pilih **Lari di GBK** untuk melihat pelari mengitari Stadion Utama. Ada juga pelari di lintasan atletik dalam stadion. Keduanya paling ramai pada pagi dan sore hari. Di HP, pelari juga terlihat dari dekat dalam Mode hemat. Di desktop, matikan Mode hemat untuk melihat pelari.
 
 ## Interaksi

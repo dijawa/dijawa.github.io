@@ -162,3 +162,22 @@ test('local traffic includes slower unlit carriages at close zoom in eco mode',(
   assert.equal(frame(.1,0),0);
   assert(world.children.every(mesh=>!mesh.visible));
 });
+
+test('cars seen from far above move in small steps, not on every frame',()=>{
+  const world=new THREE.Group(),target=new THREE.Vector3(),sound={};
+  const traffic=createTraffic(world,[{cls:2,pts:[0,0,400,0,800,0,1200,0]}],null,[]);
+  const all={intersectsBox:()=>true},view={eco:false,height:2600,scale:1,world:all,tall:all,visible:()=>true,previous:new THREE.Matrix4()};
+  const cars=world.getObjectByName('mobil');
+  let transits=0,moves=0,loud=0,last;
+  for(let i=0;i<60;i++){
+    const count=traffic.update(view,i===0,target,1/60,.6,8,'work',1,{update(){transits++;}},sound);
+    assert.ok(count>0);
+    if(sound.car>0)loud++;
+    const x=cars.instanceMatrix.array[12];
+    if(last!==undefined&&x!==last){moves++;assert.ok(Math.abs(x-last)<3||cars.count<count);}
+    last=x;
+  }
+  assert.equal(transits,60);
+  assert.equal(loud,60);
+  assert.ok(moves>=8&&moves<=16,String(moves));
+});
