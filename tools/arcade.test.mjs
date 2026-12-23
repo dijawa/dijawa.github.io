@@ -8,6 +8,9 @@ import { deckIndex } from '../src/flyovers.js';
 import { roadGraph, finish, at, along, nextTurn } from '../src/arcade/roads.js';
 import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/drive.js';
 import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
+import { createAngkot, routes as trayek, ticket, people, target as setoran } from '../src/arcade/angkot.js';
+import { createMasinis, lines, legTime, stationScore, step as roll, effort } from '../src/arcade/masinis.js';
+import { prepareNetwork } from '../src/transit.js';
 import { leftLane } from '../src/arcade/stage.js';
 
 export const data=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
@@ -54,7 +57,7 @@ function rider(input,m){
     const f=at(m.line,s+k),bend=Math.abs(wrap(Math.atan2(f.dn,f.dx)-m.heading));
     if(bend>.5)limit=Math.min(limit,5+k*.25);
   }
-  if(d<9)limit=0;else if(d<35)limit=Math.min(limit,6);
+  if(d<9&&!m.keep)limit=0;else if(d<35)limit=Math.min(limit,6);
   input.brake=speed>limit+1.5||limit===0;
   input.gas=!input.brake&&speed<limit;
 }
@@ -132,4 +135,89 @@ test('a rider can finish several orders in one shift',()=>{
   assert.ok(result.rows.length>=2,'orders '+result.rows.length+' '+stage.goal);
   assert.ok(result.score>=15000);
   assert.equal(result.rows.length+' pesanan selesai',result.lines[0]);
+});
+
+globalThis.document??={getElementById:()=>({hidden:true,textContent:''})};
+const network=prepareNetwork(json('transit'),json('flyovers'));
+for(const route of network.routes)for(const run of route.runs)if(route.mode!=='tj')Object.assign(run,{cars:Array(8),spacing:20.5});
+
+test('a train speeds up and stops within the distance its brakes allow',()=>{
+  const t={speed:0,accel:0};let d=0,s=0;
+  while(t.speed<20&&s<90){roll(t,4,1/30);d+=t.moved;s+=1/30;}
+  assert.ok(s>25&&s<60,'to 72 km/h in '+s);
+  d=0;while(t.speed>0){roll(t,-3,1/30);d+=t.moved;}
+  assert.ok(d>240&&d<300,'brakes in '+d);
+  assert.equal(t.accel,0);
+  assert.ok(effort(-5,10)<effort(-4,10));
+});
+
+test('a perfect stop gives a hundred points and every fault costs some',()=>{
+  assert.equal(stationScore(.3,-10,100).total,100);
+  assert.ok(stationScore(6,0,100).total<80);
+  assert.ok(stationScore(0,20,100).total<85);
+  assert.equal(stationScore(12,60,0).total,0);
+});
+
+test('every line can be driven to its last station',()=>{
+  for(const id of Object.keys(lines)){
+    const stage=fakeStage(),transit={data:network};let result;
+    const game=createMasinis({stage,graph,transit,sound(){},scale:()=>1,aspect:()=>1.6});
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true,id);
+    const run=transit.guest;
+    assert.equal(run.clears({cars:Array(8),route:run.route,path:run.path,distance:run.distance+400,dir:1}),true);
+    assert.equal(run.clears({cars:Array(8),route:run.route,path:run.path,distance:run.distance+400,dir:-1}),false);
+    // Brakes at 0.62 m/s² towards the mark, which the panel shows.
+    stage.run(700,(input,m)=>{
+      const text=stage.goal?.match(/Sisa ([\d,]+) (m|km)/);
+      if(!text)return;
+      const left=+text[1].replace(',','.')*(text[2]==='km'?1000:1),v=run.speed/3.6;
+      const zone=/Batas 45/.test(stage.chips.join())||left<420?12:20,want=Math.min(zone,Math.sqrt(2*.5*Math.max(0,left-.3)));
+      stage.lever=left<.35?-2:v>want+.6?-4:v>want+.15?-2:v>want-.4?0:left<8?1:4;
+    });
+    assert.ok(result,id);
+    assert.equal(result.rows.length,lines[id].stops.length-1);
+    assert.ok(result.score>=150,id+' '+result.score+' '+JSON.stringify(result.rows));
+    assert.equal(transit.guest,null);
+  }
+  assert.ok(legTime(1900)>110&&legTime(1900)<160);
+});
+
+test('the crowd of an angkot always rides a while and leaves before the end',()=>{
+  const rows=people(2700,random);
+  assert.ok(rows.length>=12);
+  for(const p of rows)assert.ok(p.leave>=p.s+270&&p.leave<=2670);
+  assert.ok(ticket(900)>ticket(400)&&ticket(900,true)<ticket(900));
+  assert.equal(ticket(733)%500,0);
+});
+
+test('a careful angkot driver earns a deposit, a waiting one loses the riders',()=>{
+  let best=0;
+  for(const id of Object.keys(trayek)){
+    const stage=fakeStage(),traffic={player:null,touching:()=>null};let result;
+    const game=createAngkot({stage,graph,traffic,sound(){},aspect:()=>1.6});
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true,id);
+    stage.run(320,(input,m)=>{
+      const stop=/Berhenti di sini/.test(stage.goal??''),d=/· (\d+) m/.exec(stage.goal??'');
+      rider(input,{...m,keep:true,dots:[{x:m.x+99,n:m.n}]});
+      const v=Math.hypot(m.x-(stage.x??m.x),m.n-(stage.n??m.n))*30;
+      Object.assign(stage,{x:m.x,n:m.n});
+      if(stop||d&&+d[1]<40&&v>5){input.gas=false;input.brake=v>.3;}
+    });
+    assert.ok(result,id);
+    best=Math.max(best,result.score);
+    assert.ok(result.score>20000,id+' '+result.score+' '+result.lines);
+  }
+  assert.ok(best<setoran*3);
+  const stage=fakeStage(),traffic={player:null,touching:()=>null};
+  createAngkot({stage,graph,traffic,sound(){},aspect:()=>1.6}).play(()=>{});
+  let on=0;
+  stage.run(290,(input,m)=>{
+    on=+stage.chips?.[2]?.split('/')[0]||0;
+    if(on||stage.said.some(t=>/ngetem/.test(t)))return;
+    rider(input,{...m,keep:true,dots:[{x:m.x+99,n:m.n}]});
+    if(/Berhenti di sini/.test(stage.goal??''))Object.assign(input,{gas:false,brake:true});
+  });
+  assert.ok(stage.said.some(t=>/pindah angkot/.test(t)),stage.said.join('|'));
 });

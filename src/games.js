@@ -69,7 +69,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
-  const starts={ojol:'playOjol'};
+  const starts={ojol:'playOjol',masinis:'playMasinis',angkot:'playAngkot'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
     if(starts[mode]&&next!==mode)arcade.close();

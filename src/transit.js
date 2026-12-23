@@ -212,6 +212,12 @@ export function createTransit(world,view,data) {
       s.distance=simulatedMeters(s.path,(s.dir===1?cycle%1:1-cycle%1)*s.path.duration);
       running.push(s);
     }
+    // A train driven in a game replaces the services around it.
+    const guest=panel.guest;
+    if(guest){
+      for(let i=running.length;i--;)if(guest.clears(running[i]))running.splice(i,1);
+      running.push(guest);
+    }
     if(state.tracked && !running.includes(state.tracked))track(null);
     panel.tick?.(Math.floor(now),days[0]);
   }
@@ -284,6 +290,6 @@ export function createTransit(world,view,data) {
     }
     for(const mesh of meshes)commitInstances(mesh);
   }
-  const panel={data,labels,markers,running,state,track,filter,active,setClock,update,locate,current,nextRun};
+  const panel={guest:null,data,labels,markers,running,state,track,filter,active,setClock,update,locate,current,nextRun};
   return panel;
 }

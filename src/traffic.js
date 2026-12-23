@@ -437,6 +437,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
             sound.pan+=weight*(x*m[0]+y*m[4]+z*m[8]+m[12])/clipW;
           }
         }
+        // A truck right behind the player would fill the whole screen.
+        if(player?.eye && Math.hypot(x-player.eye.x,z-player.eye.z)<vehicle.l+3.4)continue;
         if(view.height<1250)seen.push(vehicle);
         // A tapped vehicle hops twice while it sounds its horn.
         const hop=vehicle.poke>0?Math.abs(Math.sin(vehicle.poke*7.85))*.55:0;

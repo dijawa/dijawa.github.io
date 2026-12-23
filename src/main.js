@@ -1188,7 +1188,7 @@ function ui() {
     return ()=>{if(weather)pick(old[0]);density=old[1];};
   }
   const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,dining:gameData.dining,places:gameData.places,
-    explore,traffic,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
+    explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
   games=createGames({arcade,tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,

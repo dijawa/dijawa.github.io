@@ -128,6 +128,7 @@ export function createStage({world,explore,traffic,onEnd}){
         time+=dt;
         if(sayLeft>0&&(sayLeft-=dt)<=0)$('arcSay').hidden=true;
         if(game.step(dt,read(),view)===false)return null;
+        if(traffic.player)traffic.player.eye=view.eye;
         lens.fov=view.fov;
         if(game.map&&time>mapAt){mapAt=time+.09;draw(game.map());}
         return view;

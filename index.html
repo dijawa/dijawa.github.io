@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=5cb68d23b4">
+<link rel="modulepreload" href="./app.js?v=eb24266845">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -510,7 +510,7 @@
   body:is([data-ride],[data-photo]) #gameBar{visibility:hidden}
   body[data-ride=arcade] :is(#heliWatch,#cgkPanel,#cgkPanel *,#exitTransit,#releaseCamera,#toast){visibility:hidden}
   body:is([data-game=ojol],[data-game=angkot],[data-game=masinis],[data-game=heli]) #gameExtra:has(.score){display:block;max-height:min(260px,calc(34*var(--dvh)));overflow:auto}
-  body[data-game=ojol] #gameExtra:not(:has(.score)){grid-template-columns:repeat(3,1fr)}
+  body:is([data-game=ojol],[data-game=angkot]) #gameExtra:not(:has(.score)){grid-template-columns:repeat(3,1fr)}
   #gameExtra>button:has(small){flex-direction:column;gap:0}
   #gameExtra>button small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
   #gameExtra>button.on small{color:inherit}
@@ -542,7 +542,8 @@
   #arcStick b{width:62px;height:62px;border-radius:50%;background:var(--text);box-shadow:0 2px 8px #0005;display:grid;place-items:center;color:var(--lime);font-size:14px;font-weight:700;pointer-events:none}
   #arcade[data-kind=fly] #arcStick{width:148px;height:148px;border-radius:50%}
   #arcade[data-kind=lever] #arcStick{width:84px;height:270px;border-radius:24px;place-items:start center;background:linear-gradient(#cfe9c9 0 38%,#eef0e6 38% 50%,#f4c9bb 50%);opacity:.96}
-  #arcade[data-kind=lever] #arcStick:is(:before,:after){display:none}
+  #arcade[data-kind=lever] #arcStick:before,#arcade[data-kind=lever] #arcStick:after{display:none}
+  body[data-ride=arcade] #cabDash{display:none}
   #arcade[data-kind=lever] #arcStick b{position:absolute;width:70px;height:40px;border-radius:13px;left:7px;margin-top:-20px;transition:top .08s}
   #arcPads{position:absolute;right:22px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px}
   #arcPads button{min-width:84px;height:84px;padding:0 12px;border-radius:26px;background:#fbfcf7e6;border:1px solid var(--edge);box-shadow:var(--panel-shadow);font-size:15px;font-weight:700}
@@ -799,6 +800,8 @@
   <h3>Bermain</h3>
   <div id="games" class="games" role="group" aria-label="Bermain">
     <button id="playOjol" data-icon="moto"><span>Ojol Ngebut<small>Ambil pesanan, antar sebelum telat</small></span></button>
+    <button id="playMasinis" data-icon="train"><span>Masinis KRL<small>Atur gas dan rem, berhenti pas di peron</small></span></button>
+    <button id="playAngkot" data-icon="angkot"><span>Sopir Angkot<small>Cari penumpang, jangan kelamaan ngetem</small></span></button>
     <button id="playHunt" data-icon="hunt"><span>Berburu ikon<small>Pecahkan teka-teki, raih stempel</small></span></button>
     <button id="playQuiz" data-icon="quiz"><span>Tebak tempat<small>Delapan lokasi, tanpa label</small></span></button>
   </div>
@@ -1048,7 +1051,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=5cb68d23b4');
+    const app = await import('./app.js?v=eb24266845');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;
