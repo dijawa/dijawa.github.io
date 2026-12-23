@@ -519,7 +519,7 @@ const surfaces={
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let gameData;
+let gameData, landmarks=[];
 let D, region, districts, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
@@ -626,6 +626,7 @@ async function buildMap() {
   const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel)]);
   Object.assign(clearings,{lots:fuelLots(props.fuel),old:props.cleared});
   for(const i of props.razed)D.buildings[i].razed=true;
+  const mapped=D.buildings.filter(b=>b.h>14);
   D.buildings=clearCore(D.buildings).filter(b=>{
     if(b.razed)return false;
     if(b.h>12)return true;
@@ -634,6 +635,8 @@ async function buildMap() {
     for(let i=0;i<p.length;i+=2){x+=p[i];n+=p[i+1];}
     return !inLot(x*2/p.length,n*2/p.length);
   });
+  const kept=new Set(D.buildings);
+  landmarks=mapped.filter(b=>!kept.has(b));
   B_COUNT=D.buildings.length;
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
@@ -1187,7 +1190,8 @@ function ui() {
     if(cars!==undefined)density=cars;
     return ()=>{if(weather)pick(old[0]);density=old[1];};
   }
-  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,dining:gameData.dining,places:gameData.places,
+  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,landmarks,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
+    dining:gameData.dining,places:gameData.places,
     explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
   games=createGames({arcade,tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,

@@ -37,7 +37,18 @@ export function createAngkot({stage,graph,traffic,sound,aspect}){
     let line=graph.route(a,b);
     if(!line)return false;
     // One shift covers about two and a half kilometres. Begin at a random part.
-    const long=Math.min(line.length,2700),skip=Math.random()*(line.length-long),cut=[];
+    const long=Math.min(line.length,2700),cut=[];
+    // Never set off in an alley, where the van has no room to turn.
+    const room=from=>{
+      let half=9;
+      for(let s=4;s<=70;s+=11){at(line,from+s,q);half=Math.min(half,graph.nearest(q.x,q.n,30)?.s.half??0);}
+      return half;
+    };
+    let skip=0,wide=-1;
+    for(let i=0;i<24&&wide<4;i++){
+      const from=Math.random()*(line.length-long),half=room(from);
+      if(half>wide){wide=half;skip=from;}
+    }
     for(let s=skip;s<skip+long;s+=6){at(line,s,q);cut.push(q.x,q.n);}
     line=polyline(cut);
     at(line,4,q);

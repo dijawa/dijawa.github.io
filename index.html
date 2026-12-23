@@ -529,7 +529,7 @@
   #arcQuit{width:40px;height:40px;border-radius:11px;color:var(--muted);grid-column:3;grid-row:1}
   #arcMeter{grid-column:1/-1;height:8px;margin-top:11px;border-radius:5px;background:var(--well);overflow:hidden}
   #arcMeter b{display:block;height:100%;border-radius:5px;background:#3f9a3c}
-  #arcMeter[data-tone=warn] b{background:#e59a17}#arcMeter[data-tone=bad]{background:#f3b6a6}#arcMeter[data-tone=bad] b{background:#c23a1c}
+  #arcMeter[data-tone=water] b{background:#2f93bf}#arcMeter[data-tone=warn] b{background:#e59a17}#arcMeter[data-tone=bad]{background:#f3b6a6}#arcMeter[data-tone=bad] b{background:#c23a1c}
   #arcChips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   #arcChips span{padding:4px 9px;border-radius:9px;background:var(--well);font-weight:650;font-size:13px;font-variant-numeric:tabular-nums}
   #arcMap{position:absolute;right:18px;top:max(16px,env(safe-area-inset-top));width:190px;height:190px;border-radius:50%;border:4px solid var(--panel);box-shadow:var(--panel-shadow);background:#e8eee6}
@@ -555,7 +555,7 @@
   @media(pointer:fine){#arcade:not([data-kind=lever]) :is(#arcStick,#arcPads){display:none}}
   @media(pointer:coarse){#arcKeys{display:none}}
   @media(max-width:680px){#arcGoal{left:12px;padding:11px 12px}#arcMap{width:112px;height:112px;right:12px;top:auto;bottom:calc(150px + env(safe-area-inset-bottom))}#arcSay{top:31%}#arcArrow{width:42px;height:42px}
-    #arcStick{left:14px;width:158px}#arcPads{right:14px;gap:8px}#arcPads button{min-width:74px}#arcade[data-kind=lever] #arcMap{bottom:calc(150px + env(safe-area-inset-bottom))}}
+    #arcStick{left:14px;width:158px}#arcPads{right:14px;gap:8px}#arcPads button{min-width:74px}#arcade[data-kind=lever] #arcMap{bottom:calc(150px + env(safe-area-inset-bottom))}#arcade[data-kind=fly] #arcMap{bottom:calc(176px + env(safe-area-inset-bottom))}}
   @media(max-height:530px){#arcMap{width:124px;height:124px}#arcSay{top:42%}#arcade[data-kind=lever] #arcStick{height:210px}#arcGoal{width:min(340px,calc(56*var(--vw)))}#arcStick{left:max(18px,env(safe-area-inset-left))}#arcPads{right:max(18px,env(safe-area-inset-right))}}
   :is(#gameBar,#explorePanel,#regionMenu,#cgkPanel) :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #dialog{box-sizing:border-box;width:min(370px,calc(100*var(--vw) - 32px));margin:auto;padding:22px;border:1px solid var(--edge);border-radius:22px;
@@ -802,6 +802,7 @@
     <button id="playOjol" data-icon="moto"><span>Ojol Ngebut<small>Ambil pesanan, antar sebelum telat</small></span></button>
     <button id="playMasinis" data-icon="train"><span>Masinis KRL<small>Atur gas dan rem, berhenti pas di peron</small></span></button>
     <button id="playAngkot" data-icon="angkot"><span>Sopir Angkot<small>Cari penumpang, jangan kelamaan ngetem</small></span></button>
+    <button id="playHeli" data-icon="heli"><span>Heli Pemadam<small>Ambil air sungai, padamkan kebakaran</small></span></button>
     <button id="playHunt" data-icon="hunt"><span>Berburu ikon<small>Pecahkan teka-teki, raih stempel</small></span></button>
     <button id="playQuiz" data-icon="quiz"><span>Tebak tempat<small>Delapan lokasi, tanpa label</small></span></button>
   </div>

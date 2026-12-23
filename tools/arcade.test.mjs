@@ -9,6 +9,7 @@ import { roadGraph, finish, at, along, nextTurn } from '../src/arcade/roads.js';
 import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/drive.js';
 import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
 import { createAngkot, routes as trayek, ticket, people, target as setoran } from '../src/arcade/angkot.js';
+import { createHeli, waterIndex, roofIndex, fly, aim } from '../src/arcade/heli.js';
 import { createMasinis, lines, legTime, stationScore, step as roll, effort } from '../src/arcade/masinis.js';
 import { prepareNetwork } from '../src/transit.js';
 import { leftLane } from '../src/arcade/stage.js';
@@ -137,7 +138,8 @@ test('a rider can finish several orders in one shift',()=>{
   assert.equal(result.rows.length+' pesanan selesai',result.lines[0]);
 });
 
-globalThis.document??={getElementById:()=>({hidden:true,textContent:''})};
+const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({width:40,addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true;}});
+globalThis.document??={getElementById:()=>({hidden:true,textContent:''}),createElement:()=>({width:1,height:1,style:{},getContext:()=>pen})};
 const network=prepareNetwork(json('transit'),json('flyovers'));
 for(const route of network.routes)for(const run of route.runs)if(route.mode!=='tj')Object.assign(run,{cars:Array(8),spacing:20.5});
 
@@ -220,4 +222,46 @@ test('a careful angkot driver earns a deposit, a waiting one loses the riders',(
     if(/Berhenti di sini/.test(stage.goal??''))Object.assign(input,{gas:false,brake:true});
   });
   assert.ok(stage.said.some(t=>/pindah angkot/.test(t)),stage.said.join('|'));
+});
+
+const {roof}=roofIndex(D.buildings);
+const wet=waterIndex(D.waterPolys,D.waterLines,(x,n)=>[[0,0],[14,0],[-14,0],[0,14],[0,-14]].every(([a,b])=>roof(x+a,n+b)<7));
+const seeded=k=>()=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const heli=(stage,at)=>createHeli({stage,graph,world:new THREE.Group(),glow:null,buildings:D.buildings,water:{polys:D.waterPolys,lines:D.waterLines},
+  places,start:()=>at,sound(){},scale:()=>1,aspect:()=>1.6});
+
+test('a helicopter finds water, climbs over roofs and aims better when low and near',()=>{
+  const s=wet.nearest(0,0);
+  assert.equal(wet.below(s.x,s.n),true);
+  const c={x:0,n:0,y:20,heading:0,vx:0,vn:0,turn:0,climb:0,pitch:0,bank:0};
+  for(let i=0;i<300;i++)fly(c,{steer:0,thrust:1,rise:-1},1/30,60);
+  assert.ok(c.y>55&&c.x>300);
+  assert.equal(aim(4,15),1);
+  assert.equal(aim(40,15),0);
+  assert.equal(aim(4,90),0);
+});
+
+test('a pilot puts out several fires and an idle one loses buildings',()=>{
+  const chance=Math.random;
+  // Fixed starts of the random numbers, so that a failure can be repeated.
+  try{for(const seed of [2,3,8,9,12]){
+    Math.random=seeded(seed);
+    const stage=fakeStage();let result;
+    assert.equal(heli(stage,{x:-500,n:-600}).play(r=>{result=r;}),true);
+    stage.run(260,(input,m)=>{
+      const tank=+/Air (\d+)%/.exec(stage.chips?.join(' ')??'')?.[1]||0,air=/air/i.test(stage.goal??'');
+      const list=air?[wet.nearest(m.x,m.n)]:m.dots,g=list.slice().sort((a,b)=>Math.hypot(a.x-m.x,a.n-m.n)-Math.hypot(b.x-m.x,b.n-m.n))[0];
+      if(!g)return;
+      const d=Math.hypot(g.x-m.x,g.n-m.n),e=wrap(Math.atan2(g.n-m.n,g.x-m.x)-m.heading);
+      input.steer=d>8?Math.max(-1,Math.min(1,-e*2)):0;
+      input.thrust=Math.abs(e)>1&&d>8?0:Math.min(1,d/70);
+      input.rise=d<140?-1:.3;
+      input.action=!air&&d<17&&tank>0;
+    });
+    assert.ok(+result?.rows[0][1]>=3,seed+' '+JSON.stringify(result));
+  }}finally{Math.random=chance;}
+  const idle=fakeStage();let lost;
+  heli(idle,{x:-500,n:-600}).play(r=>{lost=r;});
+  idle.run(260,()=>{});
+  assert.ok(+lost.rows[1][1]>=2&&lost.score===0,JSON.stringify(lost));
 });

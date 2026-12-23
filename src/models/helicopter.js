@@ -103,7 +103,8 @@ function helipad(){
   return group;
 }
 
-export function createHelicopter(world,tall,glow){
+// The aircraft alone, also flown by hand in the fire game.
+export function buildCraft(glow){
   const {heliGeo,heliRotorGeo,heliRotorDiscGeo,heliTailRotorGeo}=buildHelicopter();
   const craft=new THREE.Group();
   craft.scale.setScalar(size);
@@ -120,6 +121,16 @@ export function createHelicopter(world,tall,glow){
   beacon.position.set(-7.83,2.54,0);
   beacon.scale.setScalar(3);
   craft.add(fuselage,main,disc,tail,beacon);
+  return {craft,beacon,spin(dt,rotor){
+    main.rotation.y+=dt*38*rotor;
+    tail.rotation.z-=dt*192*rotor;
+    disc.material.opacity=.16*rotor;
+    disc.visible=rotor>0;
+  }};
+}
+
+export function createHelicopter(world,tall,glow){
+  const {craft,beacon,spin}=buildCraft(glow);
   world.add(craft);
   tall.add(helipad());
   // The city caches its shadow map. Keep the moving contact shadow off it.
@@ -135,10 +146,7 @@ export function createHelicopter(world,tall,glow){
     pose=flightPose(time,scale);
     craft.position.copy(pose.position);
     craft.rotation.set(pose.bank,pose.yaw,pose.pitch,'YZX');
-    main.rotation.y+=dt*38*pose.rotor;
-    tail.rotation.z-=dt*192*pose.rotor;
-    disc.material.opacity=.16*pose.rotor;
-    disc.visible=pose.rotor>0;
+    spin(dt,pose.rotor);
     beacon.visible=time<shutdown&&time%1.05<.17;
     const gap=pose.position.y-pad.deck*scale-skid;
     shadow.visible=time>=hover;

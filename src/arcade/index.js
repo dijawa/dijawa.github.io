@@ -2,11 +2,12 @@ import { roadGraph } from './roads.js';
 import { createStage } from './stage.js';
 import { createOjol } from './ojol.js';
 import { createAngkot } from './angkot.js';
+import { createHeli } from './heli.js';
 import { createMasinis } from './masinis.js';
 
 // The games that need their own rules. Each one offers a title, a short text,
 // optional choices and play(finish); this file draws the start and the result.
-const makers={ojol:createOjol,masinis:createMasinis,angkot:createAngkot};
+const makers={ojol:createOjol,masinis:createMasinis,angkot:createAngkot,heli:createHeli};
 
 export function createArcade(world){
   const {roads,covered,dining,places,store}=world;
