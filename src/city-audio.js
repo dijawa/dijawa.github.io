@@ -199,11 +199,8 @@ export function createCityMixer(ctx) {
         case 'bird': chirps(t); delay=random(2.6,6.5); break;
         case 'night': animals(t); delay=random(.9,2.2); break;
         case 'rain':
-          if (!mix.storm) continue;
-          rumble.setTargetAtTime(.45,t,.09);
-          rumble.setTargetAtTime(0,t+.35,.85);
-          delay=random(9,22);
-          break;
+          // The rain is a constant layer; thunder comes with the lightning.
+          continue;
       }
       next[key]=t+delay;
     }
@@ -279,6 +276,24 @@ export function createCityMixer(ctx) {
       for(let i=0;i<26;i++)clap(t+.5+random(0,2.2),.09*level,random(-.8,.8),bus);
     }
   }
+  // Thunder: a crack when the bolt is close, and rolls that die away.
+  function thunder(level){
+    const t=ctx.currentTime+.02,near=Math.max(0,level-.6)*2.5;
+    rumble.cancelScheduledValues(t);
+    for(let i=0,at=t;i<4;i++){
+      rumble.setTargetAtTime(level*[1.1,.6,.8,.35][i]*random(.8,1.1),at,.07+.03*i);
+      rumble.setTargetAtTime(level*.12,at+.2,.28);
+      at+=random(.45,.8);
+      if(i===3)rumble.setTargetAtTime(0,at,.7);
+    }
+    if(!near)return;
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    source.buffer=noise;filter.type='bandpass';filter.Q.value=.6;
+    filter.frequency.setValueAtTime(2400,t);filter.frequency.exponentialRampToValueAtTime(260,t+.7);
+    gain.gain.setValueAtTime(.32*near,t);gain.gain.exponentialRampToValueAtTime(.0008,t+.8);
+    source.connect(filter).connect(gain).connect(buses.rain);
+    source.start(t,random(0,3));source.stop(t+.81);
+  }
   // The port: the horn of a ship, the alarm of a crane and a box that lands.
   function port(cue,near){
     const level=near*2;
@@ -313,7 +328,7 @@ export function createCityMixer(ctx) {
       note(direct,'sine',t+i*.075+random(0,.05),random(.07,.13),[hz,hz*1.35,hz*.9],.03,random(-.6,.6));
     }
   }
-  return {update,effect,boom,drum,bell,power,port,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
+  return {update,effect,boom,drum,bell,power,port,thunder,output:master,volume:value=>master.gain.setTargetAtTime(value,ctx.currentTime,.02)};
 }
 
 export function setupCityAudio(icon) {
@@ -414,6 +429,9 @@ export function setupCityAudio(icon) {
     },
     power(cue,level) {
       if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.power(cue,level);
+    },
+    thunder(level) {
+      if(ctx&&ctx.state==='running'&&settings.rain&&audible()&&!document.hidden)mixer.thunder(level);
     },
     port(cue,level) {
       if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.port(cue,level);

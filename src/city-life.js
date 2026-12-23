@@ -62,6 +62,7 @@ export function cityPresets(jumps){
   // These open an event of the Acara tab.
   for(const [event,name] of [['newyear','Tahun baru \u00b7 Kembang api Monas'],['mudik','Mudik Lebaran \u00b7 Tol Cikampek'],['takbiran','Malam takbiran \u00b7 Istiqlal'],['natal','Malam Natal \u00b7 Katedral'],['imlek','Imlek \u00b7 Pantjoran PIK'],['capgomeh','Cap Go Meh \u00b7 Glodok'],['padam','Mati lampu \u00b7 Menteng'],['port','Pelabuhan sibuk \u00b7 Tanjung Priok']])
     jumps.set('event-'+event,{name,group:'Khas Jabodetabek',event,view:eventSites.find(s=>s.id===event).view});
+  jumps.set('smog',{name:'Kabut polusi \u00b7 Jalan Sudirman',group:'Khas Jabodetabek',smog:true,view:[-1500,1950,620,200,20,30]});
   jumps.set('asongan',{name:'Pedagang asongan · Simpang',group:'Khas Jabodetabek',view:[-663,11583,19,41,39,2]});
   for(const [i,[name,x,z]] of basins.entries())jumps.set('flood'+i,{
     name:'Banjir · '+name,group:'Hujan deras · Simulasi',flood:true,view:[x,z,i===3?46:285,34,38,3]});

@@ -27,6 +27,8 @@ import { calendarDays } from './timetable.js';
 import { navigation, setupPanel, reportWeather, updateDay } from './hud.js';
 import { createLocalWeather, sceneWeather } from './weather.js';
 import { cloudLayer } from './clouds.js';
+import { createLightning } from './lightning.js';
+import { airBoards, airQuality } from './air-quality.js';
 import { createBotany } from './materials/botany.js';
 import { masonryTextures } from './materials/architecture.js';
 import { clearings, cityDetails, fallbackMaterial, fallbackDepth } from './details.js';
@@ -441,6 +443,8 @@ camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
 const clouds=cloudLayer(G);
 const sky = skyDome(clouds.uniforms);
 scene.add(sky,clouds.layer);
+const lightning = createLightning(scene,{calm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const showAir = airBoards(scene);
 const ortho = new THREE.OrthographicCamera();
 let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 // A video is drawn at its own size, whatever the screen and power saving say.
@@ -975,20 +979,24 @@ const PHASES = [[4, 'Dini hari'], [5.5, 'Subuh'], [10, 'Pagi'], [15, 'Siang'], [
 const phaseAt = h => PHASES.find(([e]) => h < e)[1];
 
 let minutes = shared?.minutes ?? 7 * 60 + 41, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
-let lastCloud = -1;
-function applyTime(cloud) {
+let lastCloud = -1, lastHaze = 0;
+function applyTime(cloud,haze=0) {
   const h = minutes / 60, night = nightAt(h), day = 1 - night;
   // Keep the darker end of the phone's filmic curve legible after sunset.
   if(phone)renderer.toneMappingExposure=1.18+night*1.55;
   U.uNight.value = night;
   U.uHour.value = h; U.uWet.value = raining ? 1 : 0;
-  if (Math.abs(minutes - lastSky) > .5 || cloud!==lastCloud) {
+  if (Math.abs(minutes - lastSky) > .5 || cloud!==lastCloud || haze!==lastHaze) {
     lastSky = minutes;
-    lastCloud = cloud;
+    lastCloud = cloud; lastHaze = haze;
     const [top, bot] = skyAt(h);
     G.uZenith.value.set('#' + top); G.uHorizon.value.copy(bot);
     G.uZenith.value.lerp(new THREE.Color('#7d8b99'),cloud*.6*day);
     G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'),cloud*.5*day);
+    // Brown-grey dust by day, the orange glow of the city at night.
+    G.uZenith.value.lerp(new THREE.Color('#9c9a92').multiplyScalar(.12+.88*day),haze*.85);
+    G.uHorizon.value.lerp(new THREE.Color('#b8ac98').lerp(new THREE.Color('#604634'),night),haze*.9);
+    G.uHaze.value = haze;
     scene.fog.color.copy(G.uHorizon.value);
   }
   // matahari: terbit di timur (06:00) terbenam di barat (18:00); bulan di malam hari
@@ -1007,9 +1015,11 @@ function applyTime(cloud) {
   hemi.groundColor.setRGB(.22 + .36 * day, .29 + .20 * day, .48 - .10 * day);
   G.uSunDir.value.copy(dir);
   G.uSunCol.value.copy(sun.color);
-  G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (1-.9*cloud) : 0;
+  G.uSunAmt.value = sunUp ? clamp(el * 4, 0, 1) * (1-.9*cloud) * (1-.65*haze) : 0;
   sun.intensity *= 1-.65*cloud;
   hemi.intensity *= 1-.2*cloud;
+  sun.intensity *= 1-.45*haze;
+  sun.color.lerp(new THREE.Color(1,.74,.46),.4*haze*day);
   mats.street.opacity = night * .9;
   if (mats.head) mats.head.opacity = Math.min(1, night * 1.2 + (raining ? .3 : 0));
 
@@ -1203,6 +1213,10 @@ function ui() {
       document.querySelector('#weather [data-mode="storm"]').click();
       G.uFlood.value=1;
     }
+    if(preset?.smog){
+      minutes=440;
+      document.querySelector('#weather [data-mode="smog"]').click();
+    }
     preset?.onVisit?.();
     if(id==='helicopter'||id==='helipad'){
       helicopter.replay(id==='helipad');
@@ -1285,19 +1299,29 @@ function shadowCam(now) {
   c.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
+const flashFog = new THREE.Color('#b9c6ea'), lerp = THREE.MathUtils.lerp;
 const lastView = {active:camera, height:1};
-function prepareView(now,lens,reading,storm,cover=0) {
+function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
   if(!lens)controls.update();
   const dist = camera.position.distanceTo(controls.target);
   camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
   scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
   scene.fog.far = reading?.fog ? dist*1.5+800 : dist*4+16000;
-  applyTime(cover);
+  if(haze){
+    scene.fog.near=lerp(scene.fog.near,dist*.5,haze);
+    scene.fog.far=lerp(scene.fog.far,dist*2+750,haze);
+  }
+  applyTime(cover,haze);
   if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
+  // The flash lights everything from the clouds, also between two minutes.
+  G.uFlash.value = flash;
+  hemi.intensity += 2.6*flash; sun.intensity += .9*flash;
+  scene.fog.color.copy(G.uHorizon.value).lerp(flashFog,.35*flash);
 
   G.uTime.value = now / 1000;
   sky.position.copy((lens??camera).position); sky.scale.setScalar((lens??camera).far * .9);
-  if(lens){scene.fog.near=reading?.fog?45:lens.far*.36;scene.fog.far=reading?.fog?280:lens.far*.98;}
+  if(lens){scene.fog.near=reading?.fog?45:lens.far*.36;scene.fog.far=reading?.fog?280:lens.far*.98;
+    if(haze){scene.fog.near=lerp(scene.fog.near,30,haze);scene.fog.far=lerp(scene.fog.far,Math.max(620,lens.position.y*5),haze);}}
   const height = lens ? Math.max(35,lens.position.y*1.8) : dist * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const active = lens ?? (state.ortho ? ortho : camera);
   if (!lens && state.ortho) {
@@ -1403,7 +1427,7 @@ function loop(now, first=false) {
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
   const reading = localWeather(state.weather==='realtime' && state.weatherSource,
     LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live',time);
-  const {mode:weather,wet,cloud}=sceneWeather(state.weather,minutes,reading);
+  const {mode:weather,wet,cloud,haze=0}=sceneWeather(state.weather,minutes,reading);
   const storm = weather === 'storm';
   G.uFlood.value=runoff(G.uFlood.value,storm||reading?.drops>1,dt);
   raining = rain.visible = wet;
@@ -1434,7 +1458,9 @@ function loop(now, first=false) {
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
     if (fly.t >= 1 && !fly.aircraft && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
   }
-  const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud);
+  const flash=lightning.update(dt,storm,{camera:lens??camera,target:controls.target,street:!!lens,
+    height:lens?0:lastView.height},cityAudio.thunder);
+  const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud,haze,flash);
   clouds.update(active,height,cloud,storm,dt);
   cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
@@ -1470,8 +1496,13 @@ function loop(now, first=false) {
     $('time').value=m;
   }
   const phase=reading?.name==='Gerimis' ? 'Gerimis' : storm ? 'Badai' : raining ? 'Hujan' :
-    weather==='cloud' ? 'Berawan' : phaseAt(minutes / 60);
+    haze ? 'Polusi' : weather==='cloud' ? 'Berawan' : phaseAt(minutes / 60);
   if($('phase').textContent!==phase)$('phase').textContent=phase;
+  // No figure for Realtime: the providers do not report the air quality.
+  const air=state.weather==='realtime'?null:airQuality(weather,minutes);
+  showAir(air,height);
+  const airText=weather==='smog'?`ISPU ${air.value} · ${air.name.toLowerCase()} · PM2,5 ${air.dust} µg/m³ (angka simulasi)`:'';
+  if($('airQuality').textContent!==airText){$('airQuality').textContent=airText;$('airQuality').hidden=!airText;}
   fN++; fT += ms;
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }
