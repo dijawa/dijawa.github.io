@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { venueBuilding } from './venues.js';
 import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
-import { destination, heritage, leisure, campus, hotel } from './destinations.js';
+import { destination, leisure, campus, hotel } from './destinations.js';
 import { station, stations, terminal, depot } from './terminals.js';
 import { islandBridge, parkSites, parkViews } from './parks.js';
 import { ancolSites, gondola, reserveGarden } from './ancol.js';
@@ -17,9 +17,6 @@ import { airportStrip, flightViews, halimStrip } from './flights.js';
 // Centre and rotation in scene metres/radians, half extents, maximum height.
 // Keep each site independent of the tile containing the centre of the camera.
 const landmarks=[
-  ['fatahillah','Museum Sejarah Jakarta · Fatahillah, Kota Tua',-2410,-5077.5,Math.PI+.234,53,40,38,heritage],
-  ['bank','Museum Bank Indonesia',-2474,-4864,1.837,43,45,26,heritage],
-  ['bahari','Museum Bahari',-2975.5,-6025,2.338,62,29,26,heritage],
   ['keong','Keong Emas · TMII',6180.5,13624.5,-.098,40,25,40,leisure],
   ['elephants','Area Gajah · Ragunan',-1489,14395,0,72,53,19,leisure],
   ['pagoda','Pagoda Pantjoran Chinatown PIK',-10315,-10184,0,18,18,49,leisure],
