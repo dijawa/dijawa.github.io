@@ -1,9 +1,10 @@
 import { groups } from './jakarta-sites.js';
+import { bumnGroups } from './bumn/index.js';
 
 // Headings of the region menu. The Jakarta ones come first and stay together.
 // "Jakarta" is part of each name because the search looks at the heading too.
 const museums='Jakarta · Museum dan wahana TMII',pavilions='Jakarta · Anjungan TMII',zoo='Jakarta · Ragunan';
-const order=[groups.office,groups.mall,groups.health,groups.culture,museums,pavilions,zoo,'Ancol'];
+const order=[groups.office,groups.mall,groups.health,groups.culture,museums,pavilions,zoo,'Ancol',...Object.values(bumnGroups)];
 const kinds={...groups,market:groups.mall,hotel:'Hotel dan resor'};
 
 export function groupJumps(jumps,sites){
