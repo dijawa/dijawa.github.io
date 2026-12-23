@@ -154,7 +154,7 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
     if (enabled) for (const cell of cells) {
       if (!view.tall.intersectsBox(cell.box) && !view.world.intersectsBox(cell.box)) continue;
       for (const r of cell.items) {
-        if (!r.stop && shows.some(s=>Math.hypot(r.x-s.x,r.z-s.z)<110)) continue;
+        if (!r.stop && shows.some(s=>Math.hypot(r.x-s.x,r.z-s.z)<150)) continue;
         if (focused) {
           if(!r.stop || !r.stop.routes.some(transit.active))continue;
         } else {
