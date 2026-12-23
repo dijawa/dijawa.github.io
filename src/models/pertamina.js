@@ -24,18 +24,21 @@ const inside=(path,x,z)=>path.reduce((hit,[ax,az],i)=>{
 },false);
 
 // Remove the old buildings from a detailed tile before it reaches the GPU.
+const reach=[...grounds,...verge].reduce((b,[x,z])=>[Math.min(b[0],x),Math.max(b[1],x),Math.min(b[2],z),Math.max(b[3],z)],
+  [Infinity,-Infinity,Infinity,-Infinity]);
 export function clearGrounds(geometry,center,scale,buildings=false){
   const index=geometry.index.array,pos=geometry.attributes.position.array;
   const west=Math.min(...grounds.map(p=>p[0])),south=Math.max(...grounds.map(p=>p[1]));
   if(Math.abs(west-center.x)>768||Math.abs(south-center.z)>768)return;
-  const keep=[];
+  const [x0,x1,z0,z1]=reach,keep=new index.constructor(index.length);
+  let n=0;
   for(let i=0;i<index.length;i+=3){
-    let x=0,z=0;
-    for(let j=0;j<3;j++){x+=pos[index[i+j]*3];z+=pos[index[i+j]*3+2];}
-    x=center.x+x*scale.x/3;z=center.z+z*scale.z/3;
-    if(!inside(grounds,x,z)&&!(buildings&&inside(verge,x,z)))keep.push(index[i],index[i+1],index[i+2]);
+    const a=index[i],b=index[i+1],c=index[i+2];
+    const x=center.x+(pos[a*3]+pos[b*3]+pos[c*3])*scale.x/3,z=center.z+(pos[a*3+2]+pos[b*3+2]+pos[c*3+2])*scale.z/3;
+    if(x>=x0&&x<=x1&&z>=z0&&z<=z1&&(inside(grounds,x,z)||buildings&&inside(verge,x,z)))continue;
+    keep[n++]=a;keep[n++]=b;keep[n++]=c;
   }
-  if(keep.length<index.length)geometry.setIndex(new THREE.BufferAttribute(new index.constructor(keep),1));
+  if(n<index.length)geometry.setIndex(new THREE.BufferAttribute(keep.slice(0,n),1));
 }
 
 const cube=new THREE.BoxGeometry(),leaf=new THREE.IcosahedronGeometry(.5,0);

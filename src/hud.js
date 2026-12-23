@@ -255,12 +255,31 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   function transform(c) {
     c.setTransform(scale, 0, 0, -scale, W / 2 - cx * scale, H / 2 - cz * scale);
   }
-  function redraw(north,suburban) {
+  function place(north,suburban) {
     islands = north;
     regional = suburban;
     scale = north ? H / 117000 : W / (regional ? 145000 : 45000);
     cx = north ? -22300 : regional ? -7200 : -640;
     cz = north ? -59400 : regional ? 19000 : 4900;
+  }
+  // The building density at the size of this map. The full grid is 16 MB.
+  function density(suburban) {
+    place(false,suburban);
+    const [cols,rows,x0,n0,step]=data.grid,light=new Float32Array(W*H);
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++) {
+      const col=Math.floor(((i-W/2)/scale+cx-x0)/step);
+      const row=Math.floor(((H/2-j)/scale-cz-n0)/step);
+      if(col<0||row<0||col>=cols||row>=rows)continue;
+      const off=(row*cols+col)*2;
+      light[j*W+i]=data.mask[off]*.28+Math.max(0,data.mask[off+1]-128);
+    }
+    return light;
+  }
+  const cityLight=density(false),wideLight=density(true);
+  data.mask=null;
+  islands=null;
+  function redraw(north,suburban) {
+    place(north,suburban);
     ctx.resetTransform();
     ctx.fillStyle = '#0a2430';
     ctx.fillRect(0,0,W,H);
@@ -280,17 +299,8 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       ctx.strokeStyle = '#9cc2af'; ctx.lineWidth = (north ? 7 : 2.4) / scale; ctx.stroke();
     }
     if(!north) {
-      const [cols,rows,x0,n0,step]=data.grid;
-      const pixels=ctx.getImageData(0,0,W,H);
-      for(let j=0;j<H;j++)for(let i=0;i<W;i++) {
-        const col=Math.floor(((i-W/2)/scale+cx-x0)/step);
-        const row=Math.floor(((H/2-j)/scale-cz-n0)/step);
-        if(col<0||row<0||col>=cols||row>=rows)continue;
-        const off=(row*cols+col)*2;
-        const light=data.mask[off]*.28+Math.max(0,data.mask[off+1]-128);
-        const index=4*(j*W+i);
-        for(let c=0;c<3;c++)pixels.data[index+c]+=light;
-      }
+      const pixels=ctx.getImageData(0,0,W,H),lit=regional ? wideLight : cityLight;
+      for(let i=0;i<lit.length;i++)for(let c=0;c<3;c++)pixels.data[4*i+c]+=lit[i];
       ctx.putImageData(pixels,0,0);
     }
     if (!north) for (const r of data.roads) {

@@ -172,6 +172,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const pose={},transfers=[];
   let detailed=false;
   let frame=0;
+  // Seen from above 1250 metres a car needs several frames to cross half a
+  // pixel. Its position is only worked out again after about that time.
+  let since=Infinity,shown=0;
+  const heard={car:0,moto:0,pan:0,siren:0};
   function update(view,changed,target,dt,density,hour,day,rain,transit,sound,events,pedestrians=1,flood=0,preview) {
     time+=dt;
     const level=trafficLevel(density,hour,day);
@@ -187,7 +191,24 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       slowPhases[i]+=dt*rain*Math.min(3.2,speed);
     }
     const simulate=view.height<(view.eco?550:1250) || !!api.follow;
-    if(changed || dirty || detailed!==simulate) {
+    const far=!simulate && view.height>1250;
+    if(changed)dirty=true;
+    since+=dt;
+    const people=()=>activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview,!!api.follow);
+    const finish=()=>{
+      transit.update(dt,fleet,activity?.actors,view.height<650?activity?.shut:undefined);
+      activity?.end();
+      fleet.commit();water.end();
+    };
+    if(far && !detailed && since<Math.min(.12,view.height*3e-5)) {
+      if(sound)Object.assign(sound,heard);
+      fleet.reset();water.begin();
+      people();finish();
+      return shown;
+    }
+    const elapsed=far && since<1 ? since : dt;
+    since=0;
+    if(dirty || detailed!==simulate) {
       dirty=false;
       const before=nearby.slice();
       for(const path of nearby)path.first=undefined;
@@ -235,7 +256,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     const follow=api.follow;
     let best=Infinity,candidate;
     fleet.reset();water.begin();
-    activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview,!!follow);
+    people();
     let count=0, detail=0, hk=0;
     const limit=view.eco ? 2600 : capacity;
     const close=view.height<(view.eco ? 380 : 1050);
@@ -279,7 +300,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           const flow=rain*laneSpeed(load,time,phase*.87);
           vehicle.speed=slow?Math.min(flow,3.2):flow*(moto?1.16:1)*vehicle.factor;
           vehicle.check=0;
-        }else if(dt>0)vehicle.speed=step/dt;
+        }else if(elapsed>0)vehicle.speed=step/elapsed;
         const prevS=vehicle.s;
         let s=prevS+(vehicle.segment===undefined ? 0 : advance*dir);
         if(vehicle.exit && remaining(path,s)<=0)s=dir>0?d.at(-1)-.00001:.00001;
@@ -295,7 +316,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         pose.y=base+(s-d[j])*slope;
         pose.l=vehicle.l;pose.w=vehicle.w;
         if(!existing)vehicle.cell=undefined;
-        if(!view.visible(pose.x,pose.y+.8,-pose.n,5,false)){vehicle.s=s;continue;}
+        if(!view.visible(pose.x,pose.y+.8,-pose.n,far?5+view.height*.12:5,false)){vehicle.s=s;continue;}
         // Test the road centre too. Outside lanes can extend past the width
         // of the flyover, creating duplicate traffic underneath the deck.
         if(!heights && (reserved(pose.x,pose.n,pose.ux,pose.un) ||
@@ -440,9 +461,9 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     transfers.length=0;
     if(candidate)follow.last=candidate;
     else if(follow?.last)follow.last.missed++;
-    transit.update(dt,fleet,activity?.actors,view.height<650?activity?.shut:undefined);
-    activity?.end();
-    fleet.commit();water.end();
+    finish();
+    if(sound)for(const k in heard)heard[k]=sound[k];
+    shown=count;
     commitInstances(car);commitInstances(bike);
     lights.setDrawRange(0,hk/3);
     points.visible=hk>0;

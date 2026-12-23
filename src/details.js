@@ -3,7 +3,7 @@ import { onGrid } from './outage.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { landmarkMaterial, parcelMaterial } from './shaders.js';
-import { nearLandmark } from './performance.js';
+import { nearLandmark, frameQueue } from './performance.js';
 import { clearGrounds } from './models/pertamina.js';
 
 const BASE = 'assets/landmarks/';
@@ -134,7 +134,6 @@ export function partitionTile(geometry,center) {
   const index=geometry.index.array, pos=geometry.attributes.position.array;
   const parts=Array.from({length:16},()=>({box:new THREE.Box3(),start:0,count:0}));
   const bins=new Uint8Array(index.length/3);
-  const point=new THREE.Vector3();
   for(let i=0;i<index.length;i+=3){
     const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3;
     const col=Math.max(0,Math.min(3,Math.floor(pos[a]/9216+2)));
@@ -143,9 +142,13 @@ export function partitionTile(geometry,center) {
     bins[i/3]=key;
     const part=parts[key];
     part.count+=3;
-    part.box.expandByPoint(point.fromArray(pos,a));
-    part.box.expandByPoint(point.fromArray(pos,b));
-    part.box.expandByPoint(point.fromArray(pos,c));
+    const {min,max}=part.box;
+    for(let t=0;t<3;t++){
+      const k=t===0?a:t===1?b:c,x=pos[k],y=pos[k+1],z=pos[k+2];
+      if(x<min.x)min.x=x;if(x>max.x)max.x=x;
+      if(y<min.y)min.y=y;if(y>max.y)max.y=y;
+      if(z<min.z)min.z=z;if(z>max.z)max.z=z;
+    }
   }
   const offsets=new Uint32Array(parts.length);
   let total=0;
@@ -224,8 +227,59 @@ export function decodeTile(buffer, parcel) {
     geo.setAttribute('aRole',new THREE.BufferAttribute(role,1));
   }
   geo.setIndex(new THREE.BufferAttribute(index,1));
-  geo.computeBoundingSphere();
+  geo.boundingSphere=sphereOf(pos);
   return geo;
+}
+
+// Centre of the box and the farthest vertex, as computeBoundingSphere.
+function sphereOf(pos){
+  let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity,far=0;
+  for(let i=0;i<pos.length;i+=3){
+    const x=pos[i],y=pos[i+1],z=pos[i+2];
+    if(x<x0)x0=x;if(x>x1)x1=x;
+    if(y<y0)y0=y;if(y>y1)y1=y;
+    if(z<z0)z0=z;if(z>z1)z1=z;
+  }
+  const center=new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  for(let i=0;i<pos.length;i+=3)
+    far=Math.max(far,(pos[i]-center.x)**2+(pos[i+1]-center.y)**2+(pos[i+2]-center.z)**2);
+  return new THREE.Sphere(center,Math.sqrt(far));
+}
+
+function clearTile(geometry,parcel,center){
+  clearGrounds(geometry,center,tileScale,parcel);
+  clearLots(geometry,center,tileScale,parcel);
+}
+
+// The graphics card has its own copy of a tile. Drop ours after the upload and
+// keep the compressed data, about a quarter of the size. A tap decodes a tile
+// again if the ray passes through it, and the result is held for a moment.
+const held=new Map();
+export function lightenTile(mesh,buffer,parcel,center,wait=setTimeout){
+  const {geometry}=mesh;
+  for(const a of [geometry.index,...Object.values(geometry.attributes)])a.onUpload(function(){this.array=null;});
+  const inverse=new THREE.Matrix4(),ray=new THREE.Ray();
+  mesh.raycast=(raycaster,hits)=>{
+    // The boxes are in metres before the parent stretches the heights.
+    ray.copy(raycaster.ray);
+    if(mesh.parent)ray.applyMatrix4(inverse.copy(mesh.parent.matrixWorld).invert());
+    if(!geometry.userData.parts.some(p=>ray.intersectsBox(p.box)))return;
+    let probe=held.get(mesh);
+    if(!probe){
+      const solid=decodeTile(buffer,parcel);
+      clearTile(solid,parcel,center);
+      partitionTile(solid,center);
+      probe=new THREE.Mesh(solid,mesh.material);
+      held.set(mesh,probe);
+    }
+    clearTimeout(probe.userData.timer);
+    probe.userData.timer=wait(()=>held.delete(mesh),12000);
+    selectParts(probe,{intersectsBox:box=>ray.intersectsBox(box)});
+    probe.matrixWorld.copy(mesh.matrixWorld);
+    const found=[];
+    probe.raycast(raycaster,found);
+    for(const hit of found){hit.object=mesh;hits.push(hit);}
+  };
 }
 
 export async function cityDetails(parent, at, refresh) {
@@ -253,6 +307,16 @@ export async function cityDetails(parent, at, refresh) {
     return {x,z,center,key:(z+16)*32+x+16,parts};
   });
   let pending=0;
+  const later=frameQueue();
+  // Tiles that just left a close view. Turning back must not load them again.
+  const resting=new Set();
+  function drop(part){
+    resting.delete(part);
+    held.delete(part.mesh);
+    part.mesh.removeFromParent();
+    part.mesh.geometry.dispose();
+    part.mesh=null;
+  }
   function syncMask(tile){
     // Jangan sembunyikan bangunan dasar jika salah satu lapisan utama belum tersedia.
     const visible=tile.parts.filter(p=>p.k!=='d'&&p.visible);
@@ -268,12 +332,17 @@ export async function cityDetails(parent, at, refresh) {
       const name=part.k+tile.x+'_'+tile.z;
       const buffer=await binary(name,request.signal);
       if(request.signal.aborted||!part.visible)return;
-      const mesh=new THREE.Mesh(decodeTile(buffer,part.k==='b'),materials[part.k]);
+      const parcel=part.k==='b';
+      let geometry;
+      for(const step of [()=>{geometry=decodeTile(buffer,parcel);},()=>clearTile(geometry,parcel,tile.center),
+        ()=>partitionTile(geometry,tile.center)]){
+        await later(()=>{if(!request.signal.aborted&&part.visible)step();});
+        if(request.signal.aborted||!part.visible)return;
+      }
+      const mesh=new THREE.Mesh(geometry,materials[part.k]);
       mesh.position.copy(tile.center);
       mesh.scale.copy(tileScale);
-      clearGrounds(mesh.geometry,tile.center,tileScale,part.k==='b');
-      clearLots(mesh.geometry,tile.center,tileScale,part.k==='b');
-      partitionTile(mesh.geometry,tile.center);
+      lightenTile(mesh,buffer,parcel,tile.center);
       selectParts(mesh,view.tall);
       mesh.castShadow=part.k!=='d';
       mesh.receiveShadow=true;
@@ -306,19 +375,23 @@ export async function cityDetails(parent, at, refresh) {
           part.visible=needed && view.tall.intersectsBox(part.box);
           if(!part.visible){
             part.request?.abort();
-            if(part.mesh){
-              part.mesh.removeFromParent();
-              part.mesh.geometry.dispose();
-              part.mesh=null;
+            if(part.mesh&&!resting.has(part)){
+              part.mesh.visible=false;
+              resting.add(part);
               refresh();
             }
           }else if(part.mesh){
+            if(resting.delete(part))refresh();
             selectParts(part.mesh,view.tall);
           }else{
             queue.push({tile,part,priority:distance+(detail?500:0)});
           }
         }
         syncMask(tile);
+      }
+      for(const part of resting){
+        if(resting.size<=(view.eco||view.height>1250?0:6))break;
+        drop(part);
       }
       queue.sort((a,b)=>a.priority-b.priority);
     }

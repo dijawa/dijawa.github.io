@@ -7,7 +7,7 @@ import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPosit
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
-import { phoneProfile, renderRatio } from './performance.js';
+import { phoneProfile, renderRatio, frameShare } from './performance.js';
 import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
@@ -359,7 +359,18 @@ function glowTexture() {
 // ------------------------------------------------------------------ renderer, kamera
 const canvas = $('c');
 const phone = phoneProfile(matchMedia('(pointer: coarse)').matches, size.w, size.h);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, stencil:true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:false, depth:phone, stencil:phone, powerPreference: 'high-performance' });
+// Finished tiles and textures only live on the graphics card. Load the same
+// view again if the browser takes that memory away.
+canvas.addEventListener('webglcontextrestored',()=>{
+  const now=Date.now();
+  try{
+    if(now-sessionStorage.getItem('dipulihkan')<60000)return;
+    sessionStorage.setItem('dipulihkan',now);
+  }catch{return;}
+  history.replaceState(null,'',encodeView({...measure({pos:camera.position,tgt:controls.target}),minutes,weather:state.weather}));
+  location.reload();
+});
 renderer.toneMapping = phone ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.26;
 let eco = phone;
@@ -455,7 +466,7 @@ const sizeAll = () => {
   renderer.setPixelRatio(fineScale || renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h));
   renderer.setSize(size.w, size.h, false);
   // Release the offscreen target when neither the lens effect nor bloom needs it.
-  const wanted = tiltOn || !eco || photo?.active;
+  const wanted = !phone || tiltOn || !eco || photo?.active;
   if (finish && (!wanted || finish.eco !== eco)) { finish.dispose(); finish = null; }
   if (!wanted) return;
   if (finish) finish.resize();
@@ -537,6 +548,9 @@ async function buildStreets() {
   await raf();
 }
 
+// The graphics card keeps the picture, so our copy can go.
+const uploadOnce=texture=>{texture.onUpdate=()=>{texture.onUpdate=null;texture.image.data=null;};};
+
 async function buildTerrain() {
   [, region, groundTex] = await Promise.all([buildStreets(), loadRegion(), phone ? null : loadGround()]);
   // Daratan dan pulau memakai proyeksi meter yang sama.
@@ -546,6 +560,7 @@ async function buildTerrain() {
   grid.minFilter=THREE.LinearMipmapLinearFilter;
   grid.generateMipmaps=true;
   grid.needsUpdate=true;
+  uploadOnce(grid);
   SURF.uMetro.value=grid;
   SURF.uMetroXf.value.set(west,south,gridWidth*step,gridHeight*step);
   mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
@@ -693,7 +708,8 @@ function plantTrees(onDeck) {
   const B = D.boundary;
   for (let i = 0; i < B.length; i += 2) { X0 = Math.min(X0, B[i]); X1 = Math.max(X1, B[i]); Y0 = Math.min(Y0, B[i + 1]); Y1 = Math.max(Y1, B[i + 1]); }
   const inside = (r, x, y) => { let c = false; for (let i = 0, j = r.length / 2 - 1; i < r.length / 2; j = i++) { const xi = r[i * 2], yi = r[i * 2 + 1], xj = r[j * 2], yj = r[j * 2 + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const CS = 4, GW = Math.ceil((X1 - X0) / CS) + 1, GH = Math.ceil((Y1 - Y0) / CS) + 1, occ = new Uint8Array(GW * GH);
+  const CS = 4, GW = Math.ceil((X1 - X0) / CS) + 1, GH = Math.ceil((Y1 - Y0) / CS) + 1;
+  let occ = new Uint8Array(GW * GH);
   const cell = (x, y) => ((y - Y0) / CS | 0) * GW + ((x - X0) / CS | 0);
   const fillBox = (x0, y0, x1, y1) => {
     const i0 = clamp((x0 - X0) / CS | 0, 0, GW - 1), i1 = clamp((x1 - X0) / CS | 0, 0, GW - 1), j0 = clamp((y0 - Y0) / CS | 0, 0, GH - 1), j1 = clamp((y1 - Y0) / CS | 0, 0, GH - 1);
@@ -823,6 +839,8 @@ function plantTrees(onDeck) {
   }
   mats.tree = material;
   mats.variants = variants;
+  // The tree layers above keep this scope alive.
+  occ = null;
 }
 
 // ------------------------------------------------------------------ peta permukaan untuk shader tanah
@@ -867,6 +885,7 @@ function surfaceMap(X0, Y0, X1, Y1, trees, RW, inside) {
   for (let k = 0; k < N; k++) for (let c = 0; c < 4; c++) data[k * 4 + c] = Math.min(255, ch[c][k] * 255);
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
   tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  uploadOnce(tex);
   SURF.uSurf.value = tex; SURF.uSurfXf.value.set(X0, Y0, W * CS, H * CS); SURF.uSurfOn.value = 1;
 }
 async function loadGround() {
@@ -883,6 +902,7 @@ async function loadGround() {
     t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     t.anisotropy = 4; t.needsUpdate = true;
+    uploadOnce(t);
     return {value:t};
   };
   const [uGndA,uGndD] = await Promise.all([layer('albedo',true), layer('data',false)]);
@@ -1277,6 +1297,7 @@ function ui() {
   updateMap = navigation({ ...region, roads:D.roads, inPoly }, areasForHud, controls, state,
     p => (LAT0 - p.z / KY).toFixed(5) + '°  ' + (LON0 + p.x / KX).toFixed(5) + '°',
     p => flyTo(p, Math.min(2400, viewDistance())));
+  region.mask=null;
   canvas.addEventListener('dblclick', () => {if(!explore.mode&&!photo.active&&!interact.recent&&games.mode!=='quiz'&&games.mode!=='build'&&games.mode!=='tour')$('home').onclick();});
 }
 
@@ -1345,7 +1366,8 @@ function drawScene(now,active,height,lens) {
     const focus = photo?.point ? active.getWorldDirection(focusAxis).dot(focusOffset.copy(photo.point).sub(active.position)) :
       camera.position.distanceTo(controls.target);
     finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : 1);
-  } else {
+  } else if (!phone) finish.drawPlain(scene, active);
+  else {
     renderer.setRenderTarget(null);
     renderer.render(scene, active);
   }
@@ -1467,11 +1489,13 @@ function loop(now, first=false) {
   cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
   const changed=first || cameraChanged;
-  if((changed || transit.state.dirty) && viewport.update())lastShadow=null;
+  // A video waits for everything, live views spread new objects over frames.
+  const due=clip ? Infinity : performance.now()+frameShare(ms);
+  if((changed || transit.state.dirty || viewport.waiting) && viewport.update(viewport,due))lastShadow=null;
   transit.state.dirty=false;
   const traveling=fly && fly.t<.85;
   const defer=phone && eco && (interacting || traveling || glide.moving);
-  const tilesChanged=districts(viewport,controls.target,changed,traveling || defer);
+  const tilesChanged=districts(viewport,controls.target,changed,traveling || defer,due);
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
