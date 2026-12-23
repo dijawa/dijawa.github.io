@@ -28,7 +28,7 @@ function oval(m,n,profile){
 }
 
 const arenas={
-  jis:{width:136,length:147,top:66,roof:0xd6d7db,seats:[0xee7435,0xc9582d,0xea8946]},
+  jis:{width:136,length:147,top:66,roof:0xf3f1ec,seats:[0xee7435,0xc9582d,0xea8946]},
   pakansari:{width:97,length:133,top:29,roof:0x329886,seats:[0x428672,0xf1b83f,0xc44435]},
   patriot:{width:98,length:136,top:30,roof:0xe5e7ea,seats:[0x398450,0xeab241,0xc84734]},
   wibawa:{width:99,length:126,top:27,roof:0xb33b36,seats:[0xc44838,0xf19a38,0xa7282f]},
@@ -48,7 +48,11 @@ function stadium(m,id,detail){
     return [x*distance,h,z*distance];
   };
   const track=oval(m,n,point);
-  const outline=(t,r,h)=>[Math.sin(t)*r,h,Math.cos(t)*(l-w+r)];
+  const shell=(t,k,h)=>{
+    const x=Math.sin(t),z=Math.cos(t),r=k*(Math.abs(x/w)**2.4+Math.abs(z/l)**2.4)**(-1/2.4);
+    return [x*r,h,z*r];
+  };
+  const outline=(t,r,h)=>id==='jis'?shell(t,r/w,h):[Math.sin(t)*r,h,Math.cos(t)*(l-w+r)];
   const bowl=oval(m,n,outline);
   const sides=t=>!small || Math.abs(Math.sin(t))>.59;
   // Running track has two straight sections and semicircular ends.
@@ -73,10 +77,10 @@ function stadium(m,id,detail){
     }
   }
   bowl(0xaea99e,48,w+2,1.26);
-  bowl(dark,w-3,w-3,1.25,top-3,sides);
+  if(id!=='jis')bowl(dark,w-3,w-3,1.25,top-3,sides);
   // Match the inner edge to the track, then blend into the outer ellipse.
   const terraces=oval(m,n,(t,u,h)=>{
-    const a=point(t,50,h), b=outline(t,w-4,h);
+    const a=point(t,50,h), b=outline(t,id==='jis'?w-13:w-4,h);
     return [a[0]+u*(b[0]-a[0]),h,a[2]+u*(b[2]-a[2])];
   });
   const steps=detail?30:3;
@@ -87,25 +91,14 @@ function stadium(m,id,detail){
     if(detail)terraces(paint,inner,inner,h-rise*.62,h,sides);
     terraces(paint,inner,outer,h,h+rise*(detail ? .38 : 1),sides);
   }
+  if(id==='jis'){retractable(m,detail,n,shell);return;}
   const canopy=t=>!small || Math.abs(Math.sin(t))>.76;
   const tint=j=>id==='wibawa' && Math.floor(j*8/n)%4===0?white:roof;
-  const inset=id==='jis'?69:small?20:32;
+  const inset=small?20:32;
   bowl(tint,w-inset,w-11,top+2,top+3,canopy);
   bowl(tint,w-11,w,top+3,top-1,canopy);
   bowl(white,w-inset,w-inset,top+2,top+.8,canopy);
   bowl(stone,w,w,top-1,top-3,canopy);
-  if(id==='jis'){
-    bowl(0xb3b6ba,w-2,w,4,top-2);
-    for(let k=0;k<6;k++)bowl(k===2?0xcd662f:0x77828a,w+.2,w+.2,9+k*9,11+k*9);
-    if(detail)for(let j=0;j<192;j++){
-      const t=j*tau/192, v=t+.009;
-      quad(m,white,outline(t,w+.6,5),outline(v,w+.6,5),outline(v+.055,w+.6,64),outline(t+.055,w+.6,64));
-    }
-    for(const s of [-1,1]){
-      box(white,s*66,69,0,3,3,224);
-      box(dark,s*69,69,0,1.2,1,213);
-    }
-  }
   if(!detail)return;
   for(let i=0;i<4;i++)bowl(i===2?seats[0]:stone,w-2,w-2,2+i*(top-6)/4,3.35+i*(top-6)/4,sides);
   for(let i=0;i<64;i++){
@@ -125,6 +118,36 @@ function stadium(m,id,detail){
     const lamp=m.frame(x,z,Math.atan2(-x,-z));
     lamp(dark,0,40,0,9,5,1.1);
     lamp(white,0,40,.65,8.5,4.5,.3);
+  }
+}
+
+// Jakarta International Stadium: bulging silver panels, white roof and the
+// two glazed leaves that slide over a rectangular opening.
+function retractable(m,detail,n,shell){
+  const box=m.frame(0,0,0),glass=0xa9c1c8,rib=0xe4e6e2;
+  const hole=(t,a,b,h)=>{const x=Math.sin(t),z=Math.cos(t),r=Math.min(a/Math.abs(x),b/Math.abs(z));return [x*r,h,z*r];};
+  const roof=oval(m,n*2,(t,k,h)=>{const a=hole(t,57,75,h),b=shell(t,.95,h);return a.map((v,i)=>v+(b[i]-v)*k);});
+  roof(0xf3f1ec,0,.93,67.4,66.6);roof(0xffffff,.93,1,67.6,67.6);roof(0xd3d4d0,.93,.93,66.4,67.6);roof(dark,0,1,64.4,62);
+  const skin=oval(m,n,(t,k,h)=>shell(t,k,h));
+  skin(0x3d464d,.93,.955,9,34);skin(0x3d464d,.955,.92,34,66);skin(0xc9c7be,.9,1.01,9.4);skin(0x56616a,.9,.9,1.2,9.4);
+  const panels=detail?64:36,levels=[[9.6,.95],[20,.98],[33,1],[47,.995],[58,.972],[67.8,.95]];
+  for(let i=0;i<panels;i++){
+    const a=(i+.05)*tau/panels,b=(i+.95)*tau/panels,c=(a+b)/2;
+    for(let j=1;j<levels.length;j++){
+      const [y,r]=levels[j-1],[v,s]=levels[j],tone=(i*7+j*3)%4?0xb4bbc1:0xc3c9ce;
+      quad(m,tone,shell(a,r,y),shell(c,r,y),shell(c,s,v),shell(a,s,v));quad(m,tone,shell(c,r,y),shell(b,r,y),shell(b,s,v),shell(c,s,v));
+    }
+    if(detail){const [x,,z]=shell(a,.99,0);m.frame(x,z,a)(0xe3e1d8,0,4.8,0,1.6,9,1.6);}
+  }
+  // Fixed glazing at the sides, sliding leaves at both ends.
+  for(const s of [-1,1]){
+    box(glass,s*46,66.4,0,23,.8,150);box(0x8ea9b1,s*34.4,66.8,0,1.2,2.2,104);
+    for(let i=0;i<=10;i++)box(rib,s*46,67,-73+i*14.6,23,.5,.6);
+    box(glass,0,66.4,s*63,68.4,.8,25);
+    box(0xc8d3d5,0,69.6,s*82,81,1.1,58);for(const e of [-1,1])box(rib,e*40.6,69.4,s*82,1.4,2.4,60);
+    for(let i=0;i<=(detail?12:4);i++)box(rib,0,70.3,s*(53+i*58/(detail?12:4)),81,.5,.5);
+    if(detail)for(let i=0;i<9;i++)box(rib,-36+i*9,70.35,s*82,.4,.45,58);
+    for(let i=0;i<10;i++)box(0x4b5054,s*95,67.9,-27+i*6,28,.5,2.8);
   }
 }
 
