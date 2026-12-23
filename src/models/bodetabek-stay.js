@@ -76,8 +76,7 @@ const schools=[
   [bks,['kmpEsaHi','Universitas Esa Unggul','ESA UNGGUL',22,88,0xe5e9ec,0x2470b8,'fins']],
   [bks,['kmpUbhara','Universitas Bhayangkara Jakarta Raya','BHAYANGKARA',26,40,0xe8e2d2,0x6a4a2f,'grid']],
   [bks,['kmpUsni','Universitas Satya Negara Indonesia (Kampus B USNI)','USNI',18,-22,0xece7da,0x2f5fa0,'grid']],
-  [bks,['kmpPelita','Universitas Pelita Bangsa','PELITA BANGSA',22,-35,0xe8e8e2,0xd07a28,'fins']],
-  [bks,['kmpItsb','Institut Teknologi Sains Bandung','ITSB',18,165,0xdfe2e0,0x3f7f8c,'fins']]
+  [bks,['kmpPelita','Universitas Pelita Bangsa','PELITA BANGSA',22,-35,0xe8e8e2,0xd07a28,'fins']]
 ];
 
 // Drawn below the sign line, so no second board: walls with galleries under

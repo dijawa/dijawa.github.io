@@ -43,16 +43,7 @@ const schemes=[
   [dep,'thohir','Masjid At-Thohir · Tapos','AT-THOHIR',10,63,0xf9f8ef,0x847454,'mosque','culture'],
   [dep,'gdc','Grand Depok City · Pertokoan dan perumahan','GRAND DEPOK CITY',9,24,0xf4e7d0,0x427158,'dining','market'],
 
-  [bks,'mega','Mega Bekasi Hypermall','MEGA BEKASI',19,-103,0xe6cd9e,0xae5033,'boxes'],
-  [bks,'cyber','Bekasi Cyber Park','BEKASI CYBER PARK',19,12,0xdde2e1,0x275d8e,'screen'],
-  [bks,'lwGrand','Living World Grand Wisata Tambun','LIVING WORLD',17,-169,0xe4c9a9,0x4b653a,'garden'],
-  [bks,'transPark','Trans Park Mall Juanda Bekasi','TRANS PARK',19,137,0xede7d9,0x8d373a,'wave'],
-  [bks,'lagoon','Lagoon Avenue Bekasi','LAGOON AVENUE',14,112,0xe0ded2,0x356474,'terrace'],
-  [bks,'lippoCik','Mall Lippo Cikarang','MAL LIPPO CIKARANG',14,46,0xefe3c9,0x995239,'arcade'],
-  [bks,'hollywood','Hollywood Junction · Jababeka','HOLLYWOOD JUNCTION',9,-23,0xdc9e65,0x7f3028,'dining'],
-  [bks,'livingJab','Living Plaza Jababeka · Cikarang','LIVING PLAZA',13,0,0xe3ded0,0xb63626,'boxes'],
-  [bks,'president','President University · Kota Jababeka','PRESIDENT UNIVERSITY',18,172,0xeee2be,0x254e70,'screen','campus'],
-  [bks,'javaPalace','Java Palace Hotel · Jababeka','JAVA PALACE',37,0,0xe6d9c6,0x69553c,'hotel','hotel']
+  [bks,'hollywood','Hollywood Junction · Jababeka','HOLLYWOOD JUNCTION',9,-23,0xdc9e65,0x7f3028,'dining']
 ];
 
 function mosque(k){
@@ -218,10 +209,7 @@ export function citySites(building,edges,roofGarden){
   for(const [region,id,h,kind,paint,accent] of [
     [tng,'tangWest',22,'mall',0xdac2a7,brick],
     [tng,'tangSouth',19,'mall',0xdfcdba,brick],
-    [jkt,'setuHall',8,'culture',white,0x43633b],
-    [bks,'presidentNorth',14,'campus',0xeee2be,blue],
-    [bks,'presidentEast',11,'campus',0xeee2be,blue],
-    [bks,'presidentSouth',10,'campus',0xeee2be,blue]
+    [jkt,'setuHall',8,'culture',white,0x43633b]
   ])building(region,id,'',kind,'',paint,accent,h);
 
   for(const [region,prefix,kind,paint,accent] of [

@@ -3,7 +3,6 @@ import * as THREE from 'three';
 // Scheme, cladding, trim, illuminated entrance name and approach bearing.
 export const designs = {
   'Plaza Bintaro Jaya':['arcade',0xf3d6ae,0xa74830,'BINTARO PLAZA',45],
-  'Grand Galaxy Park':['garden',0xe8e3cd,0x568132,'GRAND GALAXY PARK',-85],
   'Pondok Indah Mall 1':['arcade',0xe2c19f,0x915347,'PONDOK INDAH 1',-85],
   'Pondok Indah Mall 2':['barrel',0xd5d8d7,0x26798c,'PONDOK INDAH 2',87],
   'Pondok Indah Mall 3':['ribbons',0xe5e2da,0x88704a,'PONDOK INDAH 3',42],
@@ -14,8 +13,6 @@ export const designs = {
   'Supermall Karawaci':['barrel',0xe6ceb5,0x574885,'SUPERMAL KARAWACI',148],
   'Bintaro Xchange Mall 1':['garden',0xe3dbcb,0x366b61,'BINTARO XCHANGE',45],
   'Bintaro Xchange Mall 2':['fins',0xcbb9a2,0x6f4733,'BXCHANGE 2',-40],
-  'Summarecon Mall Bekasi':['garden',0xe6ccb0,0xa55b2c,'SUMMARECON BEKASI',-122],
-  'Grand Metropolitan':['ribbons',0xd7d9dc,0x284969,'GRAND METROPOLITAN',-164],
   'Trans Studio Mall Cibubur':['studio',0xebdfcb,0x94353c,'TRANS STUDIO',-164],
   'Botani Square':['barrel',0xc8d2bd,0x3a674c,'BOTANI SQUARE',-75],
   'Cibinong City Mall 1':['ribbons',0xe7d8bb,0x884830,'CIBINONG CITY',-178],
