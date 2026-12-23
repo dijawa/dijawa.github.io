@@ -232,6 +232,20 @@ Coba **Tanjung Priok** untuk melihat derek kontainer dan kapal penumpang, **Sund
 
 Pintasan **Kampung**, **Kompleks perumahan** dan **Ruko** masing-masing membuka satu dari enam contoh pada tapak tepi jalan. **Puncak** dan **Persawahan** menampilkan kebun teh berbukit dan petak sawah di Bogor. Titik acuan dan bentuk lintasan Sentul memakai data peta lokal. Susunan rumah, lereng, bangunan, dermaga dan kegiatan di dalam kawasan merupakan interpretasi diorama.
 
+### Kantor BUMN
+
+195 gedung kantor BUMN punya model sendiri di `src/models/bumn/`, terbagi dalam lima kelompok menu berawalan **Kantor BUMN**:
+
+- **PLN**: Kantor Pusat, unit induk, UP3 (area), beberapa ULP, UPT, dan anak usaha.
+- **Pertamina dan PGN**: kantor regional dan area, gedung anak usaha, Terminal Plumpang, DPPU Soekarno-Hatta dan Halim, serta RSPP.
+- **Keuangan**: BRI, BNI, Mandiri, BTN, BSI, Pegadaian, Taspen, Asabri, Jasa Raharja, dan lainnya.
+- **Karya, transportasi, dan telekomunikasi**: Telkom, Pelindo, Garuda, KAI, Jasa Marga, Pos, WIKA, Waskita, dan lainnya.
+- **Industri, tambang, dan pangan**: Antam, MIND ID, Bulog, Pupuk Indonesia, Kimia Farma, Sucofindo, dan lainnya.
+
+Tapak mengikuti OpenStreetMap yang dicocokkan dengan citra satelit. Pola jendela, papan nama, dan sebagian tinggi gedung adalah perkiraan. Kantor sewa yang lokasinya tidak bisa dipastikan tidak dibuat. Bangunan lama di petak rinci dilepas oleh `clearOffices` di `src/details.js`.
+
+Untuk menambah kantor, unduh denah dengan `python tools/build_offices.py near X Z`, lalu `add` atau `box` untuk menuliskannya ke berkas kelompoknya. Tambahkan baris di `offices` dan jalankan `node --test tools/bumn.test.mjs`. Tes itu menolak kantor yang menimpa model lain atau SPBU.
+
 ### Pemerintahan dan gedung perkantoran
 
 Kelompok **Pemerintahan** memiliki 21 pintasan. Cari **MPR**, **KPK**, **BUMN**, **Danantara**, **Kejaksaan Agung**, **Wali Kota** atau **Balai Kota**. Sembilan pintasan menggunakan model yang sudah ada di petak pusat Jakarta, termasuk Gedung Nusantara dan [Gedung BP BUMN](https://bumn.go.id/storage/file-pengadaan-barang-jasa/perencanaan/file-perencanaan-pengadaan-barang-jasa-1790223601.pdf#page=9) di Medan Merdeka Selatan No. 13. Dua belas lainnya memakai model atau fasad tambahan, termasuk Gedung Merah Putih KPK dan [Wisma Danantara Indonesia](https://www.danantaraindonesia.co.id/help-center) di Gatot Subroto Kav. 36–38. Pencarian juga mengenali **Kementerian BUMN** dan **Plaza Mandiri**.

@@ -136,9 +136,10 @@ export function siteCatalog(network){
   jumps.get('sawah').view=[2122,50142,58,24,48,2];
 
   for(const district of districts){
-    const {id,name,kind,x,z,angle,w,d,h,draw,region,mask,overlay,scaled,zoom,bearing,pitch,portrait}=district;
+    const {id,name,kind,x,z,angle,w,d,h,draw,region,mask,overlay,scaled,zoom,bearing,pitch,portrait,alias}=district;
     const s=add(id,name,x,z,angle,w,d,h,draw,kind);
     s.fixed=!scaled;
+    s.alias=alias;
     s.upgrade=!overlay;
     s.crown=overlay&&region==='Jakarta';
     if(overlay)s.contains=()=>false;
@@ -264,6 +265,8 @@ const words=value=>value.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!generic
 
 export function samePlace(s,name,x,z,kind){
   if(!s.name||Math.abs(s.x-x)>220||Math.abs(s.z-z)>220||Math.hypot(s.x-x,s.z-z)>=220)return false;
+  // Other names on the map for the same office.
+  if(s.alias?.includes(name))return true;
   const key=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
   const a=key(s.name),b=key(name);
   if(b&&(a.includes(b)||b.startsWith(a)&&a.length>=8))return true;

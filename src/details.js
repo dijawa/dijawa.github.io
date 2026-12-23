@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { landmarkMaterial, parcelMaterial } from './shaders.js';
 import { nearLandmark, frameQueue } from './performance.js';
 import { clearGrounds } from './models/pertamina.js';
+import { replaced } from './models/bumn/index.js';
 
 const BASE = 'assets/landmarks/';
 const SIZE = 768;
@@ -71,6 +72,25 @@ export function clearLots(geometry,center,scale,buildings=false,{lots,old}=clear
       const [u,v]=p.points[i*7+6];
       if(whole||plots.some(q=>within(q,u,v)))drop.add(p.faces[i]);
     }
+  }
+  if(!drop.size)return;
+  const keep=[];
+  for(let i=0;i<index.length;i+=3)if(!drop.has(i))keep.push(index[i],index[i+1],index[i+2]);
+  geometry.setIndex(new THREE.BufferAttribute(new index.constructor(keep),1));
+}
+
+// Offices with a model of their own: drop every piece that mostly stands on the
+// new outline, and whatever else lies on top of it. Ledges and frames of the
+// old facade hang a few metres outside.
+export function clearOffices(geometry,center,scale,buildings=false){
+  const near=replaced.filter(o=>Math.abs(o.x-center.x)<SIZE/2+o.reach+30&&Math.abs(o.z-center.z)<SIZE/2+o.reach+30);
+  if(!near.length)return;
+  const drop=new Set(),index=geometry.index.array,key=buildings?'inside':'trim';
+  for(const o of near)for(const p of pieces(geometry,center,scale,[o],o.reach+60)){
+    if(p.x0>o.x+o.reach+4||p.x1<o.x-o.reach-4||p.z0>o.z+o.reach+4||p.z1<o.z-o.reach-4)continue;
+    const hits=p.points.map(([x,z])=>o[key](x,z)),share=hits.filter(Boolean).length/hits.length;
+    const whole=Math.max(p.x1-p.x0,p.z1-p.z0)<o.reach*2+40&&(share>.4||o.inside((p.x0+p.x1)/2,(p.z0+p.z1)/2)&&share>.1);
+    p.faces.forEach((face,i)=>{if(whole||hits[i*7+6])drop.add(face);});
   }
   if(!drop.size)return;
   const keep=[];
@@ -249,6 +269,7 @@ function sphereOf(pos){
 function clearTile(geometry,parcel,center){
   clearGrounds(geometry,center,tileScale,parcel);
   clearLots(geometry,center,tileScale,parcel);
+  clearOffices(geometry,center,tileScale,parcel);
 }
 
 // The graphics card has its own copy of a tile. Drop ours after the upload and
