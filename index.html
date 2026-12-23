@@ -523,7 +523,6 @@
   #dialog :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #install{width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:var(--lime);color:var(--deep);font-weight:650}
   #noScript{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,calc(90*var(--vw)));margin:0;padding:20px;border-radius:16px;background:#102e2b;font-size:15px;line-height:1.5;text-align:center}
-  #noScript a{color:var(--lime)}
   #aboutOpen{width:100%;min-height:44px;margin-top:6px;color:var(--muted)}
   /* A round icon under the compass, in the same style. */
   #aboutLink{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;color:#fff}
@@ -648,7 +647,7 @@
 <!-- The picture shows Monas, a shared link may point elsewhere. -->
 <script>if(location.hash.length>1)document.getElementById('baseMap').replaceChildren(),document.getElementById('baseMap').style.backgroundImage='none';</script>
 </div>
-<noscript><p id="noScript">Diorama Jawa membutuhkan JavaScript. Aktifkan JavaScript, atau baca <a href="tentang.html">tentang diorama ini</a>.</p></noscript>
+<noscript><p id="noScript">Diorama Jawa membutuhkan JavaScript. Aktifkan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
 <div id="stage" role="status" aria-live="polite">Memuat peta Monas…</div>
 <div id="labels-layer"></div>
 <button id="heliWatch" hidden title="Ikuti helikopter dari Monas ke Bundaran HI">
@@ -944,7 +943,7 @@
   <img id="aboutPicture" src="assets/about/bundaran-hi.jpg" width="1120" height="460" loading="lazy" alt="Bundaran HI dan gedung di sekitarnya dalam diorama">
   <div id="aboutBody">
     <h2 id="aboutTitle">Tentang diorama ini</h2>
-    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam. <a href="tentang.html">Baca selengkapnya</a></p>
+    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam.</p>
     <h3>Dari mana mau mulai?</h3>
     <div id="aboutCities">
       <button data-city="jakarta" title="Terbang ke Monas"><img src="assets/about/jakarta.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Ja</b>karta<small>Monas</small></span></button>

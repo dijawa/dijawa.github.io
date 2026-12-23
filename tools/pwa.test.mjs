@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { isApple, loadedFiles } from '../src/pwa.js';
 import { decodeView } from '../src/share.js';
@@ -24,9 +24,9 @@ test('the manifest can be installed and its pictures have the sizes it names',()
   for(const {name,url} of m.shortcuts)assert.ok(decodeView(new URL(url,base).hash),name);
 });
 
-test('search engines find both pages and every address in them',()=>{
+test('search engines find the page and its description',()=>{
   const pages=[...read('sitemap.xml').matchAll(/<loc>([^<]+)</g)].map(m=>m[1]);
-  assert.deepEqual(pages,[site,site+'tentang.html']);
+  assert.deepEqual(pages,[site]);
   assert.match(read('robots.txt'),new RegExp('Sitemap: '+site+'sitemap.xml'));
   for(const page of pages){
     const html=read(page.slice(site.length)||'index.html');
@@ -37,16 +37,11 @@ test('search engines find both pages and every address in them',()=>{
     assert.doesNotMatch(html,/<meta name="robots" content="[^"]*noindex/);
     for(const [,json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs))assert.equal(JSON.parse(json)['@context'],'https://schema.org');
   }
-  const html=read('tentang.html');
-  for(const [,file] of html.matchAll(/(?:src|href)="((?!https:|\.\/)[^"]+)"/g))assert.ok(existsSync(new URL(file,root)),file);
-  const views=[...html.matchAll(/href="\.\/(#[^"]+)"/g)].map(m=>m[1].replaceAll('&amp;','&'));
-  assert.equal(views.length,6);
-  for(const view of views)assert.ok(decodeView(view),view);
 });
 
 test('the published site holds every root file, and sw.js belongs to this build',()=>{
   const copied=read('.github/workflows/pages.yml').match(/cp (.*) _site\//)[1].split(' ');
-  for(const file of ['index.html','tentang.html','404.html','kunjungan.js','app.js','sw.js','robots.txt','sitemap.xml'])assert.ok(copied.includes(file),file);
+  for(const file of ['index.html','404.html','kunjungan.js','app.js','sw.js','robots.txt','sitemap.xml'])assert.ok(copied.includes(file),file);
   assert.ok(read('sw.js').includes(stamps().line));
 });
 

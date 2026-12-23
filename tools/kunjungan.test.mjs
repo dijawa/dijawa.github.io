@@ -51,10 +51,8 @@ test('clicks get fixed names, and turning an event off is not counted',()=>{
   assert.equal(meaning({closest:()=>null}),null);
 });
 
-test('both pages explain the statistics and offer the button',()=>{
-  for(const file of ['index.html','tentang.html']){
-    const html=read(file);
-    assert.ok(html.includes('Google Analytics')&&html.includes('id="statsToggle"')&&html.includes('./kunjungan.js'),file);
-  }
+test('the page explains the statistics and offers the button',()=>{
+  const html=read('index.html');
+  for(const part of ['Google Analytics','id="statsToggle"','./kunjungan.js'])assert.ok(html.includes(part),part);
   for(const [,id] of read('kunjungan.js').matchAll(/(?:^|[{,])(play\w+|photo\w+|shareView|placeShare|install):/gm))assert.ok(read('index.html').includes('id="'+id+'"'),id);
 });
