@@ -269,7 +269,7 @@ test('the region menu keeps Jakarta models in tidy, adjacent groups',()=>{
 
 test('Jakarta landmarks, malls, offices and hospitals replace their mapped blocks',()=>{
   const ids=['ciputraMall','citos','artha','cempakaMas','bassura','saidah','candraNaya','marzuki','jiexpoTheatre',
-    'poi3','gandaria8','southQ1','tzuPodium','siloamSim','yarsi','herminaKmy'];
+    'poi3','gandaria8','southQ1','tzuPodium','siloamSim','yarsi','herminaKmy','mori','astra','idxTower'];
   for(const id of ids){
     const s=sites.find(site=>site.id===id);
     assert.ok(jumps.has(id),id);
@@ -278,7 +278,4 @@ test('Jakarta landmarks, malls, offices and hospitals replace their mapped block
   }
   for(const prefix of ['gpTower','kcTower','bayTower'])
     assert.ok(sites.filter(s=>s.id.startsWith(prefix)).length>=5,prefix);
-  // The Mori overlay only adds a crown to the detailed tower tile.
-  const mori=sites.find(s=>s.id==='mori');
-  assert.equal(mori.contains(mori.x,mori.z),false);
 });
