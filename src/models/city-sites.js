@@ -216,7 +216,7 @@ export function citySites(building,edges,roofGarden){
     [bsd,'eastWing','mall',0xedd7bc,wood],[jkt,'seaShop','mall',white,0x3a605b],
     [bsd,'navaTower','apartments',0xd9d4bd,0x73624a],[bsd,'navaHome','house',0xece2d6,steel],
     [dep,'gdcHome','house',0xead6bd,brick],
-    [bks,'meikEast','apartments',0xd3cbc2,0x7b6049],[tng,'tokyo','apartments',0xefe3d2,0x6e7883],
+    [tng,'tokyo','apartments',0xefe3d2,0x6e7883],
     [bog,'resortWing','house',0xe4c69b,wood]
   ]){
     for(const id of Object.keys(footprints).filter(n=>n.startsWith(prefix))){
