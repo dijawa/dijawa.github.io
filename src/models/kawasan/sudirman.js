@@ -3,10 +3,12 @@ import { at, glaze, local, shrub, side, sign, soft, trees } from '../bsd-landmar
 import { grow, mass, plant, rect, vec, walls, wordmark } from '../bumn/kit.js';
 import { footprints } from '../district-plans.js';
 import { gable } from '../roofs.js';
+import { plans as rooftop, thamrinCity } from './thamrin-city.js';
 
 // Landmarks of Sudirman, Thamrin and SCBD after photos and satellite imagery.
 // Outlines are from Overture Maps and OpenStreetMap; most heights are estimates.
 export const plans={
+  ...rooftop,
   kempinski:[-1440.0,1561.5,0.0219,128.4,116.2,50,[[-18.7,-51.9,-22.0,-58.1,-57.8,-51.9,-59.3,32.6,-63.9,32.7,-64.2,58.1,8.1,57.1,64.2,58.1,63.5,41.2,38.4,40.4,38.3,33.5,12.7,33.3,12.6,44.1,-0.5,44.0,-0.4,10.2,8.8,10.2,8.5,-23.5,-0.4,-23.8,-0.7,-51.0]]],
   grandIndo:[-1560.7,1567.9,-0.3276,470.9,214.0,44,[[-231.6,13.0,-235.4,14.3,-201.5,107.0,-157.8,91.3,-158.3,89.8,-69.3,60.1,-76.8,38.5,-71.6,36.4,-72.3,34.7,-52.7,22.9,-15.9,-3.9,5.5,-17.8,7.0,-9.4,50.5,35.9,58.0,40.7,144.4,78.5,170.0,52.9,188.3,52.7,199.2,57.4,220.3,77.6,226.7,94.6,235.4,107.0,224.2,74.2,215.8,40.7,209.6,32.6,196.8,30.2,186.6,33.8,187.2,36.5,179.5,39.3,177.1,42.8,172.0,44.9,166.9,45.7,163.1,44.1,158.6,46.4,144.4,42.2,144.5,40.7,150.9,39.5,139.4,6.0,71.8,31.7,63.4,7.8,67.6,6.0,40.1,-73.9,71.7,-91.9,67.3,-107.0,20.3,-98.0,17.3,-100.2,30.9,-57.6,-4.8,-41.6,-15.2,-50.6,-82.7,-9.2,-86.9,-23.4,-87.3,-31.4,-94.3,-32.4,-99.7,-36.9,-104.2,-29.7,-109.3,-35.2,-130.5,-32.0,-131.1,-33.8,-180.7,-15.7,-177.3,-6.3,-195.4,-0.6,-194.0,-9.8,-195.9,-15.2,-200.0,-19.8,-204.6,-22.2,-210.6,-22.9,-216.2,-21.4,-220.8,-18.0,-224.9,-10.0,-224.0,-1.4,-221.6,2.6,-215.1,7.2,-222.5,9.7,-223.6,6.6,-232.8,9.7]]],
   grandIndo_bridge:[-1599.4,1545.9,0.2423,86.3,43.4,50,[[-43.1,21.7,43.1,18.4,43.1,-20.3,-32.3,-21.7]]],
@@ -738,6 +740,8 @@ const middle=(x,z)=>(u,v)=>Math.hypot(u-x,v-z)<4;
 export const rows=[
   {id:'kempinski',group:hotel,name:'Hotel Indonesia Kempinski',kind:'hotel',h:56,draw:kempinski,view:{zoom:235,bearing:112,pitch:26},alias:['Hotel Indonesia','Hotel Indonesia Kempinski Jakarta']},
   {id:'grandIndo',group:mall,name:'Grand Indonesia',kind:'mall',h:218,parts:['grandIndo_bridge','grandIndo_res'],draw:grandIndonesia,keep:middle(-22,9),view:{zoom:640,bearing:20,pitch:34},alias:['Grand Indonesia Shopping Town','Grand Indonesia Mall','Kempinski Private Residence']},
+  {id:'thamrinCity',group:mall,name:'Cosmo Park · Thamrin City',kind:'mall',h:133,draw:thamrinCity,
+    clear:[[[-2134,1424],[-2064,1424],[-2064,1446],[-2134,1446]]],view:{zoom:255,bearing:172,pitch:38},alias:['Cosmo Park','Thamrin City','Perumahan di atap Thamrin City','Maia Hotel']},
   {id:'menaraBca',group:office,name:'Menara BCA · Thamrin',kind:'office',h:256,draw:menaraBca,view:{zoom:560,bearing:70,pitch:16},alias:['BCA Tower']},
   {id:'plazaIndo',group:mall,name:'Plaza Indonesia · Grand Hyatt dan The Plaza',kind:'mall',h:228,parts:['plazaIndo_hyatt','plazaIndo_office','plazaIndo_keraton'],draw:plazaIndonesia,view:{zoom:560,bearing:35,pitch:26},alias:['Plaza Indonesia','Grand Hyatt Jakarta','The Plaza','Keraton at The Plaza']},
   {id:'pullmanJkt',group:hotel,name:'Pullman Jakarta Indonesia · Thamrin',kind:'hotel',h:53,draw:pullman,view:{zoom:190,bearing:85,pitch:38}},
