@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { offices, replaced, bumnGroups } from '../src/models/bumn/index.js';
 import { siteCatalog } from '../src/models/sites.js';
@@ -56,4 +58,13 @@ test('walls face outwards and outlines grow outwards',()=>{
   const big=grow(rect(0,0,20,10),2);
   assert.ok(Math.abs(Math.max(...big.map(p=>p.x))-12)<1e-6);
   assert.ok(replaced.length>=offices.length);
+});
+
+test('no office stands on the forecourt of a petrol station',()=>{
+  const fuel=JSON.parse(gunzipSync(readFileSync(new URL('../data/fuel.bin.gz',import.meta.url))));
+  for(const o of offices)for(const key of [o.plan??o.id,...o.parts??[]]){
+    const ring=vec(worldRing(key)),[x,z]=footprints[key];
+    for(const [a,n,,brand] of fuel)if(Math.hypot(a-x,n+z)<200)
+      assert.ok(!within(ring,a,-n)&&ring.every(p=>Math.hypot(p.x-a,p.y+n)>9),`${key} menimpa SPBU ${brand}`);
+  }
 });

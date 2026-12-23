@@ -64,7 +64,6 @@ export const plans={
   plnBekasiKota:[17541.1,6380.9,-0.0746,55.7,20.7,5,[[-27.9,-10.3,27.5,-10.3,27.9,10.3,-27.5,10.3]]],
   plnMustika:[21953.4,15368.0,-0.03,31.0,16.0,6.0,[[-15.5,8.0,-15.5,-8.0,15.5,-8.0,15.5,8.0]]],
   plnSepatan:[-29253.0,-7709.0,-0.28,33.0,19.0,8.0,[[-16.5,9.5,-16.5,-9.5,16.5,-9.5,16.5,9.5]]],
-  plnJaringan:[-21567.5,1245.6,-0.7819,22.6,9.6,5,[[-11.2,-4.4,10.9,-4.8,11.3,4.8,-11.3,4.8]]],
 };
 
 // Yellow panel, three blue waves and a red bolt.
@@ -367,7 +366,6 @@ export const offices=[
   up3('plnBogorBarat','PLN ULP Bogor Barat',90,{body:5,style:'punched',wall:0xefeadd,roof:0x6f6158,run:3.2,rise:3,label:'ULP BOGOR BARAT',stripe:false}),
   up3('plnBogorKota','PLN ULP Bogor Kota · Kapten Muslihat',180,{body:8.4,style:'punched',wall:0xf3eee1,trim:0xd8ccb4,roof:red,run:5.5,rise:4,label:'ULP BOGOR KOTA',lot:0},V(160,140)),
   up3('plnSepatan','PLN ULP Sepatan',-16,{body:8,wall:0xedeae0,label:'ULP SEPATAN'}),
-  up3('plnJaringan','PLN Area Jaringan Tangerang · Cikokol',-45,{body:8,style:'curtain',glass:0x4a86a3,trim:0xeeeeea,label:'JARINGAN TANGERANG',lot:0}),
   // Transmission units and subsidiaries.
   up3('plnUptCawang','PLN UPT Cawang · Cililitan',-35,{body:16,wall:0xe3dfd3,glass:0x4a6d78,label:'UPT CAWANG',lot:2},V(-12,170)),
   up3('plnUptBogor','PLN UPT Bogor · Sudirman',90,{body:11,wall:0xf3f2ee,glass:0x567f8e,label:'UPT BOGOR',lot:2},V(112,140)),
