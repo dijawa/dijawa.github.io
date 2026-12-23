@@ -69,7 +69,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
-  const starts={ojol:'playOjol',masinis:'playMasinis',angkot:'playAngkot',heli:'playHeli'};
+  const starts={ojol:'playOjol',masinis:'playMasinis',angkot:'playAngkot',heli:'playHeli',rute:'playRute',harian:'playHarian'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
     if(starts[mode]&&next!==mode)arcade.close();
@@ -128,6 +128,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   }
   // Any icon counts, even when another clue is showing.
   function spot(p){
+    if(starts[mode])return arcade.tap(p);
     if(mode!=='hunt')return false;
     const hit=icons.filter(i=>!done(i.id)&&Math.hypot(i.x-p.x,i.z-p.z)<i.reach)
       .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];

@@ -11,6 +11,9 @@ import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.j
 import { createAngkot, routes as trayek, ticket, people, target as setoran } from '../src/arcade/angkot.js';
 import { createHeli, waterIndex, roofIndex, fly, aim } from '../src/arcade/heli.js';
 import { createMasinis, lines, legTime, stationScore, step as roll, effort } from '../src/arcade/masinis.js';
+import { buildNetwork, plan, pick, exits, reached, boardable, points } from '../src/arcade/rute.js';
+import { placeOf, today, summary, arrow, mark } from '../src/arcade/harian.js';
+import { hunt, extras } from '../src/landmark-list.js';
 import { prepareNetwork } from '../src/transit.js';
 import { leftLane } from '../src/arcade/stage.js';
 
@@ -264,4 +267,50 @@ test('a pilot puts out several fires and an idle one loses buildings',()=>{
   heli(idle,{x:-500,n:-600}).play(r=>{lost=r;});
   idle.run(260,()=>{});
   assert.ok(+lost.rows[1][1]>=2&&lost.score===0,JSON.stringify(lost));
+});
+
+test('the shortest route uses the fewest rides and can be made with the buttons',()=>{
+  const net=buildNetwork(network),find=name=>net.stations.find(s=>s.label===name),random=seeded(4);
+  assert.ok(net.stations.length>300&&net.lines.length===25);
+  assert.equal(plan(find('Stasiun KRL Jakarta Kota'),find('Stasiun KRL Bogor')).legs.length,1);
+  assert.equal(plan(find('Stasiun KRL Tangerang'),find('Stasiun KRL Bogor')).legs.length,3);
+  for(const rides of [2,3])for(let i=0;i<20;i++){
+    const {from,to,best}=pick(net.stations,rides,random);
+    assert.equal(best.legs.length,rides);
+    let at=from;
+    for(const leg of best.legs){
+      const b=boardable(at).find(b=>b.line===leg.line);
+      assert.equal(b?.from,leg.from);
+      assert.ok(exits(leg.line,leg.from,to).some(e=>e.s===leg.to),from.label+' - '+to.label+' at '+leg.to.label);
+      at=leg.to;
+    }
+    assert.ok(reached(at,to));
+    // No single ride less would do.
+    let near=new Set([from]);
+    for(let k=1;k<rides;k++){
+      const next=new Set(near);
+      for(const s of near)for(const b of boardable(s))for(const t of b.line.stops)next.add(t);
+      near=next;
+    }
+    assert.ok(![...near].some(s=>reached(s,to)));
+  }
+  assert.deepEqual([points(2,2),points(3,2),points(9,2)],[100,65,20]);
+});
+
+test('the daily place is the same for everyone and changes at midnight in Jakarta',()=>{
+  const list=[...hunt,...extras].map(([id])=>({id}));
+  assert.equal(today(Date.UTC(2026,11,23,16,59)),1);
+  assert.equal(today(Date.UTC(2026,11,23,17,0)),2);
+  const cycle=list.map((_,i)=>placeOf(i+1,list).id);
+  assert.equal(new Set(cycle).size,list.length);
+  assert.equal(placeOf(9,list).id,placeOf(9,[...list].reverse()).id);
+  assert.notDeepEqual(cycle,list.map((_,i)=>placeOf(i+1+list.length,list).id));
+});
+
+test('a shared result shows the way but not the name of the place',()=>{
+  assert.equal(arrow({x:0,z:0},{x:0,z:-9}),'⬆️');
+  assert.equal(arrow({x:0,z:0},{x:9,z:9}),'↘️');
+  assert.equal(mark(700,false),'🟨');
+  const text=summary(3,[{d:6200,hit:false,way:'↗️',text:''},{d:40,hit:true,way:'⬆️',text:''}],true);
+  assert.equal(text,'Diorama Jawa · Tantangan #3 2/5\n🟥 6,2 km ↗️\n🟩 Ketemu!\nhttps://dijawa.github.io/');
 });

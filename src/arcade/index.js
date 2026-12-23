@@ -2,12 +2,14 @@ import { roadGraph } from './roads.js';
 import { createStage } from './stage.js';
 import { createOjol } from './ojol.js';
 import { createAngkot } from './angkot.js';
+import { createHarian } from './harian.js';
 import { createHeli } from './heli.js';
 import { createMasinis } from './masinis.js';
+import { createRute } from './rute.js';
 
 // The games that need their own rules. Each one offers a title, a short text,
 // optional choices and play(finish); this file draws the start and the result.
-const makers={ojol:createOjol,masinis:createMasinis,angkot:createAngkot,heli:createHeli};
+const makers={ojol:createOjol,masinis:createMasinis,angkot:createAngkot,heli:createHeli,rute:createRute,harian:createHarian};
 
 export function createArcade(world){
   const {roads,covered,dining,places,store}=world;
@@ -35,7 +37,7 @@ export function createArcade(world){
   function begin(){
     restore();
     undo=world.conditions(current.scene?.()??{});
-    if(!current.play(result)){
+    if(!current.play(result,panel)){
       restore();
       panel.paint(current.title,'Belum bisa dimulai di sini. Coba lagi sebentar.',[panel.button('Coba lagi',begin,'main'),panel.button('Tutup',panel.close)]);
     }
@@ -60,9 +62,12 @@ export function createArcade(world){
     open(id,tools){
       panel={id,...tools};
       current=game(id);
-      intro();
+      if(current.open)current.open(panel);
+      else intro();
     },
-    close(){panel=null;stage?.stop();restore();},
+    // Only some games are played by tapping the map.
+    tap(p){return !!(panel&&current?.tap?.(p));},
+    close(){panel=null;current?.close?.();stage?.stop();restore();},
     get playing(){return !!stage?.playing;}
   };
 }

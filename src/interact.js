@@ -190,7 +190,11 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
         }
         return true;
       }
-      if(!mover)for(const p of [wall?.point,ground])if(p&&games.spot(p))break;
+      if(!mover)for(const p of [wall?.point,ground])if(p&&games.spot(p)){
+        // A guess must not open the card with the name of the place.
+        if(games.mode==='harian')return true;
+        break;
+      }
     }
     if(photo.active&&focus)photo.focus(focus.clone(),px,py);
     if(mover){poke(mover);return true;}
@@ -233,7 +237,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     // A second quick tap on an object must not send the camera home.
     get recent(){return performance.now()-hitAt<700;},
     show(r){
-      games.spot(r);
+      if(games.spot(r)&&games.mode==='harian')return;
       const found=footprint(r.x,r.z);
       open({...target(found,r.x,r.z,found?0:6),name:r.name,kind:r.kind,
         detail:storeys.has(r.kind)&&found?.h>=20?describe(found.h).size:''});

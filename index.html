@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=eb24266845">
+<link rel="modulepreload" href="./app.js?v=f684fce359">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -514,6 +514,20 @@
   #gameExtra>button:has(small){flex-direction:column;gap:0}
   #gameExtra>button small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
   #gameExtra>button.on small{color:inherit}
+  #cover{position:fixed;inset:0;z-index:3;background:var(--well)}
+  body[data-game=rute] #gameExtra{max-height:min(420px,calc(100*var(--dvh) - 362px));overflow:auto;overscroll-behavior:contain}
+  body[data-game=rute] #gameExtra:has(.score){display:block}
+  #gameExtra .net{grid-column:1/-1;width:100%;height:auto;max-height:calc(25*var(--dvh));border-radius:14px;background:var(--well);display:block}
+  .net .letter{font:700 11px Inter,sans-serif;fill:#fff}
+  .net .where{font:650 12.5px Inter,sans-serif;fill:#14312a;stroke:#fff;stroke-width:3.5px;paint-order:stroke}
+  #gameExtra .route{position:relative;align-items:flex-start;text-align:left;padding:8px 10px 8px 18px}
+  #gameExtra .route:before{content:"";position:absolute;left:7px;top:9px;bottom:9px;width:4px;border-radius:2px;background:var(--line,var(--rule))}
+  body[data-game=harian] #gameExtra{grid-template-columns:1.25fr 1fr;gap:12px;align-items:center}
+  #gameExtra .mystery{width:100%;border-radius:12px;display:block;cursor:zoom-in}
+  #gameExtra .mystery.large{grid-column:1/-1;cursor:zoom-out}
+  #gameExtra .tries{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:13px;font-weight:600}
+  #gameExtra .mystery.large+.tries{grid-column:1/-1;grid-template-columns:1fr 1fr}
+  @media(max-width:680px){body[data-game=rute] #cameraTools{visibility:hidden}#gameExtra .tries{font-size:12px;gap:3px}}
   #gameExtra .score{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;font-size:13px;border-top:1px solid var(--rule)}
   #gameExtra .score span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gameExtra .score b{flex:none;font-weight:650}
   /* Panel selama permainan yang mengemudikan kamera. */
@@ -803,6 +817,8 @@
     <button id="playMasinis" data-icon="train"><span>Masinis KRL<small>Atur gas dan rem, berhenti pas di peron</small></span></button>
     <button id="playAngkot" data-icon="angkot"><span>Sopir Angkot<small>Cari penumpang, jangan kelamaan ngetem</small></span></button>
     <button id="playHeli" data-icon="heli"><span>Heli Pemadam<small>Ambil air sungai, padamkan kebakaran</small></span></button>
+    <button id="playRute" data-icon="rute"><span>Susun Rute<small>Dari A ke B dengan sesedikit mungkin naik</small></span></button>
+    <button id="playHarian" data-icon="harian"><span>Tantangan Harian<small>Satu tempat misteri per hari</small></span></button>
     <button id="playHunt" data-icon="hunt"><span>Berburu ikon<small>Pecahkan teka-teki, raih stempel</small></span></button>
     <button id="playQuiz" data-icon="quiz"><span>Tebak tempat<small>Delapan lokasi, tanpa label</small></span></button>
   </div>
@@ -824,6 +840,7 @@
   <div id="placeActions"><button id="placeGo" data-icon="go">Lihat dekat</button><button id="placeSave" data-icon="save">Simpan</button><button id="placeShare" data-icon="share">Bagikan</button></div>
 </section>
 <div id="bubble" hidden></div>
+<div id="cover" hidden></div>
 <section id="gameBar" hidden aria-label="Permainan dan tur">
   <strong id="gameTitle"></strong><button id="gameClose" data-icon="close" title="Tutup panel"></button>
   <p id="gameText" role="status"></p><div id="gameExtra" hidden></div><div id="gameButtons"></div>
@@ -1052,7 +1069,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=eb24266845');
+    const app = await import('./app.js?v=f684fce359');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

@@ -50,3 +50,17 @@ export async function shareLink(url,title){
     if(await offerLink(url))toast('Tautan disalin');
   }
 }
+
+// A result to paste in a chat, with line breaks and the address at the end.
+export async function shareText(text){
+  if(navigator.share&&matchMedia('(pointer: coarse)').matches){
+    try{await navigator.share({text});return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  try{
+    await navigator.clipboard.writeText(text);
+    toast('Hasil disalin, tinggal tempel di chat');
+  }catch{
+    if(await offerLink(text))toast('Hasil disalin');
+  }
+}

@@ -519,7 +519,7 @@ const surfaces={
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
-let gameData, landmarks=[];
+let gameData, modelled=[];
 let D, region, districts, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
@@ -636,7 +636,7 @@ async function buildMap() {
     return !inLot(x*2/p.length,n*2/p.length);
   });
   const kept=new Set(D.buildings);
-  landmarks=mapped.filter(b=>!kept.has(b));
+  modelled=mapped.filter(b=>!kept.has(b));
   B_COUNT=D.buildings.length;
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
@@ -1184,14 +1184,41 @@ function ui() {
     },
     film:explore.film,sound:cityAudio.record});
   // A game sets its own traffic and weather and gives the old ones back.
-  function conditions({weather,density:cars}){
-    const old=[state.weather,density],pick=mode=>document.querySelector('#weather [data-mode="'+mode+'"]').click();
+  function conditions({weather,density:cars,time}){
+    const old=[state.weather,density,minutes,state.clock],pick=mode=>document.querySelector('#weather [data-mode="'+mode+'"]').click();
     if(weather)pick(weather);
     if(cars!==undefined)density=cars;
-    return ()=>{if(weather)pick(old[0]);density=old[1];};
+    if(time!==undefined){minutes=time;state.clock='paused';}
+    return ()=>{if(weather)pick(old[0]);density=old[1];if(time!==undefined){minutes=old[2];state.clock=old[3];}};
   }
-  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,landmarks,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
+  // A picture of another place, taken behind a cover once its models are there.
+  async function picture(view){
+    const cover=$('cover'),back=[camera.position.clone(),controls.target.clone()],undo=conditions({weather:'sun',time:9.5*60});
+    cover.hidden=false;
+    const {pos,tgt}=vista(...view);
+    fly=null;camera.position.copy(pos);controls.target.copy(tgt);
+    try{
+      const from=performance.now();
+      for(let calm=0;calm<4&&performance.now()-from<15000;){
+        await new Promise(done=>setTimeout(done,250));
+        calm=performance.now()-from<1500||viewport.waiting||districts.busy()||updateDetails.busy()?0:calm+1;
+      }
+      fly=null;
+      drawScene(performance.now(),lastView.active,lastView.height);
+      const shot=document.createElement('canvas');
+      shot.width=720;shot.height=480;
+      const k=Math.min(canvas.width/3,canvas.height/2);
+      shot.getContext('2d').drawImage(canvas,(canvas.width-3*k)/2,(canvas.height-2*k)/2,3*k,2*k,0,0,720,480);
+      return shot;
+    }finally{
+      undo();
+      camera.position.copy(back[0]);controls.target.copy(back[1]);
+      cover.hidden=true;
+    }
+  }
+  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
     dining:gameData.dining,places:gameData.places,
+    move,vista,overview,picture,landmarks:()=>known([...hunt,...extras]),
     explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
   games=createGames({arcade,tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
