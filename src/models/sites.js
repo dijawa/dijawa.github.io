@@ -175,7 +175,7 @@ export function siteCatalog(network){
   }
   // The hotel stands inside the south-west corner of the theme park.
   const park=sites.find(s=>s.id==='dufan'),lot=park.contains;
-  park.contains=(x,z,...rest)=>lot(x,z,...rest) && !(x<-365 && z>-6172);
+  park.contains=(x,z,...rest)=>lot(x,z,...rest) && x>-556 && !(x<-365 && z>-6172);
   jumps.get('dufan').view=[-300,-6325,400,18,42,4];
   jumps.get('atlantis').view=[455,-6280,300,-35,42,3];
   jumps.set('ecopark',{name:'Allianz Ecopark Ancol',group:'Ancol',view:[132,-6150,415,12,59,1]});
