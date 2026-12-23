@@ -6,7 +6,6 @@ const white=0xf5f0e6,blue=0x35677d,steel=0x3d5058,brick=0xaa4934,wood=0x895137,g
 const pi=Math.PI,drum=new THREE.CylinderGeometry(.5,.5,1,32);
 const hip=new THREE.ConeGeometry(Math.SQRT1_2,1,4).rotateY(pi/4);
 const dome=new THREE.SphereGeometry(.5,24,10,0,2*pi,0,pi/2);
-const orb=new THREE.SphereGeometry(.5,32,18);
 const arch=new THREE.CircleGeometry(.5,9,0,pi);
 const smallDome=new THREE.SphereGeometry(.5,10,4,0,2*pi,0,pi/2);
 const lantern=new THREE.SphereGeometry(.5,9,6);
@@ -17,15 +16,8 @@ const bsd='Tangerang Selatan dan BSD',tng='Tangerang',jkt='Jakarta',bog='Bogor',
 const schemes=[
   [bsd,'eastvara','Eastvara BSD','EASTVARA',9,180,0xead5bc,wood,'walkway'],
 
-  [tng,'alsut','Mall @ Alam Sutera','MALL @ ALAM SUTERA',23,28,0xdedcce,0x8f4937,'wave'],
-  [tng,'carstensz','Carstensz Mall · Gading Serpong','CARSTENSZ',33,-85,0xd0b995,steel,'terrace'],
-  [tng,'jpoMall','Jakarta Premium Outlets','JAKARTA PREMIUM OUTLETS',11,9,0xf1e8d8,0x534a40,'outlet'],
-  [tng,'episode','Episode Gading Serpong','EPISODE',54,71,0x897065,0x492f24,'hotel','hotel'],
-  [tng,'jhl','JHL Solitaire Hotel · Gading Serpong','JHL SOLITAIRE',15,57,0xbcb9af,0x614c3b,'solitaire','hotel'],
   [tng,'tangcity','Tangerang City Mall · Tangcity','TANGCITY',22,178,0xdac2a7,0xac442e,'screen'],
   [tng,'bentengHeritage','Museum Benteng Heritage','BENTENG HERITAGE',8,88,0xe5d0ac,0x922928,'lantern','culture'],
-  [tng,'broadway','Broadway Alam Sutera · Flavor Bliss','BROADWAY',8,76,0xaf6447,steel,'brick'],
-  [tng,'sdc','Scientia Digital Center','SCIENTIA DIGITAL CENTER',15,74,0xc3c9cd,0x306596,'band'],
 
   [jkt,'centralPik','Central Market PIK','CENTRAL MARKET',11,-46,0xe0c5a1,0x406048,'garden'],
   [jkt,'puri','Lippo Mall Puri 2','LIPPO MALL PURI',24,-90,0xd9cbbb,0x947348,'screen'],
@@ -69,26 +61,6 @@ const schemes=[
   [bks,'javaPalace','Java Palace Hotel · Jababeka','JAVA PALACE',37,0,0xe6d9c6,0x69553c,'hotel','hotel']
 ];
 
-function solitaire(k){
-  // The long axis of the ovoid follows the podium. Each floor intersects
-  // the ellipsoid at a different radius, including the narrowing crown.
-  k.shape(orb,0x466576,0,32,-10,66,47,29);
-  for(let i=0;i<=11;i++){
-    const y=16+3.5*i,r=Math.sqrt(1-((y-32)/23.5)**2);
-    k.shape(drum,i%3?0xd7bd91:white,0,y,-10,66*r+1,.58,29*r+1);
-    if(i%3===0)k.m.shape(drum,0xeeb978,0,y,-10,66*r+1.2,.19,29*r+1.2,0,false,true);
-  }
-  if(!k.detail)return;
-  for(let j=0;j<32;j++){
-    const a=j*pi/16;
-    const point=y=>{
-      const r=Math.sqrt(1-((y-32)/23.5)**2);
-      return [33.4*r*Math.cos(a),y,-10+14.9*r*Math.sin(a)];
-    };
-    for(let y=16;y<54;y+=3.5)k.beam(0xe9c58b,point(y),point(y+3.5),.14);
-  }
-}
-
 function mosque(k){
   for(const [x,z,r] of [[-6,0,19],[-20,0,9],[8,0,9],[-6,14,8],[-6,-14,8]]){
     k.shape(drum,white,x,10+r*.13,z,r,r*.27,r);
@@ -126,7 +98,6 @@ export function facade(k,p,h,style,accent,edges,skylight=true){
     }
     return;
   }
-  if(style==='solitaire')return solitaire(k);
   if(style==='mosque')return mosque(k);
   if(style==='twin')for(const x of [-28,28]){
     k.building(x,-6,23,64,75,0xeadac4,null,0,h);
@@ -231,7 +202,7 @@ export function facade(k,p,h,style,accent,edges,skylight=true){
 
 export function citySites(building,edges,roofGarden){
   for(const [region,id,name,title,h,bearing,paint,accent,style,kind='mall'] of schemes){
-    const extra=({solitaire:43,twin:79,mosque:31})[style]??9;
+    const extra=({twin:79,mosque:31})[style]??9;
     const [, ,angle,w,d]=footprints[id];
     const zoom=Math.max(86,w*1.19,d*1.36,(h+extra)*1.8);
     const side=Math.sin(bearing*pi/180-angle)<0?-1:1;
@@ -241,7 +212,7 @@ export function citySites(building,edges,roofGarden){
     building(region,id,name,kind,title,paint,accent,h,bearing*pi/180,{
       extra,secondary:true,open:style==='walkway',compact:id==='eastvara'||id==='bentengHeritage',
       roof:style==='garden'?0x818e70:style==='walkway'?0xf1e4d0:0xa5a7a3,
-      camera:{zoom:id==='eastvara'?260:zoom,pitch:h>40||id==='jhl'?28:39,portrait},
+      camera:{zoom:id==='eastvara'?260:zoom,pitch:h>40?28:39,portrait},
       draw(k,p,h,entry){
         if(style==='garden')roofGarden(k,p,h);
         facade(k,p,h,style,accent,edges);
@@ -262,7 +233,7 @@ export function citySites(building,edges,roofGarden){
   for(const [region,prefix,kind,paint,accent] of [
     [bsd,'eastWing','mall',0xedd7bc,wood],[jkt,'seaShop','mall',white,0x3a605b],
     [bsd,'navaTower','apartments',0xd9d4bd,0x73624a],[bsd,'navaHome','house',0xece2d6,steel],
-    [dep,'gdcHome','house',0xead6bd,brick],[tng,'carTower','apartments',0xc6c4bc,steel],
+    [dep,'gdcHome','house',0xead6bd,brick],
     [bks,'meikEast','apartments',0xd3cbc2,0x7b6049],[tng,'tokyo','apartments',0xefe3d2,0x6e7883],
     [bog,'resortWing','house',0xe4c69b,wood]
   ]){

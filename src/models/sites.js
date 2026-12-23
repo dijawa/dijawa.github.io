@@ -46,8 +46,6 @@ const malls=[
   ['bintaroPlaza','Plaza Bintaro Jaya',-10324,10114,212],
   ['galaxyPark','Grand Galaxy Park',15170,9905,228],
   ['qbig','QBig',-22020,11415,358],
-  ['sms','Summarecon Mall Serpong',-22862,6576,420],
-  ['livingWorld','Living World Alam Sutera',-20153,7033,324],
   ['supermal','Supermall Karawaci',-25224,5033,480],
   ['bx1','Bintaro Xchange Mall 1',-11858,11550,218],
   ['bx2','Bintaro Xchange Mall 2',-11729,11555,208],

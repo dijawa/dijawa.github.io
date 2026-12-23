@@ -12,8 +12,6 @@ export const designs = {
   'Summarecon Mall Kelapa Gading':['arcade',0xe7cda5,0x93563b,'KELAPA GADING',-120],
   'PIK Avenue':['fins',0xd4d3cc,0x766044,'PIK AVENUE',-68],
   'QBig':['sheds',0x444953,0xc42a41,'QBIG BSD CITY',-110],
-  'Summarecon Mall Serpong':['arcade',0xe6bc89,0x813d28,'SUMMARECON SERPONG',28],
-  'Living World Alam Sutera':['garden',0xe6e1cd,0x39764d,'LIVING WORLD',-36],
   'Supermall Karawaci':['barrel',0xe6ceb5,0x574885,'SUPERMAL KARAWACI',148],
   'Bintaro Xchange Mall 1':['garden',0xe3dbcb,0x366b61,'BINTARO XCHANGE',45],
   'Bintaro Xchange Mall 2':['fins',0xcbb9a2,0x6f4733,'BXCHANGE 2',-40],

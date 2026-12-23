@@ -25,11 +25,9 @@ const towers=[
   [tng,['hspKarawaci','RS Sari Asih Karawaci','RS SARI ASIH',22,99,...asih,'bands']],
   [tng,['hspArRahmah','RSI Sari Asih Ar Rahmah Tangerang','RSI AR RAHMAH',20,25,...asih,'arches']],
   [tng,['hspTiara','RS Tiara Tangerang','RS TIARA',17,153,0xf3e9dc,0xb0567c,'bands']],
-  [tng,['hspBethsaida','Bethsaida Hospital','BETHSAIDA HOSPITAL',38,53,0xe9e5db,0x7a4a86,'shade']],
   [tng,['hspKabTgr','RSUD Kabupaten Tangerang','RSUD KAB. TANGERANG',30,-25,0xe9e6da,0x3a6a8c,'shade']],
   [tng,['hspEmcTgr','RS EMC Tangerang','EMC',26,-11,...emc,'bands']],
   [tng,['hspKotaTgr','RSUD Kota Tangerang','RSUD KOTA TANGERANG',32,-163,0xeceae0,0x4a6fa5,'panels']],
-  [tng,['hspRoyal','Royal Dental Hospital','ROYAL DENTAL',55,-17,0xdfe3e4,0x2f5f8f,'fins']],
   [tng,['hspCipondoh','RS Sari Asih Cipondoh','RS SARI ASIH',26,86,...asih,'panels']],
   [tng,['hspPik2','RS Hermina PIK 2','RS HERMINA',19,153,...hermina,'shade']],
   [tng,['hspMandaya','Mandaya Royal Hospital Puri','MANDAYA',14,-90,0xe8e6df,0x1d4f7c]],
@@ -126,11 +124,6 @@ const extras={
     k.box(0x1f6fa3,0,h+4,2,44,1,17);
     for(const x of [-22,22])k.box(white,x,h+2.4,2,1.4,4.8,18);
   },
-  hspBethsaida(k,p,h){
-    // Glazed lift tower above the ward slab.
-    k.box(glass,-14,h+4,0,15,8,15);k.box(0x7a4a86,-14,h+8.4,0,16.5,.9,16.5);
-    k.shape(drum,0x6d7a80,17,h+1.5,0,17,1,17);cross(k,17,h+2.1,0,white);
-  },
   hspKabTgr(k,p,h){
     k.box(0xe9e6da,-20,h+3,0,24,6,26);k.box(0x3a6a8c,-20,h+6.4,0,26,.9,28);
     k.shape(drum,0x6d7a80,24,h+1.2,0,18,1,18);cross(k,24,h+1.8,0,white);
@@ -147,7 +140,6 @@ const extras={
   hspArRahmah(k,p,h){
     k.shape(drum,white,0,h+3,0,13,6,13);k.shape(dome,0x3f9a48,0,h+5.8,0,13,6.6,13);k.box(gold,0,h+12.8,0,.4,1.4,.4);
   },
-  hspRoyal(k,p,h){k.box(0x2f5f8f,0,h+5.4,0,30,4,24);},
   hspPondokIndah(k,p,h,entry,edges){
     // Deep planted sun shades wrap every ward floor.
     rhythm(edges,p.paths[0],k,4,(face,n,len)=>{

@@ -62,7 +62,6 @@ const hospitals=[
   [dep,['bundaMargonda','RSU Bunda Margonda','RSU BUNDA',33,-84,0xf4ecea,0xd0587f]],
   [bks,['herminaGW','Rumah Sakit Hermina Grand Wisata','RS HERMINA',33,123,0xf1efe6,0x3b9b4d]],
   [tng,['primayaTgr','Primaya Hospital Tangerang','PRIMAYA HOSPITAL',30,-59,0xeef0ee,0x2d6cb0]],
-  [tgs,['emcAlsut','RS EMC Alam Sutera','EMC',29,-144,0xeef0ee,0x2f77b8]],
   [tgs,['herminaCpt','Rumah Sakit Hermina Ciputat','RS HERMINA',26,-68,0xf1efe6,0x3b9b4d]],
   [bks,['herminaGlx','Rumah Sakit Hermina Galaxy','RS HERMINA',26,-95,0xf1efe6,0x3b9b4d]],
   [bks,['primayaTimur','Primaya Hospital Bekasi Timur','PRIMAYA HOSPITAL',30,-120,0xeef0ee,0x2d6cb0]],
@@ -82,18 +81,11 @@ const hospitals=[
   [bog,['herminaMek','Rumah Sakit Hermina Mekarsari','RS HERMINA',26,-6,0xf1efe6,0x3b9b4d]],
   [tng,['herminaBitung','RS Hermina Bitung','RS HERMINA',24,-106,0xf1efe6,0x3b9b4d]],
   [bks,['rsudBekasi','RSUD dr. Chasbullah Abdul Majid Kota Bekasi','RSUD KOTA BEKASI',40,-108,0xe9ecea,0x2f9a8c]],
-  [tgs,['carolusSrp','RS St. Carolus Summarecon Serpong','ST. CAROLUS',33,-1,0xf0ebde,0x8a3b46]]
 ];
 
 // id, name, sign, height, bearing, cladding, brand colour, facade, clear camera side
 const hotels=[
-  [tgs,['tentrem','Hotel Tentrem Jakarta · Alam Sutera','HOTEL TENTREM',63,-138,0xd9c9ae,0x6e4a30,'batik']],
-  [tgs,['mercureAls','Mercure Serpong Alam Sutera','MERCURE',46,-144,0xd8d3cb,0x5a2f79,'frames']],
   [tgs,['novotelBsd','Novotel BSD City','NOVOTEL',55,-16,0xe9e6df,0x1f4f94,'bands',150]],
-  [tng,['atriaGs','Atria Hotel Gading Serpong','ATRIA HOTEL',48,52,0xddd2c0,0x5b4a78,'frames']],
-  [tng,['fameGs','Fame Hotel Gading Serpong','FAME HOTEL',33,-130,0xf1efe9,0xd2333f,'pixels']],
-  [tng,['ibisGs','Hotel Ibis Gading Serpong','IBIS',52,-101,0xefebe3,0xc8322f,'pixels',-160]],
-  [tng,['vegaGs','Vega Hotel Gading Serpong','VEGA HOTEL',66,170,0xe6dfd1,0x2f6f9a,'bands']],
   [tng,['goldenTulip','Golden Tulip Essential Tangerang','GOLDEN TULIP',67,-104,0xe9dfca,0xc79a34,'frames']],
   [tng,['mercureTgr','Mercure Tangerang Centre','MERCURE',55,-81,0xd8d3cb,0x5a2f79,'bands']],
   [tng,['aryadutaLv','Aryaduta Lippo Village','ARYADUTA',24,170,0xeadcc0,0x7d5534,'resort']],
@@ -117,12 +109,9 @@ const hotels=[
 ];
 
 const schools=[
-  [tgs,['binusAlsut','Binus University Alam Sutera','BINUS UNIVERSITY',66,139,0xd9dcdc,0x1f6fae,'fins']],
   [tgs,['upj','Universitas Pembangunan Jaya','UNIVERSITAS PEMBANGUNAN JAYA',33,-68,0xe8e4da,0x2a6fa0,'fins']],
   [tgs,['uinRektorat','UIN Syarif Hidayatullah Jakarta','UIN JAKARTA',29,2,0xefe9d9,0x2f7f56,'arches']],
   [tgs,['uinPerpus','Perpustakaan UIN Syarif Hidayatullah','PERPUSTAKAAN UIN',41,168,0xe9e4d5,0x2f7f56,'arches']],
-  [tng,['pradita','Pradita University','PRADITA',22,71,0xdedbd2,0x3a5fa0,'fins']],
-  [tng,['matana','Matana University','MATANA UNIVERSITY',18,41,0xe8e2d4,0x7c3440,'grid']],
   [bks,['binusBekasi','Binus University Bekasi','BINUS UNIVERSITY',32,-9,0xd9dcdc,0x1f6fae,'fins']],
   [tgs,['stanBintaro','Politeknik Keuangan Negara STAN','PKN STAN',33,180,0xeee6d2,0x2a4f86,'grid']],
   [tgs,['terbuka','Universitas Terbuka','UNIVERSITAS TERBUKA',22,79,0xf0ead8,0x2f63a4,'grid']],
@@ -260,11 +249,6 @@ const egg=new THREE.LatheGeometry(Array.from({length:19},(_,i)=>{
   return new THREE.Vector2(.5*Math.sqrt(Math.max(0,1-t*t)),y);
 }),40);
 function multimedia(site,building,outline,edges){
-  building(tng,'umnBase','','campus','',0xd6d8d6,0x2f6f9c,33,0,{draw(k,p,h){
-    rhythm(edges,p.paths[0],k,3,(face,n,len)=>{
-      for(let y=6;y<h;y+=k.detail?3.6:9)face(0xb8bfc1,0,y,.7,len+.2,.6,1.5);
-    });
-  }});
   for(const [id,name,h,zoom] of [['umnEgg1','Universitas Multimedia Nusantara',59,250],['umnEgg2','UMN · New Media Tower',45,170]]){
     const p=outline(id),{w,d}=p;
     site(tng,id,name,'campus',p.x,p.z,p.angle,w/2+5,d/2+5,h+4,k=>{
