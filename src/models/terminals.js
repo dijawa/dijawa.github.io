@@ -1,6 +1,6 @@
 import { apron } from './airfield.js';
 ﻿import * as THREE from 'three';
-import { wordmark } from './bumn/kit.js';
+import { glow, wordmark } from './bumn/kit.js';
 
 const silver=0xd7dddf,white=0xf2f0e6,glass=0x315468,red=0xa34d30,steps=0x9da3a3;
 const roof=new THREE.ConeGeometry(.7071,1,4).rotateY(Math.PI/4);
@@ -125,11 +125,20 @@ function bekasiHall(k){
     const face=m.frame(u,v,s>0?0:Math.PI),n=detail?12:4;
     for(let i=0;i<n;i++)face(glass,((i+.5)/n-.5)*w,13.2,d/2-.3,w/n-.5,3.2,.3);
     m.frame(u,v,s>0?0:Math.PI,6)(0xf0d9a4,0,13.2,d/2-.7,w-1,2.6,.2);
+    glow(k,{x:u,z:v+s*(d/2-.12),yaw:s>0?0:Math.PI},0,11.9,0,w-1,2.7,15);
+    glow(k,{x:u+s*(w/2-.12),z:v,yaw:s*Math.PI/2},0,11.9,0,d-1,2.7,14);
     const end=m.frame(u,v,s*Math.PI/2);
     for(let i=0;i<n;i++)end(glass,((i+.5)/n-.5)*d,13.2,w/2-.3,d/n-.5,3.2,.3);
   }
   shape(wave,0xcfd3d2,u,14.6,v,w+7,1,d+8);
-  for(const t of [.2,.42,.58,.8])box(glass,u,14.9+wave.height(t),v-(t-.5)*(d+8),34,.7,1.9);
+  for(const t of [.2,.42,.58,.8]){
+    const y=14.9+wave.height(t),z=v-(t-.5)*(d+8);
+    box(glass,u,y,z,34,.7,1.9);
+    // The hall lights shine through the panes after dark.
+    const j=m.next;m.c.setHex(glass);
+    for(const [a,b] of [[0,1],[1,1],[1,0],[0,0]])m.vertex(u+(a-.5)*33.4,y+.37,z+(b-.5)*1.6,a*17,.5,2);
+    m.indices.push(j,j+1,j+2,j,j+2,j+3);
+  }
   // Columns only between the tracks and along both edges.
   for(const z of [-37,-7.7,7.7,15.2])for(let i=0;i<(detail?6:3);i++){
     const x=u-w/2+2+i*(w-4)/(detail?5:2);box(silver,x,4.3,z,1,8.4,1);

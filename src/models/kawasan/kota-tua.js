@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { grow, mass, rect, vec, walls, wordmark } from '../bumn/kit.js';
+import { grow, mass, rect, vec, walls, within, wordmark } from '../bumn/kit.js';
 import { at, local, shrub, side, sign, trees } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
 import { gable, hip } from '../roofs.js';
@@ -155,6 +155,10 @@ function flag(k,f,u,y,out,h=5){
   g(0xd8dcdc,u,y+h/2,out,.14,h,.14);g(0xd5222a,u+1.1,y+h-.5,out,2,.65,.08);g(0xf7f5ef,u+1.1,y+h-1.15,out,2,.65,.08);
 }
 
+// Taman Fatahillah, the stone square between the museums, in world metres.
+const square=[[-2489,-5151],[-2387,-5179],[-2365,-5122],[-2357,-5108],[-2461,-5081],[-2476,-5084]].map(([x,z])=>{
+  const [a,b]=local({x:plans.fatahillah[0],z:plans.fatahillah[1],angle:plans.fatahillah[2]},x,z);return new THREE.Vector2(a,b);
+});
 function fatahillah(k,p){
   // Old town hall: long white front, green windows, dormers and the cupola.
   const bx=-.6,bz=-7.6,f=north(bx,-15.9),g=frame(k,f);
@@ -185,8 +189,13 @@ function fatahillah(k,p){
     windows(k,north(x,z-d/2),w,z>0?0:3,3.2,1.7,2.8,{shut:shade});windows(k,south(x,z+d/2),w,3,3.2,1.6,2.6,{shut:shade});
   }
   windows(k,east(51.1,1),30,6,3.2,1.6,2.6,{shut:shade});windows(k,west(-51.6,-6.4),14,3,3.2,1.6,2.6,{shut:shade});
-  // Water house on the square.
+  // Water house on the square, where the pale bands of the paving meet.
   const [x,z]=local(p,-2434,-5137);
+  mass(k,square,0,.16,{style:'plain',wall:0xa39a89,roof:0xa39a89,parapet:0});
+  k.shape(eight,0xc9c1af,x,.18,z,14,.1,14);
+  for(const [a,b] of [[-2487,-5150],[-2449,-5161],[-2404,-5170],[-2387,-5152],[-2375,-5110],[-2425,-5104],[-2447,-5108],[-2478,-5124]]){
+    const [u,v]=local(p,a,b);k.frame((x+u)/2,(z+v)/2,Math.atan2(u-x,v-z))(0xc9c1af,0,.17,0,1,.1,Math.hypot(u-x,v-z));
+  }
   k.shape(eight,0xb9b4a6,x,.25,z,9,.5,9);k.shape(eight,white,x,2,z,4.6,3.4,4.6);k.shape(eight,0xe5dfd0,x,3.9,z,5.4,.5,5.4);k.shape(dome,0xe9e4d6,x,4.1,z,4.6,3.4,4.6);k.shape(point,0xc9a04e,x,6.4,z,.5,1.4,.5);
   for(let i=0;i<4;i++){const a=i*pi/2-p.angle;k.frame(x+Math.sin(a)*2.15,z+Math.cos(a)*2.15,a)(0x4e5a55,0,1.5,0,1.1,2,.2);}
   if(k.detail)for(const s of [-1,1]){const c={x:bx+s*13,z:-23,yaw:pi};frame(k,c)(0x4d5254,0,.7,0,.8,.8,3.2);frame(k,c)(0x8d897c,0,.3,0,1.6,.6,2);}
@@ -841,7 +850,7 @@ function luarBatang(k,p){
 const art='Jakarta · Seni dan sejarah',mall='Jakarta · Pusat belanja',old='Wisata dan museum';
 // Rows as in bumn/index.js, with the kind and menu group of each place.
 export const rows=[
-  {id:'fatahillah',group:old,name:'Museum Sejarah Jakarta · Fatahillah, Kota Tua',kind:'culture',h:30,pad:54,draw:fatahillah,view:{zoom:130,bearing:165,pitch:26},alias:['Museum Fatahillah','Museum Sejarah Jakarta','Taman Fatahillah'],keep:(u,v)=>Math.hypot(u+9.3,v+63.4)<5},
+  {id:'fatahillah',group:old,name:'Museum Sejarah Jakarta · Fatahillah, Kota Tua',kind:'culture',h:30,pad:112,draw:fatahillah,view:{zoom:130,bearing:165,pitch:26},alias:['Museum Fatahillah','Museum Sejarah Jakarta','Taman Fatahillah'],keep:(u,v)=>within(square,u,v)},
   {id:'museumWayang',group:art,name:'Museum Wayang · Kota Tua',kind:'culture',h:17,parts:['mwayang_south'],draw:wayang,view:{zoom:85,bearing:65,pitch:24},alias:['Museum Wayang']},
   {id:'museumSeniRupa',group:art,name:'Museum Seni Rupa dan Keramik',kind:'culture',h:15.5,pad:16,draw:seniRupa,view:{zoom:125,bearing:-95,pitch:28}},
   {id:'cafeBatavia',group:art,name:'Cafe Batavia · Taman Fatahillah',kind:'culture',h:14.5,draw:cafeBatavia,view:{zoom:70,bearing:40,pitch:26},alias:['Cafe Batavia']},
