@@ -131,6 +131,12 @@ export function districtTrees(region, tile, inside) {
   return trees;
 }
 
+// Order in tools/build_pik.py: a block keeps its roof as whole turns of its angle.
+const ROOFS=new Map([[1,[.8,.8,.78]],[2,[.5,.52,.55]],[3,[.2,.21,.23]],[4,[.075,.08,.095]],
+  [5,[.24,.13,.08]],[-1,[.42,.16,.08]],[-2,[.47,.4,.29]],[-3,[.11,.23,.4]]]);
+const PLAIN=[-1,-1,-1];
+export const roofOf=angle=>ROOFS.get(Math.round(angle/2000/Math.PI));
+
 export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,traffic,addPlaces,addWalks,sites,inLot}) {
   const yard=sites.find(s=>s.id==='depoDepok');
   addPgn(root, tall);
@@ -229,7 +235,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const box=new THREE.Box3();
     const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;
     const large=j=>blocks[j+5]>190 || blocks[j+2]*blocks[j+3]>18000;
-    let farCount=0,largeCount=0;
+    let farCount=0,largeCount=0,painted=false;
     for(let j=0;j<blocks.length;j+=6){
       const e=x+blocks[j]/2,z=-y-blocks[j+1]/2;
       const radius=Math.hypot(blocks[j+2],blocks[j+3])/8;
@@ -237,10 +243,12 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       box.expandByPoint(size.set(e+radius,blocks[j+5]/10+4,z+radius));
       if(farBlock(j))farCount++;
       if(large(j))largeCount++;
+      painted||=!!roofOf(blocks[j+4]);
     }
     viewport.add(tall,box,mode=>{
       const mesh=new THREE.InstancedMesh(geo,material,mode===3 ? largeCount : mode===2 ? farCount : count);
       mesh.position.set(x,0,-y);
+      if(painted)mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
       mesh.customDepthMaterial=fallbackDepth;
       mesh.receiveShadow=true;
       mesh.userData.mode=mode;
@@ -260,6 +268,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
           if(!full&&!view.visible(x+e,h/2,z-y,.5*Math.sqrt(w*w+d*d+h*h)+4))continue;
           if(d>w){[w,d]=[d,w];angle+=Math.PI/2;}
           matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(e,0,z);
+          mesh.instanceColor?.set(roofOf(blocks[j+4]) ?? PLAIN,mesh.count*3);
           mesh.setMatrixAt(mesh.count++,matrix);
         }
         commitInstances(mesh);

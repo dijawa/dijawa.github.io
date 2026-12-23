@@ -175,7 +175,27 @@ export function districtMaterial() {
     float H = vBlock.x;
     float roof = vFacadeN.y > .1 ? (H <= 11. ? 2. : 1.) : 0.;
     float style = H <= 11. ? roofType(hash11(id)) : H > 38. && hash11(id*2.) > .38 ? 2. : 5.;
-    diffuseColor.rgb = facade(id,H,0.,vWall,vFacadeN,roof,style);`, `
+    diffuseColor.rgb = facade(id,H,0.,vWall,vFacadeN,roof,style);
+    #ifdef USE_COLOR
+    // Roof colour from satellite imagery, with the white walls of PIK.
+    if (vColor.r >= 0.) {
+      float grain = .86 + .28*vnoise(vWPos.xz*.45 + id);
+      if (roof > .5) {
+        float px = max(fwidth(vWPos.x),fwidth(vWPos.z));
+        float course = roof > 1.5 ? 1. - .16*step(.8,fract(vWPos.y/uHScale*3.2))*(1.-smoothstep(.05,.3,px)) : 1.;
+        diffuseColor.rgb = vColor.rgb * grain * course;
+      } else {
+        float y = vWall.y;
+        vec3 plaster = vec3(.79,.78,.75) * (.93 + .07*grain) * mix(.6,1.,smoothstep(0.,4.,y));
+        diffuseColor.rgb = mix(plaster,diffuseColor.rgb,winMask);
+        // Dark awnings above the shops.
+        if (H > 14. && H < 17. && y > 3.9 && y < 4.8) {
+          diffuseColor.rgb = mix(vec3(.035,.04,.05),vec3(.16,.05,.04),step(.8,hash11(id*3.1)));
+          winMask = 0.;
+        }
+      }
+    }
+    #endif`, `
     if (position.y > 1.) {
       float hRoof = instanceMatrix[1].y;
       if (hRoof > 11.) vNormal = normalize(normalMatrix * vec3(0.,1.,0.));
