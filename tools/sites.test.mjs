@@ -32,8 +32,8 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,1019);
-  assert.equal(names.size,21);
+  assert.equal(jumps.size,1117);
+  assert.equal(names.size,16);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){
     assert.ok(view.length===6 && view.every(Number.isFinite),id);
@@ -100,8 +100,8 @@ test('Bodetabek malls, hospitals, hotels and campuses replace their mapped block
   const regions=['Tangerang','Tangerang Selatan dan BSD','Depok','Bogor','Bekasi'];
   const rows=districts.slice(districts.findIndex(d=>d.id==='ciputraTgr'));
   const count=kind=>rows.filter(d=>d.name&&d.kind===kind).length;
-  // The others stand in bsd-landmarks.js and serpong-landmarks.js, with their own tests.
-  assert.deepEqual(['mall','health','hotel','campus','office'].map(count),[108,81,71,53,6]);
+  // The others stand in bsd-landmarks.js, serpong-landmarks.js and kawasan/, with their own tests.
+  assert.deepEqual(['mall','health','hotel','campus','office'].map(count),[106,80,69,51,5]);
   for(const d of rows){
     assert.ok(regions.includes(d.region),d.id);
     assert.ok(!d.core,d.id);
