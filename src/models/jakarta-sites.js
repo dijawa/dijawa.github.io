@@ -16,7 +16,6 @@ export const groups={mall:'Jakarta · Pusat belanja',office:'Jakarta · Perkanto
 const malls=[
   ['ciputraMall','Mal Ciputra Jakarta (Citraland)','MAL CIPUTRA',31,90,0xe9dccb,0x9c3f4c,'arcade'],
   ['citos','Citos / Cilandak Town Square','CILANDAK TOWN SQUARE',14,0,0xc98a5e,0x8f3526,'brick'],
-  ['artha','Artha Gading Mall','MAL ARTHA GADING',29,-103,0xecdcc0,0xa8703a,'arcade'],
   ['wtcMangdu','WTC Mangga Dua','WTC MANGGA DUA',38,102,0xdfe4e6,0x2b6a9c,'screen'],
   ['mangduSquare','Mangga Dua Square','MANGGA DUA SQUARE',34,102,0xe8d1ab,0xb2542f,'arcade'],
   ['harcoMangdu','Harco Mangga Dua','HARCO MANGGA DUA',18,0,0xe6e7e4,0x23549b,'boxes'],
@@ -143,15 +142,6 @@ const features={
     for(const s of [-1,1])for(let x=-104;x<=96;x+=25)if(p.mask(x-9,s*20)&&p.mask(x+9,s*20)){
       k.box(0x8f3526,x,h+1.1,s*20,18,2.2,11);
       k.box(0xd9b48a,x,h+2.4,s*20,19,.4,12);
-    }
-  },
-  artha(k,p,h){
-    k.shape(vault,0x86aab6,0,h-.2,0,150,24,24);
-    if(k.detail)for(let x=-72;x<=72;x+=9)k.shape(vault,white,x,h-.1,0,.6,24.6,24.6);
-    for(const x of [-78,78])if(p.mask(x,0)){
-      k.shape(drum,0xf3e6cc,x,h+5,0,30,10,30);
-      k.shape(dome,0xa8703a,x,h+10,0,31,16,31);
-      k.light(gold,x,h+19,0,.6,3,.6);
     }
   },
   wtcMangdu(k,p,h){
@@ -302,7 +292,7 @@ export function catalog(building,edges,facade,core=false){
   return {mall,office,hospital,flats};
 }
 
-const tops={ciputraMall:60,mangduSquare:44,cempakaMas:38,artha:26,tamini:32};
+const tops={ciputraMall:60,mangduSquare:44,cempakaMas:38,tamini:32};
 function citySite(building,edges,facade){
   const add=catalog(building,edges,facade,true);
   for(const row of malls)add.mall(groups.mall,row,features[row[0]],tops[row[0]]);
@@ -421,23 +411,6 @@ function jiexpo(building,edges){
       k.box(0x5d6b73,0,h+4,-6,38,8,24);
       k.box(0xc39a56,0,h+8.3,-6,39,.7,25);
     }});
-  for(const [id,name,bearing] of [['jiexpoHallA','Jakarta International Expo',11],['jiexpoHallB','',100],['jiexpoHallC','',100],['jiexpoHallD','',92]])
-    building(groups.culture,id,name,'culture',name?'JIEXPO KEMAYORAN':'JIEXPO',0xe5e8e8,0x1f64a8,14,bearing*rad,
-      {extra:12,core:true,roof:0xd8dcdc,camera:{zoom:330,pitch:38},draw(k,p,h){
-        // Column-free exhibition bays below a row of shallow barrel roofs.
-        const n=Math.max(3,Math.round(p.w/24)),span=p.w*.9/n;
-        for(let i=0;i<n;i++){
-          const x=(i-(n-1)/2)*span;
-          if(!p.mask(x,0)||!p.mask(x,p.d*.3)||!p.mask(x,-p.d*.3))continue;
-          k.shape(vault,i%2?0xf1f3f2:0xdfe5e7,x,h-.3,0,p.d*.8,9,span,pi/2);
-          k.box(0x1f64a8,x+span/2,h+.6,0,.8,1.2,p.d*.8);
-        }
-        rhythm(edges,p.paths[0],k,12,(face,m,len)=>{
-          if(len<14)return;
-          face(0x1f64a8,0,h-1.4,.6,len,1.8,.8);
-          if(k.detail)for(let i=0;i<m;i++)face(0x8d9aa0,((i+.5)/m-.5)*len,3,.5,7.4,5.4,.4);
-        });
-      }});
 }
 
 // Taman Ismail Marzuki after the 2022 renovation, as one group of buildings.

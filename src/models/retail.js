@@ -9,7 +9,6 @@ export const designs = {
   'Pondok Indah Mall 3':['ribbons',0xe5e2da,0x88704a,'PONDOK INDAH 3',42],
   'Gandaria City':['fins',0xc9b7a8,0x8c382e,'GANDARIA CITY',80],
   'Kota Kasablanka':['ribbons',0xf4e4cf,0xb4522d,'KOTA KASABLANKA',93],
-  'Summarecon Mall Kelapa Gading':['arcade',0xe7cda5,0x93563b,'KELAPA GADING',-120],
   'PIK Avenue':['fins',0xd4d3cc,0x766044,'PIK AVENUE',-68],
   'QBig':['sheds',0x444953,0xc42a41,'QBIG BSD CITY',-110],
   'Supermall Karawaci':['barrel',0xe6ceb5,0x574885,'SUPERMAL KARAWACI',148],

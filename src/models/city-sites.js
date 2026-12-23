@@ -22,7 +22,6 @@ const schemes=[
   [jkt,'centralPik','Central Market PIK','CENTRAL MARKET',11,-46,0xe0c5a1,0x406048,'garden'],
   [jkt,'puri','Lippo Mall Puri 2','LIPPO MALL PURI',24,-90,0xd9cbbb,0x947348,'screen'],
   [jkt,'puriOne','Lippo Mall Puri 1','LIPPO MALL PURI',23,-90,0xe9dfd0,0x947348,'band'],
-  [jkt,'moi','Mall of Indonesia · Kelapa Gading','MALL OF INDONESIA',30,154,0xf6dec1,0x925044,'arcade'],
   [jkt,'emporium','Emporium Pluit Mall','EMPORIUM PLUIT',23,88,0xf2ddba,0x763942,'wave'],
   [jkt,'blokm','Blok M Square','BLOK M SQUARE',26,175,0xe9d9b2,0xb74d38,'arcade'],
   [jkt,'spark','Senayan Park · SPARK','SENAYAN PARK',15,12,0xdad7ca,0x725a45,'garden'],

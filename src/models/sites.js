@@ -176,6 +176,11 @@ export function siteCatalog(network){
     site.reserveGarden=reserveGarden[site.id];
     jumps.get(site.id).group='Ancol';
   }
+  // The hotel stands inside the south-west corner of the theme park.
+  const park=sites.find(s=>s.id==='dufan'),lot=park.contains;
+  park.contains=(x,z,...rest)=>lot(x,z,...rest) && !(x<-365 && z>-6172);
+  jumps.get('dufan').view=[-300,-6325,400,18,42,4];
+  jumps.get('atlantis').view=[455,-6280,300,-35,42,3];
   jumps.set('ecopark',{name:'Allianz Ecopark Ancol',group:'Ancol',view:[132,-6150,415,12,59,1]});
   jumps.get('pantaiAncol').view=[1390,-6820,410,166,46,3];
   sites.find(s=>s.id==='pantaiAncol').contains=(x,z)=>
@@ -191,7 +196,7 @@ export function siteCatalog(network){
     for(let i=0;i<outline.length;i+=2)site.bounds.expandByPoint(new THREE.Vector3(outline[i],0,outline[i+1]));
     site.bounds.expandByScalar(12);
     site.plan=[0,'mall',-1,h,rings,center];
-    jump(id,name,'mall',x,z,name.includes('Kelapa')?410:287,designs[name][4]+18,39,h*.5);
+    jump(id,name,'mall',x,z,287,designs[name][4]+18,39,h*.5);
   }
   for(const [id,name,x,z,height] of malls)
     jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);
