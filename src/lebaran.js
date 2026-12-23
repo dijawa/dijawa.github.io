@@ -11,13 +11,23 @@ export function daysToLebaran(now){
   }
   return null;
 }
+// Chinese New Year. The calendar in browsers is a day off when the new moon
+// falls close to midnight, as in 2027.
+const lunarYears=['2026-02-17','2027-02-06','2028-01-26','2029-02-13','2030-02-03','2031-01-23','2032-02-11','2033-01-31','2034-02-19','2035-02-08'];
+// Days since the last Chinese New Year, up to Cap Go Meh on the fifteenth day.
+export function daysOfImlek(now){
+  const today=Math.floor((now+7*3600000)/DAY);
+  return lunarYears.map(d=>today-Date.parse(d)/DAY).find(k=>k>=0&&k<15)??null;
+}
 export function calendarDay(now){
-  return {date:new Date(now+7*3600000).toISOString().slice(5,10),lebaran:daysToLebaran(now)};
+  return {imlek:daysOfImlek(now),date:new Date(now+7*3600000).toISOString().slice(5,10),lebaran:daysToLebaran(now)};
 }
 // Events that start by themselves. `h` is the hour on the clock of the diorama.
 export const seasons={
   newyear:(d,h)=>d.date==='12-31'&&h>=18||d.date==='01-01'&&h<1,
   natal:(d,h)=>d.date==='12-24'&&h>=17||d.date==='12-25'&&h<22,
+  imlek:(d,h)=>d.imlek!==null&&d.imlek<3&&h>=9&&h<22,
+  capgomeh:(d,h)=>d.imlek===14&&h>=15&&h<21,
   mudik:d=>d.lebaran!==null&&d.lebaran>=1,
   takbiran:(d,h)=>d.lebaran===1&&h>=18.5||d.lebaran===0&&h<1
 };

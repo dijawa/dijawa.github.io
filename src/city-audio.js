@@ -231,9 +231,17 @@ export function createCityMixer(ctx) {
     hit('lowpass',random(130,210),.55*Math.min(1.2,size),t,.85);
     if(Math.random()<.45)for(let i=0;i<9;i++)hit('highpass',random(2600,4200),.035,t+.35+i*.06+random(0,.04),.05);
   }
-  // One stroke on a bedug: a skin that drops in pitch, and the stick on it.
-  function drum(level){
+  // One stroke on a bedug or lion drum: a skin that drops in pitch, and the stick on it.
+  function drum(level,cymbals){
     const t=ctx.currentTime+.02;
+    if(cymbals){
+      const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      source.buffer=noise;filter.type='highpass';filter.frequency.value=5200;
+      gain.gain.setValueAtTime(.09*level,t);
+      gain.gain.exponentialRampToValueAtTime(.0008,t+.26);
+      source.connect(filter).connect(gain).connect(buses.fireworks);
+      source.start(t,random(0,3));source.stop(t+.27);
+    }
     note(buses.fireworks,'sine',t,.62,[118,74,58],.5*level,0,0,.012);
     note(buses.fireworks,'sine',t,.09,[410,190],.12*level,0,0,.02);
   }
@@ -363,8 +371,8 @@ export function setupCityAudio(icon) {
     boom(size) {
       if(ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.boom(size);
     },
-    drum(level) {
-      if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.drum(level);
+    drum(level,cymbals) {
+      if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.drum(level,cymbals);
     },
     bell(hz,level) {
       if(level&&ctx&&ctx.state==='running'&&settings.fireworks&&audible()&&!document.hidden)mixer.bell(hz,level);
