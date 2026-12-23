@@ -46,6 +46,7 @@ import { onGrid } from './outage.js';
 import { hunt, extras, resolveLandmarks } from './landmark-list.js';
 import { createAbout } from './about.js';
 import { createInstall } from './pwa.js';
+import { createGlide, glideButton } from './glide.js';
 import { createPhoto } from './photo.js';
 import { encodeView, decodeView, shareLink } from './share.js';
 import { runoff } from './runoff.js';
@@ -1026,6 +1027,7 @@ function applyTime(cloud,haze=0) {
 
 }
 
+const glide = createGlide({calm:matchMedia('(prefers-reduced-motion: reduce)').matches}), arm = new THREE.Vector3();
 let fly = null, interacting = false, tour, explore, cgk, helicopter;
 const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
@@ -1092,13 +1094,8 @@ function ui() {
     camera.fov = real ? 29 : fov;
     syncZoom();
   };
-  for (const [id,angle,zoom] of [['left',-.32,1], ['right',.32,1], ['plus',0,.72], ['minus',0,1.39]]) {
-    $(id).onclick = () => {
-      fly = null;
-      const offset = camera.position.clone().sub(controls.target);
-      camera.position.copy(controls.target).add(offset.applyAxisAngle(YA, angle).multiplyScalar(zoom));
-    };
-  }
+  for (const [id,turn,zoom] of [['left',-1,0], ['right',1,0], ['plus',0,-1], ['minus',0,1]])
+    glideButton($(id),glide,[turn*.32,zoom*.33],[turn*1.1,zoom*1.5],() => { fly = null; });
   $('density').addEventListener('input', e => { density = e.target.value / 100; });
   $('pedestrians').addEventListener('input', e => {
     pedestrianDensity = e.target.value / 100;
@@ -1268,7 +1265,7 @@ function ui() {
     }
     e.target.value = '';
   };
-  controls.addEventListener('start', () => { fly = null; interacting = true; });
+  controls.addEventListener('start', () => { fly = null; glide.stop(); interacting = true; });
   controls.addEventListener('end', () => { interacting = false; });
   const areasForHud = labels.slice();
   areasForHud.push(['Jakarta Utara · Ancol',new THREE.Vector3(540,0,-6400)]);
@@ -1459,6 +1456,10 @@ function loop(now, first=false) {
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
     if (fly.t >= 1 && !fly.aircraft && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
   }
+  // Any other movement of the camera takes over from the buttons.
+  if(fly||lens||clip)glide.stop();
+  else if(glide.step(dt,arm.subVectors(camera.position,controls.target),YA,controls.minDistance,controls.maxDistance))
+    camera.position.addVectors(controls.target,arm);
   const flash=lightning.update(dt,storm,{camera:lens??camera,target:controls.target,street:!!lens,
     height:lens?0:lastView.height},cityAudio.thunder);
   const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud,haze,flash);
@@ -1469,7 +1470,7 @@ function loop(now, first=false) {
   if((changed || transit.state.dirty) && viewport.update())lastShadow=null;
   transit.state.dirty=false;
   const traveling=fly && fly.t<.85;
-  const defer=phone && eco && (interacting || traveling);
+  const defer=phone && eco && (interacting || traveling || glide.moving);
   const tilesChanged=districts(viewport,controls.target,changed,traveling || defer);
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);
