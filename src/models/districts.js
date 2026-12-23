@@ -7,6 +7,7 @@ import { jakartaSites } from './jakarta-sites.js';
 import { pertaminaSites } from './pertamina.js';
 import { bumnSites } from './bumn/index.js';
 import { mountPlans } from './bumn/kit.js';
+import { bsdLandmarks } from './bsd-landmarks.js';
 import { landmarks as pikLandmarks, pikGroup } from './pik.js';
 import { bodetabekSites } from './bodetabek-sites.js';
 import { iconSites } from './bodetabek-icons.js';
@@ -392,10 +393,6 @@ const bsd='Tangerang Selatan dan BSD',dep='Depok',bog='Bogor',tng='Tangerang',bk
 bsdSites(bsd,site,entrances,outline,shell,edges);
 building(bsd,'iceBsd','Indonesia Convention Exhibition · ICE BSD','culture','ICE',0x82a1ac,0x365979,12,pi*1.5,
   {extra:25,roof:0xe5e9eb,draw:convention,camera:{pitch:48,bearing:-54,zoom:775,portrait:[972,-23,48]}});
-building(bsd,'santikaIce','Hotel Santika Premiere · ICE BSD','hotel','SANTIKA',0xe9e6de,0x766454,41,-1.9);
-building(bsd,'gop','Green Office Park · Traveloka Campus','office','TRAVELOKA',0x64828a,0x225970,22,0,{draw:roofGarden});
-building(bsd,'sml','Sinar Mas Land Plaza · BSD','office','SINAR MAS LAND',0x526c70,0x9a5333,19,pi,{draw:roofGarden});
-building(bsd,'monash','Monash University Indonesia · BSD','campus','MONASH',0x697c88,0x24455c,26,pi,{draw:fins});
 building(bsd,'living','Living Plaza Bintaro','mall','LIVING PLAZA',0xf1ecdf,0xbe4030,16,.3,{draw:mallFront});
 building(bsd,'santika','Hotel Santika Premiere Bintaro','hotel','SANTIKA',0xdbcab9,0x76614e,46,1.55);
 building(bsd,'unpam','Universitas Pamulang · Kampus Viktor','campus','UNPAM',0xe9d2a0,0x235586,37,0,{draw:fins});
@@ -498,6 +495,7 @@ recreation(site,entrances);
 jakartaSites({site,building,outline,shell,edges,facade});
 pertaminaSites({site});
 bumnSites({site,outline});
+mountPlans(bsdLandmarks.map(o=>({...o,group:bsd})),{site,outline},false);
 mountPlans(pikLandmarks.map(o=>({...o,group:pikGroup})),{site,outline},false);
 bodetabekSites({site,building,outline,edges,facade});
 for(const add of [iconSites,transitSites,healthSites,retailSites,staySites])add({site,building,outline,edges,facade});

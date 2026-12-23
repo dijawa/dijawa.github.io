@@ -17,7 +17,6 @@ const hotels=[
   [tng,['htlQubika','Qubika Hotel','QUBIKA',19,70,0xe4e1da,0xd98a2b,'pixels']],
   [tng,['htlDays','Days Hotel & Suites by Wyndham','DAYS HOTEL',29,118,0xece6d8,0x2a64a8,'bands']],
   [tgs,['htlFiducia','Hotel Fiducia','FIDUCIA',18,-91,0xe9dfcd,0x8a3b3f,'frames']],
-  [tgs,['htlStarletBsd','Starlet Hotel','STARLET',22,10,0xf0eee8,0xc63d6b,'pixels']],
   [tng,['htlAllium','Allium Tangerang Hotel','ALLIUM',37,-171,0xe5ddd0,0x6b4a86,'frames']],
   [tng,['htlFaveHasyim','Favehotel Hasyim Ashari','FAVEHOTEL',28,-27,0xf4f0ee,0xd9287e,'pixels']],
   [tgs,['htlPopBsd','POP Hotel','POP! HOTEL',25,-45,0xf2f2e6,0x8cbf2f,'pixels']],

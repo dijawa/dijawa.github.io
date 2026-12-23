@@ -32,6 +32,32 @@ function path(k,points,width,y=.47,color=0xd9c7ac,rail=false){
   }
 }
 
+// The great fabric canopy over the court: a tall point with a scalloped hem.
+const canopy=(()=>{
+  const pos=[],n=16,m=5,at=(i,j)=>{
+    const a=i/n*2*pi,t=j/m,r=t*(i%2?.86:1);
+    return [r*.5*Math.cos(a),(1-t)**2.1+(j===m&&i%2?.07:0),r*.5*Math.sin(a)];
+  };
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+    const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);
+    pos.push(...a,...b,...c,...a,...c,...d,...a,...c,...b,...a,...d,...c);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  return geo;
+})();
+function tent(k,x,z,r,h){
+  k.shape(canopy,0xf0e9da,x,6,z,r*2,h-6,r*2);
+  k.box(steel,x,h/2,z,.5,h,.5);
+  k.light(0xd98be0,x,7.5,z,r*.7,.3,r*.7);
+  k.shape(disk,0xcdb896,x,.55,z,r*1.8,.3,r*1.8);
+  for(let i=0;i<8;i++){
+    const a=i/4*pi;
+    k.box(steel,x+Math.cos(a)*r*.98,3.2,z+Math.sin(a)*r*.98,.4,6.4,.4);
+    if(k.detail)table(k,x+Math.cos(a)*r*.55,z+Math.sin(a)*r*.55,1.2);
+  }
+}
+
 function breeze(k,blocks,shell){
   const tenants={breezeMarket:'RANCH MARKET',breezeFood:'FOOD COURT',breezeBar:'Q BILLIARD',
     breezeBrew:'BREW & BARREL',breezeLake:'BEBEK BENGIL',breezeCinema:'XXI'};
@@ -39,7 +65,8 @@ function breeze(k,blocks,shell){
   for(const [id,p] of blocks){
     const {w,d,angle}=p,x=p.x+20027,z=p.z-13278;
     const dining=w<56,h=id==='breezeCinema'?15:dining?5.4:8;
-    const cap=id==='breezeCinema'?0x626d75:id==='breezeCourt'?0x555f62:0x614636;
+    if(id==='breezeCourt')continue;
+    const cap=id==='breezeCinema'?0x626d75:0x40342f;
     shell(k,p,h,dining?0x795640:0xc5aa89,wood,'mall',cap,true);
     const frame=k.frame(x,z,angle);
     if(k.detail&&tenants[id]){
@@ -66,6 +93,7 @@ function breeze(k,blocks,shell){
       if(k.detail)for(let j=-2;j<=2;j++)frame(0xc0bbb2,j*6,h+1.5,0,4.6,1.2,5);
     }
   }
+  tent(k,18,68,27,23);tent(k,66,70,27,27);
   const shore=[[-115,-53],[-92,-16],[-65,6],[-43,11],[-14,19],[11,23],[34,31],[48,19],[71,35]];
   path(k,shore,4.4,1.18,0xa67c52,true);
   path(k,[[-14,19],[-9,-3],[0,-22],[20,-26]],4,1.21,0xae8862,true);
@@ -102,77 +130,6 @@ function breeze(k,blocks,shell){
     k.tree(x,z,7+3*Math.sin(x)**2);
     k.shape(bush,0x508248,x+2,1.4,z,5,3,4);
   }
-}
-
-function unilever(k,p,shell,edges){
-  shell(k,p,22,0x657c7c,0x9c9a90,'office',0xedebe1,true);
-  edges(p.paths[0],(a,b,len,x,z,yaw)=>{
-    const face=k.frame(x,z,yaw);
-    for(let j=0;j<5;j++){
-      const y=5.2+j*4.2;
-      face(cream,0,y,.36,len+.44,.65,1.7);
-      if(k.detail)for(let t=1;t<4;t++)face(0xbbbcb3,0,y-t*.64,.71,len,.12,.52);
-    }
-    if(len<14)return;
-    k.frame(x,z,yaw,true)(0xffdc9b,0,4.73,.85,len,.16,.45);
-    if(k.detail)for(let j=0;j<len-2;j+=3.5)
-      face(0x57814d,j-len*.5+1.6,5.89,1.05,3.3,.8,1.2);
-  });
-  for(const s of [-1,1]){
-    for(let j=0;j<3;j++){
-      const x=s===1?-12:9,z=s*(31.5+j*2);
-      k.box(0xa69780,x,5-j*1.42,z,22,.63,2.4);
-      for(let i=0;i<7;i++)k.shape(bush,0x678e49,x-9+i*3,5.68-j*1.42,z,3.9,1.65,2.5);
-    }
-    const rack=k.frame(s*31,-s*23,0);
-    for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++)
-      rack(0x384e60,j*4.85,22.34,i*3.6,4.56,.51,3.36);
-  }
-  k.box(0xc6c8c1,0,23.5,0,62,3,28);
-  k.box(0x66828a,0,25.12,0,54,.45,21);
-  for(let j=-5;j<=5;j++)k.box(cream,j*5,25.52,0,.36,.45,22);
-  for(const z of [-13,13])k.box(steel,0,25,z,61,1,1);
-  k.box(cream,21,5,39,21,.72,8);
-  k.box(0x2862aa,21,8.5,38.6,16,3.6,.55);
-  k.text('Unilever',21,8.5,38.94,15,0,'#2355a4');
-  for(const u of [12,30])k.box(steel,u,2.5,42,.54,5,.54);
-  if(k.detail)for(let i=0;i<7;i++)k.tree(-57+i*6,44,7);
-}
-
-function junction(k,p,shell,edges){
-  shell(k,p,20,0xe7e0cc,steel,'mall',0xa5a9a9,true);
-  const colors=[0xb63b40,0xe19b3a,0x87a447,0x556b99,0xcc6c3a];
-  edges(p.paths[0],(a,b,len,x,z,yaw)=>{
-    if(len<23)return;
-    const face=k.frame(x,z,yaw),n=Math.round(len/13),w=len/n;
-    for(let j=0;j<n;j++){
-      const u=(j+.5)*w-len/2;
-      face(colors[j%5],u,12.7,.67,w-.72,14+(j%3)*1.2,1.45);
-      face(0x364e66,u,11,1.5,w*.67,6,.35);
-      if(k.detail)for(const s of [-1,1])face(cream,u+s*w*.45,11.2,1.68,.64,16,1.1);
-    }
-    face(cream,0,5.3,2.3,len,.62,5.2);
-    k.frame(x,z,yaw,true)(gold,0,4.92,4.8,len,.24,.14);
-  });
-  for(const s of [-1,1]){
-    const x=124*s,z=s*11;
-    k.shape(disk,0x274862,x,13,z,34,26,32);
-    for(let i=1;i<=7;i++)k.shape(disk,0x8394a1,x,3.48*i,z,34.6,.27,32.6);
-    const a=s*pi/2;
-    for(let j=-8;j<=8;j++){
-      const angle=a+j*.17,face=k.frame(x,z,angle);
-      face(steel,0,15,16.76,.23,26+j*.44,.56);
-      face(0x48748d,0,26+j*.24,16.5,2.91,4.3+j*.44,.33);
-      if(k.detail)k.frame(x,z,angle,true)([0xf84b57,0x5fc8ff,0xffb544][(j+9)%3],0,8+(j+9)%4*3,17,2.45,.33,.23);
-    }
-    k.frame(x,z,a)(0x304263,0,20,17.2,20,4.2,.65);
-    k.text('BSD JUNCTION',x+s*17.62,20,z,19,a,'#283854');
-  }
-  for(const x of [-78,-29,20,69]){
-    k.box(0xd3d6d5,x,21,0,33,2,17);
-    for(let j=-2;j<=2;j++)k.box(0x77838a,x+j*6,22.3,0,4,.75,13);
-  }
-  if(k.detail)for(let i=-7;i<=7;i++)k.tree(i*14,-46+Math.max(i,0)*3,7+i%3);
 }
 
 function hospital(k,blocks,shell){
@@ -297,15 +254,11 @@ export function bsdSites(region,site,entrances,outline,shell,edges){
       mask:(u,v)=>blocks.some(([,p])=>p.mask(u,v)||(Math.abs(u+x-p.x)<.6&&Math.abs(v+z-p.z)<.6)),...camera
     });
   }
-  compound('breeze','The Breeze BSD', 'mall',-20027,13278,161,235,19,breeze,
+  compound('breeze','The Breeze BSD', 'mall',-20027,13278,161,235,28,breeze,
     {zoom:318,bearing:154,pitch:44,portrait:[650,162,47]});
   compound('eka','Eka Hospital BSD','health',-18320,12972,89,79,95,hospital,
     {zoom:204,bearing:27,pitch:31});
   const office=outline('unilever'),mall=outline('bsdJunction');
-  site(region,'unilever','Grha Unilever · Green Office Park BSD','office',office.x,office.z,office.angle,
-    68,51,27,k=>unilever(k,office,shell,edges),{mask:office.mask,zoom:140,bearing:33,pitch:35});
-  site(region,'bsdJunction','BSD Junction','mall',mall.x,mall.z,mall.angle,144,52,32,
-    k=>junction(k,mall,shell,edges),{mask:mall.mask,zoom:249,bearing:42,pitch:29,portrait:[405,14,43]});
   const food=outline('bosgil');
   site(region,'bosgil','Nasi Mandhi BosGiL BSD','culture',food.x,food.z,food.angle-pi/2,
     14,23,11,bosgil,{zoom:39,bearing:-9,pitch:16,mask:(u,v)=>food.mask(-v,u)||v>10});
