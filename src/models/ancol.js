@@ -2,7 +2,7 @@
 import { wheel } from './destinations.js';
 import { builder } from './venues.js';
 import { mapBounds } from '../viewport.js';
-import { mass, vec, walls, wordmark } from './bumn/kit.js';
+import { glow, mass, vec, walls, wordmark } from './bumn/kit.js';
 import { gable, hip } from './roofs.js';
 
 // Local metres, +Z towards the southern entrance. Terrain, pools, paths and
@@ -73,13 +73,40 @@ function dufan(k){
   const hall=(id,h,wall,roof,style='plain')=>{const path=placed(halls[id],-318,-6345);mass(k,path,0,h,{style,wall,glass:0x6f8088,floor:5,bay:5,roof,parapet:.6});return path;};
   const peak=(id,y,color,rise,part=1,u=0)=>{const [x,z,a,w,d]=halls[id],e=a,p=x+318+u*Math.cos(e),q=z+6345-u*Math.sin(e);shape(gable,color,p,y,q,w*part,rise,d+1,e);};
   // Indoor halls keep their plain steel roofs; the fronts are painted.
-  hall('gate',14,0xe9dfcb,0xa9a18e);peak('gate',14,0xb9b2a0,3,.5,4);
-  hall('square',13,0xe8d9bb,0xbab09a);hall('grey',7,0xd8dcdc,0xc3c8c8);
+  // Steel sheds: ribbed roofs with a ridge vent, painted panels between piers
+  // and a few doors that stay lit in the evening.
+  const paints=[0xd98b5f,0x6fa3b5,0xe3bd62,0x8fae7a,0xb98aa6],pastel=0xf4ecd9;
+  const dress=(path,h,shift=0)=>walls(path,(a,b,len,x,z,yaw)=>{
+    if(len<9)return;
+    const f=k.frame(x,z,yaw),n=Math.max(1,Math.round(len/(detail?8.5:22)));
+    f(0x9a8870,0,.8,.12,len,1.6,.3);f(pastel,0,h-.7,.2,len,1.1,.6);
+    for(let i=0;i<n;i++){
+      const u=((i+.5)/n-.5)*len,j=Math.abs(i+shift);
+      f(paints[j%5],u,h*.58,.12,len/n-2.2,h*.42,.3);
+      if(j%3===1){f(0x4b4a48,u,1.9,.18,4.6,3.8,.3);glow(k,{x,z,yaw},u,.3,.42,4,3.2,2);}
+    }
+    if(detail)for(let i=0;i<=n;i++)f(pastel,(i/n-.5)*len,h/2,.25,.8,h,.6);
+  });
+  const shed=(x,z,len,deep,y,rise,color,turn)=>{
+    shape(gable,color,x,y,z,len,rise,deep,turn);
+    const c=Math.cos(turn),q=Math.sin(turn),n=detail?Math.round(len/6):3;
+    for(let i=0;i<=n;i++){const u=(i/n-.5)*(len-.6);shape(gable,0xd9d4c5,x+u*c,y+.16,z-u*q,.4,rise,deep+.1,turn);}
+    k.frame(x,z,turn)(0xd4cfbf,0,y+rise+.1,0,len*.86,1,2.4);
+    for(let i=0;detail&&i<5;i++){const u=(i-2)*len*.17,v=deep*.24;shape(cylinder,0xe2e0d6,x+u*c+v*q,y+rise*.52+.6,z-u*q+v*c,1.8,1.4,1.8);}
+  };
+  dress(hall('gate',14,0xe9dfcb,0xa9a18e),14);shed(40,0,102,52,14,3.4,0xb3ab98,.114+Math.PI/2);shed(76,-30,58,26,14,2.2,0xd3d1c8,.114+Math.PI/2);
+  k.frame(8,-22,.114+Math.PI/2)(0x85806f,0,14.5,0,54,1,13);
+  dress(hall('square',13,0xe8d9bb,0xbab09a),13,2);shed(halls.square[0]+318,halls.square[1]+6345,50,36,13,2,0xc2b8a2,halls.square[2]);
+  hall('grey',7,0xd8dcdc,0xc3c8c8);
   hall('side',9,0xe4dccb,0xb7b3a4);hall('long',6,0xede3cf,0xd6d2c6);hall('small',7,0xd9b98f,0x7a4640);peak('small',7,0x8a4d45,3,.8);
   hall('white',7,0xefece2,0xf1f0ea);hall('white2',6,0xefece2,0xf0ede4);
-  hall('red',13,0xe9d3bb,0xb5473f);
-  for(const [u,w,y] of [[-36,32,12],[17,70,14]]){const [x,z,a]=halls.red;shape(gable,0xbb4a41,x+318+u*Math.cos(a),y,z+6345-u*Math.sin(a)+4,w,4,50,a);}
-  box(0xe0e2df,-82,6.5,-125,54,13,60);shape(gable,0xc4c6bf,-82,13,-125,60,2.6,55,Math.PI/2);
+  dress(hall('red',13,0xe9d3bb,0xb5473f),12,1);
+  for(const [u,w,y] of [[-36,32,12.4],[17,70,14]]){
+    const [x,z,a]=halls.red,at=(e,o)=>[x+318+e*Math.cos(a)+o*Math.sin(a),z+6345-e*Math.sin(a)+o*Math.cos(a)],[p,q]=at(u,4);
+    shape(gable,0xbb4a41,p,y,q,w,4,50,a);
+    for(let i=0;i<=(detail?w/7:2);i++){const [e,o]=at(u+(i/Math.floor(detail?w/7:2)-.5)*(w-1),4);shape(gable,0xcf6a5c,e,y+.16,o,.4,4,50.1,a);}
+  }
+  box(0xe0e2df,-82,6.5,-125,54,13,60);dress(vec([[-109,-155],[-109,-95],[-55,-95],[-55,-155]]),13,3);shed(-82,-125,60,55,13,2.6,0xc4c6bf,Math.PI/2);
   // Istana Boneka: a pastel castle front along the canal of its forecourt.
   const fx=-245,fz=-78,gx=-203,gz=-129;
   hall('boneka',12,0xf3dcc6,0xa29a86);
@@ -87,7 +114,7 @@ function dufan(k){
   for(let i=-4;i<=4;i++){
     const h=20-Math.abs(i)*1.7,t=.88,x=(fx+gx)/2+5+i*7*Math.cos(t),z=(fz+gz)/2+4-i*7*Math.sin(t);
     castle(tones[(i+4)%5],i*7,h/2,0,6.4,h,5);shape(cone,[teal,gold,red][(i+6)%3],x,h+3.4,z,7,7,7,t);
-    if(detail)castle(0xfff6e2,i*7,h*.6,2.6,2.2,3.4,.3);
+    if(detail)castle(0xfff6e2,i*7,h*.6,2.6,2.2,3.4,.3);glow(k,{x,z,yaw:t},0,h*.6-1.3,2.86,1.5,2.6);
   }
   castle(0xfff3dc,0,4,3.2,14,8,2);castle(0x40354a,0,3,4.3,6,6,.3);
   wordmark(k,'ISTANA BONEKA',(fx+gx)/2+5+4.6*Math.sin(.88),9.6,(fz+gz)/2+4+4.6*Math.cos(.88),2.4,.88,'#c4353a');
@@ -121,7 +148,7 @@ function dufan(k){
   for(const s of [-1,1])beam(0x2b6fb0,[-113+s*8,0,-26],[-113+s*6,15,-26],1);beam(gold,[-119,15,-26],[-107,15,-26],1.2);box(red,-113,11,-26,11,2,3);
   for(const [x,z,d,roof,h] of [[-70,50,28,0xb5473f,12],[102,-48,22,0xe9e2d0,8]]){
     shape(facet,0xe9d9b8,x,.8,z,d+6,1.6,d+6);shape(facet,ivory,x,h*.45,z,d*.3,h*.8,d*.3);
-    for(let i=0;i<12;i++){const a=tau*i/12;shape(cylinder,gold,x+d*.4*Math.cos(a),h*.35,z+d*.4*Math.sin(a),.3,h*.7,.3);if(detail)box(tones[i%5],x+d*.4*Math.cos(a),2.6,z+d*.4*Math.sin(a),1.2,1.4,1.2);}
+    for(let i=0;i<12;i++){const a=tau*i/12;k.light(0xffcf7a,x+d*.5*Math.cos(a),h*.72+.95,z+d*.5*Math.sin(a),.6,.6,.6);shape(cylinder,gold,x+d*.4*Math.cos(a),h*.35,z+d*.4*Math.sin(a),.3,h*.7,.3);if(detail)box(tones[i%5],x+d*.4*Math.cos(a),2.6,z+d*.4*Math.sin(a),1.2,1.4,1.2);}
     shape(facet,gold,x,h*.72,z,d,1.6,d);shape(cone,roof,x,h*.72+3.2,z,d,5,d);
   }
   shape(facet,0xe3b98a,-195,.8,-43,26,1.6,26);for(let i=0;i<8;i++){const a=tau*i/8;beam(red,[-195,4,-43],[-195+9*Math.cos(a),3+i%3,-43+9*Math.sin(a)],.4);shape(crown,tones[i%5],-195+9*Math.cos(a),3+i%3,-43+9*Math.sin(a),3,2,3);}
@@ -130,7 +157,7 @@ function dufan(k){
   hall('shop',7,0xeadfc6,0xddd6c5);
   const A=halls.shop[2],E=k.frame(118.2,162.6,A);
   for(let i=0;i<5;i++){const u=-40+i*21,h=11+i%2*2.4;E(0xe7dcc2,u,h/2,9,9,h,8);E(0xf3ebd6,u,h+.3,9,10.4,.9,9.4);E(0xd9ccb0,u,h+1.6,9,6.4,2,6);E(0xf3ebd6,u,h+2.8,9,7.6,.6,7.2);}
-  E(0xf5edd8,2,6.6,14,92,1,5);
+  E(0xf5edd8,2,6.6,14,92,1,5);for(let i=0;i<4;i++)glow(k,{x:118.2,z:162.6,yaw:A},-29.5+i*21,.5,13.3,9,4.6,3);for(let i=0;i<8;i++)k.light(0xffd48a,118.2+(-38+i*11)*Math.cos(A)+15*Math.sin(A),5.8,162.6-(-38+i*11)*Math.sin(A)+15*Math.cos(A),1.4,.3,1.4);
   wordmark(k,'DUNIA FANTASI',118.2+2*Math.cos(A)+17*Math.sin(A),9.4,162.6-2*Math.sin(A)+17*Math.cos(A),4.6,A,'#d3392f');
   for(let i=0;i<(detail?18:9);i++){const x=128+i%6*6,z=174+Math.floor(i/6)*6-i%6*3;shape(cone,i%3?0xe8803a:red,x,3.6,z,5,1.8,5);shape(cylinder,ivory,x,1.6,z,.25,3.2,.25);}
   for(const [x,z] of [[-140,-30],[-28,80],[134,110],[60,-120],[-160,40],[30,190],[230,60]])for(let i=-2;i<=2;i++)k.tree(x+i*7,z+3*Math.sin(i*3+x),8+2*Math.sin(i));
@@ -146,14 +173,14 @@ function wheelNS(k,x,z,r){
   for(let i=0;i<n;i++){
     const a=tau*i/n,b=y+r*Math.sin(a),c=z+r*Math.cos(a);
     beam(i%2?0xb93438:0xf0b52c,[x-1.4,y,z],[x-1.6,b,c],.14);if(detail)beam(0xb93438,[x+1.4,y,z],[x+1.6,b,c],.14);
-    shape(cylinder,[0xd34832,0xe3aa35,0x2688ab,0x4f9a57][i%4],x,b-1.6,c,2.2,1.3,2.2);shape(cone,0x55585c,x,b-.1,c,2.8,1,2.8);
+    shape(cylinder,[0xd34832,0xe3aa35,0x2688ab,0x4f9a57][i%4],x,b-1.6,c,2.2,1.3,2.2);shape(cone,0x55585c,x,b-.1,c,2.8,1,2.8);k.light(0xffd27a,x+1.8,b,c,.5,.5,.5);
   }
 }
 
 function swing(k,x,z){
   const {shape,beam,detail}=k,n=detail?24:12;
   shape(facet,0xe9d9b8,x,.4,z,30,.8,30);shape(cylinder,0xf4ecd6,x,4,z,6.4,7,6.4);shape(cylinder,0xc8385c,x,9.6,z,5.2,4.4,5.2);shape(cylinder,0x2f8c5f,x,13.6,z,5,3.8,5);
-  shape(flare,0xe58a35,x,17.4,z,21,4.2,21);shape(facet,0xf3e6bd,x,20.8,z,22,3,22);shape(facet,gold,x,22.5,z,22.6,.5,22.6);shape(cone,0xe9a8a0,x,24,z,21,2.8,21);
+  shape(flare,0xe58a35,x,17.4,z,21,4.2,21);k.m.shape(facet,0xf3e6bd,x,20.8,z,22,3,22,0,false,6);shape(facet,gold,x,22.5,z,22.6,.5,22.6);shape(cone,0xe9a8a0,x,24,z,21,2.8,21);
   for(let i=0;i<n;i++){
     const a=tau*i/n,b=[x+16.4*Math.cos(a),11,z+16.4*Math.sin(a)];
     if(i<12)k.frame(x+10.8*Math.cos(tau*(i+.5)/12),z+10.8*Math.sin(tau*(i+.5)/12),Math.PI/2-tau*(i+.5)/12)(i%2?0x5b9ec4:0x77a86a,0,20.8,.1,4,2,.3);
@@ -181,6 +208,7 @@ function atlantis(k){
     if(u){shape(pyramid,roof,X+u,h+4.8,Z+v,w*1.75,3,w*1.75);shape(cylinder,0x9a5a3c,X+u,h+7.4,Z+v,.4,2.6,.4);}
   }
   for(const s of [-1,1])beam(0xe9e6da,[X-1+s*4,8,Z+4],[X-1+s*2,19,Z+4],.5);
+  for(let i=0;i<10;i++)k.light(0xffd48a,X+24*Math.cos(tau*i/10),2.6,Z+21.5*Math.sin(tau*i/10),.6,.6,.6);
   shape(crown,0xc9c4b2,X-1,15,Z+4,4.6,4.4,4.6);box(0x2d6f92,X-1,20.4,Z+4,10,3,1);for(const e of [0,1])wordmark(k,'ATLANTIS',X-1,20.4,Z+4+(e?-.7:.7),1.6,e*Math.PI,'#eaf4f2');
   track(k,[[X-13,11,Z-3],[X-20,10,Z-8],[X-23,8,Z],[X-18,6,Z+8],[X-22,4,Z+14],[X-16,1.6,Z+18]],aqua,1.3);
   track(k,[[X+13,12,Z+1],[X+22,11,Z-3],[X+25,9.6,Z+5],[X+18,8.2,Z+9],[X+13,7,Z+3],[X+20,5.4,Z-1],[X+25,3.8,Z+8],[X+17,1.6,Z+15]],orange,1.5);
@@ -191,7 +219,7 @@ function atlantis(k){
   // White shelter, the wave-pool wall and sunshades by the lagoon.
   box(0xeceae2,-24,2.2,11,17,4.2,14);box(0xfaf9f4,-24,4.8,11,22,.7,19);box(0x52585c,-24,5.4,11,11,.4,10);
   box(0xa5553c,21,3,29,13,6,3);
-  for(let i=0;i<(detail?14:7);i++){const x=-62+i*9,z=34+Math.cos(i)*5;palm(k,x,z);shape(cone,i%2?0xf0e8d4:gold,x,3,z+6,6,2,6);shape(cylinder,ivory,x,1.4,z+6,.2,2.8,.2);}
+  for(let i=0;i<(detail?14:7);i++){const x=-62+i*9,z=34+Math.cos(i)*5;palm(k,x,z);shape(cone,i%2?0xf0e8d4:gold,x,3,z+6,6,2,6);shape(cylinder,ivory,x,1.4,z+6,.2,2.8,.2);if(i%2)k.light(0xffd48a,x,2.2,z+6,.7,.5,.7);}
 }
 
 function aquarium(k){
@@ -206,14 +234,14 @@ function aquarium(k){
   mass(k,plan(24,-19,44,16),0,11,look(0xcfdde4,deep));mass(k,plan(32,-35,34,14),0,9,{style:'plain',wall:0xe9ecec,roof:0xfbfbf8,parapet:.6});
   // Greenhouse roof over the tank with its rounded brown end.
   mass(k,plan(22,0,46,20),0,16,{style:'curtain',glass:0x4f7f8f,trim:0xc9c6b4,floor:5,bay:5,roof:0x2f5f68,parapet:0});
-  {const [x,z]=at(22,0);shape(gable,0x4b929a,x,16,z,46,5,20,-quarter);
+  {const [x,z]=at(22,0);k.m.shape(gable,0x4b929a,x,16,z,46,5,20,-quarter,false,6);
   for(let i=0;i<=(detail?10:4);i++){const [u,v]=at(-1+i*46/(detail?10:4),0);shape(gable,0xd9d3bd,u,16.3,v,.6,5.1,20.6,-quarter);}}
   shape(cylinder,0xb3a58c,cx,8.5,cz,22,17,22);shape(cone,0x9c8263,cx,18.6,cz,22,4.4,22);
   if(detail)for(let i=0;i<8;i++){const t=-quarter+i*Math.PI/7;k.beam(0x5f86b0,[cx+11*Math.cos(t),13.9,cz+11*Math.sin(t)],[cx+28*Math.cos(t),13.9,cz+28*Math.sin(t)],.3);k.beam(0x5f86b0,[cx+28*Math.cos(t),9.9,cz+28*Math.sin(t)],[cx+46*Math.cos(t),9.9,cz+46*Math.sin(t)],.3);}
   // Barrel-vaulted entrance and the orange arch on the south path.
   const e=k.frame(49,-8,Math.PI/2-.12);
   for(const s of [-1,1])for(let i=0;i<4;i++)e(0xe9ecec,s*6,4,-9+i*7,.8,8,.8);
-  shape(barrel,0x6b98c8,49,8,-8,28,11,13,.12);e(trim,0,8.4,13,13,1.2,.6);e(0x2a4f86,0,3.6,-8,11,7,.6);
+  shape(barrel,0x6b98c8,49,8,-8,28,11,13,.12);e(trim,0,8.4,13,13,1.2,.6);e(0x2a4f86,0,3.6,-8,11,7,.6);glow(k,{x:49,z:-8,yaw:Math.PI/2-.12},0,.5,-7.4,10.4,6,4);for(let i=0;i<4;i++)k.light(0xffdca0,49+(i*6-8),8.2,-8-(i*6-8)*.12,1.2,.3,1.2);
   wordmark(k,'SeaWorld',63.4,10.6,-9.7,2.8,Math.PI/2-.12,'#f3f7f8');
   for(const s of [-1,1]){shape(cylinder,gold,10+s*9,4.5,52,1.4,9,1.4);}
   const m=detail?14:7,q=(i,o)=>[10+10.5*(i/m*2-1),8.6+(5.4+o)*Math.sin(Math.PI*i/m),52];
@@ -234,7 +262,8 @@ function samudra(k){
     k.beam(0xdedfdb,a,c,.35);
     shape(cylinder,0xcfcabb,a[0],a[1]/2,a[2],1,a[1],1);
   }
-  shape(facet,0x3c5a86,X,14.2,Z,12.6,.9,12.6);
+  for(let i=0;i<24;i++)if(i%4){const a=(i+.5)/24*tau;glow(k,{x:X+19.6*Math.sin(a),z:Z+19.6*Math.cos(a),yaw:a},0,1,.6,3,4.4,1);}
+  k.m.shape(facet,0x3c5a86,X,14.2,Z,12.6,.9,12.6,0,false,6);
   // Rough courses stepping up to broken corners.
   const gx=-9,gz=44,stone=[0x8a7866,0x786757,0x9a8874];
   for(let j=0;j<(detail?11:6);j++){
@@ -243,6 +272,7 @@ function samudra(k){
   }
   for(const s of [-1,1]){box(stone[1],gx+s*7.8,13.9,gz,4,1.6,3.4);box(stone[2],gx+s*8.4,15,gz,2.6,1.4,3.2);box(stone[0],gx+s*5.2,3,gz+2.8,1.6,6,1.4);}
   box(0x4a3c34,gx,8.6,gz+.6,8.4,4.2,.6);wordmark(k,'SAMUDRA',gx,8.4,gz+1.1,1.5,0,'#2fc0bd');
+  for(const s of [-1,1]){k.light(0xffc46a,gx+s*5.2,6.5,gz+2.8,1,.8,1);k.light(0xffc46a,gx+s*3.6,5.8,gz,.6,.6,2);}
   for(const s of [-1,1])for(let i=0;i<3;i++)palm(k,gx+s*(15+i*5),gz+1-i*4,9);
 }
 

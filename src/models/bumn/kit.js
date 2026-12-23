@@ -171,3 +171,13 @@ export function mountPlans(rows,{site,outline},core){
       mask:(u,v)=>p.mask(u,v)||Math.hypot(u,v)<.5||all.some(path=>within(path,u,v))||!!keep?.(u,v),...view});
   }
 }
+
+// Glass that is dark by day and warm at night, laid on a wall in frame f.
+// n splits it into shop panes; `outline` gives another shape in unit
+// coordinates, centred across and measured from the bottom.
+export function glow(k,f,u,y,out,w,h,n=1,outline){
+  const m=k.m,i=m.next,c=Math.cos(f.yaw),s=Math.sin(f.yaw),rows=outline||[[-.5,0],[.5,0],[.5,1],[-.5,1]];
+  m.c.setHex(0x33464e);
+  for(const [a,b] of rows){const p=u+a*w;m.vertex(f.x+p*c+out*s,y+b*h,f.z-p*s+out*c,...(outline?[.5,.5]:[(a+.5)*n,b]),2);}
+  for(let j=2;j<rows.length;j++)m.indices.push(i,i+j-1,i+j);
+}
