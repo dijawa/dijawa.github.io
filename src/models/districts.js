@@ -402,9 +402,6 @@ building(tng,'medicine','Fakultas Kedokteran UPH','campus','FK UPH',0xd6e0e1,0x3
 building(tng,'citra','Citra Raya · Pusat belanja Cikupa','mall','CITRA RAYA',0xebd6bc,0x3365a3,13,0,{roof:0x8d9fab});
 building(tng,'amaris','Amaris Hotel Citra Raya','hotel','AMARIS',0xebe5d8,0xc44537,25,0,{draw:fins});
 
-for(let i=0;i<10;i++)building(bks,'meik'+i,i===4?'Meikarta · Lippo Cikarang':'','apartments',i===4?'MEIKARTA':'',
-  i%2?0xd8d7cd:0xe6ddd2,i%3?0x536579:0x947056,0,0,{camera:{zoom:435,bearing:29,pitch:44}});
-
 building(bog,'ipb','IPB University · Rektorat Dramaga','campus','IPB UNIVERSITY',0xf0e5ca,0x26558a,19,pi,{draw:fins});
 building(bog,'ipbLibrary','Perpustakaan IPB Dramaga','campus','PERPUSTAKAAN',0xe4dbcb,0x445c76,11);
 building(bog,'ipbGym','Gymnasium IPB','campus','IPB',0xcbd5dd,0x2a5f8b,12,0,
