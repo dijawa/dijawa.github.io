@@ -453,26 +453,13 @@ building(bog,'jungleGate','JungleLand · Gerbang utama','culture','JUNGLELAND',0
 
 // Roof lines sampled in metres from the high-resolution Jakarta meshes.
 // Preserve the existing tower and its podium at both detail levels.
-const mori=[[40.5,10.3],[39.6,16.5],[35.5,19.6],[-41,19.6],[-39.8,-8.3],[-36.5,-12.4],[-32.4,-13.7],[-32.3,-19.6],[-7.8,-19.6],[-7.6,-13.3],[3.7,-10.3],[5.6,-5],[41,-4.4]]
-  // The detailed tower has a slightly wider cornice than the mapped outline.
-  .map(([u,v])=>[u*1.015,v*1.065]).reverse();
 const crowns=[
-  ['astra','Menara Astra · Sudirman',-1526,2864,261,0xa0e8ff,'ASTRA',
-    [[-18,-29.5],[-24,-28],[-32,-24],[-38,-18],[-42,-10],[-43,-2],[-42,6],[-38,14],[-32,20],[-24,24],[17,30],[23,29],[31,25],[37,19],[41,11],[42,3],[41,-6],[37,-13],[31,-19],[23,-23]]],
   ['gama','Gama Tower · Kuningan',-143,4729,286,0xffd18a,'',
-    Array.from({length:24},(_,i)=>[16*Math.sin(i*pi/12),16*Math.cos(i*pi/12)])],
-  ['sahid','Sahid Sudirman Center',-1829,3281,261,0xb2e0f3,'SAHID',
-    [[25,-25],[-28,-22],[-25,25],[27,22]]],
-  ['mandarin','Mandarin Oriental · Thamrin',-1268,1657,115,0xffce70,'MANDARIN ORIENTAL',
-    [[9,-23],[-20,-4],[-20,6],[11,24],[20,18],[19,-18]]],
-  ['mori','Jakarta Mori Tower · Sudirman',-2206.7,3897.7,268,0xd8efff,'JAKARTA MORI TOWER',
-    mori],
-  ['thamrin','Menara Thamrin',-1427,486,94,0xc4e1ef,'MENARA THAMRIN',
-    [[9,-22],[-20,-20],[-30,-15],[-30,-9],[-19,11],[-15,14],[9,22]]]
+    Array.from({length:24},(_,i)=>[16*Math.sin(i*pi/12),16*Math.cos(i*pi/12)])]
 ];
 for(const [id,name,x,z,h,tint,title,points] of crowns){
   const path=points.map(([u,v])=>new THREE.Vector2(u,v)).reverse();
-  site('Jakarta',id,name,id==='mandarin'?'hotel':'office',x,z,id==='mori'?.6788:0,46,33,h+21,k=>{
+  site('Jakarta',id,name,'office',x,z,0,46,33,h+21,k=>{
     let best;
     edges(path,(p,q,len,a,b,yaw)=>{
       const lit=k.frame(a,b,yaw,true);
@@ -484,12 +471,12 @@ for(const [id,name,x,z,h,tint,title,points] of crowns){
       if(!best||len>best.len)best={a,b,yaw,len};
     });
     if(title){
-      const {a,b,yaw,len}=best,w=Math.min(id==='mori'?34:21,len*.75),y=h-(id==='mori'?7:2);
+      const {a,b,yaw,len}=best,w=Math.min(21,len*.75),y=h-2;
       k.frame(a,b,yaw)(0x234457,0,y,.68,w,w*.17,.72);
       k.text(title,a+Math.sin(yaw)*1.5,y,b+Math.cos(yaw)*1.5,w,yaw);
     }
     if(id==='gama')k.light(0xff4539,0,306,0,.76,.74,.76);
-  },{overlay:true,scaled:true,pitch:28,bearing:id==='thamrin'?110:18});
+  },{overlay:true,scaled:true,pitch:28,bearing:18});
 }
 excursions(site,entrances);
 citySites(building,edges,roofGarden);
