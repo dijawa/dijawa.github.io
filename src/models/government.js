@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { flag } from './street-life.js';
+import { townHall } from './kawasan/bogor.js';
 
 // These landmarks already have detailed geometry in the central Jakarta tiles.
 export const governmentViews={
@@ -104,7 +105,7 @@ const offices=[
 function office(k,id){
   const [,name,,,,w,d,h]=offices.find(row=>row[0]===id);
   const {box,building,shape,text}=k;
-  const traditional=id==='bogor'||id==='tangerang',cap=traditional?0x8d4731:null;
+  const traditional=id==='tangerang',cap=traditional?0x8d4731:null;
   const accent=id==='bekasi'?0x287c65:id==='depok'?0x527e78:0xa17b47;
   const base=Math.min(13,h*.6);
   building(0,-d*.14,w*.94,d*.63,base,white,cap);
@@ -127,5 +128,5 @@ function office(k,id){
 export const governmentSites=[
   ['danantara','Wisma Danantara Indonesia · Plaza Mandiri',-2300,4853,0,36,34,110,danantara,'office'],
   ['kpk','Gedung Merah Putih KPK · Komisi Pemberantasan Korupsi',-476,2941,0,41,31,73,kpk,'office'],
-  ...offices.map(([id,name,x,z,a,w,d,h])=>['office-'+id,name,x,z,a,w/2,d/2,h+9,k=>office(k,id),'office'])
+  ...offices.map(([id,name,x,z,a,w,d,h])=>['office-'+id,name,x,z,a,w/2,d/2,h+9,k=>id==='bogor'?townHall(k):office(k,id),'office'])
 ];

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { palace } from './kawasan/bogor.js';
+import { kit } from './destinations.js';
 import { builder, signPanel, venueBuilding } from './venues.js';
 
 const stone=0xe6dcca, white=0xf8f6eb, dark=0x354253, gold=0xdeac54;
@@ -169,56 +171,6 @@ function mosque(m,detail){
 }
 
 
-function palace(m,detail){
-  const box=m.frame(0,0,0), tile=0xa45538;
-  function wing(x,z,w,d,h){
-    box(white,x,h/2,z,w,h,d);
-    box(stone,x,1,z,w+2,1.5,d+2);
-    box(white,x,h,z,w+2,.7,d+2);
-    const a=w/2+1.4,b=d/2+1.4;
-    for(const side of [-1,1]){
-      quad(m,tile,[x-a,h,z+side*b],[x+a,h,z+side*b],[x+a*.66,h+5,z+side*b*.42],[x-a*.66,h+5,z+side*b*.42]);
-      quad(m,0x98442e,[x+side*a,h,z-b],[x+side*a,h,z+b],[x+side*a*.66,h+5,z+b*.42],[x+side*a*.66,h+5,z-b*.42]);
-      if(detail)for(let i=3;i<w-1;i+=4.4){
-        box(dark,x+i-w/2,h*.48,z+side*d/2,2.1,h*.6,.45);
-        box(stone,x+i-w/2,h*.81,z+side*d/2,2.65,.6,.9);
-      }
-    }
-    box(tile,x,h+5,z,a*1.32,.25,b*.84);
-  }
-  wing(0,0,57,36,12);
-  for(const s of [-1,1]){
-    wing(53*s,-11,26,30,9);
-    wing(91*s,5,27,24,8);
-    box(white,s*55,7,4,57,.85,6);
-    box(stone,s*55,1,4,57,1,6);
-    if(detail)for(let i=30;i<80;i+=4)m.shape(drum,white,i*s,4,6,1.3,6.5,1.3);
-  }
-  for(const s of [-1,1]){
-    for(let i=0;i<6;i++)box(stone,0,.58+i*.27,s*25,29-i*.45,.4,21-i*2);
-    for(let u=-12;u<=12;u+=4){
-      m.shape(drum,white,u,7.3,s*29,1.86,11,1.86);
-      for(const y of [2.2,12.4])box(stone,u,y,s*29,2.5,1,2.5);
-    }
-    box(white,0,13.3,s*24,29,1.6,14);
-    box(tile,0,14.4,s*24,29.6,.65,14.6);
-    quad(m,white,[-14,14,s*31],[14,14,s*31],[1,18,s*31],[-1,18,s*31]);
-  }
-  m.shape(drum,stone,0,18,0,15,4,15);
-  m.shape(dome,0xbda577,0,20,0,14,13,14);
-  m.shape(drum,gold,0,27,0,.42,6,.42);
-  if(detail){
-    box(0xbfb4a5,0,.53,-56,13,.7,43);
-    m.shape(drum,white,0,16,-32,.19,30,.19);
-    box(0xd42f31,2.5,30,-32,5,1.4,.19);
-    box(white,2.5,28.6,-32,5,1.4,.19);
-    for(const s of [-1,1])for(let i=0;i<4;i++){
-      m.shape(drum,0x759a43,s*(14+i*10),.67,-56,8,1.1,8);
-      m.shape(dome,0x497b39,s*(14+i*10),1,-56,6,5,6);
-    }
-  }
-}
-
 function pyramid(m,detail){
   m.shape(drum,0x709c41,0,.95,0,44,1.55,44);
   m.shape(drum,stone,0,1.8,0,29,.48,29);
@@ -256,7 +208,7 @@ function pyramid(m,detail){
 // Keep coordinates independent of the order in which the tile was generated.
 export const icons={
   jis:{tile:'jk153',name:'Jakarta International Stadium',view:[2772.5,-6199.5,372,28,38,26],angle:-.023,size:[142,150,72],blocks:[[2772.5,-6199.5]]},
-  istanaBogor:{tile:'13052-8492',name:'Istana Bogor',view:[-4180,46071,228,-153,32,7],angle:.029,size:[110,80,32],draw:palace},
+  istanaBogor:{tile:'13052-8492',name:'Istana Bogor',view:[-4180,46071,228,-153,32,7],angle:.029,size:[110,80,32],draw:(m,detail)=>palace(kit(m,detail))},
   azhom:{tile:'13045-8473',name:"Masjid Raya Al-A'zhom",view:[-21707,-1251,152,12,34,17],angle:-.44,size:[43,43,56],blocks:[[-21706.5,-1250.5],[-21704,-1364]],draw:mosque},
   pyramid:{tile:'13061-8475',name:'Piramida Terbalik Summarecon',view:[17841,5035,112,26,28,12],size:[22,22,28],draw:pyramid},
   pakansari:{tile:'13054-8488',name:'Stadion Pakansari',view:[-198,34686,318,53,43,10],size:[99,136,34],blocks:[[-198,34685.5]]},

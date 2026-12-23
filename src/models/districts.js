@@ -425,7 +425,6 @@ building(bog,'ipb','IPB University · Rektorat Dramaga','campus','IPB UNIVERSITY
 building(bog,'ipbLibrary','Perpustakaan IPB Dramaga','campus','PERPUSTAKAAN',0xe4dbcb,0x445c76,11);
 building(bog,'ipbGym','Gymnasium IPB','campus','IPB',0xcbd5dd,0x2a5f8b,12,0,
   {draw:(k,p,h)=>k.shape(vault,0x98aaba,0,h-.1,0,p.w,p.d*.28,p.d),extra:8});
-building(bog,'ipbBaranang','IPB · Kampus Baranangsiang','campus','IPB',0xf0e6d4,0x824731,12,1.55,{roof:tile});
 building(bog,'resort','Novotel Bogor Golf Resort','hotel','NOVOTEL',0xe2c9ac,0x633d30,15,0,{extra:8,draw:pitched});
 for(const wing of ['resort2','resort3','resort4'])
   building(bog,wing,'','hotel','',0xe7d4b6,0x623c2c,9,0,{extra:8,draw:pitched});

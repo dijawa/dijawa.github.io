@@ -52,7 +52,6 @@ const malls=[
   ['smb','Summarecon Mall Bekasi',18362,4955,385],
   ['grandMetro','Grand Metropolitan',16556,7534,235],
   ['tsm','Trans Studio Mall Cibubur',7441,21389,338],
-  ['botani','Botani Square',-3078,46444,243],
   ['ccm1','Cibinong City Mall 1',800,33481,290],
   ['ccm2','Cibinong City Mall 2',647,33481,234],
   ['pullman','Pullman Ciawi Vimala Hills Resort',3625,53581,144],
@@ -161,6 +160,7 @@ export function siteCatalog(network){
   jumps.get('aviary').view=[-10509,10549,205,67,47,4];
   jumps.get('scientia').view=[-24348,8404,168,-9,49,3];
   jumps.get('landsEnd').view=[-13580,-13310,241,119,36,5];
+  jumps.get('office-bogor').view.splice(2,3,84,66,26);
   // Align elongated sites with the portrait screen. Heights leave room for
   // the search bar and two rows of controls at the bottom.
   for(const [id,height,bearing,elevation] of [

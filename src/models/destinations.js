@@ -230,4 +230,4 @@ export function destination(site,detail){
   g.rotation.y=site.angle;
   return g;
 }
-export {heritage,leisure,campus,hotel};
+export {heritage,leisure,campus,hotel,kit};
