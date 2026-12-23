@@ -61,10 +61,8 @@ const hospitals=[
   [tgs,['mkBintaro','RS Mitra Keluarga Bintaro','MITRA KELUARGA',33,-83,0xf0efe6,0x2f9a5c]],
   [dep,['bundaMargonda','RSU Bunda Margonda','RSU BUNDA',33,-84,0xf4ecea,0xd0587f]],
   [bks,['herminaGW','Rumah Sakit Hermina Grand Wisata','RS HERMINA',33,123,0xf1efe6,0x3b9b4d]],
-  [tgs,['medikaBsd','RS Medika BSD','RS MEDIKA BSD',27,-174,0xeee9dc,0x2b8a7a]],
   [tng,['primayaTgr','Primaya Hospital Tangerang','PRIMAYA HOSPITAL',30,-59,0xeef0ee,0x2d6cb0]],
   [tgs,['emcAlsut','RS EMC Alam Sutera','EMC',29,-144,0xeef0ee,0x2f77b8]],
-  [tgs,['risHospital','Rumah Sakit RIS','RIS HOSPITAL',26,0,0xeeeae0,0x3a86a8]],
   [tgs,['herminaCpt','Rumah Sakit Hermina Ciputat','RS HERMINA',26,-68,0xf1efe6,0x3b9b4d]],
   [bks,['herminaGlx','Rumah Sakit Hermina Galaxy','RS HERMINA',26,-95,0xf1efe6,0x3b9b4d]],
   [bks,['primayaTimur','Primaya Hospital Bekasi Timur','PRIMAYA HOSPITAL',30,-120,0xeef0ee,0x2d6cb0]],
@@ -92,8 +90,6 @@ const hotels=[
   [tgs,['tentrem','Hotel Tentrem Jakarta · Alam Sutera','HOTEL TENTREM',63,-138,0xd9c9ae,0x6e4a30,'batik']],
   [tgs,['mercureAls','Mercure Serpong Alam Sutera','MERCURE',46,-144,0xd8d3cb,0x5a2f79,'frames']],
   [tgs,['novotelBsd','Novotel BSD City','NOVOTEL',55,-16,0xe9e6df,0x1f4f94,'bands',150]],
-  [tgs,['swissSerpong','Swiss-Belhotel Serpong','SWISS-BELHOTEL',90,-66,0xe7ddca,0x9f2f38,'frames']],
-  [tgs,['ramadaSrp','Ramada Suites Serpong','RAMADA',110,-92,0xe4dfd5,0xb52f3a,'bands']],
   [tng,['atriaGs','Atria Hotel Gading Serpong','ATRIA HOTEL',48,52,0xddd2c0,0x5b4a78,'frames']],
   [tng,['fameGs','Fame Hotel Gading Serpong','FAME HOTEL',33,-130,0xf1efe9,0xd2333f,'pixels']],
   [tng,['ibisGs','Hotel Ibis Gading Serpong','IBIS',52,-101,0xefebe3,0xc8322f,'pixels',-160]],
@@ -141,7 +137,6 @@ const schools=[
 
 const offices=[
   [tgs,['grhaTelkom','Grha Telkom BSD','TELKOM INDONESIA',40,-59,0x8a9ba3,0xd0353a,'band']],
-  [tgs,['menaraBri','Menara BRI BSD','MENARA BRI',34,-89,0x7b98a8,0x1d57a0,'band']],
   [tgs,['xlsmartBsd','XLSMART Telecom Sejahtera BSD','XLSMART',21,74,0xb9c2c6,0x2b57a6,'band']],
   [dep,['dibaleka','Gedung Dibaleka Kota Depok','GEDUNG DIBALEKA',33,45,0xe3dcc9,0x7b5a3a,'band']],
   [bks,['pemkotBekasi','Gedung 10 Lantai Pemerintah Kota Bekasi','PEMERINTAH KOTA BEKASI',40,-94,0xdfe0da,0x4b7f5c,'band']],

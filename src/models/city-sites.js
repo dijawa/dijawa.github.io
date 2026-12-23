@@ -15,17 +15,7 @@ const bsd='Tangerang Selatan dan BSD',tng='Tangerang',jkt='Jakarta',bog='Bogor',
 // Bearings face the public approach. Heights in metres include the podium,
 // except where a tower has its own mapped perimeter.
 const schemes=[
-  [bsd,'tera','TerasKota BSD','TERASKOTA',20,-91,0xd4b399,0xb84429,'terrace'],
-  [bsd,'itc','ITC BSD','ITC BSD',16,166,0xf4d8a5,0xc53d32,'arcade'],
-  [bsd,'plazaBsd','BSD Plaza','BSD PLAZA',13,87,0xf2e4cd,0x297a80,'band'],
   [bsd,'eastvara','Eastvara BSD','EASTVARA',9,180,0xead5bc,wood,'walkway'],
-  [bsd,'ararasa','Ararasa BSD','ARARASA',11,163,0xb6754f,0x493531,'dining'],
-  [bsd,'prasmul','Universitas Prasetiya Mulya · Kampus BSD','PRASETIYA MULYA',16,-95,0xdecbbb,0x174d68,'screen','campus'],
-  [bsd,'atma','Universitas Katolik Indonesia Atma Jaya · BSD','ATMA JAYA',33,162,0xe1d8cc,0xb45839,'screen','campus'],
-  [bsd,'intermoda','Pasar Modern Intermoda BSD · Cisauk','PASAR MODERN',10,0,0xe8d7af,0x317468,'market','market'],
-  [bsd,'trembesi','Trembesi Hotel BSD','TREMBESI',110,-90,0x748689,0x714f39,'hotel','hotel'],
-  [bsd,'zuri','Grand Zuri BSD City','GRAND ZURI',15,-90,0xf3debd,0x924326,'hotel','hotel'],
-  [bsd,'sapphire','Sapphire Sky Hotel & Conference','SAPPHIRE SKY',26,2,0xe4e4dc,0x215677,'hotel','hotel'],
 
   [tng,'alsut','Mall @ Alam Sutera','MALL @ ALAM SUTERA',23,28,0xdedcce,0x8f4937,'wave'],
   [tng,'carstensz','Carstensz Mall · Gading Serpong','CARSTENSZ',33,-85,0xd0b995,steel,'terrace'],
@@ -251,32 +241,16 @@ export function citySites(building,edges,roofGarden){
     building(region,id,name,kind,title,paint,accent,h,bearing*pi/180,{
       extra,secondary:true,open:style==='walkway',compact:id==='eastvara'||id==='bentengHeritage',
       roof:style==='garden'?0x818e70:style==='walkway'?0xf1e4d0:0xa5a7a3,
-      camera:{zoom:id==='eastvara'?260:zoom,pitch:h>40||id==='tera'||id==='jhl'?28:39,portrait},
+      camera:{zoom:id==='eastvara'?260:zoom,pitch:h>40||id==='jhl'?28:39,portrait},
       draw(k,p,h,entry){
         if(style==='garden')roofGarden(k,p,h);
         facade(k,p,h,style,accent,edges);
-        if(id==='tera'){
-          const {x,z,yaw}=entry,front=k.frame(x,z,yaw);
-          front(steel,0,14,1.6,42,11,3.3);
-          front(blue,0,14,3.4,39,10,.42);
-          for(let j=-8;j<=8;j++)front(white,j*2.4,14,3.8,.18,10,.32);
-          front(accent,0,18,4.1,28,4.8,.6);
-          k.text('TERASKOTA',x+4.48*Math.sin(yaw),18,z+4.48*Math.cos(yaw),27,yaw,'#b84429');
-          for(const s of [-1,1])for(let j=0;j<3;j++){
-            front(wood,s*26,5+j*5,1,10,.8,4.4);
-            k.frame(x,z,yaw,true)(gold,s*26,4.6+j*5,3.21,10,.19,.22);
-          }
-        }
       }
     });
   }
 
   // Additional wings are independently culled and keep their own masks.
   for(const [region,id,h,kind,paint,accent] of [
-    [bsd,'prasmulNorth',14,'campus',0xebd6c4,0x1d5265],
-    [bsd,'prasmulTower',37,'campus',0xc5c7bf,0x1d5265],
-    [bsd,'atmaEast',14,'campus',0xe4cebc,brick],
-    [bsd,'zuriWing',23,'hotel',0xefd2ab,brick],
     [tng,'tangWest',22,'mall',0xdac2a7,brick],
     [tng,'tangSouth',19,'mall',0xdfcdba,brick],
     [jkt,'setuHall',8,'culture',white,0x43633b],
