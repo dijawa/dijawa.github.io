@@ -12,7 +12,7 @@
     "menu": "Jawa dan Madura",
     "view": {"x": 345000, "z": 110000, "height": 360000, "width": 1130000, "elevation": 80},
     "upright": {"x": 345000, "z": 110000, "height": 1130000, "width": 360000, "bearing": 90, "elevation": 86},
-    "map": {"width": 1140000, "x": 345000, "z": 110000}
+    "map": {"width": 1340000, "x": 380000, "z": 110000}
   },
   {
     "id": "java",
@@ -1065,5 +1065,139 @@
     ],
     "view": {"x": 802800, "z": 222300, "height": 149000, "width": 131000, "elevation": 78},
     "map": {"width": 169000, "x": 802800, "z": 222300}
+  },
+  {
+    "id": "karimunjawa",
+    "name": "Karimunjawa",
+    "cell": 24,
+    "isles": [[110.1, -5.95, 110.72, -5.65]],
+    "districts": {"Jepara": "Kab. Jepara"},
+    "groups": [
+      {
+        "title": "Karimunjawa",
+        "options": [
+          ["karimunjawaRaya", "Karimunjawa"],
+          ["desaKarimunjawa", "Desa Karimunjawa"],
+          ["kemujan", "Kemujan"],
+          ["menjanganBesar", "Menjangan Besar"],
+          ["parang", "Pulau Parang"],
+          ["nyamuk", "Pulau Nyamuk"],
+          ["genting", "Pulau Genting"]
+        ]
+      }
+    ],
+    "places": {
+      "desaKarimunjawa": ["Desa Karimunjawa", 110.4345, -5.8785, 1700],
+      "kemujan": ["Kemujan", 110.4785, -5.806, 2600],
+      "menjanganBesar": ["Menjangan Besar", 110.4298, -5.8889, 1900],
+      "parang": ["Pulau Parang", 110.2435, -5.7455, 3600],
+      "nyamuk": ["Pulau Nyamuk", 110.1895, -5.816, 2400],
+      "genting": ["Pulau Genting", 110.6035, -5.853, 2300]
+    },
+    "option": "karimunjawaRaya",
+    "towns": [[368311, 31418, 417595, 50382]],
+    "overview": "metro-karimunjawa",
+    "area": [[368000, 31000, 418000, 51000]],
+    "view": {"x": 393000, "z": -40900, "height": 22000, "width": 57000, "elevation": 78},
+    "map": {"width": 54000, "x": 393000, "z": -40900}
+  },
+  {
+    "id": "bawean",
+    "name": "Bawean",
+    "cell": 16,
+    "isles": [[112.5, -5.9, 112.82, -5.68]],
+    "districts": {"Gresik": "Kab. Gresik"},
+    "groups": [
+      {
+        "title": "Bawean",
+        "options": [
+          ["baweanRaya", "Bawean"],
+          ["sangkapura", "Sangkapura"],
+          ["tambak", "Tambak"],
+          ["kastoba", "Danau Kastoba"],
+          ["giliBawean", "Pulau Gili Bawean"]
+        ]
+      }
+    ],
+    "places": {
+      "sangkapura": ["Sangkapura", 112.6575, -5.8475, 2200],
+      "tambak": ["Tambak", 112.6478, -5.735, 2100],
+      "kastoba": ["Danau Kastoba", 112.6728, -5.7716, 1500],
+      "giliBawean": ["Pulau Gili Bawean", 112.7712, -5.8015, 1900]
+    },
+    "option": "baweanRaya",
+    "towns": [[634637, 34248, 657499, 51442]],
+    "overview": "metro-bawean",
+    "area": [[634000, 34000, 658000, 52000]],
+    "view": {"x": 646100, "z": -42800, "height": 20000, "width": 26000, "elevation": 78},
+    "map": {"width": 25000, "x": 646100, "z": -42800}
+  },
+  {
+    "id": "kangean",
+    "name": "Sapudi, Raas dan Kangean",
+    "cell": 64,
+    "isles": [[114.22, -7.25, 116.32, -6.8]],
+    "districts": {"Sumenep": "Kab. Sumenep"},
+    "groups": [
+      {
+        "title": "Sapudi, Raas dan Kangean",
+        "options": [
+          ["kangeanRaya", "Sapudi, Raas dan Kangean"],
+          ["sapudi", "Pulau Sapudi"],
+          ["raas", "Pulau Raas"],
+          ["arjasa", "Arjasa · Kangean"],
+          ["pulauKangean", "Pulau Kangean"],
+          ["sapeken", "Pulau Sapeken"],
+          ["pagerungan", "Pagerungan Besar"],
+          ["paliat", "Pulau Paliat"],
+          ["sepanjang", "Pulau Sepanjang"]
+        ]
+      }
+    ],
+    "places": {
+      "sapudi": ["Pulau Sapudi", 114.3305, -7.1185, 17000],
+      "raas": ["Pulau Raas", 114.5735, -7.146, 13500],
+      "arjasa": ["Arjasa · Kangean", 115.2861, -6.8585, 2200],
+      "pulauKangean": ["Pulau Kangean", 115.345, -6.915, 34000],
+      "sapeken": ["Pulau Sapeken", 115.7078, -7.0053, 1700],
+      "pagerungan": ["Pagerungan Besar", 115.918, -6.957, 6000],
+      "paliat": ["Pulau Paliat", 115.6209, -6.977, 12000],
+      "sepanjang": ["Pulau Sepanjang", 115.829, -7.165, 21000]
+    },
+    "option": "kangeanRaya",
+    "towns": [[822982, -113360, 1044176, -71370]],
+    "overview": "metro-kangean",
+    "area": [[822000, -114000, 1045000, -71000]],
+    "view": {"x": 933600, "z": 92400, "height": 48000, "width": 254000, "elevation": 78},
+    "map": {"width": 243000, "x": 933600, "z": 92400}
+  },
+  {
+    "id": "masalembu",
+    "name": "Masalembu",
+    "cell": 32,
+    "isles": [[114.33, -5.65, 114.7, -5.0]],
+    "districts": {"Sumenep": "Kab. Sumenep"},
+    "groups": [
+      {
+        "title": "Masalembu",
+        "options": [
+          ["masalembuRaya", "Masalembu"],
+          ["pulauMasalembu", "Pulau Masalembu"],
+          ["masakambing", "Pulau Masakambing"],
+          ["keramian", "Pulau Keramian"]
+        ]
+      }
+    ],
+    "places": {
+      "pulauMasalembu": ["Pulau Masalembu", 114.4228, -5.5612, 8000],
+      "masakambing": ["Pulau Masakambing", 114.4265, -5.448, 4700],
+      "keramian": ["Pulau Keramian", 114.601, -5.0655, 6200]
+    },
+    "option": "masalembuRaya",
+    "towns": [[836474, 65337, 860727, 125829]],
+    "overview": "metro-masalembu",
+    "area": [[836000, 65000, 861000, 126000]],
+    "view": {"x": 848600, "z": -95600, "height": 70000, "width": 28000, "elevation": 78},
+    "map": {"width": 79000, "x": 848600, "z": -95600}
   }
 ]

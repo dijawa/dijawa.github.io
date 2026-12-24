@@ -243,7 +243,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   // Then once with the finer grid of a region, which these small maps keep.
   const known=new Set();
   function detail(more) {
-    const key=Object.keys(more.areas).join();
+    const key=more.grid.join();
     if(known.has(key))return;
     known.add(key);
     for(const {id} of own)density(id,more,lights[id],more.land);
@@ -344,7 +344,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       const d = Math.hypot(point.x - x, point.z - z);
       if (d < best) { best = d; place = label; }
     }
-    $('area').textContent = state.followingFerry ? 'KMP Jokotole' : height > 5200 ? region :
+    $('area').textContent = state.followingFerry ? state.followingFerry : height > 5200 ? region :
       Math.hypot(x+561,z+1002) < 240 ? 'Gambir  ›  Medan Merdeka' :
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
       place === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : place;

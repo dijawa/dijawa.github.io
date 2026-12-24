@@ -171,7 +171,7 @@ function setupStrait(viewport,world,watch){
   let now=0,minute;
   const status=board('ferryBali',trips,()=>Math.floor(now/interval)*interval,departure=>{
     const ship=latest(departure??now);
-    watch(departure,minutes=>baliPose(baliAt(minutes,ship)).p);
+    watch(departure,minutes=>baliPose(baliAt(minutes,ship)).p,ships[ship]);
   });
   return minutes=>{
     now=minutes;
@@ -193,16 +193,88 @@ function setupStrait(viewport,world,watch){
   };
 }
 
+// Two ships to the far islands, along the OSM ferry lines. In reality they sail
+// one way a day, on some days of the week. Here each goes out and comes back.
+const route=(points,divisions=3000)=>{
+  const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,-5,z)));
+  curve.arcLengthDivisions=divisions;
+  return curve;
+};
+export const islands=[
+  {name:'KMP Siginjai',from:'Jepara',to:'Karimunjawa',out:420,back:780,length:300,make:()=>vessel('SIGINJAI'),
+    line:route([[421810,45744],[421691,45756],[421575,45728],[421294,45620],[421097,45496],[420947,45221],[420670,44088],[420231,41752],
+      [418479,34202],[412000,12380],[405694,-9002],[401948,-21443],[399700,-29200],[398960,-32100],[398845,-32560],[398811,-32716],[398871,-32796],[398907,-32844]])},
+  {name:'Express Bahari',from:'Gresik',to:'Bawean',out:540,back:840,length:240,make:express,
+    line:route([[645118,107736],[645177,107727],[645232,107673],[645237,107583],[645205,105527],[645263,103830],[644641,101944],[644658,95377],
+      [645088,91335],[645750,81600],[646403,71977],[644400,18900],[642421,-33851],[642700,-35500],[642931,-36080],[643100,-36155],[643225,-36178]])}
+];
+export function islandAt(minutes,{out,back,length}){
+  const homeward=minutes>=back-(back-out-length)/2,depart=homeward?back:out,t=Math.min(1,Math.max(0,(minutes-depart)/length));
+  const f=(t<.1 ? 5*t*t : t>.9 ? .9-5*(1-t)**2 : t-.05)/.9;
+  return {homeward,moving:t>0&&t<1,progress:Math.min(1,Math.max(0,homeward?1-f:f))};
+}
+export function islandPose(line,progress){
+  const p=line.getPointAt(progress),dir=line.getTangentAt(progress);
+  return {p,yaw:Math.atan2(dir.x,dir.z)};
+}
+
+// A slender fast boat with one long cabin, bow towards +z.
+function express(){
+  const m=builder(0,0),{box}=kit(m,true),white=0xf4f6ed,red=0xd43c33,glass=0x233c4c;
+  for(let i=0;i<5;i++){const w=6.6-i*i*.36;box(red,0,.9,-3+i*4.4,w,1.5,i?4.5:18);box(white,0,2.1,-3+i*4.4,w+.2,1.1,i?4.5:18);}
+  box(white,0,3.8,-2.5,5.9,2.5,21);box(glass,0,4,-2.5,6.05,1,20);
+  box(white,0,5.9,1.5,4.6,1.8,9);box(glass,0,6.1,2,4.75,.8,8.4);box(red,0,5.2,-6,6,.2,13);
+  box(white,0,8,-1,.2,3,.2);box(white,0,8.6,-1,2.4,.16,.2);
+  const ship=m.finish(),foam=builder(0,0),wake=kit(foam,false);
+  ship.name='Express Bahari';
+  for(const s of [-1,1])for(let i=0;i<13;i++)wake.box(i%2?0x91c4c4:0xd3e8e1,s*(3.4+i*.5),.23,8-i*3.4,.6+i*.1,.09,2.8);
+  ship.userData.wake=foam.finish();
+  ship.add(ship.userData.wake);
+  return ship;
+}
+
+function setupIslands(viewport,world,watch){
+  const level=view=>view.height<6000?1:0,trips=[];
+  const fleet=islands.map(r=>{
+    trips.push({from:r.from,to:r.to,depart:r.out,arrive:r.out+r.length,run:r},{from:r.to,to:r.from,depart:r.back,arrive:r.back+r.length,run:r});
+    return viewport.add(world,new THREE.Box3().setFromPoints(r.line.points).expandByScalar(60),()=>r.make(),{level});
+  });
+  trips.sort((a,b)=>a.depart-b.depart);
+  let now=0,minute;
+  const next=()=>trips.find(t=>t.arrive>now)??trips[0];
+  const status=board('ferryPulau',trips,()=>next().depart,departure=>{
+    const {run}=departure===undefined?next():trips.find(t=>t.depart===departure);
+    watch(departure,minutes=>islandPose(run.line,islandAt(minutes,run).progress).p,run.name);
+  });
+  return minutes=>{
+    now=minutes;
+    fleet.forEach(({object},i)=>{
+      if(!object)return;
+      const run=islandAt(minutes,islands[i]),{p,yaw}=islandPose(islands[i].line,run.progress),{wake}=object.userData;
+      object.position.copy(p);
+      object.rotation.y=yaw+(run.homeward&&run.moving?Math.PI:0);
+      wake.visible=run.moving;
+      wake.position.z=Math.sin(minutes*90+i)*.75;
+    });
+    if(minute===Math.floor(minutes))return;
+    minute=Math.floor(minutes);
+    const sailing=trips.filter(t=>t.depart<=minutes&&t.arrive>minutes),{from,to,depart,run}=next();
+    status.textContent=sailing.length?sailing.map(t=>t.run.name+' → '+t.to+' · tiba sekitar '+time(t.arrive)).join(' · '):
+      run.name+' '+from+' → '+to+' · Berangkat '+(depart<minutes?'besok ':'')+time(depart);
+  };
+}
+
 export function setupFerry(viewport,world,water,watch){
   const bounds=new THREE.Box3().setFromPoints(line.points).expandByScalar(56);
   viewport.add(world,bounds,()=>harbourMouth(water),{level:view=>view.height<6000?1:0});
   const layer=viewport.add(world,bounds,()=>vessel('JOKOTOLE'),{level:view=>view.height<6000?1:0});
   let current,minute;
   const status=board('ferry',sailings,()=>current.next.depart,departure=>
-    watch(departure,minutes=>vesselPose(ferryAt(minutes).progress).p));
-  const updateStrait=setupStrait(viewport,world,watch);
+    watch(departure,minutes=>vesselPose(ferryAt(minutes).progress).p,'KMP Jokotole'));
+  const updateStrait=setupStrait(viewport,world,watch),updateIslands=setupIslands(viewport,world,watch);
   return minutes=>{
     updateStrait(minutes);
+    updateIslands(minutes);
     if(!layer.object&&minute===Math.floor(minutes))return;
     current=ferryAt(minutes);
     if(layer.object){

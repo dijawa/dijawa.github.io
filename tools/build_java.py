@@ -18,8 +18,8 @@ from PIL import Image, ImageDraw
 from squeeze import pack
 
 CELL = 512
-# Width, height, west, south and cell, from Ujung Kulon to Banyuwangi.
-GRID = 2088, 736, -397*CELL, -588*CELL, CELL
+# Width, height, west, south and cell, from Ujung Kulon to Sakala, and north to Keramian.
+GRID = 2464, 840, -397*CELL, -588*CELL, CELL
 
 
 def read(path):

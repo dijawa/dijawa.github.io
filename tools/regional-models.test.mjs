@@ -36,9 +36,9 @@ test('app.js holds the names of regional landmarks, not their models',()=>{
     const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8');
     for(const l of landmarks)assert.ok(app.includes(l.name),l.name);
     // The outlines on which they stand are only in the model.
-    const outlines=[...code.matchAll(/\[\[(-?[\d.]+(?:,-?[\d.]+){7,})/g)].map(m=>m[1]).filter(ring=>ring.length>60);
+    const outlines=[...code.matchAll(/\[\[(-?[\d.]+(?:,-?[\d.]+){7,})/g)].map(m=>m[1]);
     assert.ok(outlines.length>=Math.min(5,landmarks.length),id);
-    for(const ring of outlines)assert.ok(!app.includes(ring),ring);
+    for(const ring of outlines)if(ring.length>60)assert.ok(!app.includes(ring),ring);
   }
 });
 

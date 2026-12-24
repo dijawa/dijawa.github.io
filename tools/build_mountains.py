@@ -53,6 +53,8 @@ PEAKS = [
     ('ijenMerapi','Ijen–Merapi',114.242,-8.058,1300),
     ('argopuro','Argopuro',113.567,-7.964,1100),
     ('baluran','Baluran',114.362,-7.846,150),
+    ('karimunjawaBesar','Bendera · Karimunjawa',110.455,-5.8446,100),
+    ('bawean','Besar · Bawean',112.6529,-5.7897,250),
     ('bromo','Bromo dan Batok · Kaldera Tengger',112.953,-7.942,2150),
 ]
 X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
