@@ -37,19 +37,21 @@ npm run ukur
 
 Skrip mencatat ukuran per wilayah, unduhan dan memori saat pertama dibuka di Monas (HP dan komputer), perjalanan ke Bandung dan Cirebon, serta unduh ulang setelah rilis. Peramban ujinya tanpa kartu grafis dan perintah gambarnya dilewati, jadi angka memori berguna untuk perbandingan, bukan ukuran di HP sungguhan. MB berarti satu juta bita.
 
-| Ukuran | Awal, 24 Desember 2026 |
-|---|---|
-| Situs | 171,0 MB, 5.417 berkas |
-| Jabodetabek | 113,7 MB, 1.783 berkas |
-| Bandung | 23,1 MB, 2.225 berkas |
-| Cirebon | 13,3 MB, 1.361 berkas |
-| Halaman dan data bersama | 20,9 MB, 48 berkas |
-| HP, unduhan pertama | 8,5 MB |
-| HP, memori JavaScript / tekstur | 219 / 75,3 MB |
-| Komputer, unduhan pertama | 21,8 MB |
-| Komputer, memori JavaScript / tekstur | 251 / 111,3 MB |
-| Unduh ulang setelah rilis satu petak Cirebon | 21,8 MB |
-| Salinan offline peta setelah rilis itu | habis; dari 92 berkas tersisa 5 berkas halaman |
+| Ukuran, 24 Desember 2026 | Sebelum | Sesudah |
+|---|---|---|
+| Situs | 171,0 MB, 5.417 berkas | 163,2 MB, 5.417 berkas |
+| Jabodetabek | 113,7 MB, 1.783 berkas | sama |
+| Bandung | 23,1 MB, 2.225 berkas | sama |
+| Cirebon | 13,3 MB, 1.361 berkas | sama |
+| Halaman dan data bersama | 20,9 MB, 48 berkas | 12,9 MB, 47 berkas |
+| Ikhtisar Jawa | belum ada | 0,2 MB, 1 berkas |
+| HP, unduhan pertama di Monas | 8,5 MB | 7,8 MB |
+| HP, memori JavaScript / tekstur | 219 / 75 MB | 213 / 75 MB |
+| Komputer, unduhan pertama di Monas | 21,8 MB | 21,1 MB |
+| Komputer, memori JavaScript / tekstur | 251 / 111 MB | 246 / 111 MB |
+| Komputer di Cirebon, memori JavaScript / tekstur | 211 / 121 MB | 211 / 85 MB |
+| Salinan offline peta setelah rilis satu petak Cirebon | habis | hanya Cirebon yang hilang |
+| Unduhan di Monas setelah rilis itu | 21,8 MB | 21,1 MB |
 
 Batas GitHub Pages adalah 1 GB. Rilis memberi peringatan mulai 700 MB dan gagal mulai 900 MB (`tools/site-size.mjs`).
 

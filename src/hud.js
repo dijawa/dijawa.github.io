@@ -236,7 +236,8 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   // More land later on, first with the coarse grid of the whole island.
   function extend(java) {
     for(const {land} of java.regions)
-      for(const name of ['bandung','cirebon','all'])density(name,java,lights[name],land);
+      for(const name of ['bandung','all'])density(name,java,lights[name],land);
+    density('cirebon',java,lights.cirebon);
     shown=null;last='';
   }
   // Then once with the finer grid of a region, which these small maps keep.
