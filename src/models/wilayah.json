@@ -51,21 +51,21 @@
 {"group":"Cirebon","id":"ciptaRasa","name":"Masjid Agung Sang Cipta Rasa","kind":"culture","x":192002,"z":60174.1,"angle":-0.288,"w":38.4,"d":33.2,"h":26,"zoom":105,"bearing":62,"pitch":34},
 {"group":"Cirebon","id":"kertajati","name":"Bandara Kertajati · BIJB","kind":"transit","x":146403.9,"z":52055.1,"angle":0.68,"w":1053.1865278237688,"d":1655.5207119092993,"h":46,"zoom":520,"bearing":62,"pitch":34}
 ]},
-{"id":"banten","file":"./assets/model/banten.js?v=adacae325f","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
+{"id":"banten","file":"./assets/model/banten.js?v=e62e89f1f1","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
 {"group":"Banten","id":"pelabuhanMerak","name":"Pelabuhan Merak Â· Terminal Sosoro","kind":"transit","x":-92455.3,"z":-27144.3,"angle":1.0786,"w":588.8,"d":509.3,"h":31,"minY":-9,"alias":["Dermaga Eksekutif Merak","Feri Merak"],"scaled":false,"zoom":325,"bearing":268,"pitch":42},
 {"group":"Banten","id":"stasiunMerak","name":"Stasiun Merak","kind":"transit","x":-92777.5,"z":-27750,"angle":-0.4032,"w":37.5,"d":21.3,"h":29,"zoom":61,"bearing":160,"pitch":24},
 {"group":"Banten","id":"masjidBanten","name":"Masjid Agung Banten","kind":"culture","x":-75373.2,"z":-16051.3,"angle":-0.1523,"w":53.12282047846324,"d":26.3,"h":33,"alias":["Menara Masjid Agung Banten"],"zoom":113,"bearing":64,"pitch":24},
 {"group":"Banten","id":"surosowan","name":"Keraton Surosowan","kind":"culture","x":-75194.9,"z":-15814.1,"angle":-0.2077,"w":163.1,"d":78,"h":19,"alias":["Benteng Diamant"],"zoom":388,"bearing":172,"pitch":52},
 {"group":"Banten","id":"speelwijk","name":"Benteng Speelwijk","kind":"culture","x":-75759.5,"z":-16578.2,"angle":-0.4196,"w":86.3,"d":78.9,"h":21,"zoom":215,"bearing":42,"pitch":42},
-{"group":"Banten","id":"karian","name":"Bendungan Karian","kind":"landmark","x":-60938.9,"z":25755.7,"angle":-0.5168,"w":327,"d":193.8,"h":49,"alias":["Waduk Karian"],"zoom":620,"bearing":203,"pitch":35}
+{"group":"Banten","id":"karian","name":"Bendungan Karian","kind":"landmark","x":-60938.9,"z":25755.7,"angle":-0.5168,"w":327,"d":193.8,"h":55,"alias":["Waduk Karian"],"zoom":620,"bearing":203,"pitch":35}
 ]},
-{"id":"sukabumi","file":"./assets/model/sukabumi.js?v=2e7a3eca23","stops":{"ka:SI":"stasiunSmi"},"landmarks":[
+{"id":"sukabumi","file":"./assets/model/sukabumi.js?v=76cf3a8fc7","stops":{"ka:SI":"stasiunSmi"},"landmarks":[
 {"group":"Sukabumi","id":"stasiunSmi","name":"Stasiun Sukabumi","kind":"transit","x":10455.38,"z":82216.57,"angle":-0.2568,"w":57.3,"d":30.8,"h":18,"zoom":79,"bearing":178,"pitch":23},
 {"group":"Sukabumi","id":"juangSmi","name":"Gedung Juang ’45 Sukabumi","kind":"culture","x":10224.62,"z":81548.37,"angle":-0.809,"w":40.9,"d":31.8,"h":24,"alias":["Gedung Juang 45"],"zoom":72,"bearing":-29,"pitch":22},
 {"group":"Sukabumi","id":"agungRatu","name":"Masjid Agung Palabuhanratu","kind":"culture","x":-31516.73,"z":89213.75,"angle":-0.8964,"w":37.6,"d":36.8,"h":46,"alias":["Masjid Agung Pelabuhan Ratu"],"zoom":103,"bearing":45,"pitch":24},
 {"group":"Sukabumi","id":"situGunung","name":"Jembatan Gantung Situ Gunung","kind":"park","x":10516.21,"z":71696.27,"angle":0.6335,"w":274.8,"d":54,"h":56,"alias":["Situ Gunung Suspension Bridge"],"zoom":283,"bearing":55,"pitch":22,"scaled":false}
 ]},
-{"id":"priangan","file":"./assets/model/priangan.js?v=7f67732bc2","stops":{"ka:GRT":"garutKA","ka:CB":"cibatuKA","ka:TSM":"tasikKA"},"landmarks":[
+{"id":"priangan","file":"./assets/model/priangan.js?v=8d87e9c0de","stops":{"ka:GRT":"garutKA","ka:CB":"cibatuKA","ka:TSM":"tasikKA"},"landmarks":[
 {"group":"Priangan Timur","id":"agungGarut","name":"Masjid Agung Garut","kind":"culture","x":117935.41,"z":114404.41,"angle":1.1395,"w":39.8,"d":39.1,"h":45,"zoom":90,"bearing":75,"pitch":22},
 {"group":"Priangan Timur","id":"garutKA","name":"Stasiun Garut","kind":"transit","x":118236.66,"z":114116.57,"angle":-0.0266,"w":63.4,"d":25.8,"h":22,"zoom":85,"bearing":12,"pitch":21},
 {"group":"Priangan Timur","id":"cibatuKA","name":"Stasiun Cibatu","kind":"transit","x":126646.23,"z":101586.28,"angle":0.3155,"w":59.3,"d":33.7,"h":17,"zoom":64,"bearing":34,"pitch":20},
@@ -98,7 +98,7 @@
 {"group":"Semarang dan Kedu","id":"pawon","name":"Candi Pawon","kind":"culture","x":374562.61,"z":157513.31,"angle":-1.9172,"w":8.8,"d":11.6,"h":22,"zoom":26,"bearing":-82,"pitch":18},
 {"group":"Semarang dan Kedu","id":"arjunaDieng","name":"Kompleks Candi Arjuna Dieng","kind":"culture","x":339957.54,"z":113201.54,"angle":-1.6174,"w":33.6,"d":15.600000000030052,"h":17.6,"alias":["Candi Arjuna","Candi Dieng","Candi Semar","Candi Srikandi","Candi Puntadewa","Candi Sembadra"],"zoom":50,"bearing":-50,"pitch":20}
 ]},
-{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=c51c4f98fd","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
+{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=2a9a923e9c","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
 {"group":"Yogyakarta dan Solo","id":"tuguJogja","name":"Tugu Yogyakarta","kind":"landmark","x":390888,"z":177055,"angle":-0.1,"w":25,"d":25,"h":23.5,"alias":["Tugu Pal Putih Yogyakarta","Tugu Jogja","Tugu Pal Putih"],"zoom":24,"bearing":24,"pitch":32},
 {"group":"Yogyakarta dan Solo","id":"terasMalioboro","name":"Teras Malioboro 1","kind":"market","x":390585.1,"z":178799.8,"angle":1.4876,"w":13.7,"d":29.4,"h":24.5,"alias":["Malioboro"],"zoom":52,"bearing":66,"pitch":18},
 {"group":"Yogyakarta dan Solo","id":"beringharjo","name":"Pasar Beringharjo","kind":"market","x":390714.1,"z":178805.2,"angle":-1.7001,"w":38.7,"d":32.4,"h":21,"zoom":70,"bearing":-76,"pitch":20},
@@ -114,7 +114,7 @@
 {"group":"Yogyakarta dan Solo","id":"mangkunegaran","name":"Pura Mangkunegaran","kind":"culture","x":441350.3,"z":153113.2,"angle":-0.2717,"w":50.63364265040217,"d":77.43844157864692,"h":25.2,"alias":["Pendhapa Ageng"],"zoom":74,"bearing":6,"pitch":20},
 {"group":"Yogyakarta dan Solo","id":"zayedSolo","name":"Masjid Raya Sheikh Zayed","kind":"culture","x":441783.6,"z":151844.5,"angle":1.1439,"w":43.5,"d":66.1,"h":74.5,"alias":["Masjid Sheikh Zayed Solo"],"zoom":118,"bearing":34,"pitch":24},
 {"group":"Yogyakarta dan Solo","id":"candiSukuh","name":"Candi Sukuh","kind":"culture","x":475456.2,"z":159860.8,"angle":-1.5504,"w":27.3,"d":62.2,"h":17,"zoom":66,"bearing":-64,"pitch":22},
-{"group":"Yogyakarta dan Solo","id":"candiCetho","name":"Candi Cetho","kind":"culture","x":478353,"z":156339.2,"angle":-1.8656,"w":16,"d":98,"h":21.5,"alias":["Candi Ceto"],"zoom":100,"bearing":-72,"pitch":26}
+{"group":"Yogyakarta dan Solo","id":"candiCetho","name":"Candi Cetho","kind":"culture","x":478353,"z":156339.2,"angle":-1.8656,"w":16,"d":98,"h":49,"alias":["Candi Ceto"],"zoom":100,"bearing":-72,"pitch":26}
 ]},
 {"id":"muria","file":"./assets/model/muria.js?v=39ce25e233","stops":{"ka:CU":"cepuKA"},"landmarks":[
 {"group":"Muria dan Blora","id":"demakAgung","name":"Masjid Agung Demak","kind":"culture","x":420802.7,"z":78858.67,"angle":1.3723,"w":35.1,"d":45.385972057201926,"h":35,"zoom":90,"bearing":88,"pitch":18},
@@ -129,13 +129,13 @@
 {"group":"Muria dan Blora","id":"bledugKuwu","name":"Bledug Kuwu","kind":"landmark","x":474350,"z":103535,"angle":0,"w":122,"d":62,"h":20.5,"zoom":120,"bearing":15,"pitch":18},
 {"group":"Muria dan Blora","id":"cepuKA","name":"Stasiun Cepu","kind":"transit","x":526312.04,"z":107577.96,"angle":-2.5303,"w":33.13303877031175,"d":26.873967810691784,"h":20.5,"zoom":60,"bearing":298,"pitch":15}
 ]},
-{"id":"madiun","file":"./assets/model/madiun.js?v=14225f20dc","stops":{"ka:MN":"madiunKA"},"landmarks":[
+{"id":"madiun","file":"./assets/model/madiun.js?v=88b59819a9","stops":{"ka:MN":"madiunKA"},"landmarks":[
 {"group":"Madiun dan Pacitan","id":"pendemNgawi","name":"Benteng Van den Bosch","kind":"culture","x":511261,"z":133644,"angle":0.494,"w":41,"d":82,"h":23,"alias":["Benteng Pendem Ngawi"],"zoom":165,"bearing":84,"pitch":33},
 {"group":"Madiun dan Pacitan","id":"madiunKA","name":"Stasiun Madiun","kind":"transit","x":519015.42,"z":158917.52,"angle":0.0047,"w":138.40609362855017,"d":40.17849189292631,"h":19.5,"zoom":83,"bearing":17,"pitch":20},
 {"group":"Madiun dan Pacitan","id":"pahlawanMadiun","name":"Pahlawan Street Center","kind":"park","x":518472.6,"z":159596.8,"angle":-0.195,"w":118,"d":25,"h":35,"alias":["Pahlawan Street Center Madiun","Menara Eiffel Madiun"],"zoom":142,"bearing":157,"pitch":29},
 {"group":"Madiun dan Pacitan","id":"agungPonorogo","name":"Masjid Agung Ponorogo","kind":"culture","x":511874.8,"z":186818.07,"angle":1.5233,"w":28.8,"d":30,"h":33,"alias":["Masjid Agung R.M.A.A. Tjokronegoro"],"zoom":65,"bearing":104,"pitch":16},
-{"group":"Madiun dan Pacitan","id":"sarangan","name":"Telaga Sarangan","kind":"park","x":485050,"z":165395,"angle":0,"w":393,"d":264,"h":44,"zoom":620,"bearing":42,"pitch":33,"scaled":false},
-{"group":"Madiun dan Pacitan","id":"tuguDam","name":"Bendungan Tugu","kind":"landmark","x":525790.73,"z":205454.48,"angle":1.4625,"w":230,"d":138,"h":72,"zoom":327,"bearing":111,"pitch":27,"scaled":false}
+{"group":"Madiun dan Pacitan","id":"sarangan","name":"Telaga Sarangan","kind":"park","x":485050,"z":165395,"angle":0,"w":476,"d":347,"h":18,"zoom":620,"bearing":42,"pitch":33,"scaled":false},
+{"group":"Madiun dan Pacitan","id":"tuguDam","name":"Bendungan Tugu","kind":"landmark","x":525790.73,"z":205454.48,"angle":1.4625,"w":317,"d":225,"h":72,"zoom":327,"bearing":111,"pitch":27,"scaled":false}
 ]},
 {"id":"surabaya","file":"./assets/model/surabaya.js?v=b8f705f09d","stops":{"ka:SGU":"gubeng","ka:SBI":"pasarTuri"},"landmarks":[
 {"group":"Surabaya dan Sekitarnya","id":"tuguPahlawan","name":"Tugu Pahlawan","kind":"landmark","x":653265.7,"z":117689.2,"angle":-0.129,"w":47.857037439569666,"d":75.15938228041541,"h":50,"alias":["Museum Sepuluh Nopember"],"zoom":112,"bearing":14,"pitch":27},
@@ -164,7 +164,7 @@
 {"group":"Madura","id":"agungSumenep","name":"Masjid Agung Sumenep","kind":"culture","x":777328.84,"z":91395.98,"angle":1.3987,"w":49.5,"d":39.5,"h":33,"alias":["Masjid Agung Jami' Sumenep"],"zoom":84,"bearing":92,"pitch":24},
 {"group":"Madura","id":"kalianget","name":"Pelabuhan Kalianget","kind":"transit","x":786842,"z":96680,"angle":0.81,"w":177,"d":93,"h":24,"zoom":183,"bearing":18,"pitch":28,"scaled":false}
 ]},
-{"id":"malang","file":"./assets/model/malang.js?v=4bff0ad1c3","stops":{},"landmarks":[
+{"id":"malang","file":"./assets/model/malang.js?v=8c3e353a13","stops":{},"landmarks":[
 {"group":"Malang dan Kediri","id":"tuguMalang","name":"Alun-Alun Tugu Malang","kind":"park","x":641779,"z":198525,"angle":0,"w":74,"d":74,"h":33,"alias":["Alun-Alun Bundar Malang"],"zoom":112,"bearing":28,"pitch":35,"scaled":false},
 {"group":"Malang dan Kediri","id":"kayutangan","name":"Gereja Kayutangan","kind":"culture","x":641434.45,"z":198922.11,"angle":-1.8284,"w":21.5,"d":34.2,"h":42,"alias":["Gereja Katolik Hati Kudus Yesus Kayutangan"],"zoom":86,"bearing":232,"pitch":21,"scaled":false},
 {"group":"Malang dan Kediri","id":"candiSingosari","name":"Candi Singosari","kind":"culture","x":645085.61,"z":188643.11,"angle":1.0225,"w":21.8,"d":21.55,"h":23,"alias":["Candi Singhasari"],"zoom":43,"bearing":37,"pitch":24,"scaled":false},

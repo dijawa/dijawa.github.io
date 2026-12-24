@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=3d97db3a88">
+<link rel="modulepreload" href="./app.js?v=0c9b3127cc">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -670,6 +670,32 @@
   #dialog #dialogYes{background:var(--lime);color:var(--deep)}
   #dialog #dialogYes.danger{background:#ff9b7d;color:#3a0f06}
   #dialog :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #speedBar{position:fixed;z-index:30;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);box-sizing:border-box;width:min(340px,calc(100*var(--vw) - 28px));
+    display:flex;align-items:center;gap:12px;padding:10px 10px 12px 16px;border:1px solid var(--edge);border-radius:16px;overflow:hidden;background:var(--panel);color:var(--text);box-shadow:0 6px 24px #0004;font:500 13px/1.35 "Segoe UI",system-ui,sans-serif;color-scheme:light}
+  #speedBar[hidden]{display:none}
+  #speedBar div{flex:1;min-width:0}
+  #speedBar strong,#speedBar span{display:block}
+  #speedBar strong{font-size:15px}
+  #speedBar span{color:var(--muted)}
+  #speedBar i{position:absolute;left:0;right:0;bottom:0;height:4px;background:#098c88;transform:scaleX(0);transform-origin:left}
+  :is(#speedBar,#speedResult) button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:650 14px "Segoe UI",system-ui;cursor:pointer}
+  :is(#speedBar,#speedResult) button svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :is(#speedBar,#speedResult) :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #speedResult{box-sizing:border-box;width:min(420px,calc(100*var(--vw) - 32px));margin:auto;padding:22px;border:1px solid var(--edge);border-radius:22px;background:var(--panel);color:var(--text);box-shadow:0 14px 50px #0009;font:500 14px/1.5 "Segoe UI",system-ui,sans-serif;color-scheme:light}
+  #speedResult::backdrop{background:#04100fb0}
+  #speedResult h2{margin:0 0 10px;font-size:19px;line-height:1.25;letter-spacing:-.015em}
+  #speedResult table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  #speedResult th{padding:6px 0;text-align:left;font-weight:600}
+  #speedResult thead th{color:var(--muted);font-size:12px}
+  #speedResult :is(td,thead th+th){text-align:right}
+  #speedResult tbody tr{border-top:1px solid var(--rule)}
+  #speedResult p{margin:12px 0 0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+  #speedResult textarea{box-sizing:border-box;width:100%;margin-top:12px;padding:10px;border:1px solid var(--edge);border-radius:12px;background:var(--well);color:var(--text);font:500 16px/1.4 system-ui}
+  #speedResult [hidden]{display:none}
+  #speedResult div{display:flex;gap:8px;margin-top:18px}
+  #speedResult div button{flex:1}
+  #speedResult .main{background:var(--lime);color:var(--deep)}
+  body[data-speed] :is(header,#compass,#ui,#mapbox,#cameraTools,#placeCard,#attr,#heliWatch,#labels-layer){visibility:hidden}
   #install{width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:var(--lime);color:var(--deep);font-weight:650}
   #noScript{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,calc(90*var(--vw)));margin:0;padding:20px;border-radius:16px;background:#102e2b;font-size:15px;line-height:1.5;text-align:center}
   #aboutOpen{width:100%;min-height:44px;margin-top:6px;color:var(--muted)}
@@ -1398,6 +1424,7 @@
     <button id="shadow" data-icon="sun" class="switch on">Bayangan</button>
     <button id="tilt" data-icon="focus" class="switch on">Efek miniatur</button>
     <button id="eco" data-icon="leaf" class="switch">Mode hemat</button>
+    <button id="speedTest" data-icon="speed">Uji kelancaran</button>
     <div id="stats"></div>
   </section>
 </section>
@@ -1453,7 +1480,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=3d97db3a88');
+    const app = await import('./app.js?v=0c9b3127cc');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
