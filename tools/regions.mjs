@@ -36,6 +36,16 @@ export function siteFiles(at=root){
   return files.map(path=>[path,statSync(join(at,path)).size]);
 }
 
+// GitHub shows and checks out large folders slowly, so a folder has a limit.
+// assets/metro is older than this rule and keeps its tiles, but takes no more.
+export const MOST=3000,FROZEN={'assets/metro':5023};
+
+export function crowded(files){
+  const count={};
+  for(const [path] of files){const dir=path.slice(0,Math.max(0,path.lastIndexOf('/')));count[dir]=(count[dir]??0)+1;}
+  return Object.entries(count).filter(([dir,n])=>n>(FROZEN[dir]??MOST)).map(([dir,n])=>`${dir}: ${n} berkas, paling banyak ${FROZEN[dir]??MOST}`);
+}
+
 export function summary(files,table){
   const total={bytes:0,files:files.length,regions:{}};
   for(const [path,bytes] of files){

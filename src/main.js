@@ -688,6 +688,7 @@ async function extendMap() {
     moreRoads+=part.roads;
     regions.push({file:'metro-'+part.id,bounds:limits(part.land),open:data=>{
       updateMap.detail(data);
+      if(part.folder)for(const tile of data.tiles)tile.folder=part.folder;
       const back=fineGrid(uniforms,data,coarse);
       districts.add(data.tiles);
       return ()=>{districts.drop(data.tiles);back();};

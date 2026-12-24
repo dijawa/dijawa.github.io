@@ -46,8 +46,11 @@ def main():
             total[:,c] += np.bincount(spot,mask[rows,cols,c].astype(float)*step*step,height*width)
         cells += np.bincount(spot,minlength=height*width)*step*step
         if path.stem!='metro.bin':
-            regions.append(dict(id=path.name[6:-7],land=meta['land'],count=sum(t['count'] for t in meta['tiles']),
+            name = path.name[:-7]
+            regions.append(dict(id=name[6:],land=meta['land'],count=sum(t['count'] for t in meta['tiles']),
                                 roads=sum(t['roads'] for t in meta['tiles'])))
+            if Path('assets',name).is_dir():
+                regions[-1]['folder'] = name
     # Average over the land only, or the coast would fade into the sea.
     out = np.zeros((height*width,2),np.uint8)
     out[:,1] = 128

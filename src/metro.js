@@ -80,8 +80,11 @@ export function streamOverviews(regions,load=loadOverview) {
   return update;
 }
 
+// Tiles of a later region lie in a folder of its own.
+export const tileUrl=({id,folder='metro'})=>dataUrl('assets/'+folder+'/metro-'+id+'.bin.gz');
+
 async function loadTile(entry,signal) {
-  const {meta,raw,offset}=await unpack(dataUrl('assets/metro/metro-'+entry.id+'.bin.gz'),signal);
+  const {meta,raw,offset}=await unpack(tileUrl(entry),signal);
   if(meta.count!==entry.count || raw.byteLength!==offset+12*meta.count)throw Error('Ukuran petak salah');
   meta.blocks=new Int16Array(raw,offset);
   return meta;

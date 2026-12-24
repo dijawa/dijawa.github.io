@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PRIVATE, siteFiles, summary, prefixes, regionOf } from './regions.mjs';
+import { FROZEN, MOST, PRIVATE, crowded, siteFiles, summary, prefixes, regionOf } from './regions.mjs';
+import { tileUrl } from '../src/metro.js';
 import { verdict } from './site-size.mjs';
 
 const script=new URL('site-size.mjs',import.meta.url).pathname;
@@ -54,4 +55,29 @@ test('files for the build scripts stay in the repository and out of the site',()
     assert.ok(flow.indexOf('rm _site/'+path)>flow.indexOf('cp -R assets data'),path);
     assert.ok(!listed.includes(path)&&!app.includes(path),path);
   }
+});
+
+test('a new folder holds at most 3000 files and the old tile folder takes no more',()=>{
+  const fill=(dir,n)=>Array.from({length:n},(_,i)=>[dir+'/metro-'+i+'.bin.gz',1]);
+  assert.deepEqual(crowded(siteFiles()),[]);
+  assert.deepEqual(crowded(fill('assets/metro-uji',MOST)),[]);
+  assert.match(crowded(fill('assets/metro-uji',MOST+1))[0],/^assets\/metro-uji: 3001/);
+  assert.deepEqual(crowded(fill('assets/metro',FROZEN['assets/metro'])),[]);
+  assert.equal(crowded(fill('assets/metro',FROZEN['assets/metro']+1)).length,1);
+});
+
+test('every new region has one folder and one overview with its name',()=>{
+  const list=dir=>readdirSync(new URL('../'+dir,import.meta.url)).map(f=>f.match(/^metro-([a-z0-9-]+)(\.bin\.gz)?$/)?.[1]).filter(Boolean);
+  // Cirebon came before the rule, its tiles are in assets/metro.
+  assert.deepEqual(list('assets').sort(),list('data').filter(name=>name!=='cirebon').sort());
+  const at=mkdtempSync(join(tmpdir(),'situs-'));
+  try{
+    mkdirSync(join(at,'assets/metro-uji'),{recursive:true});
+    const table=prefixes(at);
+    assert.equal(regionOf('assets/metro-uji/metro-1.bin.gz',table),'uji');
+    assert.equal(regionOf('data/metro-uji.bin.gz',table),'uji');
+    assert.equal(regionOf('assets/metro/metro-cb1.bin.gz',table),'cirebon');
+  }finally{rmSync(at,{recursive:true,force:true});}
+  assert.match(tileUrl({id:'1-2'}),/assets\/metro\/metro-1-2\.bin\.gz$/);
+  assert.match(tileUrl({id:'1-2',folder:'metro-uji'}),/assets\/metro-uji\/metro-1-2\.bin\.gz$/);
 });

@@ -59,6 +59,14 @@ Peta punya dua tingkat ikhtisar. `data/java.bin.gz` (0,2 MB, sel 512 m, 2.088 ×
 
 GitHub Pages memberi ETag baru untuk semua berkas pada setiap rilis, juga yang isinya tidak berubah. Karena itu peramban mengunduh ulang berkas yang dipakainya setelah tiap rilis. Skrip ukur meniru perilaku ini.
 
+### Menambah wilayah
+
+1. Beri wilayah satu nama pendek, misalnya `semarang`. Petaknya masuk ke folder sendiri, `assets/metro-semarang/`. Setel `METRO_OUT=assets/metro-semarang` saat menjalankan skrip pembuatnya.
+2. Buat tepat satu ikhtisar, `data/metro-semarang.bin.gz`, dengan `build_metro.overview(index, grid, "metro-semarang")`. Lebar dan tinggi kisinya paling banyak 4.096.
+3. Jalankan `python3 tools/build_java.py`, lalu `npm run build`. Aplikasi, `sw.js`, dan skrip ukur mengenali wilayah baru dari nama foldernya.
+4. Simpan semua data satu wilayah dalam satu commit, terpisah dari kode. Data yang dibuat ulang menambah riwayat Git selamanya, jadi commit setelah hasilnya final.
+5. Satu folder memuat paling banyak 3.000 berkas. Pecah wilayah yang lebih besar menjadi dua nama. `assets/metro` sudah melewati angka itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah. Uji menolak pelanggarannya.
+
 ## Pencarian dan pemasangan
 
 - `robots.txt` menunjuk ke `sitemap.xml`. Jika alamat situs berubah, perbarui keduanya bersama tag `canonical`, `og:`, dan data JSON-LD.

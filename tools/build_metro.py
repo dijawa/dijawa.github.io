@@ -1,6 +1,7 @@
 """Generate the regional index and independently compressed scenery tiles."""
 import gzip
 import json
+import os
 import struct
 import time
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
@@ -14,7 +15,8 @@ from build_places import tile_places
 from walkways import walkways, core
 
 CACHE = Path("raw/metro")
-OUT = Path("assets/metro")
+# A new region sets METRO_OUT to a folder of its own, assets/metro-<name>.
+OUT = Path(os.environ.get("METRO_OUT","assets/metro"))
 ADM2 = ("https://www.geoboundaries.org/data/snapshots/"
         "1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/"
         "gbOpen/IDN/ADM2/geoBoundaries-IDN-ADM2_simplified.geojson")
