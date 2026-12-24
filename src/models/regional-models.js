@@ -26,7 +26,7 @@ async function fetchModels({file}) {
 export function attach(rows,sites) {
   for(const row of rows){
     const site=sites.find(s=>s.id===row.id);
-    if(site)({draw:site.draw,mask:site.mask}=planned(row,outline));
+    if(site)({draw:site.draw,mask:site.mask,base:site.base}=planned(row,outline));
   }
 }
 

@@ -1,3 +1,5 @@
+import { crossing, overBridges } from './relief.js';
+import { stitchLines } from './ribbons.js';
 import { loadTile, streamDistricts } from './metro.js';
 import { addFlyovers, regionalDeck } from './flyovers.js';
 import { addIcons } from './models/regional-icons.js';
@@ -63,7 +65,41 @@ function blockGeometry() {
 
 // A temporary occupancy grid keeps trees out of roofs, intersections and
 // waterways. Allocate it only while building the nearest district meshes.
-export function districtTrees(region, tile, inside) {
+// Lines end on whole metres, so where two tiles or regions meet a gap can stay
+// between them. Rails reach a little further to close it.
+export function lengthen(pts,by) {
+  const out=pts.slice(),last=pts.length-2;
+  for(const [a,b] of [[0,2],[last,last-2]]){
+    const dx=pts[a]-pts[b],dn=pts[a+1]-pts[b+1],length=Math.hypot(dx,dn);
+    if(length){out[a]+=dx/length*by;out[a+1]+=dn/length*by;}
+  }
+  return out;
+}
+// Tells land from sea within a tile, from the coastlines of all regions.
+export function landWithin(rings,[west,south,east,north],inside) {
+  const near=rings.map(ring=>{
+    const edges=[];
+    let coast=false;
+    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+      const x=ring[i],n=ring[i+1],u=ring[j],v=ring[j+1];
+      // Only these can lie between a place in the tile and the far east.
+      if(Math.max(n,v)<south||Math.min(n,v)>north||Math.max(x,u)<west)continue;
+      edges.push([x,n,u,v]);
+      if(Math.min(x,u)<=east)coast=true;
+    }
+    return {edges,coast};
+  });
+  if(!near.some(r=>r.coast)){
+    const x=(west+east)/2,n=(south+north)/2,all=rings.some(ring=>inside(ring,x,n));
+    return ()=>all;
+  }
+  return (px,pn)=>near.some(({edges})=>{
+    let odd=false;
+    for(const [x,n,u,v] of edges)if((n>pn)!==(v>pn)&&px<(u-x)*(pn-n)/(v-n)+x)odd=!odd;
+    return odd;
+  });
+}
+export function districtTrees(region, tile, inside, land=()=>true) {
   const trees=[];
   const [west,south,east,north]=tile.bounds;
   const cell=5, cols=Math.ceil((east-west)/cell)+1, rows=Math.ceil((north-south)/cell)+1;
@@ -90,7 +126,7 @@ export function districtTrees(region, tile, inside) {
   function plant(x,n){
     if(x<west || x>east || n<south || n>north)return;
     const key=row(n)*cols+col(x);
-    if(occupied[key] || water.some(w=>x>=w.x0 && x<=w.x1 && n>=w.n0 && n<=w.n1 && inside(w.r,x,n)))return;
+    if(occupied[key] || !land(x,n) || water.some(w=>x>=w.x0 && x<=w.x1 && n>=w.n0 && n<=w.n1 && inside(w.r,x,n)))return;
     occupied[key]=1;
     trees.push([x,n]);
   }
@@ -180,14 +216,20 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       if (cls < 5) roads.push({pts,cls,flow:slot.entry.flow?.[i]});
     }
     const local={level:()=>slot.tier<3?1:0};
-    surfaces.lines(lines[0],1.1,mats.major,false,viewport);
-    surfaces.lines(lines[1],.9,mats.minor,false,viewport,local);
-    surfaces.lines(lines[2],1.3,rail,false,viewport);
+    // Over a gorge the line rises from the ground to its bridge.
+    const level=(rows,y,road)=>{
+      const over=rows.map(r=>({...r,pts:overBridges(r.pts)}));
+      return over.some((r,i)=>r.pts!==rows[i].pts)?[over,(x,n)=>y+crossing(x,n,road)]:[rows,y];
+    };
+    surfaces.lines(...level(lines[0],1.1,true),mats.major,false,viewport);
+    surfaces.lines(...level(lines[1],.9,true),mats.minor,false,viewport,local);
+    surfaces.lines(...level(stitchLines(lines[2]).map(r=>({...r,pts:lengthen(r.pts,2)})),1.3),rail,false,viewport);
     // Keep stream centrelines below the mapped water polygons.
     surfaces.lines(lines[3],.5,mats.river,false,viewport);
     surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
     surfaces.flat(tile.water.map(p=>[p]),.6,mats.water,viewport);
     if(decks.length)addFlyovers(world,viewport,decks);
+    const land=landWithin(region.land,tile.bounds,inside);
     const removeRoads=traffic.addRoads(slot.entry.id,roads,decks);
     const removePlaces=tile.places && addPlaces(tile.places);
     const removeWalks=tile.walks && addWalks(tile.walks);
@@ -196,7 +238,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
     const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
     viewport.add(world,forestBox,()=>{
-      const trees=a?.trees ?? districtTrees(region,tile,inside);
+      const trees=a?.trees ?? districtTrees(region,tile,inside,land);
       const mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length);
       const footprints=slot.entry.venues?.map(row=>row[4]) ?? [];
       mesh.userData.trees=trees.filter(([x,n])=>!onDeck(x,n) && !inIcon(x,-n) && !inSite(x,-n) &&
@@ -226,7 +268,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     // Central Jakarta has mapped parcels with their own grounds.
     if(!a && !tile.island && Math.hypot(x,y)>9000){
       let plan;
-      const taken=(e,z)=>onDeck(e,-z)||inIcon(e,z)||inSite(e,z);
+      const taken=(e,z)=>!land(e,-z)||onDeck(e,-z)||inIcon(e,z)||inSite(e,z);
       viewport.add(world,forestBox,()=>yardLayer(x,y,plan??=planYards(tile,widths,inside,taken)),{
         level:view=>slot.tier===1 && view.height<(view.eco?430:950) ? 1 : 0,
         update:(group,view)=>group.userData.update(view)

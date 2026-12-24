@@ -1,3 +1,4 @@
+import { crossing } from './relief.js';
 import * as THREE from 'three';
 import { createRailFleet } from './models/fleet.js';
 import { commitInstances } from './viewport.js';
@@ -140,8 +141,8 @@ export function elevation(route,x,n,scale=1) {
   // road east of Halim goes below the ground.
   if(route.mode==='whoosh')return 12.6-24.6*smooth(x,6150,7350)*(1-smooth(x,9450,10650));
   if(route.mode==='mrt')return 13-25*smooth(n,-6140,-5560);
-  // Upper deck of Cirahong and the approaches curving away from the river.
-  if(x>163700&&route.mode==='kai')return 1.53+8*(1-smooth(Math.hypot(x-164030.84,n+128085.49),101,246));
+  // The upper deck of Cirahong, high above the river.
+  if(route.mode==='kai'){const lift=crossing(x,n);if(lift)return 1.53+lift;}
   // Central elevated line through Gambir. Other suburban tracks are at grade.
   if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id.startsWith('kai:gambir')||route.id==='kai:parahyangan') {
     return 1.53+10*smooth(n,-2980,-2570)*(1-smooth(n,3870,4260));

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { roadMaterial } from './shaders.js';
 import { place, settle } from './origin.js';
 import { motorwayEdges } from './models/utilities.js';
+import { crossing, nearCrossing } from './relief.js';
 import { dataUrl } from './data-base.js';
 
 export const roadLevel = 1.2;
@@ -28,11 +29,12 @@ export function regionalDeck(pts,[signedLanes,closed,profile,blocked]) {
     while(s<end) {
       while(k<profile.length-2 && profile[k]<=s+.005)k+=2;
       const t=THREE.MathUtils.clamp((s-profile[k-2])/(profile[k]-profile[k-2]),0,1);
-      const h=THREE.MathUtils.lerp(profile[k-1],profile[k+1],t);
-      const f=(s-distance)/len;
-      sections.push([x+dx*f,n+dn*f,h]);
+      const f=(s-distance)/len,u=x+dx*f,v=n+dn*f;
+      // The lower deck of a bridge over a gorge replaces the usual rise.
+      const gorge=crossing(u,v,true),h=gorge||THREE.MathUtils.lerp(profile[k-1],profile[k+1],t);
+      sections.push([u,v,h]);
       const stop=k<profile.length-2 ? Math.min(end,profile[k]) : end;
-      const step=h || profile[k+1] ? 9 : 80;
+      const step=gorge||nearCrossing(u,v) ? 5 : h || profile[k+1] ? 9 : 80;
       s=stop-s>step ? s+(stop-s)/Math.ceil((stop-s)/step) : stop;
       if(end-s<.01)s=end;
     }

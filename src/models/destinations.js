@@ -1,4 +1,4 @@
-import { drapeObject } from '../relief.js';
+import { drapeObject, patchAt, patchOf, standLevel } from '../relief.js';
 import * as THREE from 'three';
 import { builder, signPanel } from './venues.js';
 
@@ -192,10 +192,15 @@ function hotel(k,id){
 
 export function destination(site,detail){
   const m=builder(site.x,site.z),k=kit(m,detail);
+  // Where the ground has a finer patch, the model stands level at `base`, and
+  // k.ground() tells it how far below or above that the ground lies.
+  const own=patchOf(site.id),patch=own?.heights?own:null,base=patch&&(site.base??patchAt(patch,site.x,site.z));
+  const c=Math.cos(site.angle??0),t=Math.sin(site.angle??0);
+  k.ground=patch ? (u,v)=>patchAt(patch,site.x+u*c+v*t,site.z-u*t+v*c)-base : ()=>0;
   site.draw(k,site.id);
   const g=m.finish();
   g.name=site.name;
   g.rotation.y=site.angle;
-  return drapeObject(g);
+  return patch ? standLevel(g,patch,base) : drapeObject(g);
 }
 export {leisure,campus,hotel,kit};

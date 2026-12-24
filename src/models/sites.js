@@ -1,4 +1,5 @@
-﻿import { groupJumps } from './menu-groups.js';
+﻿import { inUse, patchOf } from '../relief.js';
+import { groupJumps } from './menu-groups.js';
 import * as THREE from 'three';
 import { bringLandmark, regionalStops } from './regional-models.js';
 import { venueBuilding } from './venues.js';
@@ -134,6 +135,8 @@ export function siteCatalog(network){
     s.alias=alias;
     s.area=area;
     if(district.minY!==undefined)s.bounds.min.y=district.minY;
+    // The ground of a patch goes far below the place where the model stands.
+    if(patchOf(id)){s.bounds.min.y=-90;s.bounds.max.y+=45;}
     s.upgrade=!overlay;
     s.crown=overlay&&region==='Jakarta';
     if(overlay)s.contains=()=>false;
@@ -325,11 +328,12 @@ export function mountSites(catalog,viewport,tall,world,places,select,addRoads){
   }
   const animated=[],own=new Set();
   for(const s of catalog.sites){
-    const fixed=s.fixed || s.draw===station || s.draw===islandBridge || s.draw===depot;
+    const patch=patchOf(s.id);
+    const fixed=s.fixed || patch || s.draw===station || s.draw===islandBridge || s.draw===depot;
     const level=view=>{
       // The roof trim must disappear with the Jakarta landmark tiles.
       if(s.crown&&view.height>=(view.eco?650:3400))return 0;
-      if(view.height>15000)return 0;
+      if(view.height>15000||patch&&!inUse(patch))return 0;
       if(!s.draw&&!s.plan){
         // Asked for once. If it never comes, nothing keeps the map busy.
         if(!s.asked)bringLandmark(s,catalog.sites).then(()=>{viewport.waiting=true;});

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mass, vec, walls } from '../bumn/kit.js';
 import { at, sign, soft } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, spot, steps, wall } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Local frames from OpenStreetMap ways at Merak, Banten Lama and Karian.
 // Dimensions in metres. Heights and details above the plans are estimates.
@@ -301,46 +301,30 @@ function benteng(k,p){
 // face rises. The spillway lies on the western abutment, towards the Ciujung.
 function karian(k,p){
   const rock=0x968674,light=0xb3a491,concrete=0xc3c3b6;
-  const sections=[[-235,38,9,22],[-155,94,32,98],[-70,101,39,106],[22,52,34,102],[105,31,23,50],[193,27,8,22]];
-  function course([x,a,h,b],s,f){
-    return [x,.35+h*(1-f),s*(5+f*((s>0?a:b)-5))];
-  }
-  for(let i=1;i<sections.length;i++){
-    const l=sections[i-1],r=sections[i];
-    for(const s of [-1,1]){
-      const a=f=>course(l,s,f),b=f=>course(r,s,f);
-      for(let n=0;n<6;n++){
-        const f=n/6,g=(n+1)/6;
-        facet(k,n%2?light:rock,[a(f),b(f),b(g),a(g)]);
-        const u=a(f),v=b(f);
-        k.beam(stone,u,v,.48);
-      }
-      const u=a(0),v=b(0);
-      for(const q of [u,v])q[1]+=1.1;
-      k.beam(white,u,v,.25);
-    }
-    facet(k,steel,[course(l,-1,0),course(r,-1,0),course(r,1,0),course(l,1,0)]);
-    k.beam(gold,[l[0],l[2]+.5,0],[r[0],r[2]+.5,0],.12);
-  }
-  for(const a of [sections[0],sections.at(-1)]){
-    facet(k,rock,[course(a,-1,1),course(a,1,1),course(a,1,0),course(a,-1,0)],[Math.sign(a[0]),0,0]);
-  }
+  // The reservoir is on the -v side. A straight crest from hill to hill.
+  embankment(k,{from:-250,to:200,top:39,width:10,up:{run:2.2,drop:6,colors:[light,rock]},down:{run:2,drop:6,colors:[rock,light]},road:steel});
+  for(const s of [-1,1])k.beam(white,[-245,40.1,s*4.7],[190,40.1,s*4.7],.25);
+  if(k.detail)k.beam(gold,[-240,39.1,0],[190,39.1,0],.12);
   const out=spot(p,-61168,25610,-.5),g=k.frame(out.x,out.z,out.yaw);
   const point=(x,y,z)=>{const [u,v]=at(out,x,z);return [u,y,v];};
-  for(const x of [-22,0,22]){
-    k.beam(concrete,point(x,1.65,-105),point(x,26,56),2.3);
-    g(concrete,x,14,54,3.8,28,18);
-    g(navy,x,30,54,3.3,10,5);
+  // The gates stand at the shore of the reservoir, the chute runs west to the river.
+  const bed=v=>Math.max(...[-22,0,22].map(u=>k.ground(...at(out,u,v)))),course=[[-90,31]];
+  for(let v=-66;v<=174;v+=24)course.push([v,Math.min(course.at(-1)[1]-.4,bed(v)+1.2)]);
+  for(let i=1;i<course.length;i++){
+    const [a,y]=course[i-1],[b,h]=course[i];
+    for(const x of [-22,0,22])k.beam(concrete,point(x,y+1,a),point(x,h+1,b),2.3);
+    for(const x of [-11,11]){
+      facet(k,0xaccdd0,[point(x-10,y,a),point(x+10,y,a),point(x+10,h,b),point(x-10,h,b)]);
+      if(k.detail)for(let n=-1;n<=1;n++)k.beam(white,point(x+n*5,y+.2,a),point(x+n*5,h+.2,b),.26);
+    }
   }
-  for(const x of [-11,11]){
-    facet(k,0xaccdd0,[point(x-10,.6,-105),point(x+10,.6,-105),point(x+10,25,56),point(x-10,25,56)]);
-    g(0x2b87b5,x,21,56,18,12,3);
-    g(white,x,33.5,54,19,1.6,4);
-    if(k.detail)for(let i=-2;i<=2;i++)k.beam(white,point(x+i*3,1,-105),point(x+i*3,25.4,55),.26);
+  for(const x of [-22,0,22])g(concrete,x,33,-94,3.8,20,14);
+  for(const x of [-11,11]){g(0x2b87b5,x,35,-96,18,8,2);g(concrete,x,27,-95,18,9,6);g(white,x,40.6,-94,19,1.6,4);}
+  g(navy,0,44.4,-94,50,3,7);
+  for(let i=0;i<4;i++){
+    const y=k.ground(...at(out,-60,-30+i*16));
+    g(white,-60,y+2,-30+i*16,11,6,12);g(tile,-60,y+5.4,-30+i*16,12,.8,13);
   }
-  g(navy,0,36,54,50,2,7);
-  for(let i=0;i<4;i++)g(white,40+i*16,3,36,12,6,11);
-  for(let i=0;i<4;i++)g(tile,40+i*16,6.4,36,13,.8,12);
 }
 
 const group='Banten';
@@ -350,6 +334,6 @@ export const rows=[
   {group,id:'masjidBanten',name:'Masjid Agung Banten',alias:['Menara Masjid Agung Banten'],kind:'culture',parts:['menaraBanten'],h:25,pad:8,draw:masjid,view:{zoom:113,bearing:64,pitch:24}},
   {group,id:'surosowan',name:'Keraton Surosowan',alias:['Benteng Diamant'],kind:'culture',h:11,pad:5,draw:keraton,view:{zoom:388,bearing:172,pitch:52}},
   {group,id:'speelwijk',name:'Benteng Speelwijk',kind:'culture',h:13,pad:8,draw:benteng,view:{zoom:215,bearing:42,pitch:42}},
-  {group,id:'karian',name:'Bendungan Karian',alias:['Waduk Karian'],kind:'landmark',h:41,pad:88,keep:(x,z)=>x< -205&&x> -310&&Math.abs(z)<148,draw:karian,view:{zoom:620,bearing:203,pitch:35}}
+  {group,id:'karian',base:33.5,name:'Bendungan Karian',alias:['Waduk Karian'],kind:'landmark',h:47,pad:88,keep:(x,z)=>x< -205&&x> -310&&Math.abs(z)<148,draw:karian,view:{zoom:620,bearing:203,pitch:35}}
 ];
 export const stationSites={'ka:MER':'stasiunMerak'};

@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
-import { CELL, SQUARE, WIDE, clearance, decodeHeights, drape, heightAt, isFine, landGeometry, levelRay, liftAt, lookFrom,
-  projectOn, relief, spanOf, squaresOf, streamRelief } from '../src/relief.js';
+import { siteCatalog } from '../src/models/sites.js';
+import { destination } from '../src/models/destinations.js';
+import { regional } from './all-models.mjs';
+import { CELL, DETAIL, SQUARE, WIDE, clearance, crossing, decodeHeights, drape, heightAt, inUse, isFine, landGeometry, levelRay, liftAt, lookFrom,
+  overBridges, patchAt, patches, projectOn, relief, spanOf, squaresOf, streamRelief } from '../src/relief.js';
 
 const KX=110672.82753326274,at=(lon,lat)=>({x:(lon-106.83514670871315)*KX,z:-(lat+6.181184035345233)*110540});
 const read=async path=>new Uint8Array(gunzipSync(readFileSync(path)));
@@ -131,4 +134,73 @@ test('all built-in shaders carry the ground, the sea and the shores keep the lev
   assert.ok(shader.uniforms.uReliefBase);
   const main=readFileSync('src/main.js','utf8');
   assert.match(main,/RELIEF_SEA/);assert.match(main,/RELIEF_SKIRT/);
+});
+
+test('gorges, dams and terraces have a finer ground that meets the one around it',async()=>{
+  for(const p of patches){
+    await go({x:p.x+p.size/2,z:-p.n-p.size/2});
+    assert.ok(p.heights&&inUse(p),p.id);
+    for(let k=3;k<p.size/DETAIL;k+=5){
+      const n=p.n+k*DETAIL+7,x=p.x+k*DETAIL+7;
+      for(const [a,b,c,d] of [[p.x-.01,n,p.x+.01,n],[p.x+p.size-.01,n,p.x+p.size+.01,n],[x,p.n-.01,x,p.n+.01],[x,p.n+p.size-.01,x,p.n+p.size+.01]])
+        assert.ok(Math.abs(heightAt(a,-b)-heightAt(c,-d))<1.5,p.id+' '+a+' '+b);
+    }
+    // The land is one closed sheet, also where the cells change their size.
+    const ring=[p.x-3000,p.n-3000,p.x+5000,p.n-3000,p.x+5000,p.n+5000,p.x-3000,p.n+5000];
+    let sum=0;
+    squaresOf([ring],16384,(part,x0,n0)=>{
+      const {ground}=landGeometry([part],x0,n0,16384,CELL,{x:x0,z:-n0},260,[[1,2,3],[4,5,6]]);
+      sum+=surface(ground);
+      assert.ok(bends(ground)<.2,p.id);
+    });
+    assert.ok(Math.abs(sum/8000**2-1)<1e-3,p.id+' '+sum);
+  }
+});
+
+test('landmarks on such a ground stand level and touch it',async()=>{
+  const {sites}=siteCatalog({stops:{}});
+  await regional(sites);
+  for(const p of patches){
+    const s=sites.find(s=>s.id===p.id);
+    if(!s)continue;
+    await go(s);
+    for(const detail of [false,true]){
+      const g=destination(s,detail),box=new THREE.Box3().setFromObject(g),v=new THREE.Vector3(),low=new Map();
+      assert.ok(s.bounds.containsBox(box),p.id+' '+JSON.stringify(box));
+      // Heights count from the ground below, so the lowest part of a block is not above it.
+      g.traverse(o=>{
+        if(!o.isMesh||o.isInstancedMesh)return;
+        const pos=o.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+          const key=Math.floor(v.x/60)+','+Math.floor(v.z/60);
+          low.set(key,Math.min(low.get(key)??Infinity,v.y));
+        }
+      });
+      // Bridges and the crest of a dam have corners only at their ends.
+      assert.ok(Math.min(...low.values())<=0,p.id);
+      if(['ratuBoko','candiSukuh','candiCetho','sarangan'].includes(p.id))for(const [key,y] of low)assert.ok(y<6,p.id+' '+key+' '+y);
+    }
+  }
+});
+
+test('rails cross the gorge level and the road runs below them',async()=>{
+  const [x,n,u,v]=[164045,-127985,164017,-128186],line=overBridges([x,n,u,v]);
+  await go({x,z:-n});
+  let last;
+  for(let i=0;i<line.length;i+=2){
+    const top=heightAt(line[i],-line[i+1])+crossing(line[i],line[i+1]);
+    if(last)assert.ok(Math.abs(top-last)<2.2,line[i]+' '+top+' '+last);
+    last=top;
+  }
+  assert.ok(crossing(164031,-128085)>30);
+  assert.equal(crossing(164031,-127000),0);
+  assert.ok(crossing(164031,-128085,true)<crossing(164031,-128085)-8,'the road uses the lower deck');
+});
+
+test('trees stay out of the sea and rails of two regions reach each other',async()=>{
+  const {landWithin,lengthen}=await import('../src/dki.js');
+  const shore=[-100,-100,100,-100,100,100,-100,100],land=landWithin([shore],[-150,-150,150,150]);
+  assert.ok(land(0,0)&&!land(140,0));
+  assert.deepEqual([...lengthen([0,0,10,0],2)],[-2,0,12,0]);
 });

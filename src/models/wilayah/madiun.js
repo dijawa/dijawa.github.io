@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, steps, wall } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, round, row, steps, wall } from '../kawasan/bogor.js';
 
 // OSM footprints in metres. The station, park and promenade each have
 // separate parts so that nearby homes, streets and shops keep their space.
@@ -18,7 +18,7 @@ export const plans={
 };
 Object.assign(footprints,plans);
 
-const group='Madiun dan Pacitan',pi=Math.PI;
+const group='Madiun dan Pacitan',pi=Math.PI,range=(n,f)=>{for(let i=0;i<n;i++)f(i);};
 const cream=0xfff2cf,white=0xf8f6ed,ochre=0xd9a84a,tile=0x953f31,grey=0x727983,slate=0x354253,
   shade=0x273237,teal=0x267c72,brick=0x995133,gold=0xe8b550,blue=0x156aad,green=0x42844f;
 const disc=new THREE.CylinderGeometry(.5,.5,1,16),cone=new THREE.ConeGeometry(.5,1,12),
@@ -210,14 +210,10 @@ function lake(k){
   for(let i=0;i<shore.length;i+=2)ring.push(new THREE.Vector2(shore[i],shore[i+1]));
   for(const tri of THREE.ShapeUtils.triangulateShape(ring,[]))
     facet(k,0x327f87,tri.map(i=>[ring[i].x,.71,ring[i].y]));
-  for(let j=0;j<3;j++){
-    const x=-150+j*14,z=105+j*6;
-    shape(hill,0x658243,x,.7,z,78-j*14,36-j*7,56-j*8);
-  }
-  for(let i=0;i<(k.detail?110:40);i++){
-    const a=i*2.4,r=Math.sqrt((i*31%107)/107),x=-148+36*r*Math.sin(a),z=109+25*r*Math.cos(a);
-    const y=Math.max(7,19*Math.sqrt(1-r*r));
-    shape(tree,[0x30572e,0x377241,0x527d37,0x7a963f][i%4],x,y+4,z,12,13+i%9,12);
+  // Forest on the hills around the lake; the ground itself rises there.
+  for(let i=0;i<(k.detail?170:60);i++){
+    const a=i*2.4,r=1.02+.24*((i*31%107)/107),x=370*r*Math.cos(a),z=250*r*Math.sin(a),y=k.ground(x,z);
+    if(y>5)shape(tree,[0x30572e,0x377241,0x527d37,0x7a963f][i%4],x,y+5,z,12,13+i%9,12);
   }
   for(const [x,z] of [[360,3],[341,62],[365,116]]){
     box(0x77513c,x-16,1.35,z,47,.6,4.5);
@@ -247,26 +243,18 @@ function lake(k){
 
 function dam(k){
   const {box,shape}=k;
-  // The west face meets the reservoir. Terraces step down towards the east.
-  const levels=[[-113,.66,185],[-71,19,164],[-68,19,164],[-35,36,152],[-32,36,152],
-    [-12,49,142],[0,49,142],[26,35,132],[33,35,132],[63,18,123],[71,18,123],[109,.5,115]];
-  for(let i=1;i<levels.length;i++){
-    const [a,y,w]=levels[i-1],[b,h,d]=levels[i];
-    const paint=h===y?0xd2c4aa:i<=5?0x8d918c:0x769044;
-    facet(k,paint,[[-w,y,a],[w,y,a],[d,h,b],[-d,h,b]]);
-    for(const s of [-1,1])facet(k,0x587b39,[[s*w,y,a],[s*d,h,b],[s*199,.15,b],[s*199,.15,a]]);
-    if(k.detail&&h!==y)for(let j=-5;j<=5;j++)
-      k.beam(0xb2ada1,[j*w/6,y,a],[j*d/6,h,b],.82);
-  }
+  // The west face meets the reservoir. The other side falls 80 m to the river.
+  embankment({...k,ground:(u,v)=>k.ground(u,v-6),m:Object.create(k.m,{vertex:{value:(x,y,z,...r)=>k.m.vertex(x,y,z-6,...r)}})},
+    {from:-300,to:312,top:49,width:10,up:{run:2.2,colors:[0x8d918c,0x969a94]},down:{run:1.8,colors:[0x769044,0x81994c,0x6d8640]}});
   box(grey,0,49.15,-6,286,.3,10);
   for(const z of [-11,-1]){
     box(white,0,50,z,285,.25,.25);
     for(let i=-14;i<=14;i++)box(white,i*10,49.7,z,.3,1.1,.3);
   }
-  box(white,0,40,47,125,4,4);
-  box(0x344d74,0,42.8,47,137,13,1);
-  sign(k,wall(0,47.7,0,135),'BENDUNGAN TUGU',43,8.25,'#ffffff',.1);
-  for(const x of [-56,0,56])box(grey,x,32,47,1,18,1);
+  box(0x344d74,0,37,30,137,12,1);
+  sign(k,wall(0,41.5,0,135),'BENDUNGAN TUGU',37,8.25,'#ffffff',-10.8);
+  // The water between the mapped shore and the dam.
+  facet(k,0x1d4353,[[-250,44.5,-190],[250,44.5,-190],[250,44.5,-14],[-250,44.5,-14]]);
   shape(disc,cream,-89,26,-116,15,52,15);
   box(white,-89,55,-116,17,7,17);
   hipped(k,-89,-116,17,17,58.5,4.8,0x254f87);
@@ -275,8 +263,8 @@ function dam(k){
   for(const z of [-92,-67,-42])box(white,-89,33,z,3,33,4);
   // Concrete spillway and outlet.
   for(const x of [148,159,170,181]){
-    k.beam(cream,[x,46,-23],[x,3,104],2);
-    if(x<181)facet(k,0x80b4bd,[[x,45,-23],[x+11,45,-23],[x+11,2,104],[x,2,104]]);
+    range(9,i=>{const v=-23+i*22,w=v+22,y=q=>Math.min(46,Math.max(k.ground(159,q)+2,49-(q+1)/1.8)+3);k.beam(cream,[x,y(v),v],[x,y(w),w],2);
+      if(x<181)facet(k,0x80b4bd,[[x,y(v)-1,v],[x+11,y(v)-1,v],[x+11,y(w)-1,w],[x,y(w)-1,w]]);});
   }
   box(white,164.5,46,-22,38,3,8);
   for(const x of [153,164,175])box(blue,x,49,-22,5,4,4);
@@ -287,7 +275,7 @@ export const rows=[
   {group,id:'madiunKA',name:'Stasiun Madiun',kind:'transit',h:11.5,parts:['peronMN'],pad:10,draw:station,view:{zoom:83,bearing:17,pitch:20}},
   {group,id:'pahlawanMadiun',name:'Pahlawan Street Center',alias:['Pahlawan Street Center Madiun','Menara Eiffel Madiun'],kind:'park',h:27,parts:['merlionMN'],pad:13,draw:promenade,view:{zoom:142,bearing:157,pitch:29}},
   {group,id:'agungPonorogo',name:'Masjid Agung Ponorogo',alias:['Masjid Agung R.M.A.A. Tjokronegoro'],kind:'culture',h:25,pad:6,draw:mosque,view:{zoom:65,bearing:104,pitch:16}},
-  {group,id:'sarangan',name:'Telaga Sarangan',kind:'park',h:36,pad:12,draw:lake,view:{zoom:620,bearing:42,pitch:33,scaled:false}},
-  {group,id:'tuguDam',name:'Bendungan Tugu',kind:'landmark',h:64,pad:23,draw:dam,view:{zoom:327,bearing:111,pitch:27,scaled:false}}
+  {group,id:'sarangan',base:1291.9,name:'Telaga Sarangan',kind:'park',h:10,pad:95,draw:lake,view:{zoom:620,bearing:42,pitch:33,scaled:false}},
+  {group,id:'tuguDam',base:204,name:'Bendungan Tugu',kind:'landmark',h:64,pad:110,draw:dam,view:{zoom:327,bearing:111,pitch:27,scaled:false}}
 ];
 export const stationSites={'ka:MN':'madiunKA'};

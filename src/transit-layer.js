@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mapBounds } from './viewport.js';
 import { splitLines, ribbonGeometry } from './ribbons.js';
 import { roadMaterial } from './shaders.js';
+import { drape, overBridges } from './relief.js';
 import { catenary } from './models/utilities.js';
 
 const cube=new THREE.BoxGeometry();
@@ -163,11 +164,11 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
       }
       view.batch(world,sectionsOfTrack,bounds,rows=>{
         const g=new THREE.Group();
-        const base=new THREE.Mesh(ribbonGeometry(rows,(x,n)=>y(x,n)-(bus ? .035 : .48),'rail'),bus?asphalt:deck);
+        const base=new THREE.Mesh(drape(ribbonGeometry(rows,(x,n)=>y(x,n)-(bus ? .035 : .48),'rail')),bus?asphalt:deck);
         base.receiveShadow=true;
         g.add(base);
         if(!bus) {
-          const bed=new THREE.Mesh(ribbonGeometry(rows,y,'rail'),tracks);
+          const bed=new THREE.Mesh(drape(ribbonGeometry(rows,y,'rail')),tracks);
           bed.receiveShadow=true;
           g.add(bed);
         }
@@ -175,14 +176,14 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
       },{level:v=>v.height<8500?(route.deck?v.scale:1):0});
       // The girder and noise barriers of the high-speed viaduct.
       if(route.mode==='whoosh')view.batch(world,sectionsOfTrack,bounds,rows=>{
-        const mesh=new THREE.Mesh(girder(rows,y),finishDouble);
+        const mesh=new THREE.Mesh(drape(girder(rows,y)),finishDouble);
         mesh.castShadow=mesh.receiveShadow=true;
         return mesh;
       },{level:v=>v.height<5200?1:0});
       // Highlight is a map overlay. It also traces the underground MRT section.
-      const sections=splitLines([{pts:points,w:6}]);
+      const sections=splitLines([{pts:route.mode==='kai'?overBridges(points):points,w:6}]);
       view.batch(world,sections,bounds,(rows,mode)=>{
-        const geo=ribbonGeometry(rows.map(row=>({...row,w:mode===1?1.25:mode===2?14:65})),(x,n)=>Math.max(2,y(x,n)+.4),'rail');
+        const geo=drape(ribbonGeometry(rows.map(row=>({...row,w:mode===1?1.25:mode===2?14:65})),(x,n)=>Math.max(2,y(x,n)+.4),'rail'));
         const mesh=new THREE.Mesh(geo,mode===1?closeHighlight:highlight);
         mesh.renderOrder=8;
         return mesh;

@@ -44,6 +44,7 @@ import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
 import { createTour } from './tour.js';
+import { browserName, createSpeedTest, deviceName } from './kelancaran.js';
 import { createGames, store } from './games.js';
 import { createArcade } from './arcade/index.js';
 import { fuelLots } from './models/fuel.js';
@@ -1169,7 +1170,7 @@ function applyTime(cloud,haze=0) {
 }
 
 const glide = createGlide({calm:matchMedia('(prefers-reduced-motion: reduce)').matches}), arm = new THREE.Vector3();
-let fly = null, interacting = false, tour, explore, cgk, helicopter;
+let fly = null, interacting = false, tour, explore, cgk, helicopter, speedTest;
 const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
   transit.track(null);
@@ -1310,6 +1311,37 @@ function ui() {
       camera.position.copy(pos);controls.target.copy(tgt);
     },
     film:explore.film,sound:cityAudio.record});
+  const at=id=>()=>destinations.jumps.get(id).view;
+  speedTest=createSpeedTest({
+    places:[['Monas',()=>{const {center:[x,n],height,bearing,elevation}=monasView;return [x,-n,height,bearing,elevation];}],
+      ['Bandung',at('gedungSate')],['Borobudur',at('candiBorobudur')],['Prambanan',at('prambanan')],['Surabaya',at('tuguPahlawan')],
+      ['Suramadu',at('suramadu')],['Bromo',()=>[bromoX,bromoZ,1500,150,24]]].map(([name,view])=>({name,view})),
+    look(view,turn){
+      const [x,z,height,bearing,elevation,y]=view(),{pos,tgt}=vista(x,z,height,bearing+turn,elevation,y);
+      camera.position.copy(pos);controls.target.copy(tgt);
+    },
+    loading:()=>viewport.waiting||loading(),
+    begin(){
+      const back=[camera.position.clone(),controls.target.clone()];
+      fly=null;glide.stop();transit.track(null);
+      controls.enabled=false;
+      document.body.dataset.speed='';
+      return ()=>{
+        controls.enabled=true;
+        delete document.body.dataset.speed;
+        fly=null;
+        camera.position.copy(back[0]);controls.target.copy(back[1]);
+      };
+    },
+    async facts(){
+      const agent=navigator.userAgent,gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
+      const hints=await navigator.userAgentData?.getHighEntropyValues?.(['model','platformVersion']).catch(()=>null);
+      return {device:deviceName(agent,hints??{}),browser:browserName(agent),
+        graphics:gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER),
+        screen:innerWidth+' × '+innerHeight+', digambar '+canvas.width+' × '+canvas.height+' piksel',saving:eco};
+    }
+  });
+  $('speedTest').onclick=()=>speedTest.start();
   // A game sets its own traffic and weather and gives the old ones back.
   function conditions({weather,density:cars,time}){
     const old=[state.weather,density,minutes,state.clock],pick=mode=>document.querySelector('#weather [data-mode="'+mode+'"]').click();
@@ -1696,6 +1728,7 @@ function loop(now, first=false) {
   const day=updateDay(state.day,minutes,transit.data.holidays,time);
   transit.setClock(minutes,state.day,state.clock==='live',time);
   const lens=explore.update(dt);
+  speedTest?.frame(ms,now);
   helicopter.update(dt);
   if(!fly?.aircraft)cgk.release();
   cgk.update(controls.target,minutes,time,fly?.strip||games?.mode==='pilot');

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, round } from '../kawasan/bogor.js';
 
 const group='Malang dan Kediri',pi=Math.PI,sides=[-1,1];
 const ivory=0xf4e8cb,trim=0xfff5e0,stone=0x817c70,shadow=0x48423c,wood=0x663c26,
@@ -275,14 +275,8 @@ function penataran(k){
 function dam(k){
   const {box,beam,detail}=k;
   // Local X follows the service road. The reservoir lies on the positive Z side.
-  const crest=[[-385,56],[-300,99],[-183,105],[-76,166],[35,158],[170,120],[242,72],[383,16]];
-  for(let i=1;i<crest.length;i++){
-    const [a,u]=crest[i-1],[b,v]=crest[i];
-    facet(k,i%2?0x72934b:0x79994d,[[a,12,-5],[b,12,-5],[b,.18,-v],[a,.18,-u]]);
-    facet(k,0x9f9987,[[a,12,5],[b,12,5],[b,.2,18],[a,.2,18]]);
-    for(const t of [.33,.66])beam(stone,[a,12-11.8*t,-5-t*(u-5)],[b,12-11.8*t,-5-t*(v-5)],1.3);
-  }
-  box(steel,0,11.6,0,770,.8,10);
+  embankment(k,{from:-400,to:400,top:12,width:10,
+    up:{run:2.2,colors:[0x72934b,0x79994d,0x6b8b46]},down:{run:2,colors:[0x9f9987,0xaaa391]},road:steel});
   for(const s of sides)box(trim,0,12.42,s*4.8,770,1,.34);
   for(const x of [-370,370]){
     box(ivory,x,15,0,11,6,9);
@@ -305,5 +299,5 @@ export const rows=[
   {group,id:'dhoho',name:'Bandara Dhoho',alias:['Bandar Udara Internasional Dhoho Kediri'],kind:'transit',h:28,parts:['apronDhoho','runwayDhoho'],draw:airport,view:{zoom:284,bearing:333,pitch:22,scaled:false}},
   {group,id:'makamSoekarno',name:'Makam Soekarno',alias:['Makam Bung Karno'],kind:'culture',h:14,draw:mausoleum,view:{zoom:52,bearing:310,pitch:28,scaled:false}},
   {group,id:'penataran',name:'Candi Penataran',alias:['Candi Panataran'],kind:'culture',h:12,draw:penataran,view:{zoom:178,bearing:328,pitch:37,scaled:false}},
-  {group,id:'sutami',name:'Bendungan Sutami',alias:['Bendungan Karangkates'],kind:'landmark',h:24,pad:105,draw:dam,view:{zoom:646,bearing:185,pitch:36,scaled:false}}
+  {group,id:'sutami',base:267,name:'Bendungan Sutami',alias:['Bendungan Karangkates'],kind:'landmark',h:24,pad:105,draw:dam,view:{zoom:646,bearing:185,pitch:36,scaled:false}}
 ];

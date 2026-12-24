@@ -205,10 +205,12 @@ test('Argo Wilis runs continuously from Bandung over Cirahong to Banjar',()=>{
     previous=distance;
   }
   assert.equal(previous,banjar.at);
-  for(const [time,east,north,y] of [[31232,117480,-96510,1.53],[38057,164030.84,-128085.49,9.53]]){
+  for(const [time,east,north,y] of [[31232,117480,-96510,1.53],[38057,164030.84,-128085.49,null]]){
     const {x,n}=samplePath(run.path,tripPosition(run,time).distance,{});
     assert.ok(Math.hypot(x-east,n-north)<12);
-    assert.equal(elevation(route,x,n),y);
+    // The bridge keeps the rails level, 36 m above the river.
+    if(y===null)assert.ok(Math.abs(elevation(route,x,n)-37.5)<1.5);
+    else assert.equal(elevation(route,x,n),y);
   }
 });
 
