@@ -10,7 +10,8 @@ from region_tiles import meters
 
 RAW = Path('raw/bandung')
 NAMES = {'Kota Bandung':'Kota Bandung','Kota Cimahi':'Kota Cimahi','Bandung':'Kab. Bandung',
-         'Bandung Barat':'Kab. Bandung Barat','Karawang':'Kab. Karawang','Purwakarta':'Kab. Purwakarta'}
+         'Bandung Barat':'Kab. Bandung Barat','Karawang':'Kab. Karawang','Purwakarta':'Kab. Purwakarta',
+         'Cianjur':'Kab. Cianjur','Subang':'Kab. Subang'}
 
 
 def tracks():

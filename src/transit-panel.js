@@ -75,7 +75,8 @@ export function setupTransitPanel(transit,move,vista) {
     displayed=null;
     summary.textContent='';
     find.disabled=false;
-    info.textContent=route?.mode==='kai'?'KA jarak jauh memakai waktu simulasi.':
+    info.textContent=route&&!route.runs.length?'KA jarak jauh memakai waktu simulasi.':
+      route?.id==='kai:bandung'?'Jadwal Gapeka 1 Februari 2025, 38 perjalanan sehari. Posisi bukan data GPS.':
       'Simulasi jadwal WIB untuk KRL, MRT, LRT, Whoosh dan 14 koridor TransJakarta. Posisi bukan data GPS.';
     $('routeDestination').textContent='';
     reverse.hidden=$('findVehicle').hidden=!route;

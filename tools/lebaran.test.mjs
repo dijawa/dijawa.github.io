@@ -35,7 +35,7 @@ test('seasonal events switch themselves on and leave manual choices alone',t=>{
     return {children:[],style:{setProperty(){}},offsetWidth:150,classList:{toggle(k){return classes.delete(k)?false:!!classes.add(k);}},
       append(...n){this.children.push(...n);},querySelector(){return null;},insertAdjacentHTML(){},setAttribute(){},remove(){}};
   };
-  const parts={demoSites:element(),otherSites:element(),layers:{click(){}}},now=Date.now;
+  const parts={demoSites:element(),otherSites:element(),eventMenu:{click(){}}},now=Date.now;
   globalThis.document={body:element(),getElementById:id=>parts[id],createElement:element};
   t.after(()=>{delete globalThis.document;Date.now=now;});
   const events=setupEvents(new THREE.Scene(),()=>{});

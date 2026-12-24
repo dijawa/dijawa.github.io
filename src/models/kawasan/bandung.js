@@ -36,6 +36,25 @@ export const plans={
   padalarangHall:[73177.8,73051.4,-0.7484,127.2,49.8,11,[[-63.6,24.9,-63.6,-24.9,63.6,-24.9,62.8,24.9]]],
   tegalluarHall:[97400.6,86544.6,0.5038,169.8,63.4,5,[[84.6,-31.7,84.9,31.7,-84.6,31.7,-84.9,-31.7]]],
   halimHall:[5615.6,7171.3,0.2279,65.9,34.5,5,[[-33.0,17.2,-32.9,-17.2,32.3,-17.2,33.0,1.1,0.6,17.2]]],
+  sabuga:[85590.7,77942.1,-0.9441,158.7,141.1,5,[[-62.5,63.0,-52.2,70.5,-42.7,58.3,-17.6,69.3,-7.8,70.5,6.3,70.5,23.1,66.6,39.0,58.0,45.9,52.1,51.6,45.1,61.7,52.0,68.8,51.5,75.9,46.9,78.3,44.2,79.4,40.0,77.6,31.7,74.8,27.7,76.9,25.0,70.3,20.4,67.0,26.5,59.3,35.4,9.3,-2.9,9.2,-7.0,5.8,-12.0,12.3,-21.1,15.4,-19.1,21.3,-27.0,11.5,-34.5,5.8,-26.8,8.0,-24.9,0.3,-15.1,-7.9,-18.5,-11.4,-16.6,-59.7,-53.1,-55.0,-60.1,-68.9,-70.5,-75.2,-65.8,-77.4,-59.3,-75.9,-50.1,-67.9,-42.9,-74.3,-31.2,-78.1,-18.4,-79.4,-2.5,-78.4,9.4,-75.2,22.4,-66.7,36.6,-53.6,49.8]]],
+  pvj:[84211.9,78241.3,-1.5399,424.5,169.0,5,[[104.5,-84.3,-61.8,-78.6,-61.0,-25.1,-127.7,-24.2,-127.1,5.1,-161.1,-17.4,-169.7,-5.3,-212.2,28.1,-175.4,80.7,-154.9,84.5,-149.7,79.8,-151.8,74.1,-144.3,70.0,-119.9,68.7,-45.9,74.8,-1.5,75.0,14.5,71.8,31.4,71.8,49.4,73.4,68.9,80.3,97.9,83.0,206.6,84.5,206.2,44.9,212.2,44.7,210.8,-38.9,186.9,-38.0,185.0,-84.5]]],
+  ciwalk:[85232.0,78803.5,1.2204,314.1,182.7,5,[[-157.0,-85.3,-138.3,-23.9,-128.8,-21.9,-119.9,9.2,-111.0,28.4,-40.8,42.0,-42.8,59.1,23.4,68.3,66.1,80.2,82.5,91.4,88.2,91.1,95.3,85.1,136.0,26.6,147.4,6.6,157.0,-28.2,150.0,-43.8,149.1,-59.9,150.5,-91.4,91.4,-67.1,83.6,-59.6,27.0,-35.3,11.2,-38.4,-37.5,-60.5,-139.5,-91.4]]],
+  bip:[85905.5,80406.0,-1.5627,160.6,121.0,5,[[72.5,60.5,72.9,0.9,80.3,0.8,80.3,-20.8,64.5,-21.2,64.6,-54.7,60.0,-54.7,49.2,-60.3,44.2,-59.9,39.3,-58.0,35.3,-54.8,29.2,-55.3,24.2,-60.5,6.7,-51.5,8.5,-48.1,1.4,-48.2,-60.4,-25.4,-60.6,-22.4,-65.3,-22.8,-64.1,12.6,-73.5,12.8,-73.2,40.8,-80.3,41.7,-79.9,60.5]]],
+  paskal:[84013.6,81161.9,-0.1098,212.2,130.4,5,[[106.1,-60.0,18.1,-61.2,18.1,-64.9,9.8,-65.2,5.8,-65.2,5.8,-61.5,-102.5,-65.2,-102.7,-40.5,-97.7,-40.9,-97.1,20.1,-106.1,46.0,-105.5,54.7,-99.9,54.6,-99.2,65.2,-78.5,63.9,-58.2,52.2,-20.8,57.8,23.0,55.3,90.4,45.3,105.0,38.6,104.7,3.8]]],
+  katedral:[85830.6,81096.8,-0.0781,53.9,22.7,5,[[-20.0,11.3,22.2,11.3,22.2,4.8,26.8,1.7,27.0,-3.1,24.1,-6.5,10.9,-6.5,10.9,-11.3,-26.9,-11.3,-27.0,6.2,-20.0,6.2]]],
+  biBandung:[85709.1,81086.1,-0.3465,107.9,79.7,5,[[7.3,8.0,18.4,39.8,52.5,27.9,41.3,-4.3,35.6,-2.3,33.9,-7.1,53.9,-14.2,44.9,-39.8,19.2,-30.8,17.6,-35.6,5.6,-31.4,7.0,-27.2,-16.2,-19.1,-20.0,-30.1,-29.4,-26.8,-34.0,-39.8,-53.9,-32.9,-49.5,-20.1,-52.5,-19.1,-50.6,-13.8,-52.2,-13.3,-49.3,-4.9,-48.0,-5.3,-45.9,0.6,-43.9,-0.2,-39.1,13.4,-18.6,6.3,-13.3,21.4,2.8,15.8,-1.3,4.1,12.1,-0.7,14.3,5.5]]],
+  pasarBaru:[85060.9,81392.9,-0.0942,120.6,101.0,5,[[-60.3,-50.5,-48.6,47.1,-36.7,50.5,-37.6,30.4,40.3,50.5,42.9,40.9,58.5,39.4,60.3,-50.5]]],
+  siliwangi:[86810.3,80608.3,1.3377,204.1,148.1,5,[[76.3,-57.0,68.4,-60.3,50.2,-63.6,50.2,-65.8,24.7,-66.2,24.7,-73.8,-21.7,-74.1,-21.7,-67.9,-49.3,-68.2,-49.4,-64.6,-55.5,-64.5,-67.0,-62.2,-73.8,-59.7,-82.5,-54.3,-88.5,-48.3,-97.8,-29.4,-100.7,-16.4,-102.1,-5.4,-100.9,8.4,-98.7,22.2,-93.7,35.0,-87.7,43.8,-75.7,54.7,-67.2,59.9,-46.8,67.4,-46.8,74.1,46.7,74.1,46.7,66.7,66.2,61.9,80.0,55.4,88.1,47.1,97.1,33.1,100.8,20.8,102.1,4.4,101.5,-11.4,98.5,-27.8,94.9,-37.2,84.0,-51.1]]],
+  unpadHukum:[86547.0,79919.6,1.0772,120.8,52.9,5,[[-60.4,-15.6,-39.3,25.1,-5.8,6.8,5.8,26.5,25.7,20.2,46.9,20.4,55.6,19.0,60.4,-20.1,17.8,-26.5,-16.7,-26.5,-40.7,-22.1]]],
+  tult:[87759.4,87078.2,-0.5854,64.1,63.8,5,[[-21.0,24.5,-12.7,29.5,-3.3,31.9,6.5,31.4,15.6,28.0,23.4,22.0,29.0,14.0,32.0,4.7,32.0,-5.0,29.2,-14.3,23.7,-22.3,15.4,-28.6,5.5,-31.9,-4.9,-31.9,-14.9,-28.6,-23.2,-22.3,-29.2,-13.6,-32.0,-3.6,-31.5,6.9,-27.7,16.5]]],
+  telkomHall:[88078.8,87373.8,0.9197,91.2,64.1,5,[[-12.9,-26.4,-42.8,-14.1,-45.6,-5.8,-45.5,0.3,-41.6,10.1,-36.7,16.1,-9.6,28.8,40.0,32.0,43.6,19.8,45.6,3.4,45.6,-10.6,43.8,-22.0,39.6,-32.0,9.5,-30.8]]],
+  ikeaBdg:[69847,75801,0,162,112,5,[[-81,-56,81,-56,81,56,-81,56]]],
+  royale:[85829.5,81215.8,-0.1244,82.3,80.5,5,[[-38.5,-38.2,-40.7,-35.3,-41.1,-26.0,-35.6,-8.2,-1.2,-8.4,-1.2,-10.4,15.3,-10.6,15.7,19.0,18.1,19.2,15.5,37.5,24.2,40.2,26.3,35.0,37.6,32.6,41.1,17.8,38.9,17.4,38.0,-34.2,32.2,-34.0,32.6,-40.2,-34.2,-40.2]]],
+  gasibu:[86721.8,79486.8,-1.5576,148.5,68.9,5,[[-72.8,12.6,-66.3,23.0,-60.9,28.3,-46.8,34.4,44.1,34.4,55.2,31.2,60.7,28.2,65.1,24.7,69.9,18.4,72.2,12.5,73.3,6.6,74.2,-6.0,71.9,-13.9,68.2,-19.7,63.9,-24.8,51.9,-33.2,44.2,-34.4,-48.6,-32.5,-58.3,-28.0,-67.3,-19.2,-70.9,-13.1,-73.2,-7.1,-74.2,6.4]]],
+  bragaPermai:[85702.1,81376.4,0.2666,26.2,15.7,5,[[-13.1,-7.8,-13.0,7.8,13.1,7.8,13.0,-7.8]]],
+  farmhouse:[85285.0,71960.0,-0.6482,32.1,23.4,5,[[-15.9,-11.7,-16.1,11.7,15.9,11.7,16.1,-11.7]]],
+  citylink:[83146.6,82733.7,-0.2596,185.3,113.3,5,[[-92.6,-55.5,-88.5,50.2,-86.1,50.1,-85.7,55.8,27.4,56.7,79.8,55.9,91.5,54.0,92.6,28.5,91.7,-11.1,77.6,-22.2,81.9,-25.6,83.7,-31.3,82.0,-36.6,79.9,-38.7,74.6,-40.7,69.0,-39.4,66.8,-37.5,46.6,-56.7,-84.2,-56.7]]],
+  istanaPlaza:[84307.0,80103.4,0.0447,111.4,101.6,5,[[-18.4,-31.6,-45.7,-31.2,-45.7,-21.2,-55.7,-21.2,-55.7,9.7,-49.5,9.7,-48.5,50.6,-30.0,50.8,-29.9,45.7,16.0,45.2,16.8,19.0,53.9,19.7,53.6,6.7,55.7,-11.7,55.7,-21.0,52.9,-36.3,49.9,-42.3,31.3,-42.4,31.3,-47.7,-11.0,-47.7,-11.0,-50.8,-17.1,-50.8,-17.1,-47.7,-18.4,-47.7]]]
 };
 Object.assign(footprints,plans);
 
@@ -469,6 +488,188 @@ function tegalluar(k,p){platforms(k,462,0,14);canopies(k,460,20);hall(k,p,'tegal
 // Glass bridge from the hall to the platforms.
 function link(k,p,id){const [x,z]=footprints[id],[u,v]=local(p,x,z);k.beam(0x7fa3b0,[u,rail+3.4,v],[u,rail+3.4,Math.sign(v)*9],5);}
 
+// A plain block at a place of the world, with rows of windows.
+function block(k,p,x,z,w,l,h,{y=0,yaw=p.angle,wall=white,roof=0xaeb1ab,bay=5,floor=4.6,color=pane}={}){
+  const f=spot(p,x,z,yaw),path=slab(f,w,l);
+  mass(k,path,y,y+h,{style:'plain',wall,roof,parapet:.9});
+  walls(path,(a,b,len,u,v,t)=>{
+    if(len<6)return;
+    const n=Math.max(1,Math.round(len/(k.detail?bay:bay*2.4))),levels=Math.max(1,Math.floor((h-1.4)/floor));
+    for(let i=0;i<levels;i++)row(k,wallAt(u,v,t,len),n,y+1.2+i*floor,(len/n)*.62,floor*.52,{color,step:(len-1.6)/n});
+  });
+  return f;
+}
+const wallAt=wall;
+const vault=(k,p,x,z,w,l,y,rise,color,yaw=p.angle)=>{const [u,v]=local(p,x,z);k.shape(barrel,color,u,y,v,w,rise*2,l,yaw-p.angle);};
+
+// Sabuga: half a disc in the slope with a white vaulted spine.
+function sabuga(k,p){
+  const f=spot(p,85597,77942,pi/2),n=k.detail?24:10,q=(r,a,y)=>{const [u,v]=at(f,r*Math.cos(a),-r*Math.sin(a));return [u,y,v];};
+  // Looking along the world: u of the frame runs north, -v is west.
+  const rings=[[20,17],[52,13],[52,11],[66,8.4],[66,7],[77,5.5],[77,0]];
+  for(let i=0;i<n;i++)for(let j=0;j+1<rings.length;j++){
+    const a=i*pi/n,b=(i+1)*pi/n,[r,y]=rings[j],[t,h]=rings[j+1];
+    const face=[q(r,a,y),q(r,b,y),q(t,b,h),q(t,a,h)],m=q(1,(a+b)/2,0),o=[m[0]-f.x,r===t?0:3,m[2]-f.z];
+    facet(k,r===t?0xd9d6cb:j===0?0xaaa89d:0xbab7aa,face,o);
+  }
+  block(k,p,85605,77940,150,16,13,{yaw:pi/2,roof:0x8d8f86});
+  block(k,p,85604,77941,30,20,20,{yaw:pi/2,roof:0xf1f0ea});
+  const [u,v]=local(p,85562,77942);k.box(0xeeece4,u,9,v,.1,.1,.1);
+  const g=spot(p,85562,77942,0),path=slab(g,78,24);
+  mass(k,path,0,14,{style:'curtain',glass:0x5c7580,wall:white,trim:0xe9e7df,floor:7,bay:6,roof:0xf4f3ee,parapet:0});
+  vault(k,p,85562,77942,80,26,14,4,0xf6f5f0,0);
+  sign(k,{x:at(g,-39,0)[0],z:at(g,-39,0)[1],yaw:g.yaw-pi/2,len:24},'SABUGA',10.6,2.2,'#2d4f63',.6);
+}
+// Paris Van Java: a hall, a covered shopping street and a garden.
+function pvj(k,p){
+  block(k,p,84176,78107,92,118,20,{yaw:-.35,wall:0xe9dcc3,roof:0xb9bcb8});
+  block(k,p,84180,78066,60,50,25,{yaw:-.6,wall:0xd9c39d,roof:0x9ea3a2});
+  for(const x of [84189,84212]){block(k,p,x,78258,20,142,11,{yaw:0,wall:0xefe5d0,roof:0x8d9290});vault(k,p,x,78258,142,20,11.4,4,x<84200?0x8c9291:0xb7bbb8,pi/2);}
+  block(k,p,84179,78404,58,44,11,{yaw:.05,wall:0xe9dcc3});vault(k,p,84179,78404,58,44,11.4,6,0xf1f0ea,.05);
+  block(k,p,84268,78384,40,84,26,{yaw:0,wall:0xf2ecdd,roof:0xb7a27c});
+  trees(k,spot(p,84240,78240,-pi/2),12,14,0,12);trees(k,spot(p,84180,78355,0),5,13,0,10);
+  sign(k,wall(...at(spot(p,84288.4,78384,pi/2),0,0),spot(p,0,0,pi/2).yaw,80),'PARIS VAN JAVA',20.5,3.4,'#7c2d3a',.6);
+}
+// Cihampelas Walk: shops around a garden street and round pavilions in the south.
+function ciwalk(k,p){
+  block(k,p,85241,78672,82,62,18,{yaw:-.12,wall:0xe6e1d4,roof:0xcfc9ba});
+  block(k,p,85312,78757,44,100,17,{yaw:.1,wall:0xdcd2ba,roof:0xd3c7b0});
+  block(k,p,85220,78754,13,92,11,{yaw:.02,wall:0xefe9dc,roof:0x85898a});
+  block(k,p,85258,78750,26,62,8,{yaw:.02,wall:0xf3efe5});vault(k,p,85258,78750,64,30,8.4,4,0xf4f3ef,pi/2+.02);
+  for(const [x,z,r,h] of [[85212,78856,21,11],[85250,78842,20,13],[85195,78896,20,12]]){
+    const [u,v]=local(p,x,z);
+    k.shape(drum,0xf1eee6,u,h/2,v,r*2,h,r*2);k.shape(drum,0x46606b,u,h*.55,v,r*2+.3,h*.45,r*2+.3);k.shape(drum,0xf7f6f1,u,h+.4,v,r*2.16,.9,r*2.16);k.shape(dome,0xc9d6d9,u,h+.8,v,r*1.2,r*.7,r*1.2);
+  }
+  trees(k,spot(p,85195,78825,-.9),7,14,0,12);trees(k,spot(p,85284,78760,pi/2),7,10,0,11);
+  const f=spot(p,85178,78905,-pi/2);sign(k,{x:at(f,0,4)[0],z:at(f,0,4)[1],yaw:f.yaw,len:36},'CIWALK',8,3.4,'#c1452e',1.2);
+}
+// Malls that fill their plot: a stepped box with light bands and a name.
+function mall(k,p,h,{wall:c=0xe7e2d6,band=0xb8452f,roof=0xa9aaa3}={}){
+  mass(k,p.path,0,h,{style:'plain',wall:c,roof,parapet:1.6});
+  walls(p.path,(a,b,len,x,z,yaw)=>{
+    if(len<9)return;
+    const f=k.frame(x,z,yaw),n=Math.max(1,Math.round(len/(k.detail?9:24)));
+    f(0x4a6875,0,3,.12,len-1,4.6,.3);f(band,0,6.6,.3,len+.2,.9,.6);f(band,0,h-1.4,.3,len+.3,1.2,.6);
+    for(let i=0;i<n;i++)f(0x6d8a95,((i+.5)/n-.5)*(len-2),h*.62,.12,len/n*.5,h*.28,.25);
+  });
+}
+function bip(k,p){
+  mall(k,p,26,{wall:0xeceae3,band:0x2a63a8});
+  vault(k,p,85850,80424,118,21,26,8,0x3f7fc4,pi/2);
+  const c=spot(p,85912,80386,0),t=at(c,0,0);
+  k.frame(t[0],t[1],c.yaw)(0x3f7a56,0,26.5,0,35,.6,36);for(const u of [-8,8])k.frame(...at(c,u,0),c.yaw)(0x3a62a0,0,26.9,0,11,.3,24);
+  block(k,p,85925,80428,30,22,4,{y:26,yaw:0,wall:0xe6dcc8});block(k,p,85890,80445,18,40,5,{y:26,yaw:0,roof:0xd8cfb9});
+  const w=spot(p,85842,80400,-pi/2);sign(k,{x:w.x,z:w.z,yaw:w.yaw,len:90},'BANDUNG INDAH PLAZA',18,4,'#234f8c',1.6);
+}
+function paskal(k,p){
+  mall(k,p,27,{wall:0xdedfdb,band:0x333a3d,roof:0x9da19d});
+  block(k,p,83992,81130,112,34,6,{y:27,roof:0x9aa09f,wall:0xcfd2cd});block(k,p,84062,81126,52,26,7,{y:27,roof:0xeef0ec});
+  block(k,p,83967,81192,48,36,8,{y:27,roof:0xa6a69a});block(k,p,84058,81170,60,24,6,{y:27,roof:0x7f8684});
+  const c=spot(p,84035,81203);k.frame(c.x,c.z,c.yaw)(0xc4281f,0,28.2,0,74,2.2,20);for(let i=0;i<6;i++)k.frame(...at(c,(i-2.5)*12,0),c.yaw)(0xe24a38,0,29.6,0,3,.8,20);
+  const f=spot(p,83905,81160,p.angle-pi/2);sign(k,{x:f.x,z:f.z,yaw:f.yaw,len:80},'23 PASKAL',18,5,'#23282b',2);
+}
+const mallAt=(name,x,z,turn,color,opt,h=24)=>(k,p)=>{mall(k,p,h,opt);const f=spot(p,x,z,turn);sign(k,{x:f.x,z:f.z,yaw:f.yaw,len:90},name,h-7,4,color,1.6);};
+// St Peter's Cathedral, 1922: white Neo-Gothic with a slender steeple.
+function katedral(k,p){
+  const d=k.detail,w=0xf6f4ee,tile=0x6d5648;
+  k.box(w,-2,6,0,46,12,11);k.box(w,-2,3.4,0,42,6.8,19);
+  k.shape(gable,tile,-2,12,0,47,7.4,12.4);
+  for(const s of [-1,1])for(let i=0;i<(d?8:3);i++){const u=-22+(i+.5)*42/(d?8:3);k.box(w,u+2.6,5.6,s*9.8,1,11,1.4);k.frame(u,s*9.5,s>0?0:pi)(pane,0,3.6,.1,1.8,4.6,.2);k.frame(u,s*5.5,s>0?0:pi)(pane,0,9.6,.1,1.5,3,.2);k.shape(spire,w,u+2.6,12,s*9.8,1.3,2.2,1.3);}
+  k.box(w,8,6,0,9,12,23);k.shape(gable,tile,8,12,0,24,6.6,10,pi/2);
+  // West front with its rose window and pinnacles.
+  k.frame(-25,0,-pi/2)(w,0,8,.2,13,16,1.6);k.frame(-25,0,-pi/2)(pane,0,11,1.1,4,4,.2);k.frame(-25,0,-pi/2)(0x5a4332,0,2.6,1.1,3,5,.2);
+  for(const s of [-1,1]){k.box(w,-25,9.5,s*6.2,2.4,19,2.4);k.shape(spire,w,-25,21.6,s*6.2,2.6,5.6,2.6);}
+  // Steeple over the crossing.
+  k.box(w,8,16,-8,5.6,32,5.6);k.shape(spire,0x596267,8,39,-8,6,15,6);k.box(0xd8b74e,8,47.6,-8,.25,3,.25);k.box(0xd8b74e,8,48,-8,1.4,.25,.25);
+  for(const s of [-1,1])for(const t of [-1,1])k.shape(spire,w,8+s*2.6,34,-8+t*2.6,1.2,4,1.2);
+}
+// Bank Indonesia: the Javasche Bank of 1918 beside the later office.
+function bankIndonesia(k,p){
+  const west=block(k,p,85679,81062,48,21,13,{yaw:pi/2,wall:0xf7f5ee,roof:0xb0563b,floor:6});
+  hipped(k,west.x,west.z,50,23,13,7,0xa8492f,{yaw:west.yaw});k.shape(drum,0xf7f5ee,west.x,20,west.z,4,4,4);k.shape(dome,0x7f8d8b,west.x,22,west.z,4,4,4);
+  const main=block(k,p,85726,81078,68,30,31,{yaw:0,wall:0xf4f3ee,roof:0xd8d9d3,floor:3.7});
+  hipped(k,main.x,main.z,70,32,31.6,6,0x85756a,{yaw:main.yaw});
+  const south=block(k,p,85731,81112,36,30,9,{yaw:0,wall:0xeeebe2,roof:0x3a3b3d});hipped(k,south.x,south.z,38,32,9,7,0x343537,{yaw:south.yaw});
+  const f=spot(p,85726,81062,pi);sign(k,{x:f.x,z:f.z,yaw:f.yaw,len:60},'BANK INDONESIA',27.4,2.2,'#1f3f73',.8);
+}
+function pasarBaru(k,p){
+  mall(k,p,32,{wall:0xeadfc8,band:0xb23a2c,roof:0x8f8c82});
+  const red=0xb4452f;
+  for(const [x,z,w,l] of [[85075,81350,84,14],[85102,81400,16,84],[85068,81410,42,22]]){const f=spot(p,x,z);k.box&&mass(k,slab(f,w,l),32,37,{style:'plain',wall:0xf1ead9,roof:red,parapet:0});hipped(k,f.x,f.z,w+2,l+2,37,4.4,red,{yaw:f.yaw});}
+  block(k,p,85108,81438,17,26,58,{wall:0xf2efe6,floor:3.6,bay:4});
+  const f=spot(p,85120.5,81385,p.angle+pi/2);sign(k,{x:f.x,z:f.z,yaw:f.yaw,len:70},'PASAR BARU',24,4.6,'#a32c20',1.4);
+}
+// Stadion Siliwangi: open terraces around the track, one covered stand.
+function siliwangi(k,p){
+  const n=k.detail?56:28,belt=(color,a,b,y,c,e,h,up)=>{const g=oval(a,b,n),o=oval(c,e,n);for(let i=0;i<n;i++){const j=(i+1)%n;facet(k,color,[[g[i][0],y,g[i][1]],[g[j][0],y,g[j][1]],[o[j][0],h,o[j][1]],[o[i][0],h,o[i][1]]],up?[0,1,0]:[g[i][0],0,g[i][1]]);}};
+  for(let i=0;i<4;i++){const t=i*3.6;belt(i%2?0xd9d3b8:0xc9c3a6,86+t,58+t,1+i*1.7,86+t+3.6,58+t+3.6,1+(i+1)*1.7,true);}
+  belt(0xb5b19c,100.4,72.4,0,100.4,72.4,7.8);
+  mass(k,vec(oval(85,57,n)),0,.5,{style:'plain',wall:0x7a4a3c,roof:0x84503f,parapet:0});
+  k.box(0x3f7a3a,0,.6,0,108,.3,70);for(let i=0;i<6;i++)k.box(0x4b8a42,-45+i*18,.7,0,9,.2,68);
+  for(const [x,z,w,l] of [[0,33,104,.4],[0,-33,104,.4],[52,0,.4,66],[-52,0,.4,66],[0,0,.4,66]])k.box(white,x,.86,z,w,.1,l);
+  const f=spot(p,86754,80592),side=Math.sign(f.z);
+  k.box(0xdcd9cd,0,5,side*68,76,10,9);facet(k,0x8fa6b8,[[-40,15,side*56],[40,15,side*56],[40,17.6,side*74],[-40,17.6,side*74]]);
+  for(let i=0;i<=8;i++)k.box(0xe3e3dc,(i-4)*9.6,8.6,side*71,.7,17,.7);
+}
+// Faculty of Law of Padjadjaran University on Dipati Ukur.
+function unpad(k,p){
+  for(const [x,z,w,l,t,h] of [[86561,79890,34,28,-.45,13],[86552,79912,28,30,-.45,11],[86536,79944,26,42,0,10]]){
+    const f=block(k,p,x,z,w,l,h,{yaw:t,wall:0xf1ecdf,roof:0x7a4a39});hipped(k,f.x,f.z,w+3,l+3,h,6.4,0x75402f,{yaw:f.yaw,over:1});
+  }
+  trees(k,spot(p,86520,79905,1.1),5,15,0,11);
+  const f=spot(p,86536,79965.4,0);sign(k,{x:f.x,z:f.z,yaw:f.yaw,len:26},'UNIVERSITAS PADJADJARAN',7.6,1.3,'#23406e',.4);
+}
+// Telkom University: the round Landmark Tower and the shell of the hall.
+function tult(k,p){
+  const ring=r=>vec(Array.from({length:36},(_,i)=>[r*Math.cos(i*pi/18),r*Math.sin(i*pi/18)]));
+  mass(k,ring(31),0,9,{style:'band',wall:white,glass:0x33505c,roof:0xd9dad4});
+  mass(k,ring(27),9,82,{style:'band',wall:0xe9eceb,glass:0x27424e,trim:0xf7f8f6,floor:3.8,bay:4,roof:0xbfc3c0,parapet:1.6});
+  // Two red ribbons climb around it.
+  if(k.detail)for(const c of [0,pi])for(let i=0;i<26;i++){const a=c+i*.12,y=9+i*2.8,q=(t,h)=>[27.7*Math.cos(t),h,27.7*Math.sin(t)];facet(k,0xb6252a,[q(a,y),q(a+.12,y+2.8),q(a+.12,y+7),q(a,y+4.2)],[Math.cos(a),0,Math.sin(a)]);}
+  k.shape(drum,0xf4f5f2,0,86,0,38,8,38);k.shape(drum,0x33505c,0,86,0,38.4,3,38.4);k.shape(drum,0xf4f5f2,0,92,0,16,5,16);
+}
+function telkomHall(k,p){
+  mass(k,p.path,0,8,{style:'curtain',glass:0x4a6d7a,wall:white,trim:0xe6e6df,floor:4,bay:5,roof:0xe9e5d8,parapet:0});
+  // Ribs run from one tip and spread like a leaf.
+  const r=p.path.map(v=>[v.x,v.y]),top=17,m=r.length;
+  for(let i=0;i<m;i++){const [a,b]=[r[i],r[(i+1)%m]];facet(k,i%2?0xf1ecdd:0xe2dac6,[[a[0],8,a[1]],[b[0],8,b[1]],[b[0]*.5,top-2,b[1]*.5],[a[0]*.5,top-2,a[1]*.5]]);facet(k,i%2?0xe9e3d2:0xf4f0e4,[[a[0]*.5,top-2,a[1]*.5],[b[0]*.5,top-2,b[1]*.5],[0,top,0]]);k.beam(0xffffff,[a[0],8.2,a[1]],[a[0]*.5,top-1.8,a[1]*.5],.7);}
+}
+// IKEA Kota Baru Parahyangan.
+function ikea(k,p){
+  const blue=0x0f5aa6,yellow=0xf6cf1f;
+  mass(k,p.path,0,14,{style:'plain',wall:blue,roof:0xeceeec,parapet:1.4});
+  k.box(yellow,0,14.6,56.3,163,.8,.5);k.box(blue,-10,6,66,80,12,20);k.box(0xf1f2ef,-10,12.2,66,81,.5,21);
+  k.box(0x86a5b2,-10,3.4,76.2,60,6,.3);
+  for(const f of [wall(-10,76.3,0,80),wall(-81.2,0,-pi/2,112),wall(81.2,0,pi/2,112)]){k.frame(f.x,f.z,f.yaw)(yellow,0,8.6,.2,26,6.4,.3);sign(k,f,'IKEA',8.8,4.6,'#0f5aa6',.6);}
+  if(k.detail)for(let i=0;i<16;i++)k.box(0xb9bfbe,-66+(i%8)*18,15.2,-36+Math.floor(i/8)*40,5,1.6,3);
+}
+function royale(k,p){
+  const path=soft(p.path,3,2);
+  mass(k,path,0,12,{style:'plain',wall:0xe9dfc8,roof:0xb9b19d});
+  mass(k,grow(path,-6),12,70,{style:'band',wall:0xf1e8d4,glass:0x4d6872,trim:0xcfb98c,floor:3.4,bay:3.6,roof:0xb7a98d,parapet:1.6});
+  mass(k,grow(path,-17),70,75,{style:'plain',wall:0xe2d3b3,roof:0x7d5a45,parapet:0});
+}
+// Gasibu: a red running track on the axis of Gedung Sate.
+function gasibu(k){
+  mass(k,vec(oval(74,34,k.detail?48:24)),0,1.1,{style:'plain',wall:0xb0503d,roof:0xb9543f,parapet:0});
+  mass(k,vec(oval(66,26,k.detail?48:24)),1.1,1.3,{style:'plain',wall:0x4c8a3a,roof:0x56913f,parapet:0});
+  k.box(0xd8d2c3,0,1.4,0,9,.2,50);k.box(0xd5dadb,0,7,0,.18,14,.18);k.box(0xd5222a,1.1,13.3,0,2.2,.8,.08);k.box(white,1.1,12.5,0,2.2,.8,.08);
+}
+// Braga Permai, a cafe on Jalan Braga since 1923.
+function braga(k,p){
+  mass(k,p.path,0,8,{style:'plain',wall:0xf6f0df,roof:0x8c4c38,parapet:0});
+  hipped(k,0,0,27.4,17,8,4.2,0x93503a,{over:1});
+  for(const s of [-1,1]){const f=wall(s*13.1,0,s*pi/2,15.7);row(k,f,4,4.8,1.8,2.2,{color:pane,step:3.6});row(k,f,3,.4,3,3.2,{geo:round,color:pane,trim:white,step:4.6});k.frame(f.x,f.z,f.yaw)(0x2f6b4c,0,4.1,1.6,14.6,.3,3.2);sign(k,f,'BRAGA PERMAI',7.4,.9,'#6b2c22',.4);
+    if(k.detail)for(let i=0;i<4;i++){const [u,v]=at(f,(i-1.5)*3.6,4.2);k.shape(cone,i%2?0xd9b35a:0xf2ede0,u,2.6,v,2.6,.9,2.6);k.box(0x7a5a45,u,1.2,v,.14,2.4,.14);}}
+}
+// Farmhouse Lembang: half-timbered gables and a windmill.
+function farmhouse(k,p){
+  k.box(0xf3ead5,0,3.6,0,30,7.2,20);k.shape(gable,0x8c4a35,0,7.2,0,32,7.6,22);
+  for(const s of [-1,1]){for(let i=0;i<7;i++)k.box(0x5b3f2f,(i-3)*4.7,3.6,s*10.1,.4,7.2,.3);k.box(0x5b3f2f,0,3.8,s*10.1,30,.4,.3);row(k,wall(0,s*10.1,s>0?0:pi,30),6,4.4,1.7,1.8,{color:pane,step:4.7});}
+  k.shape(taper,0xefe4cc,22,6.5,-4,7,13,7);k.shape(cone,0x6e4a36,22,14.6,-4,7,3.4,7);
+  for(let i=0;i<4;i++){const a=i*pi/2+.5;k.beam(0xf4efe2,[22,12.4,.2],[22+7*Math.cos(a),12.4+7*Math.sin(a),.2],.7);}
+}
+
 const bdg='Bandung',whoosh='Kereta cepat Whoosh';
 export const stationSites={'whoosh:halim':'whooshHalim','whoosh:karawang':'whooshKarawang','whoosh:padalarang':'whooshPadalarang','whoosh:tegalluar':'whooshTegalluar','bdg:bandung':'stasiunBdg'};
 export const rows=[
@@ -489,6 +690,25 @@ export const rows=[
   {id:'bosscha',group:bdg,name:'Observatorium Bosscha · Lembang',kind:'culture',h:16,draw:bosscha,view:{zoom:62,bearing:28,pitch:24}},
   {id:'pusdai',group:bdg,name:'Pusdai Jawa Barat',kind:'culture',h:42,draw:pusdai,view:{zoom:190,bearing:-150,pitch:36}},
   {id:'pasupati',group:bdg,name:'Jembatan Pasupati',kind:'culture',h:50,pad:80,draw:pasupati,view:{zoom:190,bearing:-10,pitch:24}},
+  {id:'sabuga',group:bdg,name:'Sabuga ITB · Sasana Budaya Ganesha',kind:'culture',h:22,draw:sabuga,view:{zoom:240,bearing:-62,pitch:34}},
+  {id:'pvj',group:bdg,name:'Paris Van Java Mall',kind:'mall',h:32,draw:pvj,view:{zoom:440,bearing:62,pitch:40}},
+  {id:'ciwalk',group:bdg,name:'Cihampelas Walk · Ciwalk',kind:'mall',h:25,draw:ciwalk,view:{zoom:320,bearing:-28,pitch:40}},
+  {id:'bip',group:bdg,name:'Bandung Indah Plaza · BIP',kind:'mall',h:38,draw:bip,view:{zoom:240,bearing:-62,pitch:36}},
+  {id:'paskal23',plan:'paskal',group:bdg,name:'23 Paskal Shopping Center',kind:'mall',h:38,draw:paskal,view:{zoom:300,bearing:-32,pitch:36}},
+  {id:'katedralBdg',plan:'katedral',group:bdg,name:'Katedral Santo Petrus Bandung',kind:'culture',h:51,draw:katedral,view:{zoom:120,bearing:-52,pitch:24}},
+  {id:'biBandung',group:bdg,name:'Bank Indonesia Bandung',kind:'office',h:40,draw:bankIndonesia,view:{zoom:170,bearing:200,pitch:30}},
+  {id:'pasarBaruBdg',plan:'pasarBaru',group:bdg,name:'Pasar Baru Trade Center Bandung',kind:'mall',h:61,draw:pasarBaru,view:{zoom:240,bearing:62,pitch:34}},
+  {id:'siliwangi',group:bdg,name:'Stadion Siliwangi',kind:'culture',h:22,pad:16,draw:siliwangi,view:{zoom:290,bearing:30,pitch:38}},
+  {id:'unpad',plan:'unpadHukum',group:bdg,name:'Universitas Padjadjaran · Dipati Ukur',kind:'campus',h:22,draw:unpad,view:{zoom:150,bearing:-20,pitch:34}},
+  {id:'tult',group:bdg,name:'Telkom University Landmark Tower',kind:'campus',h:97,draw:tult,view:{zoom:230,bearing:30,pitch:24}},
+  {id:'telkomHall',group:bdg,name:'Telkom University Convention Hall',kind:'campus',h:19,draw:telkomHall,view:{zoom:160,bearing:30,pitch:34}},
+  {id:'ikeaBdg',group:bdg,name:'IKEA Kota Baru Parahyangan',kind:'mall',h:18,pad:26,draw:ikea,view:{zoom:260,bearing:18,pitch:32}},
+  {id:'royaleBdg',plan:'royale',group:bdg,name:'El Royale Apartment',kind:'apartments',h:77,draw:royale,view:{zoom:210,bearing:35,pitch:26}},
+  {id:'gasibu',group:bdg,name:'Lapangan Gasibu',kind:'culture',h:15,draw:gasibu,view:{zoom:230,bearing:5,pitch:36}},
+  {id:'bragaPermai',group:bdg,name:'Braga Permai · Jalan Braga',kind:'culture',h:14,pad:8,draw:braga,view:{zoom:75,bearing:80,pitch:32}},
+  {id:'farmhouse',group:bdg,name:'Farmhouse Lembang',kind:'culture',h:21,pad:16,draw:farmhouse,view:{zoom:90,bearing:20,pitch:30}},
+  {id:'citylink',group:bdg,name:'Festival Citylink',kind:'mall',h:27,draw:mallAt('FESTIVAL CITYLINK',83160,82788,-.26,'#a3283a',{wall:0xe8e4da,band:0xa3283a}),view:{zoom:280,bearing:10,pitch:36}},
+  {id:'istanaPlaza',group:bdg,name:'Istana Plaza',kind:'mall',h:27,draw:mallAt('ISTANA PLAZA',84306,80054,pi,'#2b4a86',{wall:0xe6dfcf,band:0x2b4a86}),view:{zoom:220,bearing:190,pitch:36}},
   {id:'whooshHalim',group:whoosh,name:'Stasiun Whoosh Halim',kind:'transit',h:32,parts:['halimHall'],draw:halim,view:{zoom:310,bearing:25,pitch:30}},
   {id:'whooshKarawang',group:whoosh,name:'Stasiun Whoosh Karawang',kind:'transit',h:26,parts:['karawangHall'],draw:karawang,view:{zoom:270,bearing:150,pitch:32}},
   {id:'whooshPadalarang',group:whoosh,name:'Stasiun Whoosh Padalarang',kind:'transit',h:28,parts:['padalarangHall'],draw:padalarang,view:{zoom:260,bearing:-62,pitch:32}},

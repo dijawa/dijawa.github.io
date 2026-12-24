@@ -138,21 +138,23 @@ def write_tiles(dki, blocks, jobs):
     return entries
 
 
-def overview(index):
+# Width, height, west, south and cell. Reaches Bandung. Phones allow textures of
+# at most 4096 pixels, so land further east has a file and a grid of its own.
+GRID = 3952, 3760, -68000, -147000, 48
+
+def overview(index, grid=GRID, name="metro"):
     # Two geographic channels per 40 m cell. The first estimates built-up
     # density, the second distinguishes transport from water around neutral 128.
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
-    # Reaches Bandung. Phones allow textures of at most 4096 pixels.
-    width, height, cell = 3952, 3328, 48
-    x0, y0 = -68000, -127000
+    width, height, x0, y0, cell = grid
     density = np.zeros((height,width), dtype=np.uint16)
     roads = Image.new("L",(width,height))
     lines = Image.new("L",(width,height),128)
     built, draw = ImageDraw.Draw(roads), ImageDraw.Draw(lines)
     def pixels(pts):
         return [((x-x0)/cell,(y-y0)/cell) for x,y in zip(pts[::2],pts[1::2])]
-    buildings, streets, water = core()
+    buildings, streets, water = core() if grid==GRID else ([],[],[])
     for shape,_ in buildings:
         center=shape.centroid
         density[int((-center.y-y0)/cell),int((center.x-x0)/cell)]+=1
@@ -190,7 +192,7 @@ def overview(index):
     index["grid"] = [width,height,x0,y0,cell]
     meta = json.dumps(index,separators=(",",":")).encode()
     blob = struct.pack("<I",len(meta))+meta+mask.tobytes()
-    Path("data/metro.bin.gz").write_bytes(gzip.compress(blob,compresslevel=6,mtime=0))
+    Path(f"data/{name}.bin.gz").write_bytes(gzip.compress(blob,compresslevel=6,mtime=0))
 
 if __name__ == "__main__":
     CACHE.mkdir(exist_ok=True)

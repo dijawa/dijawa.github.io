@@ -1,8 +1,10 @@
 import { view as size } from './view-size.js';
 import { cities } from './landmark-list.js';
 import { ask as confirmed } from './dialog.js';
-import { toast } from './share.js';
-import { icon, label as write } from './icons.js';
+import { shareText, toast } from './share.js';
+import { drawn, icon, label as write } from './icons.js';
+import { badges as medals, createCollection, levelOf } from './koleksi.js';
+import { encodeChallenge, seeded, site, versus } from './challenge.js';
 
 const $=id=>document.getElementById(id);
 const rounds=8;
@@ -55,7 +57,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
   if(!Array.isArray(found.value))found.set([]);
   const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
-  let mode='',current=null,hints=0,album=false,queue=[],score=0,answered=false;
+  let mode='',current=null,hints=0,album=false,queue=[],score=0,answered=false,seed=0,goal=null,roll=Math.random,city='';
 
   const button=(label,action,name='')=>{
     const b=document.createElement('button');
@@ -70,7 +72,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
-  const starts={ojol:'playOjol',masinis:'playMasinis',angkot:'playAngkot',heli:'playHeli',rute:'playRute',harian:'playHarian'};
+  const starts={ojol:'playOjol',masinis:'playMasinis',whoosh:'playWhoosh',busway:'playBusway',pilot:'playPilot',angkot:'playAngkot',heli:'playHeli',rute:'playRute',harian:'playHarian'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
     if(starts[mode]&&next!==mode)arcade.close();
@@ -144,9 +146,59 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     return true;
   }
 
+  // ---------------------------------------------------------- collection
+  const collection=createCollection({places,store,
+    onNew(p,n,all,level){
+      toast(level?cities[p.city]+' '+level+'! '+n+' dari '+all+' landmark':'Koleksi baru: '+p.name+' · '+cities[p.city]+' '+n+' dari '+all);
+      sound('bell');
+      if(mode==='koleksi')drawCollection();
+    },
+    onBadge(b){toast('Lencana baru: '+b.name);sound('win');}
+  });
+  function drawCollection(){
+    const make=(tag,name,...inside)=>{const el=document.createElement(tag);el.className=name;el.append(...inside);return el;};
+    const small=text=>Object.assign(document.createElement('small'),{textContent:text});
+    const title='Koleksi · '+collection.total+' dari '+collection.size;
+    if(city){
+      const {list,n}=collection.city(city);
+      const rows=list.map(p=>{
+        const on=!!collection.rows[p.id],b=button(p.name,()=>move(vista(...raised(p.view,size.w/size.h))),'visit'+(on?' seen':''));
+        icon(b,on?'check':'pin');
+        b.setAttribute('aria-label',p.name+(on?', sudah dikunjungi':', belum dikunjungi'));
+        return b;
+      });
+      return paint(cities[city]+' · '+n+' dari '+list.length,'Ketuk landmark untuk pergi ke sana.',
+        [button('Kembali',()=>{city='';drawCollection();},'main')],rows);
+    }
+    const rows=Object.entries(cities).map(([id,name])=>{
+      const {list,n}=collection.city(id),level=levelOf(n,list.length);
+      const ring=make('b','ring',String(n));
+      ring.style.setProperty('--part',n/list.length*360+'deg');
+      if(level)ring.style.setProperty('--tone',level[2]);
+      const b=make('button','town',ring,make('span','',name,small(level?level[0]+' · '+n+' dari '+list.length:n+' dari '+list.length)));
+      b.onclick=()=>{city=id;drawCollection();};
+      return b;
+    });
+    const won=medals.map(m=>{
+      const [n,all]=m.count(collection.rows,places),row=make('div','stamp medal'+(n>=all?' full':''));
+      const mark=make('b','');mark.innerHTML=drawn(n>=all?'trophy':'star');
+      row.append(mark,make('span','',m.name,small(n>=all?m.text:m.text+' · '+Math.min(n,all)+'/'+all)));
+      return row;
+    });
+    paint(title,'Dekati landmark di peta, lalu diam sebentar untuk mengumpulkannya.',collection.total?[button('Ulang dari awal',async()=>{
+      if(await confirmed({title:'Kosongkan koleksi?',text:collection.total+' landmark dan semua lencana akan dihapus dan tidak bisa dikembalikan.',yes:'Hapus koleksi',danger:true})){collection.clear();drawCollection();}
+    })]:[],[...rows,...won]);
+  }
+
   // ---------------------------------------------------------------- quiz
-  function quiz(){
-    queue=shuffled(places).slice(0,rounds);
+  // The same number asks a friend the same eight questions.
+  function invited(){
+    paint('Tantangan Tebak Tempat',goal?'Skor temanmu '+goal+' dari '+rounds+'. Jawab delapan soal yang sama dan kalahkan skornya.':'Jawab delapan soal yang sama dengan temanmu.',
+      [button('Terima tantangan',()=>quiz(seed),'main'),button('Main bebas',()=>{goal=null;quiz();})]);
+  }
+  function quiz(number=Math.floor(Math.random()*2**32)){
+    seed=number;roll=seeded(seed);
+    queue=shuffled(places,roll).slice(0,rounds);
     score=0;
     ask();
   }
@@ -155,7 +207,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     answered=false;
     move(vista(...raised(current.view,size.w/size.h)));
     const n=rounds-queue.length;
-    const options=question(current,places).map(p=>{
+    const options=question(current,places,roll).map(p=>{
       const b=button(p.name,()=>answer(p,b));
       icon(b,'pin');
       b.dataset.id=p.id;
@@ -183,8 +235,10 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   function finish(){
     const record=score>best.value;
     if(record)best.set(score);
-    paint('Tebak tempat','Nilai kamu '+score+' dari '+rounds+(record?'. Rekor baru!':'. Rekor: '+best.value+'.'),
-      [button('Main lagi',quiz,'main'),button('Selesai',()=>set(''))]);
+    paint('Tebak tempat','Nilai kamu '+score+' dari '+rounds+(record?'. Rekor baru!':'. Rekor: '+best.value+'.')+(goal?' '+versus(score,goal,n=>n+' poin')+'.':''),[
+      button('Main lagi',()=>{goal=null;quiz();},'main'),
+      button(goal&&score>goal?'Balas tantangan':'Tantang teman',()=>shareText('Aku menebak '+score+' dari '+rounds+' tempat dengan benar di Tebak Tempat · Diorama Jawa.'+(score?' Bisa kalahkan?':'')+'\n'+site+encodeChallenge({id:'quiz',score,seed}))),
+      button('Selesai',()=>set(''))]);
   }
 
   // --------------------------------------------------------------- props
@@ -223,7 +277,8 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   }
   $('gameClose').onclick=leave;
   $('playHunt').onclick=()=>{set('hunt');next();};
-  $('playQuiz').onclick=()=>{set('quiz');quiz();};
+  $('playQuiz').onclick=()=>{set('quiz');goal=null;quiz();};
+  $('playKoleksi').onclick=()=>{set('koleksi');city='';drawCollection();};
   $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
   $('playBuild').onclick=()=>{set('build');build();};
   for(const [id,name] of Object.entries(starts))$(name).onclick=()=>{set(id);arcade.open(id,{paint,button,close:()=>set('')});};
@@ -231,6 +286,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   function badges(){
     const rows=Object.entries(starts).map(([id,name])=>[name,arcade.badge(id)]);
     rows.push(['playHunt',found.value.length?found.value.length+' dari '+icons.length+' stempel':''],['playQuiz',best.value?'Rekor '+best.value+' dari '+rounds:'']);
+    rows.push(['playKoleksi',collection.total?collection.total+' dari '+collection.size:'']);
     for(const [name,text] of rows){
       const card=$(name);
       let el=card.querySelector('em');
@@ -251,9 +307,15 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
       const {id,from}=challenge;
       if(mode)set('');
       set(id);
+      if(id==='quiz'){
+        goal=Math.min(rounds,challenge.score??0);seed=challenge.seed??Math.floor(Math.random()*2**32);
+        return invited();
+      }
       if(from)move(vista(from.x,-from.n,640,20,42));
       arcade.open(id,{paint,button,close:()=>set('')},challenge);
     },
+    // A round of a game would give its answers away.
+    look(at){if(!mode||mode==='koleksi')collection.look(at);},
     spot,exit:()=>mode&&set(''),
     // Tapping an own object outside the mode opens it for editing.
     editProp(){if(mode!=='build')set('build');build();},

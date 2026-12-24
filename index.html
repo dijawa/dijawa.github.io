@@ -9,14 +9,14 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <link rel="manifest" href="assets/icons/site.webmanifest">
 <meta name="theme-color" content="#14403c">
-<meta name="description" content="Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.">
+<meta name="description" content="Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D bergaya miniatur. Gratis di browser, dengan KRL dan Whoosh.">
 <link rel="canonical" href="https://dijawa.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Diorama Jawa">
 <meta property="og:locale" content="id_ID">
 <meta property="og:url" content="https://dijawa.github.io/">
 <meta property="og:title" content="Diorama Jawa">
-<meta property="og:description" content="Peta 3D interaktif Jabodetabek dan Bandung bergaya miniatur: gedung, KRL, Whoosh, lalu lintas, cuaca, siang dan malam, plus permainan kecil.">
+<meta property="og:description" content="Peta 3D interaktif Jabodetabek, Bandung, dan Cirebon bergaya miniatur: gedung, KRL, Whoosh, lalu lintas, cuaca, siang dan malam, plus permainan kecil.">
 <meta property="og:image" content="https://dijawa.github.io/assets/preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -30,9 +30,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Diorama Jawa">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=37457e71c7">
+<link rel="modulepreload" href="./app.js?v=ed3ed6292c">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -97,10 +97,10 @@
   #live:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
   #live.on{background:#d8efdc;color:#116344}
   #live.on:before{background:#119a64}
-  #body{gap:2px;margin-left:5px;padding-left:12px;position:relative}
+  #body{gap:4px;margin-left:5px;padding-left:12px;position:relative}
   #body:before{position:absolute;content:"";height:34px;left:0;width:1px;background:var(--rule)}
-  #body button{height:52px;min-width:60px;flex-direction:column;font-size:12px;font-weight:600;gap:4px;padding:0 9px;border-radius:13px}
-  #body button svg{width:21px;height:21px}
+  #body button{height:46px;min-width:50px;flex-direction:column;font-size:11px;font-weight:600;gap:4px;padding:0 6px;border-radius:12px}
+  #body button svg{width:18px;height:18px}
   #ui #body button[aria-expanded=true]{background:var(--text);color:var(--lime)}
   #collapse{width:30px;height:40px;flex:none;color:var(--muted);border-radius:11px}
   #collapse svg{width:16px}
@@ -145,8 +145,7 @@
   #weatherDetails a{color:inherit}
   #weatherNow{float:right;color:var(--accent);font-weight:650;padding:4px 9px;background:var(--raised);border-radius:8px}
   .choices button.on{background:var(--text);color:var(--lime)}
-  #viewTabs{margin-bottom:12px}
-  #eventTab>p{margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.45}
+  #eventSheet>p{margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.45}
   .event-sites>div{display:flex;gap:10px;align-items:center}
   .event-sites>div+div{border-top:1px solid var(--rule)}
   .event-sites button+button{height:36px;font-weight:650;padding:0 10px;flex:none;background:var(--raised);border-radius:10px}
@@ -302,7 +301,7 @@
     #cameraTools{right:14px}
     #ui{left:calc(50% + 40px)}
     .timeline{width:112px}
-    #body button{min-width:54px;padding:0 7px}
+    #body button{min-width:46px;padding:0 4px}
     #body{padding-left:8px;margin-left:0}
   }
   @media(max-width:1420px){
@@ -314,9 +313,9 @@
     .transport{padding-right:38px;gap:10px}
     .timeline{flex:1;min-width:0}
     #collapse{position:absolute;right:10px;top:16px}
-    #body{border-top:1px solid var(--rule);margin-top:9px;padding:6px 0 0;gap:0}
+    #body{border-top:1px solid var(--rule);margin-top:9px;padding:6px 0 0;gap:4px}
     #body:before{display:none}
-    #body button{flex:1;min-width:0;padding:0 2px;height:48px}
+    #body button{flex:1;min-width:0;padding:0;height:44px}
     .sheet{left:0;width:100%;max-height:calc(100*var(--dvh) - 252px)}
     /* Rute yang dipilih sudah tertulis di panel, jadi labelnya tidak perlu mengintip di belakangnya. */
     body:has(#transitSheet:not([hidden])) #exitTransit{visibility:hidden}
@@ -345,7 +344,7 @@
     .transport{gap:7px;padding-right:33px}#play{width:38px;height:38px}
     #clock{font-size:18px}.time-display{width:48px}#live{min-width:46px}
     .timeline div{font-size:9px}.timeline div span:nth-child(even){display:none}
-    #body button{font-size:11px}#collapse{top:12px}#ui.min #collapse{top:10px}
+    #body button{font-size:10.5px}#collapse{top:12px}#ui.min #collapse{top:10px}
   }
   @media(max-height:530px){
     #mapbox.expanded{bottom:50%;left:50%;transform:translate(-50%,50%);z-index:5;--diameter:min(240px,calc(100*var(--dvh)) - 80px)}
@@ -443,6 +442,11 @@
   .stamp span{font-weight:700;min-width:0}.stamp small{display:block;font-weight:500;font-size:12px;line-height:1.35;color:var(--muted)}
   body[data-game=build] #gameExtra{grid-template-columns:repeat(4,1fr)}
   body[data-game=build] #gameExtra>button{font-size:12px;padding:8px 4px;flex-direction:column;gap:4px}
+  #gameExtra .medal b{border-radius:12px}#gameExtra .medal b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}#gameExtra .medal.full b svg{color:var(--lime)}
+  body[data-game=koleksi] #gameExtra{max-height:calc(33*var(--dvh));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #gameExtra .town{flex-direction:row;justify-content:flex-start;gap:10px;padding:8px 10px;text-align:left}#gameExtra .town small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
+  #gameExtra .ring{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-size:12px;background:radial-gradient(var(--raised) 57%,#0000 60%),conic-gradient(var(--tone,var(--accent)) var(--part),var(--rule) 0)}
+  body[data-game=koleksi] #gameExtra .visit{justify-content:flex-start;gap:8px;padding:6px 10px;text-align:left;color:var(--muted)}#gameExtra .visit.seen{color:var(--text)}#gameExtra .visit.seen svg{color:var(--accent)}
   body[data-game=quiz] #gameExtra>button{justify-content:flex-start;gap:9px;padding:6px 12px;text-align:left}
   body[data-game=tour] #gameTitle{font-size:18px;font-weight:700;line-height:1.3;color:var(--text);letter-spacing:-.015em}
   body[data-game=tour] #gameText{margin-top:1px;font-size:13px;font-weight:500;color:var(--muted)}
@@ -604,6 +608,8 @@
   #arcHelp{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-bottom:6px;font-size:13px;color:var(--muted)}#arcHelp span{display:flex;align-items:center;gap:8px}
   #arcade kbd{flex:none;min-width:16px;padding:2px 7px;border-radius:7px;background:#fff;border:1px solid var(--edge);border-bottom-width:2px;color:var(--text);font:650 12px/1.4 "Segoe UI",system-ui,sans-serif;text-align:center;white-space:nowrap}
   #arcMap{position:absolute;right:18px;top:max(16px,env(safe-area-inset-top));width:190px;height:190px;border-radius:50%;border:4px solid var(--panel);box-shadow:var(--panel-shadow);background:#e8eee6}
+  #arcDark{position:absolute;inset:0;display:grid;place-items:center;background:#06090b;color:#fff;font-size:20px;text-align:center;padding:24px;animation:dark 2s linear both}
+  @keyframes dark{0%,100%{opacity:0}18%,75%{opacity:1}}
   #arcSay{position:absolute;left:50%;top:26%;transform:translateX(-50%);margin:0;padding:11px 18px;border-radius:14px;max-width:min(430px,calc(100*var(--vw) - 40px));box-sizing:border-box;text-align:center;
     background:var(--deep);color:#fff;font-size:16px;font-weight:650;box-shadow:var(--panel-shadow);width:max-content;animation:rise .22s}
   #arcSay[data-tone=good]{background:var(--lime);color:var(--deep)}#arcSay[data-tone=bad]{background:#b0341a}
@@ -794,7 +800,7 @@
     <select id="region" aria-label="Pilih kawasan" hidden>
     <option value="">Pilih kawasan…</option>
     <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
-    <option value="java">Jakarta sampai Bandung</option>
+    <option value="java">Jakarta sampai Bandung dan Cirebon</option>
     <option value="metro">Jabodetabek · Daratan</option>
     <optgroup label="Jakarta">
     <option value="main">Daratan Jakarta</option>
@@ -843,6 +849,20 @@
       <option value="lembang">Lembang</option>
       <option value="tangkuban">Gunung Tangkuban Parahu</option>
       <option value="cikalong">Terowongan Whoosh · Bandung Barat</option>
+    </optgroup>
+    <optgroup label="Cianjur dan Subang">
+      <option value="cipanas">Cipanas · Puncak</option>
+      <option value="cianjur">Cianjur</option>
+      <option value="ciater">Ciater · Pemandian air panas</option>
+      <option value="subang">Subang</option>
+    </optgroup>
+    <optgroup label="Cirebon">
+      <option value="cirebonRaya">Cirebon Raya · Seluruh wilayah</option>
+      <option value="cirebon">Kota Cirebon</option>
+      <option value="indramayu">Indramayu</option>
+      <option value="kuningan">Kuningan</option>
+      <option value="majalengka">Majalengka</option>
+      <option value="sumedang">Sumedang</option>
     </optgroup>
     <optgroup label="Koridor KRL">
       <option value="rangkas">Rangkasbitung</option>
@@ -895,9 +915,13 @@
     <button id="playHarian" data-icon="harian" style="--hue:#b57600"><span>Tantangan Harian<small>Satu misteri tiap hari</small></span></button>
     <button id="playOjol" data-icon="moto" style="--hue:#0f8a40"><span>Ojol Ngebut<small>Antar sebelum telat</small></span></button>
     <button id="playMasinis" data-icon="train" style="--hue:#c5361f"><span>Masinis KRL<small>Berhenti pas di peron</small></span></button>
+    <button id="playWhoosh" data-icon="bullet" style="--hue:#af1430"><span>Masinis Whoosh<small>350 km/jam ke Bandung</small></span></button>
+    <button id="playBusway" data-icon="bus" style="--hue:#1d5fae"><span>Sopir TransJakarta<small>Jaga jalur busway tetap lancar</small></span></button>
+    <button id="playPilot" data-icon="plane" style="--hue:#177d8c"><span>Pilot Mendarat<small>Turun mulus di Soekarno-Hatta</small></span></button>
     <button id="playAngkot" data-icon="angkot" style="--hue:#2379b5"><span>Sopir Angkot<small>Cari penumpang, kejar setoran</small></span></button>
     <button id="playHeli" data-icon="heli" style="--hue:#d0600f"><span>Heli Pemadam<small>Padamkan kebakaran kota</small></span></button>
     <button id="playRute" data-icon="rute" style="--hue:#6a4fb3"><span>Susun Rute<small>A ke B, sedikit pindah</small></span></button>
+    <button id="playKoleksi" data-icon="star" style="--hue:#3f6fae"><span>Koleksi<small>Kunjungi landmark, raih lencana</small></span></button>
     <button id="playHunt" data-icon="hunt" style="--hue:#1a6a58"><span>Berburu Ikon<small>Teka-teki dan stempel</small></span></button>
     <button id="playQuiz" data-icon="quiz" style="--hue:#b53a73"><span>Tebak Tempat<small>Delapan lokasi tanpa label</small></span></button>
   </div>
@@ -944,7 +968,7 @@
     <div id="arcHead"><strong id="arcTitle"></strong><span id="arcNote"></span></div><button id="arcStop" title="Jeda"></button>
     <div id="arcMeter" hidden><b></b></div><div id="arcStats"></div></div>
   <canvas id="arcMap" width="380" height="380" aria-hidden="true"></canvas>
-  <p id="arcSay" role="status" hidden></p><b id="arcCount" hidden></b>
+  <p id="arcSay" role="status" hidden></p><b id="arcCount" hidden></b><div id="arcDark" hidden><b></b></div>
   <div id="arcDock" hidden aria-hidden="true"><i></i><b></b></div>
   <div id="arcSpeed" hidden><b>0</b><small>km/jam</small><span></span></div>
   <div id="arcStick" aria-hidden="true"><b></b></div><div id="arcPads"></div><p id="arcKeys"></p>
@@ -986,7 +1010,8 @@
       <button id="climate" data-icon="auto" aria-controls="climateSheet" aria-expanded="false">Cuaca</button>
       <button id="calendar" data-icon="calendar" aria-controls="daySheet" aria-expanded="false">Hari</button>
       <button id="network" data-icon="train" aria-controls="transitSheet" aria-expanded="false">Transit</button>
-      <button id="layers" data-icon="layers" aria-controls="viewSheet" aria-expanded="false">Tampilan</button>
+      <button id="mapMenu" data-icon="map" aria-controls="mapSheet" aria-expanded="false">Peta</button>
+      <button id="eventMenu" data-icon="party" aria-controls="eventSheet" aria-expanded="false">Acara</button>
       <button id="settings" data-icon="sliders" aria-controls="options" aria-expanded="false">Setelan</button>
       <button id="sound" data-icon="sound" title="Suara kota" aria-controls="soundSheet" aria-expanded="false">Suara</button>
     </div>
@@ -1050,12 +1075,8 @@
     <div id="stopList" aria-label="Pemberhentian"></div>
     <small id="scheduleInfo">Simulasi jadwal WIB · Posisi dan kecepatan merupakan estimasi.</small>
   </section>
-  <section class="sheet" id="viewSheet" aria-labelledby="viewTitle" hidden>
-    <h2 id="viewTitle">Tampilan</h2>
-    <div class="choices" id="viewTabs" role="group" aria-label="Isi panel">
-      <button data-icon="map" class="on" data-tab="mapTab">Peta</button><button data-icon="calendar" data-tab="eventTab">Acara</button>
-    </div>
-    <div id="mapTab">
+  <section class="sheet" id="mapSheet" aria-labelledby="mapTitle" hidden>
+    <h2 id="mapTitle">Peta</h2>
     <button id="ortho" data-icon="cube" class="switch">Kamera ortografis</button>
     <button id="real" data-icon="spark" class="switch">Mode realistis</button>
     <button id="labels" data-icon="tag" class="switch on">Label lokasi</button>
@@ -1063,8 +1084,9 @@
     <button id="pointer" data-icon="pointer" class="switch">Koordinat kursor</button>
     <label for="hscale">Skala tinggi gedung<output id="hval" for="hscale">1.0×</output></label>
     <input id="hscale" type="range" min="1" max="3" step="0.1" value="1">
-    </div>
-    <div id="eventTab" hidden>
+  </section>
+  <section class="sheet" id="eventSheet" aria-labelledby="eventTitle" hidden>
+    <h2 id="eventTitle">Acara</h2>
       <p>Semua acara fiktif. <b>Lihat</b> menyalakan acara dan membawa kamera ke sana.</p>
       <button id="eventLabels" data-icon="tag" class="switch" aria-pressed="false">Label simulasi</button>
       <h3>Unjuk rasa ricuh</h3>
@@ -1073,7 +1095,6 @@
       <div class="block event-sites" id="otherSites"></div>
       <h3>Kejadian di jalan</h3>
       <div class="block event-sites" id="incidentSites"></div>
-    </div>
   </section>
   <section class="sheet" id="soundSheet" aria-labelledby="soundTitle" hidden>
     <h2 id="soundTitle">Suara kota</h2>
@@ -1115,7 +1136,7 @@
   <img id="aboutPicture" src="assets/about/bundaran-hi.jpg" width="1120" height="460" loading="lazy" alt="Bundaran HI dan gedung di sekitarnya dalam diorama">
   <div id="aboutBody">
     <h2 id="aboutTitle">Tentang diorama ini</h2>
-    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam.</p>
+    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, Cirebon, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam.</p>
     <h3>Dari mana mau mulai?</h3>
     <div id="aboutCities">
       <button data-city="jakarta" title="Terbang ke Monas"><img src="assets/about/jakarta.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Ja</b>karta<small>Monas</small></span></button>
@@ -1161,7 +1182,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=37457e71c7');
+    const app = await import('./app.js?v=ed3ed6292c');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

@@ -424,6 +424,16 @@ vec3 lawnCol(vec2 P, out float tuft){
   return c * mix(lawn,gRatio(tu*.87,2)*vec3(1.16,.85,.75),wear);
 }
 `;
+// The same land with the grid of another region, without one more texture in the shader.
+export function landOf(material, grid, frame) {
+  const usual = material.onBeforeCompile;
+  material.onBeforeCompile = s => {
+    usual(s);
+    s.uniforms.uMetro = {value:grid};
+    s.uniforms.uMetroXf = {value:frame};
+  };
+  return material;
+}
 export function texGroundMaterial(tex, color, mode, layer = 0) {
   const Material=tex ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
   const m = new Material({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
@@ -526,13 +536,16 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
 
 // ------------------------------------------------------------------ pohon: angin + tekstur daun
 // Kartu daun memakai normal tajuk agar pencahayaan stabil di kedua sisi.
+// Leaves closer than this to the eye are left out, so a driver can see the road.
+export const bareLeaves={value:0};
 export function treeMaterial(atlas) {
   const m = patch(new THREE.MeshStandardMaterial({
     vertexColors:true, side:THREE.DoubleSide, map:atlas, alphaTest:.35, roughness:1
   }), {
     vHead: 'attribute vec3 aWind; varying float leafU;',
     vBody: 'leafU = uv.x;',
-    fHead: 'varying float leafU;',
+    fHead: 'varying float leafU; uniform float uBare;',
+    uniforms: {uBare:bareLeaves},
     vBegin: `
       vec3 ip = (modelMatrix * instanceMatrix[3]).xyz;
       float phase = fract(dot(floor(ip.xz),vec2(.321,.713))) * 6.28;
@@ -555,7 +568,7 @@ export function treeMaterial(atlas) {
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>',
       'if (leafU >= 0.) diffuseColor *= texture2D(map,vMapUv);')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(vNormal);')
-      .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < .46-clamp(fwidth(leafU)*51.2,0.,.14)) discard;');
+      .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < .46-clamp(fwidth(leafU)*51.2,0.,.14)) discard;\nif (leafU >= 0. && uBare > 0. && distance(vWPos,cameraPosition) < uBare*(.8+.4*leafNoise)) discard;');
   };
   return m;
 }

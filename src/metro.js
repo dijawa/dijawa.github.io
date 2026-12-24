@@ -35,6 +35,16 @@ export async function loadRegion() {
   return meta;
 }
 
+// Land beyond the first map: its own outline, tiles and grid. The bridges and
+// one-way streets are inside, so nothing of it is needed at the start.
+export async function loadExtension(name) {
+  const {meta,raw,offset}=await unpack('data/metro-'+name+'.bin.gz');
+  const [w,h]=meta.grid;
+  if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks '+name+' salah');
+  meta.mask=new Uint8Array(raw,offset);
+  return meta;
+}
+
 async function loadTile(entry,signal) {
   const {meta,raw,offset}=await unpack('assets/metro/metro-'+entry.id+'.bin.gz',signal);
   if(meta.count!==entry.count || raw.byteLength!==offset+12*meta.count)throw Error('Ukuran petak salah');
@@ -62,13 +72,14 @@ export function selectTiles(entries,target,view) {
 // The manifest stays resident. Geometry, traffic indexes and compressed
 // payloads belong to a single tile and are detached together on eviction.
 export function streamDistricts(tiles,mount,load=loadTile) {
-  const entries=tiles.map(entry=>{
+  const place=entry=>{
     const [x0,n0,x1,n1]=entry.bounds;
     const box=new THREE.Box3(new THREE.Vector3(x0,0,-n1),new THREE.Vector3(x1,420,-n0));
     return {...entry,box:box.expandByScalar(180)};
-  });
+  };
+  const entries=tiles.map(place);
   const active=new Map();
-  let pending=0, wanted=[];
+  let pending=0, wanted=[], grown=false;
   async function fetchTile(slot) {
     const request=slot.request=new AbortController();
     pending++;
@@ -87,7 +98,8 @@ export function streamDistricts(tiles,mount,load=loadTile) {
   }
   function update(view,target,changed,traveling=false,due=Infinity) {
     let dirty=false;
-    if(changed) {
+    if(changed || grown) {
+      grown=false;
       wanted=selectTiles(entries,target,view);
       const keep=new Set(wanted.map(w=>w.entry.id));
       for(const [id,slot] of active)if(!keep.has(id)) {
@@ -123,6 +135,7 @@ export function streamDistricts(tiles,mount,load=loadTile) {
     }
     return dirty;
   }
+  update.add=tiles=>{entries.push(...tiles.map(place));grown=true;};
   update.busy=()=>wanted.some(({entry})=>{
     const slot=active.get(entry.id);
     return slot&&(slot.layers?slot.layers.waiting:!(slot.retry>performance.now()));

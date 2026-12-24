@@ -73,15 +73,52 @@ test('beaches and piers release their geometry outside the view, including in ec
 test('regional manifest covers every municipality and regency and has a complete grid',()=>{
   assert.equal(index.grid[0]*index.grid[1]*2,size);
   assert.deepEqual(Object.keys(index.areas).sort(),[
-    'Kab. Bandung','Kab. Bandung Barat','Kab. Bekasi','Kab. Bogor','Kab. Karawang','Kab. Purwakarta','Kab. Tangerang',
+    'Kab. Bandung','Kab. Bandung Barat','Kab. Bekasi','Kab. Bogor','Kab. Cianjur','Kab. Karawang','Kab. Purwakarta','Kab. Subang','Kab. Tangerang',
     'Kota Bandung','Kota Bekasi','Kota Bogor','Kota Cimahi','Kota Depok','Kota Tangerang','Kota Tangerang Selatan'
   ]);
   assert.equal(new Set(index.tiles.map(t=>t.id)).size,index.tiles.length);
   for(const [lon,lat] of [[106.7985,-6.598],[106.824,-6.39],[106.63,-6.176],[106.6656,-6.32],
-                         [106.999,-6.236],[107.145,-6.255],[107.6186,-6.9025],[107.5415,-6.8722],[107.2912,-6.3646],[106.2515,-6.3527],[106.614,-5.746]]) {
+                         [106.999,-6.236],[107.145,-6.255],[107.6186,-6.9025],[107.5415,-6.8722],[107.2912,-6.3646],[107.1396,-6.8206],[107.7605,-6.5706],[106.2515,-6.3527],[106.614,-5.746]]) {
     const x=(lon-106.83514670871315)*110672.82753326274,n=(lat+6.181184035345233)*110540;
     assert(index.tiles.some(({bounds:[w,s,e,b],count})=>count && x>w && x<e && n>s && n<b),String(lon));
   }
+});
+
+test('the land around Cirebon has its own file, joins the first map and stays out of it',()=>{
+  const [more,bytes]=unpack('data/metro-cirebon.bin.gz'),[w,h,x0,n0,step]=more.grid;
+  assert.equal(w*h*2,bytes);
+  // Phones allow textures of at most 4096 pixels.
+  assert(w<=4096&&h<=4096);
+  assert.deepEqual(Object.keys(more.areas).sort(),['Kab. Cirebon','Kab. Indramayu','Kab. Kuningan','Kab. Majalengka','Kab. Sumedang','Kota Cirebon']);
+  const ids=new Set(index.tiles.map(t=>t.id));
+  assert(more.tiles.length>1000&&!index.tiles.some(t=>t.id.startsWith('cb')));
+  for(const entry of more.tiles){
+    assert(entry.id.startsWith('cb')&&!ids.has(entry.id));
+    const [tile,size]=unpack('assets/metro/metro-'+entry.id+'.bin.gz'),[a,b,c,d]=entry.bounds;
+    assert.equal(size,entry.count*12,entry.id);
+    assert.deepEqual(tile.bounds,entry.bounds);
+    assert(a>=x0&&b>=n0&&c<=x0+w*step&&d<=n0+h*step,entry.id);
+    for(const [i,profile] of Object.entries(entry.grades??{}))assert(tile.roads[i]&&profile,entry.id);
+  }
+  // No gap and no overlap along the border with Subang and Bandung.
+  const west=(x,n)=>index.land.some(r=>contains(r,x,n)),east=(x,n)=>more.land.some(r=>contains(r,x,n));
+  let seam=0;
+  for(let n=-86000;n<18000;n+=2000)for(let x=90000,was=null;x<130000;x+=50){
+    const now=west(x,n)?1:east(x,n)?2:0;
+    if(was===1&&now===2)seam++;
+    was=now;
+  }
+  assert(seam>30,String(seam));
+  assert(east(190645,-58130)&&east(146400,-52050));
+});
+
+test('new tiles join the stream while the camera stands still',()=>{
+  const tile=(id,x)=>({id,count:1,bounds:[x,0,x+10,10]}),asked=[];
+  const update=streamDistricts([tile('a',0)],()=>()=>{},async entry=>{asked.push(entry.id);return {};});
+  update(view,origin,true);
+  update.add([tile('b',50)]);
+  update(view,origin,false);
+  assert.deepEqual(asked,['a','b']);
 });
 
 test('every tile decompresses with matching geometry counts and finite pedestrian segments',()=>{
