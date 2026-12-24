@@ -229,3 +229,4 @@ export const rows=[
   {group,id:'agungRatu',name:'Masjid Agung Palabuhanratu',alias:['Masjid Agung Pelabuhan Ratu'],kind:'culture',h:38,pad:14,draw:mosque,keep:(u,v)=>Math.abs(u)<21&&Math.abs(v)<20,view:{zoom:103,bearing:45,pitch:24}},
   {group,id:'situGunung',name:'Jembatan Gantung Situ Gunung',alias:['Situ Gunung Suspension Bridge'],kind:'park',h:48,pad:53,draw:bridge,keep:(u,v)=>Math.abs(v)<4||Math.abs(Math.abs(u)-140)<60&&Math.abs(v)<35,view:{zoom:283,bearing:55,pitch:22,scaled:false}}
 ];
+export const stationSites={'ka:SI':'stasiunSmi'};

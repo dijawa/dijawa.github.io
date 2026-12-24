@@ -1,28 +1,20 @@
-"""Add the Whoosh high-speed line and the Bandung local train to the network.
+"""Add the Whoosh high-speed line to the scheduled transit network.
 
     python3 tools/build_whoosh.py
 
-Needs raw/bandung/{whoosh,rel,stasiun}.json, all from Overpass. Can be repeated.
+Fetches raw/bandung/whoosh.json from Overpass as needed.
 There is no public feed with all departures. The trains below leave every half
 hour between the first and last published ones, 62 a day. One in four calls at
 Karawang.
-tools/bandung_local.json holds the 38 local trains of the working timetable of
-1 February 2025, as copied by keretaapikita.com: number, then name, arrival and
-departure of each stop. Some small stops have no time there.
+See build_kereta.py for the conventional lines.
 """
 import gzip, json, math
 from pathlib import Path
 import shapely as sh
-from bandung_area import RAW, tracks
-from build_transit import graph, path_data, xy
+from build_transit import CACHE, graph, meters, osm, path_data, xy
 
 STOPS = [('Halim',-6.24564,106.88449),('Karawang',-6.36468,107.21899),
          ('Padalarang',-6.84227,107.49691),('Tegalluar Summarecon',-6.96381,107.7147)]
-LOCAL = [('Padalarang',-6.84227,107.49691),('Gadobangkong',-6.86467,107.5152),('Cimahi',-6.88588,107.53604),
-         ('Cimindi',-6.89611,107.56116),('Andir',-6.90829,107.57964),('Ciroyom',-6.91401,107.59031),
-         ('Bandung',-6.91426,107.60212),('Cikudapateuh',-6.9188,107.62605),('Kiaracondong',-6.92475,107.64628),
-         ('Gedebage',-6.94083,107.68979),('Cimekar',-6.94896,107.71219),('Rancaekek',-6.96488,107.75596),
-         ('Haurpugur',-6.98055,107.79917),('Cicalengka',-6.98143,107.83259)]
 
 
 def walk(ways, stations):
@@ -76,55 +68,30 @@ def trips():
     return rows
 
 
-def local(path):
-    at = [c[1] for c in path['calls']]
-    index = {name:i for i,(name,_,_) in enumerate(LOCAL)}
-    clock = lambda t: int(t[:2])*3600+int(t[3:])*60 if t else None
-    rows = []
-    for number,stops in json.loads(Path('tools/bandung_local.json').read_text()):
-        calls = [[index[n],clock(a) or clock(d),clock(d) or clock(a)] for n,a,d in stops]
-        for i,c in enumerate(calls):
-            if c[1] is None:
-                # Half a minute at a stop without a time, placed by distance.
-                (p,_,t),(q,u,_) = calls[i-1],next(x for x in calls[i:] if x[1] is not None)
-                mid = t+(u-t)*(at[c[0]]-at[p])/(at[q]-at[p])
-                c[1:] = [round(mid-15),round(mid+15)]
-        rows.append([number,'daily',calls])
-    return rows
-
-
-def main():
-    file = Path('data/transit.bin.gz')
-    data = json.loads(gzip.decompress(file.read_bytes()))
-    data['routes'] = [r for r in data['routes'] if r['id'] not in ('whoosh:jb','kai:bandung')]
-    data['stops'] = {k:v for k,v in data['stops'].items() if not k.startswith(('whoosh:','bdg:'))}
-
-    def add(rid, mode, name, color, prefix, stations, points, **extra):
-        line = sh.LineString(points)
-        order = []
-        for label,lat,lon in stations:
-            p = line.interpolate(line.project(sh.Point(xy(lon,lat))))
-            key = prefix+label.split()[0].lower()
-            data['stops'][key] = dict(name=label,x=round(p.x,1),n=round(p.y,1),code=None)
-            order.append((key,(p.x,p.y),None))
-        path = path_data(points,order)
-        path.update(direction=0,shapeId=rid,**extra)
-        data['routes'].insert(next(i for i,r in enumerate(data['routes']) if r['mode']=='tj'),
-                              dict(id=rid,mode=mode,name=name,color=color,paths=[path]))
-        print(rid,round(line.length),len(path['points'])//2,[c[:2] for c in path['calls']])
-
-    fast = [dict(tags=t,geometry=g) for t,g in tracks()]
-    rows = json.loads((RAW/'whoosh.json').read_text())['elements']
-    points = walk([r for r in rows if not r['tags'].get('service')],STOPS)
-    add('whoosh:jb','whoosh','Halim – Tegalluar','#d0202e','whoosh:',STOPS,
-        centre(points,[r['geometry'] for r in fast if not r['tags'].get('service')]),trips=trips())
-    ways = [r for r in json.loads((RAW/'rel.json').read_text())['elements']
-            if r['tags'].get('highspeed')!='yes' and 'Cepat' not in r['tags'].get('name','')]
-    add('kai:bandung','kai','Commuter Line Bandung Raya','#ffac38','bdg:',LOCAL,walk(ways,LOCAL))
-    path = next(r for r in data['routes'] if r['id']=='kai:bandung')['paths'][0]
-    path['trips'] = local(path)
-    file.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
+def add_whoosh(data):
+    (CACHE/'bandung').mkdir(exist_ok=True)
+    rows = osm('bandung/whoosh.json','way[railway=rail][highspeed=yes](-7.1,106.8,-6.2,107.8);out tags geom;')
+    ways = [r for r in rows if not r['tags'].get('service')]
+    lines = [sh.LineString([meters(p['lon'],p['lat']) for p in r['geometry']]) for r in ways]
+    points = centre(walk(ways,STOPS),lines)
+    line = sh.LineString(points)
+    order = []
+    for label,lat,lon in STOPS:
+        p = line.interpolate(line.project(sh.Point(xy(lon,lat))))
+        key = 'whoosh:'+label.split()[0].lower()
+        data['stops'][key] = dict(name=label,x=round(p.x,1),n=round(p.y,1),code=None)
+        order.append((key,(p.x,p.y),None))
+    path = path_data(points,order)
+    path.update(direction=0,shapeId='whoosh:jb',trips=trips())
+    data['routes'].insert(next(i for i,r in enumerate(data['routes']) if r['mode'] in ('kai','tj')),
+                          dict(id='whoosh:jb',mode='whoosh',name='Halim – Tegalluar',color='#d0202e',paths=[path]))
+    print('whoosh:jb',round(line.length),len(path['points'])//2)
 
 
 if __name__=='__main__':
-    main()
+    file = Path('data/transit.bin.gz')
+    data = json.loads(gzip.decompress(file.read_bytes()))
+    data['routes'] = [r for r in data['routes'] if r['id']!='whoosh:jb']
+    data['stops'] = {k:v for k,v in data['stops'].items() if not k.startswith('whoosh:')}
+    add_whoosh(data)
+    file.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))

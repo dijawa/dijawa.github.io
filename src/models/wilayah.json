@@ -41,7 +41,7 @@
 {"group":"Kereta cepat Whoosh","id":"whooshPadalarang","name":"Stasiun Whoosh Padalarang","kind":"transit","x":73251.1,"z":73063.3,"angle":-0.7332,"w":179,"d":80.06559299926695,"h":36,"zoom":260,"bearing":-62,"pitch":32},
 {"group":"Kereta cepat Whoosh","id":"whooshTegalluar","name":"Stasiun Whoosh Tegalluar Summarecon","kind":"transit","x":97342.5,"z":86511.3,"angle":0.505,"w":249,"d":103.054379432776,"h":36,"zoom":310,"bearing":55,"pitch":32}
 ]},
-{"id":"cirebon","file":"./assets/model/cirebon.js?v=c5925231cd","stops":{},"landmarks":[
+{"id":"cirebon","file":"./assets/model/cirebon.js?v=105a47ee99","stops":{"ka:CN":"stasiunCrb"},"landmarks":[
 {"group":"Cirebon","id":"balaiCrb","name":"Balai Kota Cirebon","kind":"culture","x":190647.1,"z":58132,"angle":1.862,"w":48.9,"d":31.8,"h":28,"zoom":110,"bearing":78,"pitch":28},
 {"group":"Cirebon","id":"stasiunCrb","name":"Stasiun Cirebon · Kejaksan","kind":"transit","x":190393.8,"z":57908.7,"angle":1.855,"w":290.08643452003463,"d":56.08255032800226,"h":33,"zoom":130,"bearing":92,"pitch":26},
 {"group":"Cirebon","id":"kasepuhan","name":"Keraton Kasepuhan","kind":"culture","x":192090,"z":60237,"angle":0.05,"w":57.819235929127956,"d":248.14571959975697,"h":23,"zoom":120,"bearing":160,"pitch":36},
@@ -51,7 +51,7 @@
 {"group":"Cirebon","id":"ciptaRasa","name":"Masjid Agung Sang Cipta Rasa","kind":"culture","x":192002,"z":60174.1,"angle":-0.288,"w":38.4,"d":33.2,"h":26,"zoom":105,"bearing":62,"pitch":34},
 {"group":"Cirebon","id":"kertajati","name":"Bandara Kertajati · BIJB","kind":"transit","x":146403.9,"z":52055.1,"angle":0.68,"w":1053.1865278237688,"d":1655.5207119092993,"h":46,"zoom":520,"bearing":62,"pitch":34}
 ]},
-{"id":"banten","file":"./assets/model/banten.js?v=dea8866a77","stops":{},"landmarks":[
+{"id":"banten","file":"./assets/model/banten.js?v=adacae325f","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
 {"group":"Banten","id":"pelabuhanMerak","name":"Pelabuhan Merak Â· Terminal Sosoro","kind":"transit","x":-92455.3,"z":-27144.3,"angle":1.0786,"w":588.8,"d":509.3,"h":31,"alias":["Dermaga Eksekutif Merak","Feri Merak"],"scaled":false,"minY":-9,"zoom":325,"bearing":268,"pitch":42},
 {"group":"Banten","id":"stasiunMerak","name":"Stasiun Merak","kind":"transit","x":-92777.5,"z":-27750,"angle":-0.4032,"w":37.5,"d":21.3,"h":29,"zoom":61,"bearing":160,"pitch":24},
 {"group":"Banten","id":"masjidBanten","name":"Masjid Agung Banten","kind":"culture","x":-75373.2,"z":-16051.3,"angle":-0.1523,"w":53.12282047846324,"d":26.3,"h":33,"alias":["Menara Masjid Agung Banten"],"zoom":113,"bearing":64,"pitch":24},
@@ -59,7 +59,7 @@
 {"group":"Banten","id":"speelwijk","name":"Benteng Speelwijk","kind":"culture","x":-75759.5,"z":-16578.2,"angle":-0.4196,"w":86.3,"d":78.9,"h":21,"zoom":215,"bearing":42,"pitch":42},
 {"group":"Banten","id":"karian","name":"Bendungan Karian","kind":"landmark","x":-60938.9,"z":25755.7,"angle":-0.5168,"w":327,"d":193.8,"h":49,"alias":["Waduk Karian"],"zoom":620,"bearing":203,"pitch":35}
 ]},
-{"id":"sukabumi","file":"./assets/model/sukabumi.js?v=c42b8f85ec","stops":{},"landmarks":[
+{"id":"sukabumi","file":"./assets/model/sukabumi.js?v=2e7a3eca23","stops":{"ka:SI":"stasiunSmi"},"landmarks":[
 {"group":"Sukabumi","id":"stasiunSmi","name":"Stasiun Sukabumi","kind":"transit","x":10455.38,"z":82216.57,"angle":-0.2568,"w":57.3,"d":30.8,"h":18,"zoom":79,"bearing":178,"pitch":23},
 {"group":"Sukabumi","id":"juangSmi","name":"Gedung Juang ’45 Sukabumi","kind":"culture","x":10224.62,"z":81548.37,"angle":-0.809,"w":40.9,"d":31.8,"h":24,"alias":["Gedung Juang 45"],"zoom":72,"bearing":-29,"pitch":22},
 {"group":"Sukabumi","id":"agungRatu","name":"Masjid Agung Palabuhanratu","kind":"culture","x":-31516.73,"z":89213.75,"angle":-0.8964,"w":37.6,"d":36.8,"h":46,"alias":["Masjid Agung Pelabuhan Ratu"],"zoom":103,"bearing":45,"pitch":24},

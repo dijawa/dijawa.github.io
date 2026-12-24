@@ -260,3 +260,4 @@ export const rows=[
   {id:'ciptaRasa',group:crb,name:'Masjid Agung Sang Cipta Rasa',kind:'culture',h:18,pad:12,keep:(u,v)=>Math.abs(u)<37&&Math.abs(v)<31,draw:ciptaRasa,view:{zoom:105,bearing:62,pitch:34}},
   {id:'kertajati',group:crb,name:'Bandara Kertajati · BIJB',kind:'transit',h:38,pad:12,parts:['kertajatiRunway'],draw:kertajati,view:{zoom:520,bearing:62,pitch:34}}
 ];
+export const stationSites={'ka:CN':'stasiunCrb'};
