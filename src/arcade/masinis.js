@@ -86,7 +86,7 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect}){
     look();
     hud.meter(null);
     stage.show({
-      controls:{lever:[-5,4],name:stepName,buttons:[['camera','Kamera','explore'],['action','Klakson','horn']],
+      controls:{lever:[-5,4],name:stepName,buttons:[['camera','Kamera','photo'],['action','Klakson','horn']],
         keys:[['↑','Tambah gas'],['↓','Rem'],['C','Kamera'],['Spasi','Klakson'],['P','Jeda']]},
       press(name){if(name==='camera'){outside=!outside;look();}else sound('train');},
       map:()=>({x:point.x,n:point.n,heading:Math.atan2(point.dn,point.dx),reach:420,roads:nearby(graph,point,420),line:{p:path.points},

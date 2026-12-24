@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=e0560dd572">
+<link rel="modulepreload" href="./app.js?v=313a955862">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -919,7 +919,7 @@
 </div>
 <div id="windscreen" hidden><span id="cabDash"></span></div>
 <div id="cameraTools" role="group" aria-label="Kontrol kamera">
-  <button id="explore" data-icon="explore" title="Jelajah dan favorit" aria-controls="explorePanel" aria-expanded="false"></button>
+  <button id="explore" data-icon="explore" title="Jelajah dan bermain" aria-controls="explorePanel" aria-expanded="false"></button>
   <button id="photo" data-icon="photo" title="Mode foto"></button><i></i>
   <button id="plus" data-icon="plus" title="Perbesar"></button>
   <button id="minus" data-icon="minus" title="Perkecil"></button>
@@ -1115,7 +1115,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=e0560dd572');
+    const app = await import('./app.js?v=313a955862');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
