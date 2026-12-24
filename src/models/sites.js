@@ -302,7 +302,7 @@ export function samePlace(s,name,x,z,kind){
   return other.length>0&&other.join('').length>=5&&other.every(w=>own.includes(w));
 }
 
-export function mountSites(catalog,viewport,tall,world,places,select){
+export function mountSites(catalog,viewport,tall,world,places,select,addRoads){
   // The base POIs also identify the whole resort and marine park as "Ancol".
   for(let i=places.length-1;i>=0;i--){
     const [name,x,z]=places[i];
@@ -362,6 +362,14 @@ export function mountSites(catalog,viewport,tall,world,places,select){
       if(item.id===preset?.strip)item.elapsed=preset.start;
       item.elapsed+=dt;
       const object=item.layer.object;
+      // A bridge owns its road profile across both shores. Keep the same
+      // vehicles when switching between the detailed and distant meshes.
+      const crossing=object?.userData.crossing;
+      if(item.crossing!==crossing){
+        item.detach?.();
+        item.crossing=crossing;
+        item.detach=crossing && addRoads(item.id,crossing.roads,[],crossing.rise);
+      }
       if(object && (item.id==='northStrip'||item.id==='southStrip'))
         object.children[0].visible=preview===item.id;
       const ticks=object?.userData.ticks;

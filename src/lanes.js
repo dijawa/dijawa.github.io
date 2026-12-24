@@ -1,5 +1,6 @@
 import { sections, stitchLines } from './ribbons.js';
 import { roadWidths } from './jakpus.js';
+import { suramaduLane } from './models/suramadu.js';
 
 // Keep a single speed per lane, including across tile cuts. Use only the
 // outer lane of tertiary roads or a neighbourhood street for slow traffic.
@@ -46,8 +47,11 @@ function* lanesFor(row,oneWay,ramp){
   const {pts,w}=row, cls=roadWidths.indexOf(w);
   const fork=oneWay ? Math.imul(Math.round(pts.at(-2)),83492791)^Math.round(pts.at(-1)) : 0;
   const seed=(Math.imul(Math.round(pts[0]),73856093)^Math.imul(Math.round(pts[1]),19349663)^fork)>>>0;
-  const cars=ramp ? 1 : cls===0 ? 3 : cls<=3 ? 2 : 1;
-  const bike=oneWay && !ramp && cls>0 && cls<5;
+  // Where the bike lane has a separate map line, keep its own junction
+  // node on both shores instead of also simulating it on the car deck.
+  const separate=oneWay&&!ramp&&(cls===1||cls===3)&&suramaduLane(pts);
+  const cars=separate==='moto' ? 0 : ramp ? 1 : cls===0 ? 3 : cls<=3 ? 2 : 1;
+  const bike=oneWay && !ramp && cls>0 && cls<5 && separate!=='car';
   const lanes=oneWay ? cars+Number(bike) : ramp ? 2 : cls===0 ? 4 : cls<=2 ? 6 : cls<=4 ? 4 : 2;
   const radius=oneWay ? (cars*3.6+(bike?1.8:0))/2 : ramp ? 3.5 : w/2;
   const paths=Array.from({length:lanes},(_,lane)=>{

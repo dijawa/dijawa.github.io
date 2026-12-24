@@ -63,7 +63,7 @@ export function* deckLanes({sections,lanes,twoWay}) {
   }
 }
 
-function roadCells(roads,flyovers) {
+export function roadCells(roads,flyovers,fixedRise) {
   const cells = new Map();
   function add(path){
     const {p,heights}=path;
@@ -75,7 +75,7 @@ function roadCells(roads,flyovers) {
       const box=mapBounds(p.subarray(start*2,end*2+2),rise?Math.max(...rise)+roadLevel:4,6);
       if(rise)box.min.y+=Math.min(0,...rise);
       const key=(rise?'deck':'')+Math.floor(box.min.x/360)+','+Math.floor(box.min.z/360);
-      if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),rows:[],scaled:!!rise});
+      if(!cells.has(key))cells.set(key,{box:new THREE.Box3(),rows:[],scaled:!!rise&&!fixedRise});
       const cell=cells.get(key);
       cell.box.union(box);
       cell.rows.push({path,start,end,box});
@@ -85,6 +85,12 @@ function roadCells(roads,flyovers) {
   const paths=[...streetLanes(roads)];
   const integrated=integrateDecks(paths,flyovers);
   for(const path of paths){
+    if(fixedRise){
+      const {p}=path;
+      path.fixed=true;
+      path.heights=new Float32Array(p.length/2);
+      for(let i=0;i<p.length;i+=2)path.heights[i/2]=fixedRise(p[i],p[i+1]);
+    }
     add(path);
     // Local two-way ramps accept bikes into the car lane without spawning a second stream.
     if(path.ramp && !path.oneWay && path.cls>0)add({...path,moto:true,shared:true});
@@ -150,8 +156,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const cells=roadCells(roads,flyovers), nearby=[];
   const districts=new Map();
   let dirty=false;
-  function addRoads(id,roads,decks=[]) {
-    districts.set(id,roadCells(roads,decks));
+  function addRoads(id,roads,decks=[],fixedRise) {
+    districts.set(id,roadCells(roads,decks,fixedRise));
     dirty=true;
     return ()=>{ districts.delete(id);dirty=true; };
   }
@@ -324,8 +330,9 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         vehicle.segment=j;
         steer(path,j,s,moto?3:5,pose);
         if(simulate)steerVehicle(vehicle,path,s,pose);
-        const base=heights ? deckHeight(heights[j],view.scale) : cls===5 ? .92 : roadLevel;
-        const slope=heights ? (deckHeight(heights[j+1],view.scale)-base)/(d[j+1]-d[j]) : 0;
+        const scale=path.fixed?1:view.scale;
+        const base=heights ? deckHeight(heights[j],scale) : cls===5 ? .92 : roadLevel;
+        const slope=heights ? (deckHeight(heights[j+1],scale)-base)/(d[j+1]-d[j]) : 0;
         pose.y=base+(s-d[j])*slope;
         pose.l=vehicle.l;pose.w=vehicle.w;
         if(!existing)vehicle.cell=undefined;

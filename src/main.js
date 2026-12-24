@@ -14,6 +14,7 @@ import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
+import { setupFerry, ferryAt, vesselPose } from './feri.js';
 import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
 import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './models/sites.js';
@@ -518,7 +519,7 @@ const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ co
 let gameData, modelled=[];
 let D, region, districts, overviews, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
-let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
+let updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain, sea;
 
 async function buildStreets() {
@@ -779,7 +780,7 @@ async function build() {
   for(const key of ['life','lots'])props[key]=uncovered(props[key],destinations.sites);
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
   places.push(...diningPlaces(props.dining),...fuelPlaces(props.fuel));
-  updateSites=mountSites(destinations,viewport,tall,world,places,$('region'));
+  updateSites=mountSites(destinations,viewport,tall,world,places,$('region'),(...args)=>traffic.addRoads(...args));
   transit = createTransit(world,viewport,network);
   // JIS has a higher label supplied by its stadium tile.
   updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
@@ -1201,6 +1202,18 @@ function ui() {
   });
   cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
+  updateFerry=setupFerry(viewport,world,mats.water,departure=>{
+    if(state.mode||state.route)$('exitTransit').click();
+    if(!$('transitSheet').hidden)$('network').click();
+    if(departure!==undefined){
+      minutes=departure;
+      document.querySelector('#speeds [data-speed="30"]').click();
+    }
+    const target=()=>vesselPose(ferryAt(minutes).progress).p.add(new THREE.Vector3(0,5,0));
+    const p=target();
+    move(vista(p.x,p.z,89,119,23,p.y));
+    Object.assign(fly,{ferry:true,follow:target,elapsed:0});
+  });
   explore=explorer(camera,controls,canvas,transit,traffic,vista,move,()=>{fly=null;},()=>tall.scale.y);
   // Orbit and zoom around the vehicle until the user releases the camera.
   transit.onTrack = run => {
@@ -1250,7 +1263,7 @@ function ui() {
     else watchHelicopter();
   };
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&fly?.helicopter)fly=null;
+    if(event.key==='Escape'&&(fly?.helicopter||fly?.ferry))fly=null;
   });
   photo=createPhoto({
     resize:()=>{sizeAll();drawScene(performance.now(),lastView.active,lastView.height);},
@@ -1667,7 +1680,7 @@ function loop(now, first=false) {
     }
     fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t * fly.t * (3 - 2 * fly.t);
     controls.target.lerpVectors(fly.t0, fly.t1, k); camera.position.lerpVectors(fly.p0, fly.p1, k);
-    if (fly.t >= 1 && !fly.aircraft && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
+    if (fly.t >= 1 && !fly.aircraft && !fly.ferry && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
   }
   // Any other movement of the camera takes over from the buttons.
   if(fly||lens||clip)glide.stop();
@@ -1698,6 +1711,8 @@ function loop(now, first=false) {
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
   updateSites(dt,null,fly?.strip);
+  updateFerry(minutes);
+  state.followingFerry=!!fly?.ferry;
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity,state.events);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');

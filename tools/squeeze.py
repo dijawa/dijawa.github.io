@@ -34,3 +34,10 @@ if __name__=='__main__':
     compressed = pack(raw)
     if len(compressed)<len(previous):
         path.write_bytes(compressed)
+
+    # The initial landmark coverage mask is also fetched on the first visit.
+    path = Path('assets/landmarks/coverage.bin.gz')
+    previous = path.read_bytes()
+    compressed = pack(gzip.decompress(previous))
+    if len(compressed)<len(previous):
+        path.write_bytes(compressed)
