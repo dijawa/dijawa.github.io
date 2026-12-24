@@ -1,15 +1,16 @@
 import { ask } from './dialog.js';
+import { DATA_BASE } from './data-base.js';
 
 export const isApple=({userAgent,maxTouchPoints=0})=>/iPhone|iPad|iPod/.test(userAgent)||/Macintosh/.test(userAgent)&&maxTouchPoints>1;
 
 // Files the page has already loaded, for the offline copy.
-export const loadedFiles=(entries,origin)=>[...new Set(entries.map(e=>e.name).filter(name=>name.startsWith(origin+'/')))];
+export const loadedFiles=(entries,...bases)=>[...new Set(entries.map(e=>e.name).filter(name=>bases.some(base=>name.startsWith(base))))];
 
 async function offline(){
   const workers=navigator.serviceWorker;
   await workers.register('./sw.js',{updateViaCache:'none'});
   const {active}=await workers.ready;
-  active.postMessage({keep:loadedFiles(performance.getEntriesByType('resource'),location.origin)});
+  active.postMessage({keep:loadedFiles(performance.getEntriesByType('resource'),location.origin+'/',new URL(DATA_BASE,document.baseURI).href)});
 }
 
 export function createInstall(button,ready){

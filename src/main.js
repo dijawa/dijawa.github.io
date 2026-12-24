@@ -55,6 +55,7 @@ import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, landOf, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
+import { dataUrl } from './data-base.js';
 
 // ------------------------------------------------------------------ konstanta peta
 const SLAB = 260;           // tebal alas diorama (m)
@@ -545,7 +546,7 @@ let rain;
 
 async function buildStreets() {
   $('stage').textContent = 'Memuat jalan dan sungai…';
-  D = await loadData('data/jakpus.bin.gz');
+  D = await loadData(dataUrl('data/jakpus.bin.gz'));
   mats.water = waterMaterial(2,'#123444',.40,1);
   mats.river = waterMaterial(2,'#284239',.35,0);
   mats.pond = waterMaterial(2,'#183828',.32,2);
@@ -732,7 +733,7 @@ async function build() {
   drawMap(await raf());
   const [{flyovers,props,inLot,onDeck},locations,network,flow] = await Promise.all([
     buildMap(), loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(),
-    fetch('data/traffic.bin.gz').then(response=>{
+    fetch(dataUrl('data/traffic.bin.gz')).then(response=>{
       if(!response.ok)throw Error('Gagal memuat arah jalan');
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
     })
@@ -963,7 +964,7 @@ function surfaceMap(X0, Y0, X1, Y1, trees, RW, inside) {
 }
 async function loadGround() {
   const layer = async (name, color) => {
-    const image = await new THREE.ImageLoader().loadAsync('assets/terrain/ground_'+name+'.webp');
+    const image = await new THREE.ImageLoader().loadAsync(dataUrl('assets/terrain/ground_'+name+'.webp'));
     const c = document.createElement('canvas');
     c.width = image.width; c.height = image.height;
     const ctx = c.getContext('2d');

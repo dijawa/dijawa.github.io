@@ -53,6 +53,8 @@ Skrip mencatat ukuran per wilayah, unduhan dan memori saat pertama dibuka di Mon
 
 Batas GitHub Pages adalah 1 GB. Rilis memberi peringatan mulai 700 MB dan gagal mulai 900 MB (`tools/site-size.mjs`).
 
+Salinan offline disimpan per wilayah: `sw.js` memuat satu versi untuk tiap wilayah, jadi rilis hanya menghapus salinan wilayah yang berubah. Alamat dasar data ada di `src/data-base.js`. Ubah satu nilai itu lalu jalankan `npm run build` untuk memindahkan `data/` dan petak ke tempat lain; `sw.js` dan pramuat di `index.html` ikut berubah. Tempat baru harus mengirim header `Access-Control-Allow-Origin`.
+
 GitHub Pages memberi ETag baru untuk semua berkas pada setiap rilis, juga yang isinya tidak berubah. Karena itu peramban mengunduh ulang berkas yang dipakainya setelah tiap rilis. Skrip ukur meniru perilaku ini.
 
 ## Pencarian dan pemasangan

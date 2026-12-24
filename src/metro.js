@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Viewport } from './viewport.js';
+import { dataUrl } from './data-base.js';
 
 async function unpack(url,signal) {
   const response=await fetch(url,{signal});
@@ -12,15 +13,15 @@ async function unpack(url,signal) {
 
 export async function loadRegion() {
   const [{meta,raw,offset},venues,grades]=await Promise.all([
-    unpack('data/metro.bin.gz'),
-    fetch('data/venues.bin.gz').then(response=>{
+    unpack(dataUrl('data/metro.bin.gz')),
+    fetch(dataUrl('data/venues.bin.gz')).then(response=>{
       if(!response.ok)throw Error('Gagal memuat tapak bangunan');
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
     }).catch(error=>{
       console.warn('Menggunakan bangunan dasar untuk lokasi regional',error);
       return {};
     }),
-    fetch('data/grades.bin.gz').then(response=>{
+    fetch(dataUrl('data/grades.bin.gz')).then(response=>{
       if(!response.ok)throw Error('Gagal memuat elevasi jalan regional');
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
     })
@@ -38,7 +39,7 @@ export async function loadRegion() {
 // Land beyond the first map: its own outline, tiles and grid. The bridges and
 // one-way streets are inside, so nothing of it is needed at the start.
 export async function loadExtension(name) {
-  const {meta,raw,offset}=await unpack('data/metro-'+name+'.bin.gz');
+  const {meta,raw,offset}=await unpack(dataUrl('data/metro-'+name+'.bin.gz'));
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks '+name+' salah');
   meta.mask=new Uint8Array(raw,offset);
@@ -46,7 +47,7 @@ export async function loadExtension(name) {
 }
 
 async function loadTile(entry,signal) {
-  const {meta,raw,offset}=await unpack('assets/metro/metro-'+entry.id+'.bin.gz',signal);
+  const {meta,raw,offset}=await unpack(dataUrl('assets/metro/metro-'+entry.id+'.bin.gz'),signal);
   if(meta.count!==entry.count || raw.byteLength!==offset+12*meta.count)throw Error('Ukuran petak salah');
   meta.blocks=new Int16Array(raw,offset);
   return meta;

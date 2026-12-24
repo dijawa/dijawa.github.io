@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { roadMaterial } from './shaders.js';
 import { motorwayEdges } from './models/utilities.js';
+import { dataUrl } from './data-base.js';
 
 export const roadLevel = 1.2;
 
@@ -53,7 +54,7 @@ export function regionalDeck(pts,[signedLanes,closed,profile,blocked]) {
 }
 
 export async function loadFlyovers() {
-  const response=await fetch('data/flyovers.bin.gz');
+  const response=await fetch(dataUrl('data/flyovers.bin.gz'));
   if(!response.ok)throw Error('Gagal memuat jalan layang');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }

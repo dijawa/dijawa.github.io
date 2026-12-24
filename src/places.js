@@ -1,6 +1,7 @@
 import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { clockText, serviceName } from './timetable.js';
+import { dataUrl } from './data-base.js';
 
 export const categories = {
   office: ['Perkantoran', '#8dd8ff'], station: ['Stasiun', '#ffd478'],
@@ -13,7 +14,7 @@ export const categories = {
 };
 
 export async function loadPlaces() {
-  const response = await fetch('data/places.bin.gz');
+  const response = await fetch(dataUrl('data/places.bin.gz'));
   if (!response.ok) throw Error('Gagal memuat lokasi Jabodetabek');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }

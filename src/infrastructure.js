@@ -9,10 +9,11 @@ import { fuelCell, fuelLots, stationName } from './models/fuel.js';
 import { streetActivity } from './street-activity.js';
 import { signalPhase } from './junctions.js';
 import { powered } from './outage.js';
+import { dataUrl } from './data-base.js';
 
 export async function loadInfrastructure(){
   const [data,dining,fuel]=await Promise.all(['infrastructure','dining','fuel'].map(async name=>{
-    const response=await fetch('data/'+name+'.bin.gz');
+    const response=await fetch(dataUrl('data/'+name+'.bin.gz'));
     if(!response.ok)throw Error('Gagal memuat infrastruktur');
     return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
   }));

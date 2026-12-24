@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { isApple, loadedFiles } from '../src/pwa.js';
 import { decodeView } from '../src/share.js';
@@ -50,7 +50,7 @@ test('only iPhones and iPads get the written instructions',()=>{
   assert.ok(isApple({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X)',maxTouchPoints:5}));
   assert.ok(!isApple({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X)',maxTouchPoints:0}));
   assert.ok(!isApple({userAgent:'Mozilla/5.0 (Linux; Android 15)',maxTouchPoints:5}));
-  assert.deepEqual(loadedFiles([{name:site+'a'},{name:site+'a'},{name:'https://dijawa.github.io.example/b'}],site.slice(0,-1)),[site+'a']);
+  assert.deepEqual(loadedFiles([{name:site+'a'},{name:site+'a'},{name:'https://dijawa.github.io.example/b'}],site),[site+'a']);
 });
 
 // The worker runs here with small stand-ins for the browser.
@@ -111,9 +111,9 @@ test('the worker prefers the network and falls back to its copies',async()=>{
 });
 
 // sw.js as the build writes it when these files are different.
-const release=changed=>{
-  const {lines}=stamps({read:path=>changed[path]??readFileSync(new URL(path,root))});
-  return read('sw.js').replace(/^const VERSION=.*\n.*$/m,()=>lines);
+const release=(changed,base)=>{
+  const {lines}=stamps({read:path=>changed[path]??readFileSync(new URL(path,root)),base});
+  return read('sw.js').replace(/^const VERSION=.*\n.*\n.*$/m,()=>lines);
 };
 
 test('one other tile of Cirebon keeps the copies of Jakarta and Bandung',async()=>{
@@ -130,6 +130,31 @@ test('one other tile of Cirebon keeps the copies of Jakarta and Bandung',async()
   for(const path of others)assert.ok(kept().includes(site+path),path);
   await next({'assets/metro/metro-bd13077-8516.bin.gz':Buffer.from('baru')});
   assert.ok(!kept().includes(site+others[3])&&kept().includes(site+others[1]));
+});
+
+test('one value moves the map files to another host, offline copies included',async()=>{
+  const base='https://peta.example/v1/',page=stamps({base});
+  assert.match(page.html,/href="https:\/\/peta\.example\/v1\/data\/jakpus\.bin\.gz"/);
+  assert.match(page.html,/href="https:\/\/peta\.example\/v1\/data\/metro\.bin\.gz"/);
+  // Nothing in the app names the folders without dataUrl.
+  for(const file of readdirSync(new URL('src',root),{recursive:true}).filter(f=>f.endsWith('.js')))
+    for(const line of read('src/'+file).split('\n'))
+      if(/['"`](\.\/)?(data|assets\/(metro|landmarks|terrain))\//.test(line))assert.match(line,/dataUrl\(/,file+': '+line);
+  assert.deepEqual(loadedFiles([{name:site+'a'},{name:base+'data/b'},{name:'https://lain.example/c'}],site,base),[site+'a',base+'data/b']);
+  let online=true;
+  const sw=worker(url=>{
+    if(!online)throw TypeError('offline');
+    return new Response(url===site?'<script src="'+page.app+'">':'isi '+url);
+  },{source:release({},base)});
+  await sw.run('install');await sw.run('activate');
+  const ask=url=>sw.run('fetch',{request:{url,method:'GET',mode:'cors',headers:new Headers()}}),tile=base+'assets/metro/metro-cb1.bin.gz';
+  await ask(tile);
+  await sw.run('message',{data:{keep:[base+'data/metro.bin.gz','https://lain.example/c']}});
+  assert.ok([...sw.stores].find(([name])=>name.startsWith('dijawa-peta-cirebon-'))[1].has(tile));
+  online=false;
+  assert.equal(await(await ask(tile)).text(),'isi '+tile);
+  assert.equal(await(await ask(base+'data/metro.bin.gz')).text(),'isi '+base+'data/metro.bin.gz');
+  assert.equal(await ask('https://lain.example/c'),undefined);
 });
 
 test('the largest region gives up its oldest copies first',async()=>{

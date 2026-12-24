@@ -1,5 +1,6 @@
 // BIG village boundaries, packed by tools/build_weather.py. Match locally so
 // only the ADM4 code, never the camera coordinates, goes to BMKG.
+import { dataUrl } from './data-base.js';
 export function villageLookup(rows) {
   const areas=rows.map(([code,name,rings])=>{
     let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
@@ -28,7 +29,7 @@ export function villageLookup(rows) {
 }
 
 export async function loadVillages(request,signal) {
-  const response=await request('data/weather.bin.gz',{signal});
+  const response=await request(dataUrl('data/weather.bin.gz'),{signal});
   if(!response.ok) throw Error('Missing village boundaries');
   const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
   return villageLookup(await new Response(stream).json());
