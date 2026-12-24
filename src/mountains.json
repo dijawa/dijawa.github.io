@@ -519,6 +519,34 @@
     "buildings": 6
   },
   {
+    "id": "karimunjawaBesar",
+    "name": "Bendera · Karimunjawa",
+    "x": 400619,
+    "n": 37206,
+    "base": 100,
+    "west": 397019,
+    "south": 33426,
+    "width": 63,
+    "height": 54,
+    "rise": 392,
+    "offset": 506504,
+    "buildings": 1
+  },
+  {
+    "id": "bawean",
+    "name": "Besar · Bawean",
+    "x": 643867,
+    "n": 43275,
+    "base": 350,
+    "west": 642337,
+    "south": 40215,
+    "width": 61,
+    "height": 53,
+    "rise": 296,
+    "offset": 509906,
+    "buildings": 20
+  },
+  {
     "id": "bromo",
     "name": "Bromo dan Batok · Kaldera Tengger",
     "x": 677080,
@@ -529,7 +557,7 @@
     "width": 286,
     "height": 268,
     "rise": 616,
-    "offset": 506504,
+    "offset": 513139,
     "buildings": 96,
     "step": 45
   }

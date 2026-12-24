@@ -189,5 +189,20 @@
 {"group":"Banyuwangi dan Ijen","id":"blimbingsari","name":"Bandara Banyuwangi","kind":"transit","x":830690.4,"z":235635.5,"angle":0.145,"w":111.9,"d":71.4,"h":26.4,"alias":["Bandara Blimbingsari","BWX"],"zoom":150,"bearing":-22,"pitch":21,"scaled":false},
 {"group":"Banyuwangi dan Ijen","id":"pantaiBoom","name":"Pantai Boom · Marina Boom","kind":"park","x":835371.5,"z":224126.5,"angle":0,"w":338.7,"d":331.6,"h":30,"alias":["Pantai Boom Banyuwangi","Banyuwangi International Yacht Club"],"zoom":135,"bearing":-28,"pitch":26,"scaled":false},
 {"group":"Banyuwangi dan Ijen","id":"alunSitubondo","name":"Alun-Alun Situbondo","kind":"park","x":793552.3,"z":168644.3,"angle":3.3536,"w":90.4,"d":92.4,"h":25.4,"alias":["Alun-alun Situbondo Kota Santri"],"zoom":120,"bearing":190,"pitch":24,"scaled":false}
+]},
+{"id":"karimunjawa","file":"./assets/model/karimunjawa.js?v=e6f0430894","stops":{},"landmarks":[
+{"group":"Karimunjawa","id":"bukitLove","name":"Bukit Love · Karimunjawa","kind":"landmark","x":398452,"z":-35250,"angle":0,"w":49,"d":47,"h":16,"alias":["Love Hill","Bukit Cinta Karimunjawa"],"zoom":26,"bearing":20,"pitch":12,"scaled":false},
+{"group":"Karimunjawa","id":"alunKarimunjawa","name":"Alun-Alun Karimunjawa","kind":"park","x":398168,"z":-33282,"angle":0,"w":70,"d":59,"h":23,"zoom":88,"bearing":-135,"pitch":22,"scaled":false},
+{"group":"Karimunjawa","id":"pelabuhanKarimunjawa","name":"Pelabuhan Karimunjawa","kind":"transit","x":398972,"z":-32848,"angle":0,"w":210,"d":212,"h":20,"minY":-9,"alias":["Dermaga Karimunjawa","Syahbandar Karimunjawa"],"zoom":165,"bearing":-40,"pitch":27,"scaled":false},
+{"group":"Karimunjawa","id":"dewadaru","name":"Bandara Dewadaru","kind":"transit","x":403245,"z":-41722,"angle":-0.72,"w":1282,"d":1275,"h":26,"alias":["KWB","Bandara Karimunjawa"],"zoom":170,"bearing":150,"pitch":24,"scaled":false}
+]},
+{"id":"bawean","file":"./assets/model/bawean.js?v=4070966413","stops":{},"landmarks":[
+{"group":"Bawean","id":"pelabuhanBawean","name":"Pelabuhan Bawean · Sangkapura","kind":"transit","x":643325,"z":-36316,"angle":0,"w":473,"d":473,"h":19,"minY":-9,"alias":["Pelabuhan Sangkapura","Dermaga Bawean"],"zoom":215,"bearing":-30,"pitch":27,"scaled":false},
+{"group":"Bawean","id":"masjidSangkapura","name":"Masjid Jami' Sangkapura","kind":"landmark","x":644416.5,"z":-37126.5,"angle":-0.42,"w":19,"d":18.5,"h":36,"alias":["Masjid Sa'adatuddarain Bawean"],"zoom":62,"bearing":92,"pitch":20,"scaled":false},
+{"group":"Bawean","id":"harunThohir","name":"Bandara Harun Thohir","kind":"transit","x":646535,"z":-50365,"angle":0,"w":724,"d":718.5,"h":18,"alias":["BXW","Bandara Bawean"],"zoom":135,"bearing":28,"pitch":24,"scaled":false}
+]},
+{"id":"kangean","file":"./assets/model/kangean.js?v=bde034cce9","stops":{},"landmarks":[
+{"group":"Sapudi, Raas dan Kangean","id":"batuGuluk","name":"Pelabuhan Batu Guluk · Kangean","kind":"transit","x":928912,"z":72966,"angle":0.38,"w":200,"d":204,"h":20,"minY":-9,"alias":["Pelabuhan Kangean","Selamat Datang di Pulau Kangean"],"zoom":95,"bearing":195,"pitch":18,"scaled":false},
+{"group":"Sapudi, Raas dan Kangean","id":"kilangPagerungan","name":"Kilang Gas dan Bandara Pagerungan","kind":"transit","x":1006560,"z":85905,"angle":-0.62,"w":735,"d":705,"h":48,"minY":-9,"alias":["Pagerungan Besar","Kangean Energy"],"zoom":420,"bearing":-20,"pitch":27,"scaled":false}
 ]}
 ]
