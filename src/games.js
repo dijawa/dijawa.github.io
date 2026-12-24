@@ -244,6 +244,14 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     leave();
   });
   return {
+    // Opens a game from a link. The map goes there first, so that the models load.
+    invite(challenge){
+      const {id,from}=challenge;
+      if(mode)set('');
+      set(id);
+      if(from)move(vista(from.x,-from.n,640,20,42));
+      arcade.open(id,{paint,button,close:()=>set('')},challenge);
+    },
     spot,exit:()=>mode&&set(''),
     // Tapping an own object outside the mode opens it for editing.
     editProp(){if(mode!=='build')set('build');build();},

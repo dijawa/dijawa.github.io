@@ -29,7 +29,7 @@ export function people(length,random=Math.random){
   return out;
 }
 
-export function createAngkot({stage,graph,traffic,sound,aspect}){
+export function createAngkot({stage,graph,traffic,sound,aspect,dice=Math.random}){
   let choice='abang';
   function play(finish){
     const {hud,signs}=stage,trayek=routes[choice],[a,b]=[trayek.from,trayek.to].map(([x,n])=>({x,n}));
@@ -46,7 +46,7 @@ export function createAngkot({stage,graph,traffic,sound,aspect}){
     };
     let skip=0,wide=-1;
     for(let i=0;i<24&&wide<4;i++){
-      const from=Math.random()*(line.length-long),half=room(from);
+      const from=dice()*(line.length-long),half=room(from);
       if(half>wide){wide=half;skip=from;}
     }
     for(let s=skip;s<skip+long;s+=6){at(line,s,q);cut.push(q.x,q.n);}
@@ -54,7 +54,7 @@ export function createAngkot({stage,graph,traffic,sound,aspect}){
     at(line,4,q);
     const v=vehicle(van,q.x,q.n,Math.atan2(q.dn,q.dx)),start=graph.nearest(v.x,v.n,30);
     if(start){v.x-=q.dn*leftLane(start.s);v.n+=q.dx*leftLane(start.s);}
-    const crowd=people(line.length);
+    const crowd=people(line.length,dice);
     // Everyone stands on the pavement on the left of the route.
     for(const p of crowd)for(const [key,where] of [['up',p.s],['down',p.leave]]){
       at(line,where,q);

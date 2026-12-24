@@ -128,7 +128,7 @@ export function sign(line){
   return {text:line.mode==='tj'?line.id.slice(3):line.mode.toUpperCase(),color:line.color,ink:r*.299+g*.587+b*.114>150?'#132e2d':'#fff'};
 }
 
-export function createRute({transit,move,vista,sound}){
+export function createRute({transit,move,vista,sound,dice}){
   let level='2',net=null;
   const make=(tag,name,...inside)=>{
     const e=document.createElement(tag);
@@ -162,7 +162,7 @@ export function createRute({transit,move,vista,sound}){
       return [dots,trail];
     };
     function next(){
-      task=pick(net.stations,+level);
+      task=pick(net.stations,+level,dice);
       if(!task)return finish({score:0,lines:['Rute tidak ditemukan']});
       round++;at=task.from;legs=[];line=null;
       visit(at);draw();

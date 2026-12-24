@@ -230,7 +230,7 @@ test('a careful angkot driver earns a deposit, a waiting one loses the riders',(
 const {roof}=roofIndex(D.buildings);
 const wet=waterIndex(D.waterPolys,D.waterLines,(x,n)=>[[0,0],[14,0],[-14,0],[0,14],[0,-14]].every(([a,b])=>roof(x+a,n+b)<7));
 const seeded=k=>()=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-const heli=(stage,at)=>createHeli({stage,graph,world:new THREE.Group(),glow:null,buildings:D.buildings,water:{polys:D.waterPolys,lines:D.waterLines},
+const heli=(stage,at,dice)=>createHeli({stage,dice,graph,world:new THREE.Group(),glow:null,buildings:D.buildings,water:{polys:D.waterPolys,lines:D.waterLines},
   places,start:()=>at,sound(){},scale:()=>1,aspect:()=>1.6});
 
 test('a helicopter finds water, climbs over roofs and aims better when low and near',()=>{
@@ -242,6 +242,17 @@ test('a helicopter finds water, climbs over roofs and aims better when low and n
   assert.equal(aim(4,15),1);
   assert.equal(aim(40,15),0);
   assert.equal(aim(4,90),0);
+});
+
+test('a friend with the same seed and start meets the same fires',()=>{
+  const fires=seed=>{
+    const stage=fakeStage();
+    assert.equal(heli(stage,{x:-500,n:-600},seeded(seed)).play(()=>{}),true);
+    return stage.game.map().dots.map(d=>[d.x,d.n]);
+  };
+  assert.equal(fires(5).length,2);
+  assert.deepEqual(fires(5),fires(5));
+  assert.notDeepEqual(fires(5),fires(6));
 });
 
 test('a pilot puts out several fires and an idle one loses buildings',()=>{
@@ -312,5 +323,5 @@ test('a shared result shows the way but not the name of the place',()=>{
   assert.equal(arrow({x:0,z:0},{x:9,z:9}),'↘️');
   assert.equal(mark(700,false),'🟨');
   const text=summary(3,[{d:6200,hit:false,way:'↗️',text:''},{d:40,hit:true,way:'⬆️',text:''}],true);
-  assert.equal(text,'Diorama Jawa · Tantangan #3 2/5\n🟥 6,2 km ↗️\n🟩 Ketemu!\nhttps://dijawa.github.io/');
+  assert.equal(text,'Diorama Jawa · Tantangan #3 2/5\n🟥 6,2 km ↗️\n🟩 Ketemu!\nhttps://dijawa.github.io/#main=harian');
 });

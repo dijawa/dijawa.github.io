@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=313a955862">
+<link rel="modulepreload" href="./app.js?v=2584b7c33b">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -514,6 +514,10 @@
   .pick{grid-column:1/-1;margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
   .aim{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-size:13px;color:var(--muted)}.aim b{color:var(--text)}
   #gameExtra>:is(.score,.final){grid-column:1/-1}
+  .rival{grid-column:1/-1;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:14px;background:var(--deep);color:white;font-size:14px;font-weight:600}
+  .rival b{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--lime);white-space:nowrap}
+  .final .versus{margin-top:6px;padding:7px 14px;border-radius:14px;background:var(--well);font-size:14px;font-weight:700}
+  .final .versus.won{background:var(--deep);color:var(--lime)}
   .final{display:grid;justify-items:center;gap:2px;padding:4px 0 14px}
   .stars{display:flex;gap:6px;font-size:46px;line-height:1;color:var(--track)}
   .stars i{font-style:normal}.stars i:nth-child(2){font-size:58px;margin-top:-8px}
@@ -665,17 +669,34 @@
   #about dt{font-size:20px;line-height:1.2;font-weight:750;letter-spacing:-.02em}
   #about dd{margin:2px 0 0;font-size:12px;color:var(--muted)}
   #statsToggle{min-height:44px;margin-top:8px;padding:0 14px;border:1px solid var(--edge);border-radius:12px}
-  #aboutActions{display:flex;gap:8px;margin-top:12px}
-  #aboutActions a{flex:1;display:grid;place-items:center;min-height:46px;padding:0 10px;border-radius:12px;background:var(--raised);color:var(--text);font-weight:650;text-align:center;text-decoration:none}
+  #aboutActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  #aboutActions>*{flex:1;display:grid;place-items:center;min-height:46px;padding:0 10px;border-radius:12px;background:var(--raised);color:var(--text);font-weight:650;text-align:center;text-decoration:none}
   #aboutActions a:first-child{background:var(--lime);color:var(--deep)}
   #about :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #aboutCities :focus-visible{outline-offset:-3px}
-  @media(hover:hover){#aboutCities button:hover{background:var(--hover)}#aboutActions a:hover{filter:brightness(.95)}}
+  @media(hover:hover){#aboutCities button:hover{background:var(--hover)}#aboutActions>:hover{filter:brightness(.95)}}
   @media(max-width:520px){#aboutBody{padding:18px 16px 18px}#aboutCities{grid-template-columns:repeat(6,minmax(0,1fr))}#aboutCities button{grid-column:span 2}
     #aboutCities button:nth-child(-n+2){grid-column:span 3}#about dt{font-size:17px}}
   @media(prefers-reduced-motion:no-preference){#about[open]{animation:dialogIn .16s ease-out}}
   @media(prefers-reduced-motion:no-preference){#dialog[open]{animation:dialogIn .16s ease-out}}
   @keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
+  /* Panduan untuk kunjungan pertama. Petanya tetap bisa dipakai. */
+  #guide{position:fixed;z-index:6;left:50%;top:104px;box-sizing:border-box;width:min(308px,calc(100*var(--vw) - 24px));margin-left:max(-154px,calc(-50*var(--vw) + 12px));padding:16px;border-radius:18px;
+    background:var(--panel);color:var(--text);border:1px solid var(--edge);box-shadow:var(--panel-shadow);font:500 14px/1.45 "Segoe UI",system-ui,sans-serif;animation:rise .3s cubic-bezier(.2,.8,.3,1)}
+  #guide:not([data-side=""]){margin-left:0}
+  #guide:after{content:"";position:absolute;width:14px;height:14px;background:var(--panel);transform:rotate(45deg);border-radius:3px;display:none}
+  #guide[data-side=right]:after{display:block;right:-7px;top:calc(var(--tip) - 7px)}
+  #guide[data-side=below]:after{display:block;bottom:-7px;left:calc(var(--tip) - 7px)}
+  #guide strong{font-size:17px;font-weight:750;letter-spacing:-.01em}
+  #guide p{margin:4px 0 0;color:var(--muted)}
+  #guide>div{display:flex;align-items:center;gap:6px;margin-top:14px}
+  #guideDots{display:flex;gap:5px;margin-right:auto}#guideDots i{width:7px;height:7px;border-radius:50%;background:var(--track)}#guideDots .on{background:var(--accent)}
+  #guide button{min-height:40px;padding:0 13px;border-radius:12px;font-weight:650;color:var(--muted)}
+  #guide #guideNext{background:var(--lime);color:var(--deep);padding:0 17px}
+  #guide :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  .guided:is(button){background:var(--lime)!important;color:var(--deep)!important}
+  body:is([data-ride],[data-photo],[data-game],[data-start]) #guide{visibility:hidden}
+  @media(prefers-reduced-motion:reduce){#guide{animation:none}}
   #toast{position:fixed;z-index:9;left:50%;top:76px;transform:translateX(-50%);padding:10px 17px;border-radius:20px;background:#102e2bf5;
     color:#fff;font:600 13px system-ui;box-shadow:0 3px 14px #0006;pointer-events:none;max-width:calc(88*var(--vw))}
   #photoBar{position:fixed;z-index:6;left:50%;bottom:var(--bottom);transform:translateX(-50%);box-sizing:border-box;width:min(560px,calc(100*var(--vw) - 24px));
@@ -886,6 +907,10 @@
 <section id="gameBar" hidden aria-label="Permainan dan tur">
   <strong id="gameTitle"></strong><button id="gameClose" data-icon="close" title="Tutup panel"></button>
   <p id="gameText" role="status"></p><div id="gameExtra" hidden></div><div id="gameButtons"></div>
+</section>
+<section id="guide" role="status" aria-label="Panduan singkat" hidden>
+  <strong id="guideTitle"></strong><p id="guideText"></p>
+  <div><span id="guideDots" aria-hidden="true"></span><button id="guideSkip">Lewati</button><button id="guideNext">Lanjut</button></div>
 </section>
 <div id="toast" role="status" hidden></div>
 <div id="tourFrame" hidden></div><div id="photoFrame" hidden></div><div id="photoFocus" hidden></div>
@@ -1100,7 +1125,7 @@
     <button id="statsToggle" type="button" hidden></button>
     <h3>Ada yang kurang mirip?</h3>
     <p>Beri tahu lokasinya, lebih baik lagi dengan foto.</p>
-    <div id="aboutActions"><a href="https://github.com/dijawa/dijawa.github.io/issues" target="_blank" rel="noopener">Kirim masukan</a><a href="https://github.com/dijawa/dijawa.github.io" target="_blank" rel="noopener">Lihat kode sumber</a></div>
+    <div id="aboutActions"><a href="https://github.com/dijawa/dijawa.github.io/issues" target="_blank" rel="noopener">Kirim masukan</a><a href="https://github.com/dijawa/dijawa.github.io" target="_blank" rel="noopener">Lihat kode sumber</a><button id="guideOpen" type="button">Lihat panduan</button></div>
   </div>
 </dialog>
 <div id="startupError" role="alert" hidden>
@@ -1115,7 +1140,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=313a955862');
+    const app = await import('./app.js?v=2584b7c33b');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
