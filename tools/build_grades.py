@@ -9,7 +9,7 @@ from pathlib import Path
 import shapely as sh
 from mapbox_vector_tile.decoder import TileData
 from build_metro import coverage, tile_list, CACHE, OUT
-from region_tiles import parts, points, routes
+from region_tiles import min_length, parts, points, routes
 from squeeze import pack
 
 
@@ -18,7 +18,7 @@ def roads(name):
     return json.loads(raw[4:4+int.from_bytes(raw[:4], "little")])["roads"]
 
 
-def attributes(t, clip, include_minor=False):
+def attributes(t, clip, include_minor=False, keep_links=False):
     name = "%s-%s-%s.pbf" % t
     path = Path("raw/dki") / name
     tile = TileData((path if path.exists() else CACHE / name).read_bytes())
@@ -47,7 +47,7 @@ def attributes(t, clip, include_minor=False):
             if not clip.contains(g):
                 g = g.intersection(clip)
             for line in parts(g, "LineString"):
-                if line.length > (35 if cls == 6 else 5):
+                if line.length > min_length(cls,keep_links):
                     yield cls, points(line.simplify(2).coords), (level, int(p.get("oneway",0)), int(p.get("ramp",0)), p.get("access")=="no")
 
 

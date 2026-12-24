@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-**24 Desember 2026** · Fase 0–8 selesai dan sudah diuji. Fase 6, 7 dan 8 dikerjakan bersama di branch `feat/jateng-timur-diy`, karena jaringan keretanya dibuat ulang sekaligus. Sebelum memulai [Fase 9](#fase-9-madiun-dan-pacitan), pastikan branch itu sudah digabung ke `main`, lalu buat branch Madiun dan Pacitan dari `main` terbaru.
+**24 Desember 2026** · Fase 0–9 selesai dan sudah diuji. Fase 6–8 sudah masuk ke `main` lewat PR #54. Sebelum memulai [Fase 10](#fase-10-surabaya), pastikan branch `feat/madiun-pacitan` sudah digabung, lalu buat branch Surabaya dari `main` terbaru.
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -12,10 +12,10 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51)
 - [x] [4. Priangan timur](#fase-4-priangan-timur) — [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52)
 - [x] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat) — [PR #53](https://github.com/dijawa/dijawa.github.io/pull/53)
-- [x] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
-- [x] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
-- [x] [8. Muria dan Blora](#fase-8-muria-dan-blora)
-- [ ] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan)
+- [x] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
+- [x] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
+- [x] [8. Muria dan Blora](#fase-8-muria-dan-blora) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
+- [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan) — [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55)
 - [ ] [10. Surabaya](#fase-10-surabaya)
 - [ ] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
 - [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
@@ -328,11 +328,37 @@ npm run build
 
 ## Fase 9. Madiun dan Pacitan
 
-- [ ] Isi wilayah Ngawi, Magetan, Madiun, Ponorogo, Pacitan, Trenggalek, Tulungagung, Nganjuk.
-- [ ] Buat model Benteng Van den Bosch, Stasiun Madiun, Pahlawan Street Center, Masjid Agung Ponorogo, Telaga Sarangan, Bendungan Tugu.
-- [ ] Bentuk relief Lawu, yang tapaknya melintasi batas Jawa Tengah.
-- [ ] Sambungkan kereta Solo–Madiun–Kertosono dan Tol Solo–Ngawi–Kertosono.
-- [ ] **Uji akhir** · Pastikan Ponorogo tampak terisi. OSM hanya memuat sekitar 1 persen bangunannya.
+- [x] Isi wilayah Ngawi, Magetan, Madiun, Ponorogo, Pacitan, Trenggalek, Tulungagung, Nganjuk.
+- [x] Buat model Benteng Van den Bosch, Stasiun Madiun, Pahlawan Street Center, Masjid Agung Ponorogo, Telaga Sarangan, Bendungan Tugu.
+- [x] Bentuk relief Lawu, yang tapaknya melintasi batas Jawa Tengah.
+- [x] Sambungkan kereta Solo–Madiun–Kertosono dan Tol Solo–Ngawi–Kertosono.
+- [x] **Uji akhir** · Pastikan Ponorogo tampak terisi. OSM hanya memuat sekitar 1 persen bangunannya.
+
+### Hasil dan cara menguji
+
+Wilayah `madiun` mencakup delapan kabupaten dan Kota Madiun, sekitar 9.809 km². Ada 1.930.629 bangunan dan 197.654 potongan jalan dalam 1.850 petak. Kisi rinci berukuran 2.952 × 2.648 sel dengan sisi 48 m. Denah Overture 16 Desember 2026 mengisi Ponorogo hingga ke luar kota. Ada sekitar 267.575 bangunan di dalam batas Kabupaten Ponorogo pada peta, termasuk 46.898 dalam radius 3,5 km dari alun-alun.
+
+Batas barat berbagi 736 segmen dengan Yogyakarta dan Solo serta 251 dengan Muria dan Blora. Pemeriksaan geometri tidak menemukan celah. Pembulatan menyisakan tumpang tindih sekitar 11 m². Titik rel di dekat Walikukun diselaraskan dengan ujung rel dari Sragen. Pembuat petak mempertahankan penghubung pendek 1–5 m di rel dan tol. Seluruh 517 potongan jalan tol utama dan 96 potongan akses di wilayah baru memiliki arah lalu lintas.
+
+Untuk memeriksa sambungan, atur waktu ke 08.01 WIB dan pilih **Transit → Kereta api → Bandung – Yogyakarta – Solo – Madiun – Kertosono**. Ikuti **Argo Wilis 10** dan majukan waktu ke 14.59 WIB. Kamera melintasi batas Sragen–Ngawi sekitar 14.59.43. Kereta berhenti di Madiun pukul 15.35–15.40 dan Kertosono pukul 16.24–16.26. Uji kamera di Chrome memakai simulasi layar 390 × 844 dan 1.440 × 900, tanpa HP fisik.
+
+Pembuatan aplikasi dan pemeriksaan model berhasil. Semua 446 tes lulus. Berkas wilayah baru berukuran 25,6 MB dan seluruh situs 356,1 MB. Pada pengukuran jaringan Chrome lokal dengan penggambaran WebGL dinonaktifkan, unduhan pertama Monas turun dari 7,69 menjadi 7,38 MB di profil Pixel 7 dan dari 20,92 menjadi 20,61 MB di komputer. Data Madiun dan relief gunung belum dimuat di Monas. Pemadatan ulang `data/metro.bin.gz` menghemat 345.741 byte dengan isi yang sama setelah diekstrak.
+
+### Data dan acuan bentuk
+
+- Denah mengikuti OpenStreetMap. Tinggi bangunan dan detail fasad diperkirakan dari foto [Benteng Van den Bosch](https://www.detik.com/jatim/wisata/d-8067377/benteng-van-den-bosch-jejak-sejarah-kemerdekaan-di-jawa-timur), [Stasiun Madiun](https://radartulungagung.jawapos.com/mataraman-raya/765964672/yuk-kenalan-dengan-4-stasiun-kereta-api-di-madiun-raya-nomor-2-dan-4-hanya-untuk-persilangan), [Pahlawan Street Center](https://travel.detik.com/cerita-perjalanan/d-7512301/dulunya-dihujat-ikon-ikon-dunia-di-madiun-tetap-ramai-hingga-kini) dan [Masjid Agung Ponorogo](https://www.idntimes.com/travel/destination/wisata-religi-ponorogo-yang-bersejarah-00-z5hk4-v3nz4z).
+- [Telaga Sarangan](https://www.detik.com/jatim/budaya/d-6398326/legenda-telaga-sarangan-magetan-tempat-kiai-dan-nyai-pasir-moksa/amp) memakai [garis tepi](https://www.openstreetmap.org/way/113447139) dan [pulau](https://www.openstreetmap.org/way/113447122) OSM. Perahu diam. Sarangan hanya memiliki satu model. Pantai Klayar belum memiliki model tersendiri. Bentuk [Bendungan Tugu](https://sda.pu.go.id/balai/bbwsbrantas/detail_gallery_infrastructure/4a69e84a-0d2c-4d0d-9bbc-2b2855231e95) mengikuti [denah OSM](https://www.openstreetmap.org/relation/18360245) dengan tinggi dikurangi agar sesuai dengan tanah datar.
+- Lereng atas Lawu memakai Copernicus DEM GLO-30 mulai kontur 1.800 m di kedua sisi perbatasan. Jalan dan bangunan tetap di bidang datar. Candi Sukuh dan Cetho tetap berada di kelompok Yogyakarta dan Solo.
+- Dari 418 perjalanan pilihan, 70 diperpanjang mengikuti [Gapeka 2026](https://168railway.com/storage/gapeka-2026/pdf/jadwal-gapeka-2026-per-stasiun.pdf#page=68), termasuk [Argo Wilis 10](https://www.168railway.com/gapeka-2026/ka/10-argo-wilis). Sebanyak 12 perjalanan berawal atau berakhir di Madiun atau Caruban. Sisanya memakai ujung rel yang sama di batas peta dekat Brantas, sekitar 1 km di timur Kertosono. Posisi di antara stasiun dan waktu melintasi batas merupakan perkiraan dari jadwal. Pada Fase 10 dan 12, pisahkan perjalanan menuju Jombang dan Kediri sesuai tujuan masing-masing.
+
+Untuk membuat ulang data Fase 9, jalankan perintah berikut. Jalankan `python tools/squeeze.py` hanya jika data dasar Jabodetabek dibuat ulang, sesudah perubahan terakhir pada data itu.
+
+```bash
+python -u tools/build_wilayah.py madiun
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 10. Surabaya
 

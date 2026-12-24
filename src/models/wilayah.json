@@ -128,5 +128,13 @@
 {"group":"Muria dan Blora","id":"lawangOmbo","name":"Lawang Ombo Lasem","kind":"culture","x":510031.97,"z":56807.83,"angle":-1.5974,"w":19.1,"d":18.8,"h":20,"alias":["Rumah Candu Lasem"],"zoom":46,"bearing":-60,"pitch":24},
 {"group":"Muria dan Blora","id":"bledugKuwu","name":"Bledug Kuwu","kind":"landmark","x":474350,"z":103535,"angle":0,"w":122,"d":62,"h":20.5,"zoom":120,"bearing":15,"pitch":18},
 {"group":"Muria dan Blora","id":"cepuKA","name":"Stasiun Cepu","kind":"transit","x":526312.04,"z":107577.96,"angle":-2.5303,"w":33.13303877031175,"d":26.873967810691784,"h":20.5,"zoom":60,"bearing":298,"pitch":15}
+]},
+{"id":"madiun","file":"./assets/model/madiun.js?v=14225f20dc","stops":{"ka:MN":"madiunKA"},"landmarks":[
+{"group":"Madiun dan Pacitan","id":"pendemNgawi","name":"Benteng Van den Bosch","kind":"culture","x":511261,"z":133644,"angle":0.494,"w":41,"d":82,"h":23,"alias":["Benteng Pendem Ngawi"],"zoom":165,"bearing":84,"pitch":33},
+{"group":"Madiun dan Pacitan","id":"madiunKA","name":"Stasiun Madiun","kind":"transit","x":519015.42,"z":158917.52,"angle":0.0047,"w":138.40609362855017,"d":40.17849189292631,"h":19.5,"zoom":83,"bearing":17,"pitch":20},
+{"group":"Madiun dan Pacitan","id":"pahlawanMadiun","name":"Pahlawan Street Center","kind":"park","x":518472.6,"z":159596.8,"angle":-0.195,"w":118,"d":25,"h":35,"alias":["Pahlawan Street Center Madiun","Menara Eiffel Madiun"],"zoom":142,"bearing":157,"pitch":29},
+{"group":"Madiun dan Pacitan","id":"agungPonorogo","name":"Masjid Agung Ponorogo","kind":"culture","x":511874.8,"z":186818.07,"angle":1.5233,"w":28.8,"d":30,"h":33,"alias":["Masjid Agung R.M.A.A. Tjokronegoro"],"zoom":65,"bearing":104,"pitch":16},
+{"group":"Madiun dan Pacitan","id":"sarangan","name":"Telaga Sarangan","kind":"park","x":485050,"z":165395,"angle":0,"w":393,"d":264,"h":44,"zoom":620,"bearing":42,"pitch":33,"scaled":false},
+{"group":"Madiun dan Pacitan","id":"tuguDam","name":"Bendungan Tugu","kind":"landmark","x":525790.73,"z":205454.48,"angle":1.4625,"w":230,"d":138,"h":72,"zoom":327,"bearing":111,"pitch":27,"scaled":false}
 ]}
 ]

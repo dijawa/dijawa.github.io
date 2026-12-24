@@ -29,7 +29,14 @@ def points(coords):
 routes = dict(motorway=0, trunk=1, primary=2, secondary=3, tertiary=4, minor=5, service=6, rail=7, transit=7)
 
 
-def scenery(tile, clip, raw, island=False, buildings=True):
+def min_length(code, keep_links=False):
+    # Short rail and motorway links join the two sides of a bridge.
+    if keep_links and code in (0,7):
+        return 1
+    return 35 if code==6 else 5
+
+
+def scenery(tile, clip, raw, island=False, buildings=True, keep_links=False):
     data = bytearray()
     sh.prepare(clip)
     ox, oy = [round(v) for v in clip.centroid.coords[0]]
@@ -87,7 +94,7 @@ def scenery(tile, clip, raw, island=False, buildings=True):
             if key in ("transportation", "waterway"):
                 code = routes[k] if key == "transportation" else 8
                 for line in parts(g, "LineString"):
-                    if line.length > (35 if code == 6 else 5):
+                    if line.length > min_length(code,keep_links):
                         item["roads"].append([code, points(line.simplify(2).coords)])
             else:
                 for p in parts(g):
