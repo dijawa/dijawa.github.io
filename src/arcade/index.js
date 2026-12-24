@@ -7,12 +7,13 @@ import { createAngkot } from './angkot.js';
 import { encodeChallenge, seeded, site, versus } from '../challenge.js';
 import { createHarian, today, tries } from './harian.js';
 import { createHeli } from './heli.js';
-import { createMasinis, whoosh } from './masinis.js';
+import { createMasinis, busway, whoosh } from './masinis.js';
+import { createPilot } from './pilot.js';
 import { createRute } from './rute.js';
 
 // The games that need their own rules. Each one offers a title, a short text,
 // optional choices and play(finish); this file draws the start and the result.
-const makers={ojol:createOjol,masinis:createMasinis,whoosh:tools=>createMasinis(tools,whoosh),angkot:createAngkot,heli:createHeli,rute:createRute,harian:createHarian};
+const makers={ojol:createOjol,masinis:createMasinis,whoosh:tools=>createMasinis(tools,whoosh),busway:tools=>createMasinis(tools,busway),pilot:createPilot,angkot:createAngkot,heli:createHeli,rute:createRute,harian:createHarian};
 const money=['ojol','angkot'];
 const make=(tag,name,...inside)=>{
   const e=document.createElement(tag);

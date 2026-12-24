@@ -1580,7 +1580,7 @@ function loop(now, first=false) {
   const lens=explore.update(dt);
   helicopter.update(dt);
   if(!fly?.aircraft)cgk.release();
-  cgk.update(controls.target,minutes,time,fly?.strip);
+  cgk.update(controls.target,minutes,time,fly?.strip||games?.mode==='pilot');
   if(transit.state.tracked) {
     const p=transit.locate(transit.state.tracked);
     const target=fly?.t1 ?? controls.target;

@@ -10,11 +10,13 @@ import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/dr
 import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
 import { createAngkot, routes as trayek, ticket, people, target as setoran } from '../src/arcade/angkot.js';
 import { createHeli, waterIndex, roofIndex, fly, aim } from '../src/arcade/heli.js';
-import { createMasinis, lines, legTime, stationScore, step as roll, effort, whoosh, fastLines, shortcuts } from '../src/arcade/masinis.js';
+import { createMasinis, lines, legTime, stationScore, step as roll, effort, whoosh, fastLines, shortcuts, busway, busLines, hazards } from '../src/arcade/masinis.js';
 import { buildNetwork, plan, pick, exits, reached, boardable, points } from '../src/arcade/rute.js';
 import { placeOf, today, summary, arrow, mark } from '../src/arcade/harian.js';
 import { hunt, extras } from '../src/landmark-list.js';
 import { prepareNetwork } from '../src/transit.js';
+import { createPilot, fly as glideDown, glide, landingScore, runway, skies } from '../src/arcade/pilot.js';
+import { seeded } from '../src/challenge.js';
 import { leftLane } from '../src/arcade/stage.js';
 
 export const data=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
@@ -216,6 +218,65 @@ test('Whoosh reaches full speed, skips the long way and stops at its platforms',
   assert.equal(shortcuts(route,path,at[2],at[3]).length,1);
 });
 
+test('a bus driver honks at intruders, waits for people and stops at each shelter',()=>{
+  for(const id of Object.keys(busLines))for(const seed of [3,8]){
+    const stage=fakeStage(),traffic={player:null},transit={data:network},drawn=[];let result;
+    const game=createMasinis({stage,graph,transit,traffic,sound(){},scale:()=>1,aspect:()=>1.6,dice:seeded(seed)},busway);
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true,id);
+    const run=transit.guest;
+    assert.equal(run.clears({cars:Array(8),route:run.route,path:run.path,distance:run.distance,dir:1}),false);
+    assert.equal(run.clears({cars:null,route:run.route,path:run.path,distance:run.distance+90,dir:1}),true);
+    let calm=0;
+    stage.run(700,()=>{
+      traffic.player.draw({draw:v=>drawn.push(v.type)},{person(seed,x,y,z){assert.ok([x,y,z].every(Number.isFinite));}},stage.time);
+      const text=stage.goal?.match(/Sisa ([\d,]+) (m|km)/),v=run.speed/3.6;
+      if(/penyeberang/.test(stage.goal)){stage.lever=v>.1?-4:0;return;}
+      if(/penerobos/.test(stage.goal)&&(calm-=1/30)<=0){calm=1;stage.game.press('action');stage.lever=v>5?-2:0;return;}
+      if(!text)return;
+      const left=+text[1].replace(',','.')*(text[2]==='km'?1000:1),want=Math.min(stage.limit===30?8:13.4,Math.sqrt(2*.9*Math.max(0,left-.3)));
+      stage.lever=left<.35?-2:v>want+.6?-4:v>want+.15?-2:v>want-.4?0:left<8?1:4;
+    });
+    assert.ok(result,id);
+    assert.equal(result.rows.length,3);
+    assert.ok(result.score>=200,id+' '+result.score+' '+stage.time+JSON.stringify(result.rows)+stage.said.join('|'));
+    assert.ok(drawn.length>0);
+    assert.equal(traffic.player,null);
+  }
+  // Someone who never brakes or honks meets every one of them.
+  const list=hazards(0,1500,seeded(4));
+  assert.ok(list.length>=4&&new Set(list.map(h=>h.kind)).size>1);
+  assert.ok(list.every((h,i)=>h.s<=1390&&(!i||h.s-list[i-1].s>=190)));
+});
+
+test('a pilot who follows the slope lands softly, one who dives does not',()=>{
+  globalThis.document.getElementById??=()=>({});
+  for(const id of Object.keys(skies))for(const good of [true,false]){
+    const stage=fakeStage(),world=new THREE.Group();let result,u=-8400,v=0,last;
+    stage.signs.target=()=>{};
+    const game=createPilot({stage,world,sound(){},aspect:()=>1.6,dice:seeded(5)});
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true);
+    const plane=world.children[0],here=()=>{
+      const c=Math.cos(.378),s=Math.sin(.378),x=plane.position.x+20060,z=plane.position.z+7310;
+      return {u:c*x-s*z,v:s*x+c*z,h:plane.position.y-1.55};
+    };
+    stage.run(260,input=>{
+      const p=here(),rate=last?(p.v-last.v)*30:0;last=p;
+      if(p.u< -20000)return;
+      const want=Math.max(-14,Math.min(14,-p.v*.14));
+      input.steer=Math.max(-1,Math.min(1,(want-rate)*.12));
+      input.thrust=good?(p.h<11?1:Math.max(-1,Math.min(1,(glide(p.u)-p.h)*.06))):-1;
+      input.action=p.h<.01;
+    });
+    assert.ok(result,id);
+    if(good)assert.ok(result.score>=75&&result.stars>=2,id+' '+result.score+JSON.stringify(result));
+    else assert.equal(result.stars,0);
+    assert.equal(plane.visible,false);
+  }
+  assert.equal(landingScore({rings:12,all:12,sink:1,v:0,u:runway.aim+180,stopped:true}).total,100);
+});
+
 test('the crowd of an angkot always rides a while and leaves before the end',()=>{
   const rows=people(2700,random);
   assert.ok(rows.length>=12);
@@ -257,7 +318,6 @@ test('a careful angkot driver earns a deposit, a waiting one loses the riders',(
 
 const {roof}=roofIndex(D.buildings);
 const wet=waterIndex(D.waterPolys,D.waterLines,(x,n)=>[[0,0],[14,0],[-14,0],[0,14],[0,-14]].every(([a,b])=>roof(x+a,n+b)<7));
-const seeded=k=>()=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const heli=(stage,at,dice)=>createHeli({stage,dice,graph,world:new THREE.Group(),glow:null,buildings:D.buildings,water:{polys:D.waterPolys,lines:D.waterLines},
   places,start:()=>at,sound(){},scale:()=>1,aspect:()=>1.6});
 

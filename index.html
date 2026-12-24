@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=955b836c35">
+<link rel="modulepreload" href="./app.js?v=b0b275fad1">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -908,6 +908,8 @@
     <button id="playOjol" data-icon="moto" style="--hue:#0f8a40"><span>Ojol Ngebut<small>Antar sebelum telat</small></span></button>
     <button id="playMasinis" data-icon="train" style="--hue:#c5361f"><span>Masinis KRL<small>Berhenti pas di peron</small></span></button>
     <button id="playWhoosh" data-icon="bullet" style="--hue:#af1430"><span>Masinis Whoosh<small>350 km/jam ke Bandung</small></span></button>
+    <button id="playBusway" data-icon="bus" style="--hue:#1d5fae"><span>Sopir TransJakarta<small>Jaga jalur busway tetap lancar</small></span></button>
+    <button id="playPilot" data-icon="plane" style="--hue:#177d8c"><span>Pilot Mendarat<small>Turun mulus di Soekarno-Hatta</small></span></button>
     <button id="playAngkot" data-icon="angkot" style="--hue:#2379b5"><span>Sopir Angkot<small>Cari penumpang, kejar setoran</small></span></button>
     <button id="playHeli" data-icon="heli" style="--hue:#d0600f"><span>Heli Pemadam<small>Padamkan kebakaran kota</small></span></button>
     <button id="playRute" data-icon="rute" style="--hue:#6a4fb3"><span>Susun Rute<small>A ke B, sedikit pindah</small></span></button>
@@ -1172,7 +1174,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=955b836c35');
+    const app = await import('./app.js?v=b0b275fad1');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

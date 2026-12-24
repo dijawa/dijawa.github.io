@@ -269,7 +269,7 @@ export function createTransit(world,view,data) {
       samplePath(path,distance,p,bus);
       const centerY=elevation(route,p.x,p.n,view.scale);
       if(!view.visible(p.x,Math.max(2,centerY),-p.n,bus?15:110,false))continue;
-      if(s.calls && (centerY>=1 || state.mode==='mrt')) {
+      if(s.calls && s!==panel.guest && (centerY>=1 || state.mode==='mrt')) {
         s.x=p.x-p.dn*(bus?0:dir*2.05);
         s.z=-p.n-p.dx*(bus?0:dir*2.05);
         s.y=Math.max(1,centerY)+5;
