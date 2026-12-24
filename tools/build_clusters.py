@@ -19,6 +19,7 @@ import shapely as sh
 import shapely.ops
 from PIL import Image
 from build_metro import OUT, overview
+from squeeze import pack
 
 RELEASE = 'release/2026-12-16.0'
 AREAS = dict(
@@ -375,7 +376,7 @@ def main():
         head += b' '*(len(head)%2)
         path.write_bytes(gzip.compress(struct.pack('<I',len(head))+head+new.tobytes(),mtime=0))
         print(entry['id'],len(old),'->',len(new))
-    Path('data/venues.bin.gz').write_bytes(gzip.compress(json.dumps(venues,separators=(',',':')).encode(),mtime=0))
+    Path('data/venues.bin.gz').write_bytes(pack(json.dumps(venues,separators=(',',':')).encode()))
     if NAME=='cirebon':
         return overview(index,index['grid'],name)
     overview(index)

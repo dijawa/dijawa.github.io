@@ -24,6 +24,7 @@ from mapbox_vector_tile.decoder import TileData
 
 from build_dining import SIZES as SHOPS, blocks, centre_buildings, coverage, oriented
 from build_infrastructure import WIDTH, angle, project, roads, tracks
+from squeeze import pack
 
 SIZES = [(20, 15), (15, 12), (11, 9)]
 # The last plot is only for the narrow station of PGN, end on to the street.
@@ -330,7 +331,7 @@ def build(found):
     print(dict(report), Counter(k for k, _ in removed))
     for name, data in (('infrastructure', base), ('dining', dining), ('fuel', out)):
         target = Path(f'data/{name}.bin.gz')
-        target.write_bytes(gzip.compress(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode(), mtime=0))
+        target.write_bytes(pack(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode()))
     return out
 
 

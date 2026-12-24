@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=ce089b2b0e">
+<link rel="modulepreload" href="./app.js?v=e520019403">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -802,7 +802,7 @@
     <!-- wilayah: utama -->
     <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
     <option value="jawa">Jawa dan Madura</option>
-    <option value="java">Merak sampai Pekalongan dan Cilacap</option>
+    <option value="java">Merak sampai Cepu dan Wonogiri</option>
     <option value="metro">Jabodetabek · Daratan</option>
     <!-- /wilayah -->
     <optgroup label="Jakarta">
@@ -901,6 +901,41 @@
       <option value="purbalingga">Purbalingga</option>
       <option value="pemalang">Pemalang</option>
     </optgroup>
+    <optgroup label="Semarang dan Kedu">
+      <option value="semarangKedu">Semarang dan Kedu</option>
+      <option value="kotaSemarang">Kota Semarang</option>
+      <option value="kotaMagelang">Kota Magelang</option>
+      <option value="salatiga">Salatiga</option>
+      <option value="dieng">Dataran Tinggi Dieng</option>
+      <option value="wonosobo">Wonosobo</option>
+      <option value="temanggung">Temanggung</option>
+      <option value="kebumen">Kebumen</option>
+      <option value="purworejo">Purworejo</option>
+      <option value="batang">Batang</option>
+    </optgroup>
+    <optgroup label="Yogyakarta dan Solo">
+      <option value="jogjaSolo">Yogyakarta dan Solo</option>
+      <option value="yogyakarta">Kota Yogyakarta</option>
+      <option value="solo">Kota Solo</option>
+      <option value="klaten">Klaten</option>
+      <option value="wonosari">Wonosari</option>
+      <option value="wates">Wates</option>
+      <option value="sragen">Sragen</option>
+      <option value="wonogiri">Wonogiri</option>
+      <option value="parangtritis">Pantai Parangtritis</option>
+    </optgroup>
+    <optgroup label="Muria dan Blora">
+      <option value="muriaRaya">Muria dan Blora</option>
+      <option value="demak">Demak</option>
+      <option value="kudus">Kudus</option>
+      <option value="jepara">Jepara</option>
+      <option value="pati">Pati</option>
+      <option value="rembang">Rembang</option>
+      <option value="kotaLasem">Lasem</option>
+      <option value="purwodadi">Purwodadi</option>
+      <option value="blora">Blora</option>
+      <option value="cepu">Cepu</option>
+    </optgroup>
     <optgroup label="Gunung">
       <option value="ciremai">Gunung Ciremai · dari Cirebon</option>
       <option value="gedePangrango">Gunung Gede–Pangrango</option>
@@ -918,6 +953,15 @@
       <option value="galunggung">Gunung Galunggung–Telagabodas</option>
       <option value="sawal">Gunung Sawal</option>
       <option value="slamet">Gunung Slamet</option>
+      <option value="sindoro">Gunung Sindoro</option>
+      <option value="sumbing">Gunung Sumbing</option>
+      <option value="prau">Gunung Prau</option>
+      <option value="ungaran">Gunung Ungaran</option>
+      <option value="telomoyo">Gunung Telomoyo</option>
+      <option value="merbabu">Gunung Merbabu</option>
+      <option value="merapi">Gunung Merapi</option>
+      <option value="muria">Gunung Muria</option>
+      <option value="lasem">Gunung Lasem</option>
     </optgroup>
     <!-- /wilayah -->
     <optgroup label="Koridor KRL">
@@ -1239,7 +1283,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=ce089b2b0e');
+    const app = await import('./app.js?v=e520019403');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

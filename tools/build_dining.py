@@ -19,6 +19,7 @@ from mapbox_vector_tile.decoder import TileData
 
 from build_infrastructure import WIDTH, angle, project, roads, tracks
 from walkways import core
+from squeeze import pack
 
 KINDS = {'restaurant', 'cafe', 'fast_food', 'food_court', 'bakery', 'ice_cream', 'bar', 'pub'}
 SIZES = [(7, 6), (3.6, 5), (.7, .7)]
@@ -226,7 +227,7 @@ def build(rows):
 if __name__ == '__main__':
     result = build(pois())
     path = Path('data/dining.bin.gz')
-    path.write_bytes(gzip.compress(json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode(), mtime=0))
+    path.write_bytes(pack(json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode()))
     # Models inside a mall, park or campus keep their label but not the shop.
     subprocess.run(['node', 'tools/trim-dining.mjs'], check=True)
     result = json.load(gzip.open(path))

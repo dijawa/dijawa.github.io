@@ -11,7 +11,7 @@ import { dataUrl } from './data-base.js';
 export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta'};
 
 export async function loadTransit() {
-  const response=await fetch(dataUrl('data/transit.bin.gz?v=5'));
+  const response=await fetch(dataUrl('data/transit.bin.gz?v=6'));
   if(!response.ok) throw Error('Gagal memuat jaringan transportasi');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
@@ -183,8 +183,10 @@ export function createTransit(world,view,data) {
   }
   for(const route of data.routes) {
     const lrt=route.mode==='lrt', bus=route.mode==='tj';
-    const count=lrt ? (route.id==='lrt:jakarta'?2:6) : route.mode==='mrt'?6:8;
-    const series=({mrt:6,lrt:7,whoosh:8,kai:route.id.startsWith('kai:gambir')?3:4})[route.mode];
+    // Between Yogyakarta and Palur run the same electric units as in Jakarta.
+    route.unit=route.mode!=='kai'||route.id==='kai:palur';
+    const count=lrt ? (route.id==='lrt:jakarta'?2:6) : route.mode==='mrt'?6 : route.id==='kai:wonogiri'?3 : 8;
+    const series=route.id==='kai:palur'?undefined:({mrt:6,lrt:7,whoosh:8,kai:route.id.startsWith('kai:gambir')?3:4})[route.mode];
     const sets=bus?[]:series===undefined?[0,1,2].map(i=>consist(i,count)):[consist(series,count)];
     route.runs.forEach((run,i)=>{
       run.cars=bus?null:sets[i%sets.length];
@@ -271,7 +273,7 @@ export function createTransit(world,view,data) {
         const y=elevation(route,x,n,view.scale);
         if(y<1 || !view.visible(x,y+2,-n,12,false) || bus&&y<4&&shut?.(x,-n))continue;
         // The last car of a multiple unit has its cab at the other end.
-        const back=!bus&&i===count-1&&route.mode!=='kai'?Math.PI:0;
+        const back=!bus&&i===count-1&&route.unit?Math.PI:0;
         matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)+back).setPosition(x,y,-n);
         if(actors&&s.stopped&&view.height<240){
           const stop=data.stops[path.calls[s.call.index][0]];

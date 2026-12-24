@@ -13,6 +13,7 @@ import mercantile
 import shapely as sh
 from mapbox_vector_tile.Mapbox import vector_tile_pb2
 from region_tiles import layers, parts, meters
+from squeeze import pack
 
 
 def buildings(tile, raw):
@@ -120,4 +121,4 @@ if __name__ == '__main__':
     assert sum(r[1]=='aeon' for rows in data.values() for r in rows) == 3
     assert any(r[1]=='walk' for rows in data.values() for r in rows)
     raw = json.dumps(data,separators=(',',':')).encode()
-    Path('data/venues.bin.gz').write_bytes(gzip.compress(raw,mtime=0))
+    Path('data/venues.bin.gz').write_bytes(pack(raw))

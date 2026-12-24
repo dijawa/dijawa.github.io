@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-**24 Desember 2026** · Fase 0–5 selesai dan sudah diuji. Sebelum memulai [Fase 6](#fase-6-semarang-dan-kedu), pastikan branch `feat/jawa-tengah-barat` sudah digabung ke `main`, lalu buat branch Semarang dan Kedu dari `main` terbaru.
+**24 Desember 2026** · Fase 0–8 selesai dan sudah diuji. Fase 6, 7 dan 8 dikerjakan bersama di branch `feat/jateng-timur-diy`, karena jaringan keretanya dibuat ulang sekaligus. Sebelum memulai [Fase 9](#fase-9-madiun-dan-pacitan), pastikan branch itu sudah digabung ke `main`, lalu buat branch Madiun dan Pacitan dari `main` terbaru.
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -11,10 +11,10 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [2. Gunung dan Sukabumi](#fase-2-gunung-dan-sukabumi) — [PR #50](https://github.com/dijawa/dijawa.github.io/pull/50)
 - [x] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51)
 - [x] [4. Priangan timur](#fase-4-priangan-timur) — [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52)
-- [x] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat)
-- [ ] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
-- [ ] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
-- [ ] [8. Muria dan Blora](#fase-8-muria-dan-blora)
+- [x] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat) — [PR #53](https://github.com/dijawa/dijawa.github.io/pull/53)
+- [x] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
+- [x] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
+- [x] [8. Muria dan Blora](#fase-8-muria-dan-blora)
 - [ ] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan)
 - [ ] [10. Surabaya](#fase-10-surabaya)
 - [ ] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
@@ -221,27 +221,110 @@ npm run build
 
 ## Fase 6. Semarang dan Kedu
 
-- [ ] Isi wilayah Batang, Kendal, Semarang, Salatiga, Temanggung, Wonosobo, Banjarnegara, Kebumen, Purworejo, Magelang.
-- [ ] Buat model Lawang Sewu, Tugu Muda, Gereja Blenduk, Stasiun Tawang, Sam Poo Kong, Masjid Agung Jawa Tengah, Tanjung Emas, Bandara Ahmad Yani, Borobudur, Mendut, Pawon, Candi Arjuna Dieng.
-- [ ] Bentuk relief Sindoro, Sumbing, Ungaran, Telomoyo, Prau. Dataran tinggi Dieng tetap datar.
-- [ ] Sambungkan kereta Pekalongan–Semarang dan Kroya–Kutoarjo. Ujung sementara ada di antara Pekalongan dan Batang serta Tambak dan Ijo. Lanjutkan tol dari tepi timur Kabupaten Pekalongan lewat Batang, lalu Tol Batang–Semarang, Semarang–Solo, dan bagian Yogyakarta–Bawen yang sudah dibuka.
-- [ ] **Uji akhir** · Pastikan Kota Semarang memakai semua denah bangunannya.
+- [x] Isi wilayah Batang, Kendal, Semarang, Salatiga, Temanggung, Wonosobo, Banjarnegara, Kebumen, Purworejo, Magelang.
+- [x] Buat model Lawang Sewu, Tugu Muda, Gereja Blenduk, Stasiun Tawang, Sam Poo Kong, Masjid Agung Jawa Tengah, Tanjung Emas, Bandara Ahmad Yani, Borobudur, Mendut, Pawon, Candi Arjuna Dieng.
+- [x] Bentuk relief Sindoro, Sumbing, Ungaran, Telomoyo, Prau. Dataran tinggi Dieng tetap datar.
+- [x] Sambungkan kereta Pekalongan–Semarang dan Kroya–Kutoarjo. Kereta kini melewati ujung lama di antara Pekalongan dan Batang serta Tambak dan Ijo. Lanjutkan tol dari tepi timur Kabupaten Pekalongan lewat Batang, lalu Tol Batang–Semarang, Semarang–Solo, dan bagian Yogyakarta–Bawen yang sudah dibuka.
+- [x] **Uji akhir** · Pastikan Kota Semarang memakai semua denah bangunannya.
+
+### Hasil dan cara menguji
+
+Wilayah tambahan sekitar 9.934 km² memuat 2.667.224 bangunan dan 348.877 ruas jalan dalam 1.847 petak. Kisi rinci berukuran 3.024 × 2.472 sel dengan sisi 48 m. Batasnya berbagi 818 segmen dengan Jawa Tengah Barat. Tol, jalan nasional dan rel bertemu di kedua sisi.
+
+Data dan model berukuran 37,2 MB untuk Semarang dan Kedu, 41,4 MB untuk Yogyakarta dan Solo, serta 23,0 MB untuk Muria dan Blora. Seluruh situs kini 330,8 MB. Sebanyak 441 uji lokal dan pemeriksaan model lolos.
+
+Unduhan awal Monas turun dari 7,719 menjadi **7,691 MB** di profil Pixel 7 dan dari 20,946 menjadi **20,918 MB** di komputer. Ikhtisar Jawa, relief dan jaringan kereta bertambah sekitar 121 KB untuk ketiga fase. Tambahan itu ditutup dengan memadatkan ulang tujuh berkas awal memakai [squeeze.py](../tools/squeeze.py) tanpa mengubah isinya, dan menyimpan ikhtisar Jawa per lapisan. Petak dan model baru tidak ikut diunduh di Monas. Pengukuran unduhan melewati perintah gambar WebGL. Tampilan diperiksa di peramban otomatis tanpa GPU. HP fisik belum diuji.
+
+Jaringan kereta kini memuat **418 perjalanan pilihan per hari**, bertambah 142 dari Fase 5:
+
+| Lintas | Perjalanan per hari |
+| --- | ---: |
+| Gambir dan Pasar Senen lewat Semarang ke Cepu | 60 |
+| Gambir dan Pasar Senen lewat Semarang dan Gundih ke Solo | 10 |
+| Gambir dan Pasar Senen lewat Purwokerto ke Yogyakarta dan Solo | 72 |
+| Bandung–Banjar–Yogyakarta–Solo | 22 |
+| Gambir dan Pasar Senen lewat Bandung ke Kroya | 6 |
+| Tegal ke Semarang dan Cepu, serta lewat Gundih ke Solo | 29 |
+| Tegal dan Cilacap lewat Kroya ke Solo | 16 |
+| Kutoarjo dan Yogyakarta ke Solo dan Sragen | 22 |
+| KRL Yogyakarta–Palur | 27 |
+| Prameks Yogyakarta–Kutoarjo | 10 |
+| KA Bandara YIA | 50 |
+| KA Bandara Adi Soemarmo | 10 |
+| Batara Kresna Purwosari–Wonogiri | 8 |
+| Lintas lain di Jawa Barat dan Banten | 76 |
+
+- **Utara** · Atur waktu ke **12.00 WIB** dan ikuti Anggrek 2. Kereta melewati batas lama di timur Pekalongan sekitar 12.01, berhenti di Semarang Tawang pukul 12.54, lalu keluar peta di timur Cepu pukul 14.29.45.
+- **Selatan** · Atur waktu ke **12.22 WIB** dan ikuti Argo Wilis 10. Kereta melewati batas lama di timur Tambak sekitar 12.23, berhenti di Yogyakarta pukul 13.47 dan Solo Balapan pukul 14.30, lalu keluar peta di timur Kedungbanteng sekitar 15.01.
+
+Sekitar titik tengah Kota Semarang, petak dalam jarak 5 km memuat lebih dari 150.000 bangunan. Semua denah mulai 14 m² ikut di dalam batas kota.
+
+### Data dan acuan bentuk
+
+- Jadwal memakai [KA penumpang Gapeka 2026 dari 168Railway](https://www.168railway.com/gapeka-2026/ka). Kereta fakultatif tidak ikut. Kereta Bandara Adi Soemarmo berbalik di Solo Balapan, jadi tampil sebagai dua perjalanan. Empat perjalanan Blorasura dilewati karena hanya memiliki satu stasiun di dalam peta. Waktu di tepi peta dihitung dari jam lewat Cepu dan Tobo atau Kedungbanteng dan Walikukun.
+- Tol Yogyakarta–Bawen memuat seksi Bawen–Ambarawa, yang [dibuka untuk libur akhir tahun mulai 18 Desember 2026](https://koran-jakarta.com/2026-12-13/natal-tahun-baru-nikmati-tol-baru-bawen-yogyakarta). Seksi lain mengikuti isi OpenStreetMap saat data diambil.
+- Relief mulai dari kontur 1.700 m untuk Sindoro dan Sumbing, 2.150 m untuk Prau, 1.200 m untuk Ungaran dan 1.350 m untuk Telomoyo, dengan metode dan data Copernicus di Fase 2.
+- Denah dan arah landmark mengikuti OpenStreetMap, tinggi dan detail fasad diperkirakan dari foto. Lawang Sewu, Stasiun Tawang, Sam Poo Kong, Borobudur, Mendut dan Candi Arjuna mengikuti foto Wikimedia Commons. Gereja Blenduk dan Pawon mengikuti foto di Google Maps. [Tugu Muda](https://kebudayaan.kemdikbud.go.id/bpcbjateng/monumen-tugu-muda-penting-bagi-masyarakat-semarang/) setinggi 14 m. [Masjid Agung Jawa Tengah](https://travel.kompas.com/read/2023/04/05/184600327/mengenal-masjid-agung-jawa-tengah-sejarah-hingga-arsitektur-?page=all) memakai menara 62 m dan Menara Al Husna 99 m. Terminal [Bandara Ahmad Yani](https://ahmadyani-airport.id/id/publikasi/download/762/20180604_BOOKLET%20SRG%202018_FINAL.pdf) mengikuti buklet bandaranya.
+- Borobudur memuat 72 stupa berlubang. Relief dindingnya tidak dibuat, dan jumlah relung hanya mendekati.
+- Terminal penumpang Tanjung Emas paling lemah acuannya. Denah dan atapnya dari peta dan satelit, sedangkan muka, tinggi dan tulisannya merupakan dugaan.
 
 ## Fase 7. Yogyakarta dan Solo
 
-- [ ] Isi wilayah seluruh DIY, Klaten, Boyolali, Surakarta, Sukoharjo, Karanganyar, Sragen, Wonogiri.
-- [ ] Buat model Tugu, Malioboro, Keraton Yogyakarta, Taman Sari, Prambanan, Sewu, Ratu Boko, Bandara YIA, Solo Balapan, Keraton Surakarta, Mangkunegaran, Masjid Sheikh Zayed, Candi Sukuh dan Cetho.
-- [ ] Bentuk relief Merapi dan Merbabu.
-- [ ] Sambungkan KRL Yogyakarta–Palur, Prameks, KA bandara, Purwosari–Wonogiri. Tol Solo–Ngawi dan bagian Solo–Yogyakarta yang sudah dibuka.
-- [ ] **Uji akhir** · Pastikan Merapi terlihat dari Kota Yogyakarta dan KRL berjalan sampai Palur.
+- [x] Isi wilayah seluruh DIY, Klaten, Boyolali, Surakarta, Sukoharjo, Karanganyar, Sragen, Wonogiri.
+- [x] Buat model Tugu, Malioboro, Keraton Yogyakarta, Taman Sari, Prambanan, Sewu, Ratu Boko, Bandara YIA, Solo Balapan, Keraton Surakarta, Mangkunegaran, Masjid Sheikh Zayed, Candi Sukuh dan Cetho.
+- [x] Bentuk relief Merapi dan Merbabu.
+- [x] Sambungkan KRL Yogyakarta–Palur, Prameks, KA bandara, Purwosari–Wonogiri. Tol Solo–Ngawi dan bagian Solo–Yogyakarta yang sudah dibuka.
+- [x] **Uji akhir** · Pastikan Merapi terlihat dari Kota Yogyakarta dan KRL berjalan sampai Palur.
+
+### Hasil dan cara menguji
+
+Wilayah tambahan sekitar 9.246 km² memuat 3.152.931 bangunan dan 575.470 ruas jalan dalam 1.725 petak. Kisi rinci berukuran 3.120 × 2.496 sel dengan sisi 48 m. Batasnya berbagi 802 segmen dengan Semarang dan Kedu.
+
+- **Merapi dari Yogyakarta** · Lihat ke utara dari atas kota dengan kamera rendah. Merapi, Merbabu dan Telomoyo tampak berurutan di belakang kota.
+- **KRL sampai Palur** · Atur waktu ke **05.40 WIB**, buka **Transit → Kereta api → KA · KRL Yogyakarta – Palur**, lalu pilih **Ikuti kereta**. KRL 720 berangkat dari Yogyakarta pukul 04.55. Rangkaiannya memakai model KRL yang sama dengan di Jakarta.
+- **Wonogiri** · Batara Kresna 527 berangkat pukul 07.30 dan tiba di Purwosari pukul 08.30 dengan tiga kereta.
+
+### Data dan acuan bentuk
+
+- Jadwal lokal memakai halaman 168Railway untuk [KRL Yogyakarta](https://www.168railway.com/gapeka-2026/krl/yogyakarta), [Prameks](https://www.168railway.com/gapeka-2026/krl/prameks) dan [KA Bandara YIA](https://www.168railway.com/gapeka-2026/krl/yia). Delapan perjalanan Batara Kresna cocok dengan [jadwal mulai 1 Desember 2026](https://www.goodnewsfromindonesia.id/network/content/jadwal-terbaru-ka-batara-kresna-mulai-1-desember-2026-8-kali-perjalanan-solowonogiri-setiap-hari-8jMMNO).
+- Tol Solo–Yogyakarta berakhir di Prambanan. Ruas [Prambanan–Purwomartani](https://finance.detik.com/infrastruktur/d-8610250/tol-jogja-solo-dibuka-libur-nataru-2027-begini-progresnya) belum ada di data jalan yang dipakai, jadi dilewati. Periksa lagi saat data diperbarui.
+- Relief mulai dari kontur 1.650 m untuk Merapi dan 1.800 m untuk Merbabu, dengan metode dan data Copernicus di Fase 2.
+- Denah dan arah landmark mengikuti OpenStreetMap dan citra satelit, tinggi dan detail fasad diperkirakan dari foto. Acuannya mencakup [Tugu Yogyakarta](https://id.wikipedia.org/wiki/Tugu_Yogyakarta), [Pasar Beringharjo](https://id.wikipedia.org/wiki/Pasar_Beringharjo), [Taman Sari](https://id.wikipedia.org/wiki/Taman_Sari_Yogyakarta), stasiun [Yogyakarta](https://id.wikipedia.org/wiki/Stasiun_Yogyakarta) dan [Solo Balapan](https://id.wikipedia.org/wiki/Stasiun_Solo_Balapan), [Prambanan](https://en.wikipedia.org/wiki/Prambanan), [Sewu](https://en.wikipedia.org/wiki/Sewu), [Ratu Boko](https://en.wikipedia.org/wiki/Ratu_Boko), [Bandara YIA](https://regional.kompas.com/read/2019/04/26/15574601/berita-foto-kemegahan-bandara-interasional-yogyakarta), [Keraton Surakarta](https://id.wikipedia.org/wiki/Keraton_Surakarta_Hadiningrat), [Mangkunegaran](https://id.wikipedia.org/wiki/Pura_Mangkunegaran), [Masjid Sheikh Zayed](https://www.goodnewsfromindonesia.id/2025/11/12/masjid-raya-sheikh-zayed-solo-hadiah-dari-uea-yang-jadi-simbol-persahabatan-dengan-indonesia), [Candi Sukuh](https://en.wikipedia.org/wiki/Candi_Sukuh) dan [Cetho](https://en.wikipedia.org/wiki/Candi_Cetho). Keraton Yogyakarta dan Teras Malioboro mengikuti foto di Google Maps.
+- Malioboro diwakili Teras Malioboro 1 dan Pasar Beringharjo. Papan jalan dan gapuranya dilewati karena letak pastinya tidak ditemukan.
+- Puncak Candi Siwa 47 m. Letak candi perwara yang utuh dan yang runtuh di Prambanan dan Sewu hanya mendekati. Teras Ratu Boko, Sukuh dan Cetho dipangkas karena peta datar.
+- Bandara YIA belum memiliki menara ATC. Terowongan Taman Sari serta Pagelaran dan Siti Hinggil Keraton Surakarta tidak dibuat.
 
 ## Fase 8. Muria dan Blora
 
-- [ ] Isi wilayah Demak, Jepara, Kudus, Pati, Rembang, Grobogan, Blora.
-- [ ] Buat model Masjid Agung Demak, Menara Kudus, Museum Kretek, Museum Kartini, Masjid Jami Lasem, Lawang Ombo, Bledug Kuwu, Stasiun Cepu.
-- [ ] Bentuk relief Muria dan Lasem.
-- [ ] Sambungkan kereta Semarang–Cepu dan Brumbung–Gundih–Solo. Tol Semarang–Demak hanya Sayung–Demak, sesuai status saat rencana dibuat. Periksa kembali seksi Kaligawe–Sayung.
-- [ ] **Uji akhir** · Pastikan desa tampak terisi. Di sini OSM baru memuat 16 persen dari bangunan yang ada di Overture.
+- [x] Isi wilayah Demak, Jepara, Kudus, Pati, Rembang, Grobogan, Blora.
+- [x] Buat model Masjid Agung Demak, Menara Kudus, Museum Kretek, Museum Kartini, Masjid Jami Lasem, Lawang Ombo, Bledug Kuwu, Stasiun Cepu.
+- [x] Bentuk relief Muria dan Lasem.
+- [x] Sambungkan kereta Semarang–Cepu dan Brumbung–Gundih–Solo. Tol Semarang–Demak hanya Sayung–Demak, karena seksi Kaligawe–Sayung [masih dibangun](https://economy.okezone.com/read/2026/10/24/320/3250004/tol-semarang-demak-capai-79-42-persen-rampung-akhir-2027).
+- [x] **Uji akhir** · Pastikan desa tampak terisi. Di sini OSM baru memuat 16 persen dari bangunan yang ada di Overture.
+
+### Hasil dan cara menguji
+
+Wilayah tambahan sekitar 9.040 km² memuat 1.697.442 bangunan dan 233.766 ruas jalan dalam 1.674 petak. Kisi rinci berukuran 2.856 × 2.264 sel dengan sisi 48 m. Batasnya berbagi 318 segmen dengan Semarang dan Kedu serta 609 dengan Yogyakarta dan Solo. Lebih dari 85 persen petak memuat lebih dari 50 bangunan, sehingga desa di Blora dan Grobogan tampak terisi.
+
+Batas kabupaten melompati bagian tengah Waduk Kedung Ombo. [build_wilayah.py](../tools/build_wilayah.py) kini mengisi lubang seperti itu, jadi waduknya tampil utuh dan bukan laut. Kepulauan Karimunjawa belum dimasukkan karena letaknya sekitar 80 km dari pantai.
+
+### Data dan acuan bentuk
+
+- Denah dan arah bangunan mengikuti OpenStreetMap, tinggi dan detail fasad diperkirakan dari foto. Acuan bentuknya mencakup [Museum R.A. Kartini Jepara](https://www.indonesia.travel/id-id/destination/java/central-java/museum-ra-kartini/) dan [Rembang](https://www.indonesia.travel/id-id/destination/java/central-java/museum-ra-kartini-rembang/), [Masjid Jami’ Lasem](https://www.indonesia.travel/de-en/muslim-friendly-travel/attraction/masjid-jami-lasem), [Lawang Ombo](https://batiktulisklasik.blogspot.com/2025/07/lawang-ombo-is-characteristic-18th-century-chinese-javanese-style-house-in-soditan.html), [Bledug Kuwu](https://www.goodnewsfromindonesia.id/2022/04/09/bledug-kuwu-fenomena-semburan-lumpur-dan-pengolahan-garam-di-jawa-tengah) dan [Stasiun Cepu](https://mojok.co/terminal/stasiun-cepu-blora-stasiun-kecil-di-jalur-pantura-timur-yang-nggak-bisa-disepelekan/). Masjid Agung Demak, Menara Kudus, Museum Kretek dan Tugu Kartini mengikuti foto di halaman tempat Google Maps.
+- Letak gapura Museum Jepara, arah hadap Tugu Kartini dan muka Stasiun Cepu di sisi jalan merupakan dugaan. Masjid Lasem memakai wujud terbarunya, bukan kubah hijau di foto lama.
+- Bledug Kuwu memuat dua kawah pada hamparan lumpur 240 × 120 m, lebih kecil dari aslinya. Kawah ketiga, museum di samping Masjid Agung Demak dan gerbang kuning Lawang Ombo dilewati.
+- Relief mulai dari kontur 800 m untuk Muria dan 400 m untuk Lasem, dengan metode dan data Copernicus di Fase 2.
+
+Untuk membuat ulang ketiga wilayah, jalankan perintah berikut dari akar repositori. Urutannya penting karena wilayah baru mengisi sisa lahan wilayah sebelumnya.
+
+```bash
+python -u tools/build_wilayah.py semarang
+python -u tools/build_wilayah.py jogjasolo
+python -u tools/build_wilayah.py muria
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 9. Madiun dan Pacitan
 

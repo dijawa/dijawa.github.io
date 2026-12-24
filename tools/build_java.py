@@ -68,7 +68,8 @@ def main():
     levels = np.maximum(1,np.rint(np.abs(delta[strong])/8))
     transport[strong] = np.clip(128+np.sign(delta[strong])*8*levels,0,255)
     meta = json.dumps(dict(grid=GRID,regions=regions),separators=(',',':')).encode()
-    blob = struct.pack('<I',len(meta))+meta+out.tobytes()
+    # One plane after the other packs smaller than the pairs in the other grids.
+    blob = struct.pack('<I',len(meta))+meta+out.T.tobytes()
     Path('data/java.bin.gz').write_bytes(pack(blob))
     print('kisi',GRID,'wilayah',[r['id'] for r in regions],'sel terisi',int(known.sum()))
 
