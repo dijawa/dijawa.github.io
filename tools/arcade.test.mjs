@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { decodeJakpus } from '../src/jakpus.js';
-import { deckIndex } from '../src/flyovers.js';
+import { decodeFlyovers, deckIndex } from '../src/flyovers.js';
 import { roadGraph, finish, at, along, nextTurn } from '../src/arcade/roads.js';
 import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/drive.js';
 import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
@@ -23,7 +23,7 @@ export const data=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz
 export const json=name=>JSON.parse(data(name));
 const D=decodeJakpus(new Uint8Array(data('jakpus'))),flow=json('traffic').core;
 D.roads.forEach((r,i)=>{r.flow=flow[i];});
-const graph=roadGraph(D.roads,deckIndex(json('flyovers')));
+const graph=roadGraph(D.roads,deckIndex(decodeFlyovers(json('flyovers'))));
 const places=json('places')[0].map(r=>({name:r[0],x:r[1],n:-r[2],kind:r[3]}));
 const dining=json('dining').map(r=>({x:r[0],n:r[1],name:r[5]}));
 
@@ -145,7 +145,7 @@ test('a rider can finish several orders in one shift',()=>{
 
 const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({width:40,addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true;}});
 globalThis.document??={getElementById:()=>({hidden:true,textContent:''}),createElement:()=>({width:1,height:1,style:{},getContext:()=>pen})};
-const network=prepareNetwork(json('transit'),json('flyovers'));
+const network=prepareNetwork(json('transit'),decodeFlyovers(json('flyovers')));
 for(const route of network.routes)for(const run of route.runs)if(route.mode!=='tj')Object.assign(run,{cars:Array(8),spacing:20.5});
 
 test('a train speeds up and stops within the distance its brakes allow',()=>{

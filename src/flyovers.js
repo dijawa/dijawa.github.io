@@ -54,10 +54,22 @@ export function regionalDeck(pts,[signedLanes,closed,profile,blocked]) {
   return {sections,lanes:closed?0:lanes,twoWay:signedLanes<0,regional:true,outer:true,blocked};
 }
 
+export function decodeFlyovers(paths) {
+  for(const path of paths)if(path.cm){
+    const pos=[0,0,0,0,0], delta=path.cm;
+    path.sections=[];
+    for(let i=0;i<delta.length;i+=5){
+      path.sections.push(pos.map((v,j)=>(pos[j]=v+delta[i+j])/100));
+    }
+    delete path.cm;
+  }
+  return paths;
+}
+
 export async function loadFlyovers() {
   const response=await fetch(dataUrl('data/flyovers.bin.gz'));
   if(!response.ok)throw Error('Gagal memuat jalan layang');
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  return decodeFlyovers(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json());
 }
 
 // Each section shares its left and right edges with the next strip. The

@@ -17,6 +17,21 @@ def pack(raw):
     return data
 
 
+def pack_flyovers(paths):
+    # Consecutive deck sections have nearly identical normals and grades.
+    # Store differences in whole centimetres so decoding is lossless.
+    for path in paths:
+        prev = [0]*5
+        delta = []
+        for row in path.pop('sections'):
+            values = [round(x*100) for x in row]
+            assert len(row)==5 and all(v/100==x for v,x in zip(values,row))
+            delta.extend(v-p for v,p in zip(values,prev))
+            prev = values
+        path['cm'] = delta
+    return pack(json.dumps(paths,separators=(',',':')).encode())
+
+
 if __name__=='__main__':
     # Run once after the last writer of the base map (including Ancol).
     # Building a later region does not change this file.

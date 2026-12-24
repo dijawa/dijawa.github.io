@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { decodeJakpus } from '../src/jakpus.js';
-import { deckIndex } from '../src/flyovers.js';
+import { decodeFlyovers, deckIndex } from '../src/flyovers.js';
 import { createTraffic } from '../src/traffic.js';
 import { TrafficSpace } from '../src/traffic-space.js';
 import { Viewport } from '../src/viewport.js';
 
 const read=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
 const {roads}=decodeJakpus(read('jakpus'));
-const flow=JSON.parse(read('traffic')).core,decks=JSON.parse(read('flyovers'));
+const flow=JSON.parse(read('traffic')).core,decks=decodeFlyovers(JSON.parse(read('flyovers')));
 roads.forEach((r,i)=>r.flow=flow[i]);
 const cycles=new Set();
 class Monitor extends TrafficSpace{

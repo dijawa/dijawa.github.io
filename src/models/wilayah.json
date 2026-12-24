@@ -163,5 +163,16 @@
 {"group":"Madura","id":"keratonSumenep","name":"Keraton Sumenep","kind":"culture","x":777777.63,"z":91426.81,"angle":-0.155,"w":71.1,"d":60.5,"h":26,"zoom":108,"bearing":10,"pitch":30},
 {"group":"Madura","id":"agungSumenep","name":"Masjid Agung Sumenep","kind":"culture","x":777328.84,"z":91395.98,"angle":1.3987,"w":49.5,"d":39.5,"h":33,"alias":["Masjid Agung Jami' Sumenep"],"zoom":84,"bearing":92,"pitch":24},
 {"group":"Madura","id":"kalianget","name":"Pelabuhan Kalianget","kind":"transit","x":786842,"z":96680,"angle":0.81,"w":177,"d":93,"h":24,"zoom":183,"bearing":18,"pitch":28,"scaled":false}
+]},
+{"id":"malang","file":"./assets/model/malang.js?v=4bff0ad1c3","stops":{},"landmarks":[
+{"group":"Malang dan Kediri","id":"tuguMalang","name":"Alun-Alun Tugu Malang","kind":"park","x":641779,"z":198525,"angle":0,"w":74,"d":74,"h":33,"alias":["Alun-Alun Bundar Malang"],"zoom":112,"bearing":28,"pitch":35,"scaled":false},
+{"group":"Malang dan Kediri","id":"kayutangan","name":"Gereja Kayutangan","kind":"culture","x":641434.45,"z":198922.11,"angle":-1.8284,"w":21.5,"d":34.2,"h":42,"alias":["Gereja Katolik Hati Kudus Yesus Kayutangan"],"zoom":86,"bearing":232,"pitch":21,"scaled":false},
+{"group":"Malang dan Kediri","id":"candiSingosari","name":"Candi Singosari","kind":"culture","x":645085.61,"z":188643.11,"angle":1.0225,"w":21.8,"d":21.55,"h":23,"alias":["Candi Singhasari"],"zoom":43,"bearing":37,"pitch":24,"scaled":false},
+{"group":"Malang dan Kediri","id":"museumAngkut","name":"Museum Angkut","kind":"culture","x":629174.16,"z":187657.67,"angle":-0.0767,"w":37.05,"d":35.85,"h":31,"zoom":87,"bearing":18,"pitch":25,"scaled":false},
+{"group":"Malang dan Kediri","id":"gumul","name":"Simpang Lima Gumul","kind":"landmark","x":578500.08,"z":180700.98,"angle":-0.3151,"w":61,"d":61,"h":34,"alias":["Monumen SLG"],"zoom":89,"bearing":19,"pitch":24,"scaled":false},
+{"group":"Malang dan Kediri","id":"dhoho","name":"Bandara Dhoho","kind":"transit","x":566028.46,"z":174751.3,"angle":-0.9623,"w":2965.0000000000286,"d":585.9999999999978,"h":36,"alias":["Bandar Udara Internasional Dhoho Kediri"],"zoom":284,"bearing":333,"pitch":22,"scaled":false},
+{"group":"Malang dan Kediri","id":"makamSoekarno","name":"Makam Soekarno","kind":"culture","x":591098.09,"z":210403.52,"angle":-0.4849,"w":25.35,"d":25.9,"h":22,"alias":["Makam Bung Karno"],"zoom":52,"bearing":310,"pitch":28,"scaled":false},
+{"group":"Malang dan Kediri","id":"penataran","name":"Candi Penataran","kind":"culture","x":594777.54,"z":202858.99,"angle":-0.4478,"w":124,"d":79,"h":20,"alias":["Candi Panataran"],"zoom":178,"bearing":328,"pitch":37,"scaled":false},
+{"group":"Malang dan Kediri","id":"sutami","name":"Bendungan Sutami","kind":"landmark","x":621067.5,"z":218726,"angle":1.3478,"w":500,"d":279,"h":32,"alias":["Bendungan Karangkates"],"zoom":646,"bearing":185,"pitch":36,"scaled":false}
 ]}
 ]

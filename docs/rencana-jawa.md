@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-Fase 0–10 sudah masuk ke `main`, terakhir lewat [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56). Fase 11 ada di `feat/madura-suramadu`. Sebelum memulai [Fase 12](#fase-12-malang-dan-kediri), pastikan PR Madura sudah digabung, lalu buat branch Malang dan Kediri dari `main` terbaru.
+Fase 0–11 sudah masuk ke `main`, terakhir lewat [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57). Fase 12 selesai diuji di `feat/malang-kediri`. Setelah PR digabung, buat branch dari `main` terbaru untuk [Fase 13. Bromo dan Jember](#fase-13-bromo-dan-jember).
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -18,7 +18,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan) — [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55)
 - [x] [10. Surabaya](#fase-10-surabaya) — [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56)
 - [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu) — [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57)
-- [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
+- [x] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
 - [ ] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
 - [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
 
@@ -427,11 +427,42 @@ Untuk membuat ulang wilayah, jalankan `python -u tools/build_wilayah.py madura`.
 
 ## Fase 12. Malang dan Kediri
 
-- [ ] Isi wilayah Kediri, Blitar, Malang, Batu, Pasuruan, dan Pulau Sempu.
-- [ ] Buat model Alun-alun Tugu Malang, Gereja Kayutangan, Candi Singosari, Museum Angkut, Simpang Lima Gumul, Bandara Dhoho, Makam Soekarno, Candi Penataran, Bendungan Sutami.
-- [ ] Bentuk relief Kelud, Arjuno–Welirang, Kawi–Butak, Wilis–Liman, Penanggungan.
-- [ ] Sambungkan kereta Bangil–Malang–Blitar–Kediri–Kertosono. Tol Gempol–Pandaan–Malang dan Gempol–Pasuruan.
-- [ ] **Uji akhir** · Pastikan lintas melingkar Surabaya–Malang–Kediri tersambung.
+- [x] Isi wilayah Kediri, Blitar, Malang, Batu, Pasuruan, dan Pulau Sempu.
+- [x] Buat model Alun-alun Tugu Malang, Gereja Kayutangan, Candi Singosari, Museum Angkut, Simpang Lima Gumul, Bandara Dhoho, Makam Soekarno, Candi Penataran, Bendungan Sutami.
+- [x] Bentuk relief Kelud, Arjuno–Welirang, Kawi–Butak, Wilis–Liman, Penanggungan.
+- [x] Sambungkan kereta Bangil–Malang–Blitar–Kediri–Kertosono. Tol Gempol–Pandaan–Malang dan Gempol–Pasuruan.
+- [x] **Uji akhir** · Pastikan lintas melingkar Surabaya–Malang–Kediri tersambung.
+
+### Hasil dan pengujian
+
+Wilayah Malang dan Kediri mengisi 8.647 km² dalam 1.615 petak dengan 2.179.953 bangunan. Kisi 3.032 × 2.128 memakai sel 48 meter. Kelima kota serta kotak pusat Singosari, Lawang, Kepanjen, Pare, Wlingi dan Pandaan memuat denah mulai 14 m². Di luar itu batasnya 80 m². Gempol dan Bangil tetap memakai petak Surabaya. Potongan garis pantai [Pulau Sempu](https://www.openstreetmap.org/#map=15/-8.445/112.695) dari lapisan laut OpenFreeMap z14 disimpan di [sempu.json](../tools/sempu.json) agar teluk kecil dan selat di Sendang Biru tetap terbuka.
+
+[Sembilan model](../src/models/wilayah/malang.js) mengikuti ukuran dan arah denah OpenStreetMap. Di Bandara Dhoho, terminal, apron, menara, jalur penghubung dan landasan 14/32 memakai kerangka koordinat yang sama. Bentuk atap, warna, tinggi, ornamen, susunan bangunan di halaman candi dan profil lereng bendungan merupakan perkiraan. Relief memakai Copernicus DEM GLO-30, dengan dasar Kelud 900 m, Arjuno–Welirang 1.800 m, Kawi–Butak 1.550 m, Wilis–Liman 1.350 m dan Penanggungan 700 m. Puncak Wilis–Liman berada di peta kecil Madiun.
+
+Acuan foto meliputi [Tugu Malang](https://malang.disway.id/topeng-malang/read/1828/rekomendasi-sembilan-spot-foto-gratis-di-malang-dan-batu-yang-wajib-buat-selfie), [Gereja Kayutangan](https://wikimapia.org/1627685/Gereja-Hati-Kudus-Yesus-Kayutangan), [Candi Singosari](https://travel.kompas.com/read/2022/06/24/142007527/mengenal-candi-singosari-salah-satu-ikon-kabupaten-malang), [Museum Angkut](https://netpacker.blogspot.com/2016/05/mengintip-epic-nya-koleksi-museum-angkut.html), [Simpang Lima Gumul](https://travelingyuk.com/wisata-kediri/8324/), [Bandara Dhoho](https://katadata.co.id/berita/industri/6572e45438a22/penampakan-bandara-dhoho-dibangun-gudang-garam-rp-13-t), [Makam Bung Karno](https://dakobinews.com/news/tourism/makam-bung-karno-blitar-makam-pendiri-bangsa-yang-tak-pernah-sepi-peziarah), [Candi Penataran](https://www.tripadvisor.com/Attractions-g673462-Activities-Blitar_East_Java_Java.html) dan [Bendungan Sutami](https://www.antarafoto.com/id/view/2340358/optimalisasi-waduk-karangkates-untuk-pengembangan-plts-terapung).
+
+### Kereta dan jalan tol
+
+- Tambahan 26 perjalanan [Dhoho](https://www.168railway.com/gapeka-2026/krl/dhoho) dan [Penataran](https://www.168railway.com/gapeka-2026/krl/penataran) membawa jumlah perjalanan KA pilihan menjadi 463. Sebanyak 24 perjalanan jarak jauh kini mencapai Malang atau Blitar, termasuk [Gajayana 49](https://www.168railway.com/gapeka-2026/ka/49-gajayana).
+- [Uji lintas Jawa Timur](../tools/jatengtimur.test.mjs) memeriksa putaran Surabaya Kota–Malang–Blitar–Kediri–Kertosono–Jombang–Surabaya Kota dengan Penataran 453 dan 454, serta arah sebaliknya dengan Dhoho 435 dan 436. Di Kertosono pilih nomor berikutnya untuk melanjutkan perjalanan. Uji membaca rel dan tol dari petak nyata, termasuk kedua cabang tol dari Gempol ke Malang dan Pasuruan.
+- Delapan perjalanan [Supas](https://www.168railway.com/gapeka-2026/krl/supas) mencapai Pasuruan. Empat perjalanan dari atau ke Probolinggo masih terpotong di timur Grati. Waktu melintasi batas dihitung berdasarkan perbandingan jarak rel ke Pasuruan dan Bayeman atau Probolinggo. Perpanjang saat membangun Fase 13.
+
+### Ukuran dan verifikasi
+
+Build, pemeriksaan model, 461 uji Node dan `git diff --check` lolos. Di Chrome lokal, kamera mengikuti Dhoho 448 melintasi batas dekat Bangil pada layar 390 × 844 dan 1.440 × 900. Sembilan landmark diperiksa dari dekat, termasuk perbaikan sudut kamera agar pintu gereja dan bukaan monumen terlihat. Uji model juga memeriksa geometri jarak jauh.
+
+Ukuran situs 429,7 MB, termasuk 28,3 MB untuk Malang dan Kediri. Format jalan layang menyimpan selisih dalam sentimeter. Perbandingan dengan Fase 11 memastikan semua nilai koordinat dan profil pada 3.687 jalan layang tetap sama, dengan penghematan 315.286 byte.
+
+Pengukuran unduhan memakai Chrome lokal melalui Playwright Core, dengan perintah gambar WebGL dinonaktifkan seperti Fase 11. Saat Monas dibuka, unduhan pertama menjadi 6,74 MB pada profil Pixel 7 dan 19,97 MB pada komputer. Petak, model Malang dan relief belum diminta. Peramban baru meminta data wilayah saat menuju Bandara Dhoho, lalu memuat relief saat menuju Tugu Malang.
+
+Pembuatan ulang dari akar repositori menggunakan perintah berikut.
+
+```bash
+python -u tools/build_wilayah.py malang
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 13. Bromo dan Jember
 
