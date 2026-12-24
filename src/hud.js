@@ -196,7 +196,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   }
   // Width in metres and centre (x, z) of each map.
   const frames={islands:[117000,-22300,-59400],city:[45000,-640,4900],suburb:[145000,-7200,19000],
-    bandung:[150000,72000,73000],all:[236000,27000,56000]};
+    bandung:[150000,72000,73000],cirebon:[142000,161000,57000],all:[300000,77000,50000]};
   function place(name) {
     shown=name;
     islands=name==='islands';
@@ -204,7 +204,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     scale=W/wide;cx=x;cz=z;
   }
   // The building density at the size of this map. The full grid is 19 MB.
-  function density(name) {
+  function density(name,data) {
     place(name);
     const [cols,rows,x0,n0,step]=data.grid,light=new Float32Array(W*H);
     for(let j=0;j<H;j++)for(let i=0;i<W;i++) {
@@ -216,9 +216,17 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     return light;
   }
-  const lights=Object.fromEntries(['city','suburb','bandung','all'].map(name=>[name,density(name)]));
+  const lights=Object.fromEntries(['city','suburb','bandung','all'].map(name=>[name,density(name,data)]));
+  lights.cirebon=new Float32Array(W*H);
   data.mask=null;
   shown=null;
+  // More land later on, with a grid of its own.
+  function extend(more) {
+    for(const name of ['bandung','cirebon','all'])
+      density(name,more).forEach((v,i)=>lights[name][i]+=v);
+    areas.push(...Object.entries(more.areas));
+    shown=null;last='';
+  }
   function redraw(name) {
     place(name);
     const north=islands;
@@ -263,14 +271,14 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
   $('c').addEventListener('pointermove', e => cursor.set(2 * e.clientX * size.zoom / size.w - 1, 1 - 2 * e.clientY * size.zoom / size.h));
   let last = '';
-  return (camera, height) => {
+  const update=(camera, height) => {
     const {x,z} = controls.target, angle = controls.getAzimuthalAngle(), polar = controls.getPolarAngle();
     const key = [state.events.revision,x,z,angle,polar,height,size.w,size.h,state.pointer,state.pointer && cursor.x,state.pointer && cursor.y].join();
     if (key === last) return;
     last = key;
     const width = height * size.w / size.h, depth = height / Math.max(.1, Math.cos(polar));
     const north=z < -12000 && x<10000 && height<120000;
-    const name=north?'islands':height>135000?'all':x>46000&&z>4000||x>10000&&z>58000?'bandung':
+    const name=north?'islands':height>135000?'all':x>112000?'cirebon':x>46000&&z>4000||x>10000&&z>58000?'bandung':
       height>40000||Math.hypot(x+640,z-4900)>20000?'suburb':'city';
     if (shown!==name) redraw(name);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
@@ -304,9 +312,9 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
     $('coords').textContent = coordinates(p);
     const district=areas.find(([,polys])=>polys.some(poly=>data.inPoly(poly,x,-z)))?.[0];
-    const region=islands?'Kepulauan Seribu':shown==='all'?'Jabodetabek dan Bandung':
-      height>40000?(shown==='bandung'?'Bandung Raya':'Jabodetabek'):
-      district || {suburb:'Jabodetabek',city:'DKI Jakarta',bandung:'Bandung Raya'}[shown];
+    const region=islands?'Kepulauan Seribu':shown==='all'?'Jakarta sampai Cirebon':
+      height>40000?({bandung:'Bandung Raya',cirebon:'Cirebon Raya'}[shown]??'Jabodetabek'):
+      district || {suburb:'Jabodetabek',city:'DKI Jakarta',bandung:'Bandung Raya',cirebon:'Cirebon Raya'}[shown];
     let place=region, best=1500;
     for(const site of state.events?.active??[]){
       const distance=Math.hypot(site.x-controls.target.x,site.z-controls.target.z);
@@ -321,4 +329,6 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
       place === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : place;
   };
+  update.extend=extend;
+  return update;
 }

@@ -1,4 +1,4 @@
-"""Real footprints and roof colours for new towns and Bandung: pik, serpong, bandung.
+"""Real footprints and roof colours for new towns and cities: pik, serpong, bandung, cirebon.
 
     python3 tools/build_clusters.py serpong
 
@@ -28,6 +28,8 @@ AREAS = dict(
     serpong=sh.box(-27150,5250,-15600,19600),
     # Bandung and Cimahi, from Cibabat to Ujungberung. Run build_bandung.py first.
     bandung=sh.box(76600,74600,96200,86200),
+    # The city of Cirebon. Run build_cirebon.py first.
+    cirebon=sh.box(186400,55900,194800,66400),
 )
 NAME = sys.argv[1] if __name__=='__main__' else 'serpong'
 AREA, RAW = AREAS[NAME], Path('raw')/NAME
@@ -316,7 +318,8 @@ def blocks():
 
 
 def main():
-    raw = gzip.decompress(Path('data/metro.bin.gz').read_bytes())
+    name = 'metro-cirebon' if NAME=='cirebon' else 'metro'
+    raw = gzip.decompress(Path(f'data/{name}.bin.gz').read_bytes())
     index = json.loads(raw[4:4+struct.unpack_from('<I',raw)[0]])
     venues = json.loads(gzip.decompress(Path('data/venues.bin.gz').read_bytes()))
     made = [b for b in blocks() if AREA.contains(sh.Point(b[0],b[1]))]
@@ -369,6 +372,8 @@ def main():
         path.write_bytes(gzip.compress(struct.pack('<I',len(head))+head+new.tobytes(),mtime=0))
         print(entry['id'],len(old),'->',len(new))
     Path('data/venues.bin.gz').write_bytes(gzip.compress(json.dumps(venues,separators=(',',':')).encode(),mtime=0))
+    if NAME=='cirebon':
+        return overview(index,index['grid'],name)
     overview(index)
 
 

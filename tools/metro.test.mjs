@@ -84,6 +84,43 @@ test('regional manifest covers every municipality and regency and has a complete
   }
 });
 
+test('the land around Cirebon has its own file, joins the first map and stays out of it',()=>{
+  const [more,bytes]=unpack('data/metro-cirebon.bin.gz'),[w,h,x0,n0,step]=more.grid;
+  assert.equal(w*h*2,bytes);
+  // Phones allow textures of at most 4096 pixels.
+  assert(w<=4096&&h<=4096);
+  assert.deepEqual(Object.keys(more.areas).sort(),['Kab. Cirebon','Kab. Indramayu','Kab. Kuningan','Kab. Majalengka','Kab. Sumedang','Kota Cirebon']);
+  const ids=new Set(index.tiles.map(t=>t.id));
+  assert(more.tiles.length>1000&&!index.tiles.some(t=>t.id.startsWith('cb')));
+  for(const entry of more.tiles){
+    assert(entry.id.startsWith('cb')&&!ids.has(entry.id));
+    const [tile,size]=unpack('assets/metro/metro-'+entry.id+'.bin.gz'),[a,b,c,d]=entry.bounds;
+    assert.equal(size,entry.count*12,entry.id);
+    assert.deepEqual(tile.bounds,entry.bounds);
+    assert(a>=x0&&b>=n0&&c<=x0+w*step&&d<=n0+h*step,entry.id);
+    for(const [i,profile] of Object.entries(entry.grades??{}))assert(tile.roads[i]&&profile,entry.id);
+  }
+  // No gap and no overlap along the border with Subang and Bandung.
+  const west=(x,n)=>index.land.some(r=>contains(r,x,n)),east=(x,n)=>more.land.some(r=>contains(r,x,n));
+  let seam=0;
+  for(let n=-86000;n<18000;n+=2000)for(let x=90000,was=null;x<130000;x+=50){
+    const now=west(x,n)?1:east(x,n)?2:0;
+    if(was===1&&now===2)seam++;
+    was=now;
+  }
+  assert(seam>30,String(seam));
+  assert(east(190645,-58130)&&east(146400,-52050));
+});
+
+test('new tiles join the stream while the camera stands still',()=>{
+  const tile=(id,x)=>({id,count:1,bounds:[x,0,x+10,10]}),asked=[];
+  const update=streamDistricts([tile('a',0)],()=>()=>{},async entry=>{asked.push(entry.id);return {};});
+  update(view,origin,true);
+  update.add([tile('b',50)]);
+  update(view,origin,false);
+  assert.deepEqual(asked,['a','b']);
+});
+
 test('every tile decompresses with matching geometry counts and finite pedestrian segments',()=>{
   let buildings=0, roads=0, walks=0, places=0;
   for(const entry of index.tiles) {

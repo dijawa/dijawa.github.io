@@ -424,6 +424,16 @@ vec3 lawnCol(vec2 P, out float tuft){
   return c * mix(lawn,gRatio(tu*.87,2)*vec3(1.16,.85,.75),wear);
 }
 `;
+// The same land with the grid of another region, without one more texture in the shader.
+export function landOf(material, grid, frame) {
+  const usual = material.onBeforeCompile;
+  material.onBeforeCompile = s => {
+    usual(s);
+    s.uniforms.uMetro = {value:grid};
+    s.uniforms.uMetroXf = {value:frame};
+  };
+  return material;
+}
 export function texGroundMaterial(tex, color, mode, layer = 0) {
   const Material=tex ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
   const m = new Material({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });

@@ -1,6 +1,6 @@
 // Places used by the hunt and the quiz. An id refers to a camera preset.
 // Rows without a preset carry their own view: x, z, height, bearing, pitch, y.
-export const cities={jakarta:'Jakarta',bogor:'Bogor',depok:'Depok',tangerang:'Tangerang',tangsel:'Tangerang Selatan',bekasi:'Bekasi',bandung:'Bandung'};
+export const cities={jakarta:'Jakarta',bogor:'Bogor',depok:'Depok',tangerang:'Tangerang',tangsel:'Tangerang Selatan',bekasi:'Bekasi',bandung:'Bandung',cirebon:'Cirebon'};
 
 export const hunt=[
   ['monas','jakarta','Monas','Tugu dengan puncak berbentuk api emas di tengah lapangan luas.',[-884,-640,340,48,25,62]],
@@ -34,7 +34,11 @@ export const hunt=[
   ['gedungSate','bandung','Gedung Sate','Kantor gubernur dengan enam bulatan seperti tusukan sate di puncaknya.'],
   ['jabbar','bandung','Masjid Raya Al Jabbar','Masjid di tengah danau. Dindingnya bersusun seperti sisik ikan.'],
   ['merdeka','bandung','Gedung Merdeka','Tempat Konferensi Asia-Afrika tahun 1955.'],
-  ['monju','bandung','Monumen Perjuangan Rakyat Jawa Barat','Monumen berbentuk bambu runcing, lurus di utara Gedung Sate.']
+  ['monju','bandung','Monumen Perjuangan Rakyat Jawa Barat','Monumen berbentuk bambu runcing, lurus di utara Gedung Sate.'],
+  ['kasepuhan','cirebon','Keraton Kasepuhan','Keraton dengan teras berpagar bata merah dan pendopo beratap sirap.'],
+  ['sunyaragi','cirebon','Gua Sunyaragi','Taman sari yang dibangun menyerupai gua karang.'],
+  ['balaiCrb','cirebon','Balai Kota Cirebon','Gedung putih tahun 1927 dengan hiasan udang di menaranya.'],
+  ['kertajati','cirebon','Bandara Kertajati','Bandara di Majalengka dengan atap seperti ekor merak.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
@@ -54,7 +58,8 @@ export const extras=[
   ['gbla','bandung','Stadion GBLA'],['bosscha','bandung','Observatorium Bosscha'],['isola','bandung','Villa Isola'],
   ['sabuga','bandung','Sabuga ITB'],['ciwalk','bandung','Cihampelas Walk'],['katedralBdg','bandung','Katedral Santo Petrus Bandung'],
   ['siliwangi','bandung','Stadion Siliwangi'],['gasibu','bandung','Lapangan Gasibu'],['tult','bandung','Telkom University Landmark Tower'],
-  ['pasupati','bandung','Jembatan Pasupati'],['rayaBdg','bandung','Masjid Raya Bandung'],['whooshTegalluar','bandung','Stasiun Whoosh Tegalluar']
+  ['pasupati','bandung','Jembatan Pasupati'],['rayaBdg','bandung','Masjid Raya Bandung'],['whooshTegalluar','bandung','Stasiun Whoosh Tegalluar'],
+  ['stasiunCrb','cirebon','Stasiun Cirebon'],['taqwa','cirebon','Masjid Raya At-Taqwa Cirebon'],['ciptaRasa','cirebon','Masjid Agung Sang Cipta Rasa'],['batCrb','cirebon','Gedung BAT Cirebon']
 ];
 
 // Join the lists with the model catalogue. A preset that no longer exists is left out.

@@ -17,7 +17,7 @@ import { venueViews } from './models/venues.js';
 import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './models/sites.js';
 import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces, fuelPlaces } from './infrastructure.js';
-import { loadRegion } from './metro.js';
+import { loadExtension, loadRegion } from './metro.js';
 import { createHills } from './hills.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
@@ -54,7 +54,7 @@ import { encodeView, decodeView, shareLink, toast } from './share.js';
 import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
-import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
+import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, landOf, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 
 // ------------------------------------------------------------------ konstanta peta
 const SLAB = 260;           // tebal alas diorama (m)
@@ -440,6 +440,11 @@ const regionalAreas = {
   cianjur:['Kab. Cianjur',107.13960,-6.82060,1700],
   ciater:['Ciater',107.65480,-6.74060,1500],
   subang:['Kab. Subang',107.76050,-6.57060,1700],
+  sumedang:['Kab. Sumedang',107.92270,-6.85780,1700],
+  majalengka:['Kab. Majalengka',108.22780,-6.83640,1700],
+  cirebon:['Kota Cirebon',108.56200,-6.71400,2000],
+  kuningan:['Kab. Kuningan',108.48240,-6.97700,1700],
+  indramayu:['Kab. Indramayu',108.32600,-6.32700,1700],
   rangkas:['Rangkasbitung',106.251525,-6.3527,1100]
 };
 const areas = {
@@ -564,7 +569,7 @@ async function buildStreets() {
 }
 
 // The graphics card keeps the picture, so our copy can go.
-const uploadOnce=texture=>{texture.onUpdate=()=>{texture.onUpdate=null;texture.image.data=null;};};
+const uploadOnce=texture=>{texture.onUpdate=()=>{texture.onUpdate=null;texture.image.data=null;};return texture;};
 
 // Grass everywhere until the land arrives, so the map is there from the first frame.
 let meadow;
@@ -600,47 +605,70 @@ async function buildParks(texture) {
   await show();
 }
 
-async function buildLand(texture) {
-  [region, groundTex] = await Promise.all([loadRegion(), texture]);
-  // Daratan dan pulau memakai proyeksi meter yang sama.
-  const [gridWidth,gridHeight,west,south,step]=region.grid;
-  const grid=new THREE.DataTexture(region.mask,gridWidth,gridHeight,THREE.RGFormat);
+// Density of the city and the large roads as a picture, and where it lies.
+function gridTexture({mask,grid:[width,height]}) {
+  const grid=new THREE.DataTexture(mask,width,height,THREE.RGFormat);
   grid.magFilter=THREE.LinearFilter;
   grid.minFilter=THREE.LinearMipmapLinearFilter;
   grid.generateMipmaps=true;
   grid.needsUpdate=true;
-  uploadOnce(grid);
+  return uploadOnce(grid);
+}
+const gridFrame=({grid:[width,height,west,south,step]})=>new THREE.Vector4(west,south,width*step,height*step);
+
+function landBase(rings,material) {
+  viewport.batch(world,rings,ring=>{
+    const box=mapBounds(ring,0);
+    box.min.y=-SLAB;
+    return box;
+  },rings=>{
+    const shapes=rings.map(ring=>{
+      const points=[];
+      for(let i=0;i<ring.length/2;i++)points.push(v2(ring,i));
+      return new THREE.Shape(points);
+    });
+    const slab=new THREE.ExtrudeGeometry(shapes,{depth:SLAB,bevelEnabled:false,curveSegments:1});
+    slab.rotateX(-Math.PI/2);
+    slab.translate(0,-SLAB,0);
+    slab.deleteAttribute('uv');
+    const pos=slab.attributes.position,colors=new Uint8Array(pos.count*3);
+    const top=hex('#7a5a3c'),bottom=hex('#3b2a1d');
+    for(let i=0;i<pos.count;i++){
+      const c=pos.getY(i)<0?bottom:top;
+      colors[i*3]=c.r*255; colors[i*3+1]=c.g*255; colors[i*3+2]=c.b*255;
+    }
+    slab.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
+    return surfaceMesh(slab,[material,mats.soil]);
+  },{},4000);
+}
+
+// The land around Cirebon comes after the first picture, so the start stays as
+// quick as without it.
+async function extendMap() {
+  const more=await loadExtension('cirebon');
+  landBase(more.land,cutGround(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),gridTexture(more),gridFrame(more))));
+  region.land.push(...more.land);
+  for(const tile of more.tiles)region.tiles.push(tile);
+  districts.add(more.tiles);
+  B_COUNT+=more.tiles.reduce((n,t)=>n+t.count,0);
+  updateMap.extend(more);
+  more.mask=null;
+  lastShadow=null;
+  // A camera that stands still looks again too.
+  viewport.scale=null;
+  countCity();
+}
+
+async function buildLand(texture) {
+  [region, groundTex] = await Promise.all([loadRegion(), texture]);
+  // Daratan dan pulau memakai proyeksi meter yang sama.
+  const grid=gridTexture(region);
   SURF.uMetro.value.dispose();
   SURF.uMetro.value=grid;
-  SURF.uMetroXf.value.set(west,south,gridWidth*step,gridHeight*step);
+  SURF.uMetroXf.value.copy(gridFrame(region));
   if(groundTex)mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
   mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
-  function landBase(rings,offset=0) {
-    viewport.batch(world,rings,ring=>{
-      const box=mapBounds(ring,0);
-      box.min.y=-SLAB;
-      return box;
-    },rings=>{
-      const shapes=rings.map(ring=>{
-        const points=[];
-        for(let i=0;i<ring.length/2;i++)points.push(v2(ring,i));
-        return new THREE.Shape(points);
-      });
-      const slab=new THREE.ExtrudeGeometry(shapes,{depth:SLAB,bevelEnabled:false,curveSegments:1});
-      slab.rotateX(-Math.PI/2);
-      slab.translate(0,-SLAB+offset,0);
-      slab.deleteAttribute('uv');
-      const pos=slab.attributes.position,colors=new Uint8Array(pos.count*3);
-      const top=hex('#7a5a3c'),bottom=hex('#3b2a1d');
-      for(let i=0;i<pos.count;i++){
-        const c=pos.getY(i)<0?bottom:top;
-        colors[i*3]=c.r*255; colors[i*3+1]=c.g*255; colors[i*3+2]=c.b*255;
-      }
-      slab.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
-      return surfaceMesh(slab,[mats.land,mats.soil]);
-    },{},4000);
-  }
-  landBase(region.land);
+  landBase(region.land,mats.land);
   createHills(world,viewport,region.hills);
   meadow.removeFromParent();
   meadow.geometry.dispose();
@@ -1359,8 +1387,9 @@ function ui() {
     }
     else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
-    else if (id === 'java') move(vista(27000,57000,Math.max(214000,214000/camera.aspect),0,80,0,false));
+    else if (id === 'java') move(vista(77000,46000,Math.max(232000,312000/camera.aspect),0,80,0,false));
     else if (id === 'bandungRaya') move(vista(86000,79500,Math.max(30000,34000/camera.aspect),0,68,0,false));
+    else if (id === 'cirebonRaya') move(vista(161000,56500,Math.max(126000,134000/camera.aspect),0,78,0,false));
     else if (id === 'tangkuban') move(vista(85900,63500,Math.max(3900,5900/camera.aspect),18,24,260,false));
     else if (id === 'cikalong') move(vista(66900,67050,900,-24,30,20));
     else if (id === 'main') move(overview());
@@ -1656,11 +1685,16 @@ function loop(now, first=false) {
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }
 
+function countCity() {
+  const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
+  $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">${$('vehicleCount')?.textContent??0}</span>kendaraan terlihat</div>`;
+}
+
 export const ready = build().finally(() => { building=false; }).then(async () => {
   ui();
-  const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
-  $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">0</span>kendaraan terlihat</div>`;
+  countCity();
   last=performance.now();
   loop(await raf(), true);
+  extendMap().catch(error=>console.warn('Wilayah Cirebon belum tersedia',error));
 });
 createInstall($('install'),ready);

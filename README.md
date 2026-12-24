@@ -8,7 +8,7 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi, Kepulauan Seribu dan Bandung Raya dalam diorama 3D. Klik nama kawasan di kiri atas, lalu pilih **Jabodetabek · Daratan** untuk melihat kawasan metropolitan atau **Jabodetabek & Kepulauan Seribu** untuk menyertakan pulau-pulau. **Jakarta sampai Bandung** menampilkan semuanya, tersambung lewat Karawang dan Purwakarta. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi, Kepulauan Seribu, Bandung Raya dan Cirebon Raya dalam diorama 3D. Klik nama kawasan di kiri atas, lalu pilih **Jabodetabek · Daratan** untuk melihat kawasan metropolitan atau **Jabodetabek & Kepulauan Seribu** untuk menyertakan pulau-pulau. **Jakarta sampai Bandung** menampilkan semuanya, tersambung lewat Karawang dan Purwakarta. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
@@ -85,7 +85,7 @@ Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview
 - **Jelajah → Tentang diorama ini** atau ikon **i** di bawah kompas membuka popup berisi penjelasan, sumber data beserta atribusi peta, dan tautan masukan. Ketuk salah satu kota untuk terbang ke ikonnya. Isinya ada di `index.html`, sudut kameranya di `src/about.js`, dan gambarnya di `assets/about/`.
 - **Mode foto** (ikon rana di bawah ikon kamera) menyembunyikan panel. Ketuk objek untuk mengatur fokus, geser **Buram**, dan pilih bentuk Layar, 1:1, 4:5, atau 9:16. Foto disimpan sebagai JPEG dengan atribusi data peta di sudut kanan bawah. Esc atau **Selesai** untuk keluar.
 - **Jelajah → Berburu ikon** memberi teka-teki tentang 28 ikon di enam wilayah. Temukan lalu ketuk bangunannya untuk mendapat stempel. Ikon lain yang kebetulan diketuk juga dihitung. Tombol petunjuk menyebut wilayah, jarak, dan arahnya, lalu mengantar kamera ke dekat lokasi.
-- **Jelajah → Koleksi** mencatat 82 landmark di tujuh kota. Diam sebentar di dekat landmark untuk mengumpulkannya. Tiap kota punya tingkat perunggu, perak dan emas, ditambah empat lencana khusus. Catatannya hanya disimpan di browser.
+- **Jelajah → Koleksi** mencatat 90 landmark di delapan kota. Diam sebentar di dekat landmark untuk mengumpulkannya. Tiap kota punya tingkat perunggu, perak dan emas, ditambah empat lencana khusus. Catatannya hanya disimpan di browser.
 - **Jelajah → Tebak tempat** menampilkan delapan lokasi acak tanpa label, masing-masing dengan empat pilihan jawaban. Nama lokasi, peta kecil, dan label disembunyikan selama bermain. **Tantang teman** membuat tautan dengan delapan soal yang sama.
 - **Jelajah → Ojol Ngebut** mengantar makanan dari restoran di peta ke alamat pelanggan dengan sepeda motor. Bintang dan ongkos turun kalau telat atau menabrak.
 - **Jelajah → Masinis KRL** menjalankan kereta di empat lintas. Atur tuas gas dan rem, patuhi batas kecepatan, dan berhenti di tanda kuning. Nilainya dari ketepatan berhenti, waktu, dan kenyamanan. Tombol kamera berpindah antara kabin dan luar kereta. **Masinis Whoosh** memakai cara yang sama di jalur Halim–Tegalluar sampai 350 km/jam. Bagian tengah yang panjang dilewati di balik layar gelap.
@@ -230,6 +230,19 @@ Data mentahnya disimpan di `raw/bandung`. Urutan membangun ulang:
 python3 tools/build_bandung.py
 python3 -u tools/build_clusters.py bandung
 python3 tools/build_whoosh.py
+```
+
+## Cirebon
+
+- Peta berlanjut dari Subang dan Bandung ke Sumedang, Majalengka, Indramayu, Cirebon, dan Kuningan. Kota Cirebon memakai denah Overture Maps dengan warna atap dari citra satelit, daerah lain memakai bangunan OpenStreetMap yang di desa masih jarang.
+- Kelompok **Cirebon** berisi delapan landmark di `src/models/kawasan/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
+- Gunung Ciremai belum ada dan belum ada kereta jarak jauh ke Cirebon.
+
+Garis pantai, daftar petak, jembatan, dan kisi kepadatan wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat setelah gambar pertama tampil, jadi waktu buka aplikasi tidak bertambah. Kisi peta utama juga sudah hampir selebar batas tekstur HP (4096 piksel). Wilayah berikutnya sebaiknya mengikuti cara yang sama: satu berkas `data/metro-<nama>.bin.gz` untuk tiap wilayah.
+
+```bash
+python3 tools/build_cirebon.py
+python3 -u tools/build_clusters.py cirebon
 ```
 
 BSD City, Alam Sutera, Gading Serpong, dan kampung di antaranya memakai cara yang sama (`python3 tools/build_clusters.py serpong`). Tinggi bangunan yang tidak tercatat di peta diperkirakan dari jenisnya: rumah kampung satu lantai, rumah klaster dua lantai, ruko empat lantai.
