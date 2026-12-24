@@ -1,6 +1,6 @@
 import { roadGraph } from './roads.js';
 import { createStage, rupiah } from './stage.js';
-import { drawn } from '../hud.js';
+import { drawn, icon } from '../icons.js';
 import { shareText } from '../share.js';
 import { createOjol } from './ojol.js';
 import { createAngkot } from './angkot.js';
@@ -53,6 +53,7 @@ export function createArcade(world){
     })));
     const options=(current.options?.()??[]).map(o=>{
       const b=button(o.name,()=>{current.choose(o.id);intro();},o.on?'on':'');
+      if(o.icon)icon(b,o.icon);
       b.append(Object.assign(document.createElement('small'),{textContent:o.note}));
       b.setAttribute('aria-pressed',o.on);
       return b;

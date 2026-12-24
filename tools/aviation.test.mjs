@@ -155,6 +155,7 @@ test('flight board follows aircraft, labels estimates, handles empty feeds and c
   class Element {
     dataset={}; children=[]; hidden=true;
     setAttribute(){}
+    querySelector(){return null;}insertAdjacentHTML(){}
     append(...nodes){this.children.push(...nodes);}
     replaceChildren(...nodes){this.children=nodes;}
     get childElementCount(){return this.children.length;}

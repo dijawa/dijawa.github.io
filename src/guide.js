@@ -1,4 +1,5 @@
 import { view as size } from './view-size.js';
+import { label } from './icons.js';
 
 // Four small cards for the first visit. The map keeps working underneath, and
 // using any button ends the tour.
@@ -39,7 +40,7 @@ export function createGuide(){
     target=step.at?$(step.at):null;
     target?.classList.add('guided');
     title.textContent=step.title;text.textContent=step.text;
-    next.textContent=i<list.length-1?'Lanjut':'Mulai jelajah';
+    label(next,i<list.length-1?'Lanjut':'Mulai jelajah');
     $('guideSkip').hidden=i===list.length-1;
     dots.replaceChildren(...list.map((_,k)=>Object.assign(document.createElement('i'),{className:k===i?'on':''})));
     place();

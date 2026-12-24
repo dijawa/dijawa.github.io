@@ -2,6 +2,7 @@ import { view as size } from './view-size.js';
 import { cities } from './landmark-list.js';
 import { ask as confirmed } from './dialog.js';
 import { toast } from './share.js';
+import { icon, label as write } from './icons.js';
 
 const $=id=>document.getElementById(id);
 const rounds=8;
@@ -58,7 +59,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
 
   const button=(label,action,name='')=>{
     const b=document.createElement('button');
-    b.textContent=label;b.className=name;b.onclick=action;
+    write(b,label);b.className=name;b.onclick=action;
     return b;
   };
   function paint(title,body,actions,middle=[]){
@@ -156,6 +157,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     const n=rounds-queue.length;
     const options=question(current,places).map(p=>{
       const b=button(p.name,()=>answer(p,b));
+      icon(b,'pin');
       b.dataset.id=p.id;
       return b;
     });
@@ -169,9 +171,9 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     sound(right?'win':'lose');
     for(const o of extra.children){
       o.disabled=true;
-      if(o.dataset.id===current.id)o.classList.add('right');
+      if(o.dataset.id===current.id){o.classList.add('right');icon(o,'check');}
     }
-    if(!right)b.classList.add('wrong');
+    if(!right){b.classList.add('wrong');icon(b,'close');}
     text.textContent=(right?'Benar! ':'Belum tepat. ')+'Ini '+current.name+', '+cities[current.city]+'. Nilai: '+score+'.';
     const go=button(queue.length?'Berikutnya':'Lihat hasil',queue.length?ask:finish,'main');
     buttons.replaceChildren(go);

@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { view as size } from './view-size.js';
+import { label } from './icons.js';
 import { eventScene } from './models/event-scenes.js';
 import * as laga from './models/laga.js';
 import * as banjir from './models/banjir.js';
@@ -85,7 +86,7 @@ export function setupEvents(scene, focusSite) {
       toggle.append(subtitle);
     }
     const focus = document.createElement('button');
-    focus.textContent = 'Lihat';
+    label(focus, 'Lihat');
     focus.setAttribute('data-event', config.id);
     focus.setAttribute('aria-label', 'Lihat ' + name);
     focus.onclick = direct => {

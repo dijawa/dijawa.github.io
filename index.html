@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=2584b7c33b">
+<link rel="modulepreload" href="./app.js?v=1227a8b297">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -69,7 +69,7 @@
   :is(#ui,#mapbox,#cameraTools,#explorePanel,#placeCard,#gameBar,#dialog,#regionMenu,#cgkPanel){color-scheme:light}
   button{display:flex;align-items:center;justify-content:center;font:inherit;color:inherit;background:none;border:0;cursor:pointer;
     white-space:nowrap;padding:0;border-radius:12px;gap:6px;touch-action:manipulation}
-  button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  button svg,.link svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
   #ui,#mapbox,#cameraTools{position:fixed;bottom:var(--bottom);z-index:3;color:var(--text);font:500 13px/1.3 "Segoe UI",system-ui,sans-serif}
   #ui{left:50%;transform:translateX(-50%);z-index:4}
   .dock,.sheet,.atlas,#mapLinks,#cameraTools,#mapToggle{
@@ -147,11 +147,11 @@
   .choices button.on{background:var(--text);color:var(--lime)}
   #viewTabs{margin-bottom:12px}
   #eventTab>p{margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.45}
-  .event-sites>div{display:flex;gap:14px;align-items:center}
+  .event-sites>div{display:flex;gap:10px;align-items:center}
   .event-sites>div+div{border-top:1px solid var(--rule)}
-  .event-sites button+button{height:36px;font-weight:650;padding:0 13px;background:var(--raised);border-radius:10px}
-  .event-sites .switch{height:54px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding-right:48px;text-align:left}
-  .event-sites small{color:var(--muted);font-size:12px;font-weight:500}
+  .event-sites button+button{height:36px;font-weight:650;padding:0 10px;flex:none;background:var(--raised);border-radius:10px}
+  .event-sites .switch{height:54px;flex:1;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding-right:48px;text-align:left}
+  .event-sites small{max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px;font-weight:500}
   .demo-pin{position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-100%);
     white-space:nowrap;background:#60336e;color:white;border:2px solid #ffd1ff;border-radius:16px;
     padding:5px 10px;font:700 12px system-ui;box-shadow:0 2px 6px #0005}
@@ -249,9 +249,10 @@
   body[data-ride] #heliWatch,body[data-start] #heliWatch{visibility:hidden}
   #exitTransit:not([hidden])+#releaseCamera{top:106px}
   .tag:hover:before{background:#143d38}
-  #modes{grid-template-columns:repeat(3,1fr)}
-  #modes button{height:40px;gap:7px}
-  #modes [data-mode]:not([data-mode=""]):before{content:"";width:9px;height:9px;border-radius:50%;background:var(--moda);box-shadow:0 0 0 1.5px #fff9;flex:none}
+  #modes button{height:40px;gap:5px;font-size:12.5px}
+  #modes{grid-template-columns:.8fr 1.1fr 1.1fr}
+  /* Ikonnya memakai warna moda. */
+  #modes [data-mode]:not([data-mode=""]) svg{color:var(--moda);stroke-width:2.2}
   #modes [data-mode=krl]{--moda:#e2403a}#modes [data-mode=mrt]{--moda:#2a6fd0}#modes [data-mode=lrt]{--moda:#f08a24}
   #modes [data-mode=kai]{--moda:#8d9aa8}#modes [data-mode=tj]{--moda:#3aa3d8}
   #route{width:100%;height:46px;font:inherit;font-weight:600;color:inherit;background:var(--well);border:1px solid var(--edge);padding:0 10px;border-radius:12px}
@@ -438,7 +439,8 @@
   .stamp.full b{background:var(--text);color:var(--lime);border:0;font-size:19px}
   .stamp span{font-weight:700;min-width:0}.stamp small{display:block;font-weight:500;font-size:12px;line-height:1.35;color:var(--muted)}
   body[data-game=build] #gameExtra{grid-template-columns:repeat(4,1fr)}
-  body[data-game=build] #gameExtra>button{font-size:12px;padding:4px}
+  body[data-game=build] #gameExtra>button{font-size:12px;padding:8px 4px;flex-direction:column;gap:4px}
+  body[data-game=quiz] #gameExtra>button{justify-content:flex-start;gap:9px;padding:6px 12px;text-align:left}
   body[data-game=tour] #gameTitle{font-size:18px;font-weight:700;line-height:1.3;color:var(--text);letter-spacing:-.015em}
   body[data-game=tour] #gameText{margin-top:1px;font-size:13px;font-weight:500;color:var(--muted)}
   body[data-game=tour] #gameExtra{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -458,7 +460,7 @@
   .setting{display:flex;align-items:center;gap:12px;min-height:42px}
   .setting>span{flex:none;min-width:54px;font-size:13px;font-weight:600;color:var(--muted)}
   .choice{display:flex;flex:1;padding:3px;border-radius:13px;background:var(--well)}
-  .choice button{flex:1;height:36px;padding:0 6px;border-radius:10px;font-weight:600;font-size:13px}
+  .choice button{flex:1;height:36px;padding:0 4px;gap:4px;border-radius:10px;font-weight:600;font-size:13px}
   .choice .on{background:var(--text);color:var(--lime)}
   .setting .clear{flex:none;width:42px;height:42px;padding:0;border-radius:12px;color:#b0341a}
   .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -468,6 +470,7 @@
   .tools button:disabled{opacity:.45;cursor:default}
   .ways{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .ways .way{display:block;padding:12px 13px;text-align:left;white-space:normal;border-radius:14px;background:var(--well);color:var(--text);box-shadow:inset 0 0 0 1px var(--edge)}
+  .way svg{width:22px;height:22px;margin-bottom:5px;color:var(--accent)}
   .way b{display:block;font-size:14px}
   .way small{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.4;color:var(--muted)}
   #gameExtra .way.on{color:var(--text);box-shadow:inset 0 0 0 2px var(--accent);background:var(--raised)}
@@ -636,7 +639,8 @@
   #dialog input{box-sizing:border-box;width:100%;height:44px;margin-top:14px;padding:0 12px;border:1px solid var(--edge);border-radius:12px;background:var(--well);color:var(--text);font:500 16px system-ui}
   #dialog [hidden]{display:none}
   #dialog div{display:flex;gap:8px;margin-top:20px}
-  #dialog button{flex:1;min-height:46px;padding:0 10px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:650 14px "Segoe UI",system-ui;cursor:pointer}
+  :where(.choices:not(#weather),#cgkModes,#photoRatio,#mapLinks,#favorites,.event-sites) button:not(#today) svg,button:where(#weatherNow,#reverseRoute,#findVehicle,#releaseCamera,#exitTransit,#stopRide) svg{width:16px;height:16px}
+  #dialog button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:46px;padding:0 10px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:650 14px "Segoe UI",system-ui;cursor:pointer}
   #dialog #dialogYes{background:var(--lime);color:var(--deep)}
   #dialog #dialogYes.danger{background:#ff9b7d;color:#3a0f06}
   #dialog :focus-visible{outline:3px solid #098c88;outline-offset:2px}
@@ -658,7 +662,8 @@
   #about h3{margin:24px 0 0;font-size:15px;line-height:1.3}
   #about p,#about ul{margin:6px 0 0;color:var(--muted)}
   #about ul{padding-left:18px}#about li{margin-top:3px}
-  #about a{color:var(--accent);text-underline-offset:2px}
+  #about .link{color:var(--text)}
+  #about a:not(.link){color:var(--accent);text-underline-offset:2px}
   #aboutCities{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
   #aboutCities button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;overflow:hidden;border-radius:14px;background:var(--well);text-align:left;white-space:normal}
   #aboutCities img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
@@ -670,7 +675,7 @@
   #about dd{margin:2px 0 0;font-size:12px;color:var(--muted)}
   #statsToggle{min-height:44px;margin-top:8px;padding:0 14px;border:1px solid var(--edge);border-radius:12px}
   #aboutActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  #aboutActions>*{flex:1;display:grid;place-items:center;min-height:46px;padding:0 10px;border-radius:12px;background:var(--raised);color:var(--text);font-weight:650;text-align:center;text-decoration:none}
+  #aboutActions>*{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:46px;padding:0 10px;border-radius:12px;background:var(--raised);color:var(--text);font-weight:650;text-align:center;text-decoration:none}
   #aboutActions a:first-child{background:var(--lime);color:var(--deep)}
   #about :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #aboutCities :focus-visible{outline-offset:-3px}
@@ -757,17 +762,17 @@
 <!-- view-size:end -->
 <canvas id="c"></canvas>
 <aside id="cgkPanel" aria-label="Penerbangan Soekarno-Hatta" hidden>
-  <button id="cgkToggle" aria-controls="cgkBody" aria-expanded="false">✈ CGK · Penerbangan</button>
+  <button id="cgkToggle" aria-controls="cgkBody" data-icon="plane" aria-expanded="false">CGK · Penerbangan</button>
   <div id="cgkBody" hidden>
     <strong>Soekarno-Hatta · CGK</strong>
     <div id="cgkModes" role="group" aria-label="Sumber penerbangan">
-      <button data-feed="sim" aria-pressed="true">Simulasi</button>
-      <button data-feed="schedule" aria-pressed="false">Jadwal</button>
-      <button data-feed="live" aria-pressed="false">Live ADS-B</button>
+      <button data-icon="spark" data-feed="sim" aria-pressed="true">Simulasi</button>
+      <button data-icon="clock" data-feed="schedule" aria-pressed="false">Jadwal</button>
+      <button data-icon="signal" data-feed="live" aria-pressed="false">Live ADS-B</button>
     </div>
     <div id="cgkNote" role="status"></div>
     <div id="cgkDetail" hidden><strong id="cgkName"></strong><div id="cgkInfo"></div>
-      <button id="cgkFollow">Ikuti pesawat</button>
+      <button data-icon="plane" id="cgkFollow">Ikuti pesawat</button>
     </div>
     <div id="cgkList" aria-label="Daftar penerbangan"></div>
     <a id="cgkSource" target="_blank" rel="noopener noreferrer" hidden></a>
@@ -780,8 +785,8 @@
   <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M7 2h17M15 2v4M2 6v4l8 2 4 2h8q4 0 1-4l-4-4h-7l-2 4-8-2M16 14v3m5-3v3m-8 0h11M18 6v5h6"/></svg>
   <span>Helikopter</span><strong>Ikuti</strong>
 </button>
-<button id="exitTransit" hidden aria-label="Keluar dari tampilan rute" title="Kembali ke semua lokasi"><span></span> ×</button>
-<button id="releaseCamera" hidden title="Berhenti mengikuti (Esc)"><span></span> Lepas ×</button>
+<button id="exitTransit" hidden aria-label="Keluar dari tampilan rute" title="Kembali ke semua lokasi"><span></span><svg class="x" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+<button id="releaseCamera" hidden title="Berhenti mengikuti (Esc)"><span></span>Lepas<svg class="x" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
 <header><h1>DI<span>JAWA</span></h1><div>
     <button id="jump" data-icon="search" aria-label="Cari kawasan" aria-expanded="false" aria-controls="regionMenu" title="Cari kawasan"><span id="area">Monas</span></button>
     <select id="region" aria-label="Pilih kawasan" hidden>
@@ -863,7 +868,7 @@
     <button id="mapToggle" data-icon="expand" title="Perbesar peta" aria-expanded="false" aria-controls="map mapLinks"></button>
   </div>
   <div id="mapLinks" hidden>
-    <button id="home">Monas</button><button id="hi">Bundaran HI</button><button id="overview">Daratan</button>
+    <button data-icon="monas" id="home">Monas</button><button data-icon="fountain" id="hi">Bundaran HI</button><button data-icon="map" id="overview">Daratan</button>
   </div>
 </aside>
 <section id="explorePanel" hidden aria-label="Jelajah">
@@ -891,7 +896,7 @@
     <button id="playBuild" data-icon="build"><span>Taruh benda<small>Pohon, gerobak, balon, papan nama</small></span></button>
   </div>
   <h3>Lokasi favorit</h3>
-  <form id="saveView"><input aria-label="Nama favorit" maxlength="32" placeholder="Nama lokasi favorit"><button>Simpan</button></form>
+  <form id="saveView"><input aria-label="Nama favorit" maxlength="32" placeholder="Nama lokasi favorit"><button data-icon="save">Simpan</button></form>
   <div id="favorites"></div><small id="exploreNote" role="status"></small>
   <button id="shareView" data-icon="share">Bagikan tampilan ini</button>
   <button id="install" data-icon="install" hidden>Pasang aplikasi</button>
@@ -910,18 +915,18 @@
 </section>
 <section id="guide" role="status" aria-label="Panduan singkat" hidden>
   <strong id="guideTitle"></strong><p id="guideText"></p>
-  <div><span id="guideDots" aria-hidden="true"></span><button id="guideSkip">Lewati</button><button id="guideNext">Lanjut</button></div>
+  <div><span id="guideDots" aria-hidden="true"></span><button data-icon="skip" id="guideSkip">Lewati</button><button id="guideNext" data-icon="next">Lanjut</button></div>
 </section>
 <div id="toast" role="status" hidden></div>
 <div id="tourFrame" hidden></div><div id="photoFrame" hidden></div><div id="photoFocus" hidden></div>
 <section id="photoBar" hidden aria-label="Mode foto">
   <label>Buram<input id="photoBlur" type="range" min="0" max="250" value="100"></label>
   <div id="photoRatio" role="group" aria-label="Bentuk foto">
-    <button data-ratio="0" class="on" aria-pressed="true">Layar</button><button data-ratio="1" aria-pressed="false">1:1</button>
-    <button data-ratio="0.8" aria-pressed="false">4:5</button><button data-ratio="0.5625" aria-pressed="false">9:16</button>
+    <button data-icon="screen" data-ratio="0" class="on" aria-pressed="true">Layar</button><button data-icon="square" data-ratio="1" aria-pressed="false">1:1</button>
+    <button data-icon="portrait" data-ratio="0.8" aria-pressed="false">4:5</button><button data-icon="tall" data-ratio="0.5625" aria-pressed="false">9:16</button>
   </div>
   <span id="photoHint">Ketuk objek untuk mengatur fokus</span>
-  <div id="photoActions"><button id="photoDone">Selesai</button><button id="photoShare" hidden>Bagikan</button><button id="photoSave">Simpan foto</button></div>
+  <div id="photoActions"><button data-icon="check" id="photoDone">Selesai</button><button data-icon="share" id="photoShare" hidden>Bagikan</button><button data-icon="install" id="photoSave">Simpan foto</button></div>
 </section>
 <section id="arcade" hidden aria-label="Permainan">
   <div id="arcGoal"><span id="arcArrow" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 20.5 21 12 16.5 3.5 21z"/></svg></span>
@@ -933,14 +938,14 @@
   <div id="arcSpeed" hidden><b>0</b><small>km/jam</small><span></span></div>
   <div id="arcStick" aria-hidden="true"><b></b></div><div id="arcPads"></div><p id="arcKeys"></p>
   <div id="arcMenu" role="dialog" aria-label="Jeda" hidden><div><strong>Jeda</strong><div id="arcHelp"></div>
-    <button id="arcResume">Lanjut</button><button id="arcAgain">Ulangi dari awal</button><button id="arcQuit">Selesai dan lihat hasil</button></div></div>
+    <button data-icon="play" id="arcResume">Lanjut</button><button data-icon="redo" id="arcAgain">Ulangi dari awal</button><button data-icon="check" id="arcQuit">Selesai dan lihat hasil</button></div></div>
 </section>
-<div id="ride" hidden><span id="rideName"></span><button id="stopRide">Keluar</button></div>
+<div id="ride" hidden><span id="rideName"></span><button data-icon="exit" id="stopRide">Keluar</button></div>
 <div id="pilot" hidden>
-  <button data-key="KeyW" aria-label="Maju">&uarr;</button>
-  <button data-key="KeyA" aria-label="Kiri">&larr;</button><button data-key="KeyS" aria-label="Mundur">&darr;</button>
-  <button data-key="KeyD" aria-label="Kanan">&rarr;</button>
-  <button data-key="KeyE" aria-label="Naik">+</button><button data-key="KeyQ" aria-label="Turun">&minus;</button>
+  <button data-icon="up" data-key="KeyW" aria-label="Maju"></button>
+  <button data-icon="back" data-key="KeyA" aria-label="Kiri"></button><button data-icon="under" data-key="KeyS" aria-label="Mundur"></button>
+  <button data-icon="on" data-key="KeyD" aria-label="Kanan"></button>
+  <button data-icon="plus" data-key="KeyE" aria-label="Naik"></button><button data-icon="minus" data-key="KeyQ" aria-label="Turun"></button>
 </div>
 <div id="windscreen" hidden><span id="cabDash"></span></div>
 <div id="cameraTools" role="group" aria-label="Kontrol kamera">
@@ -990,10 +995,10 @@
     <p id="airQuality" hidden></p>
     <div id="weatherDetails" hidden>
       <div id="weatherSource" class="choices" role="group" aria-label="Sumber cuaca">
-        <button data-source="bmkg" class="on">BMKG</button>
-        <button data-source="open">Open-Meteo</button>
+        <button data-icon="cloud" data-source="bmkg" class="on">BMKG</button>
+        <button data-icon="globe" data-source="open">Open-Meteo</button>
       </div>
-      <button id="weatherNow">Gunakan jam Live</button>
+      <button data-icon="clock" id="weatherNow">Gunakan jam Live</button>
       <span id="weatherTime"></span><br>
       <span id="weatherCredit">Data</span> <a id="weatherLink" href="https://www.bmkg.go.id/data/prakiraan-cuaca" target="_blank" rel="noopener noreferrer">BMKG</a>
       <span id="weatherArea"></span>
@@ -1006,12 +1011,12 @@
       <button id="today" data-icon="calendar" data-mode="today" title="Ikuti tanggal Jakarta dan jam simulasi">
         <span>Hari ini<small id="todayDate"></small></span><span id="todayMode"></span>
       </button>
-      <button class="on" data-mode="work">Hari kerja</button><button data-mode="friday">Jumat</button><button data-mode="cfd" title="Hari bebas kendaraan">CFD</button>
+      <button data-icon="work" class="on" data-mode="work">Hari kerja</button><button data-icon="mosque" data-mode="friday">Jumat</button><button data-icon="bike" data-mode="cfd" title="Hari bebas kendaraan">CFD</button>
     </div>
     <label for="density">Kepadatan kendaraan<output id="dval" for="density">10%</output></label>
     <input id="density" type="range" min="0" max="100" value="10">
     <div class="choices" id="trafficPresets" role="group" aria-label="Kemacetan">
-      <button data-level="20">Lancar</button><button data-level="60">Padat</button><button data-level="100">Macet</button>
+      <button data-icon="road" data-level="20">Lancar</button><button data-icon="car" data-level="60">Padat</button><button data-icon="jam" data-level="100">Macet</button>
     </div>
     <label for="pedestrians">Kepadatan pejalan kaki<output id="pedestrianValue" for="pedestrians">15%</output></label>
     <input id="pedestrians" type="range" min="0" max="100" value="15">
@@ -1019,13 +1024,13 @@
   <section class="sheet" id="transitSheet" aria-labelledby="transitTitle" hidden>
     <h2 id="transitTitle">Transportasi umum</h2>
     <div class="choices" id="modes" role="group" aria-label="Moda transportasi">
-      <button data-mode="" class="on">Semua</button><button data-mode="krl">KRL</button>
-      <button data-mode="mrt">MRT</button><button data-mode="lrt">LRT</button>
-      <button data-mode="kai">KA jarak jauh</button><button data-mode="tj">TransJakarta</button>
+      <button data-icon="layers" data-mode="" class="on">Semua</button><button data-icon="train" data-mode="krl">KRL</button>
+      <button data-icon="train" data-mode="mrt">MRT</button><button data-icon="train" data-mode="lrt">LRT</button>
+      <button data-icon="train" data-mode="kai">KA jarak jauh</button><button data-icon="bus" data-mode="tj">TransJakarta</button>
     </div>
     <select id="route" aria-label="Pilih rute"></select>
-    <div id="routeSummary"><span id="stopCount"></span><button id="reverseRoute" hidden>Balik arah</button></div>
-    <div id="routeActions"><div id="routeDestination"></div><button id="findVehicle" hidden></button></div>
+    <div id="routeSummary"><span id="stopCount"></span><button data-icon="swap" id="reverseRoute" hidden>Balik arah</button></div>
+    <div id="routeActions"><div id="routeDestination"></div><button data-icon="train" id="findVehicle" hidden></button></div>
     <div id="serviceSummary"></div>
     <div id="stopList" aria-label="Pemberhentian"></div>
     <small id="scheduleInfo">Simulasi jadwal WIB · Posisi dan kecepatan merupakan estimasi.</small>
@@ -1033,7 +1038,7 @@
   <section class="sheet" id="viewSheet" aria-labelledby="viewTitle" hidden>
     <h2 id="viewTitle">Tampilan</h2>
     <div class="choices" id="viewTabs" role="group" aria-label="Isi panel">
-      <button class="on" data-tab="mapTab">Peta</button><button data-tab="eventTab">Acara</button>
+      <button data-icon="map" class="on" data-tab="mapTab">Peta</button><button data-icon="calendar" data-tab="eventTab">Acara</button>
     </div>
     <div id="mapTab">
     <button id="ortho" data-icon="cube" class="switch">Kamera ortografis</button>
@@ -1082,7 +1087,7 @@
     <h2 id="settingsTitle">Setelan</h2>
     <div class="caption">Kecepatan waktu</div>
     <div class="choices" id="speeds" role="group" aria-label="Kecepatan waktu">
-      <button data-speed="1" class="on">1×</button><button data-speed="6">6×</button><button data-speed="30">30×</button>
+      <button data-icon="play" data-speed="1" class="on">1×</button><button data-icon="speed" data-speed="6">6×</button><button data-icon="faster" data-speed="30">30×</button>
     </div>
     <button id="shadow" data-icon="sun" class="switch on">Bayangan</button>
     <button id="tilt" data-icon="focus" class="switch on">Efek miniatur</button>
@@ -1122,15 +1127,15 @@
     <p>Merek dan logo milik pemiliknya masing-masing. Lihat <a href="assets/CREDITS.txt" target="_blank" rel="noopener">kredit lengkap</a> dan <a href="THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">lisensi komponen</a>.</p>
     <h3>Privasi</h3>
     <p>Situs ini memakai Google Analytics untuk menghitung kunjungan dan fitur yang dipakai. Google menyimpan cookie dan menerima data seperti jenis perangkat dan perkiraan lokasi kota. Posisi yang Anda buka di peta dan tulisan yang Anda ketik tidak dikirim, dan fitur iklannya dimatikan.</p>
-    <button id="statsToggle" type="button" hidden></button>
+    <button data-icon="chart" id="statsToggle" type="button" hidden><span></span></button>
     <h3>Ada yang kurang mirip?</h3>
     <p>Beri tahu lokasinya, lebih baik lagi dengan foto.</p>
-    <div id="aboutActions"><a href="https://github.com/dijawa/dijawa.github.io/issues" target="_blank" rel="noopener">Kirim masukan</a><a href="https://github.com/dijawa/dijawa.github.io" target="_blank" rel="noopener">Lihat kode sumber</a><button id="guideOpen" type="button">Lihat panduan</button></div>
+    <div id="aboutActions"><a href="https://github.com/dijawa/dijawa.github.io/issues" target="_blank" rel="noopener" class="link" data-icon="chat">Kirim masukan</a><a href="https://github.com/dijawa/dijawa.github.io" target="_blank" rel="noopener" class="link" data-icon="code">Lihat kode sumber</a><button data-icon="bulb" id="guideOpen" type="button">Lihat panduan</button></div>
   </div>
 </dialog>
 <div id="startupError" role="alert" hidden>
   <span id="errorMessage"></span>
-  <button id="retry" type="button">Coba lagi</button>
+  <button id="retry" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 1 1-2.6-5.9M20 3v5.5h-5.5"/></svg>Coba lagi</button>
 </div>
 <div id="attr"><button id="aboutLink" data-icon="info" title="Tentang dan sumber data peta" aria-label="Tentang dan sumber data peta"></button></div>
 <div id="fps"></div>
@@ -1140,7 +1145,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=2584b7c33b');
+    const app = await import('./app.js?v=1227a8b297');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

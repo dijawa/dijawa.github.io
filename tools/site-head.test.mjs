@@ -1,3 +1,4 @@
+import { icons, wordIcon } from '../src/icons.js';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,9 +36,22 @@ test('the page asks for the app.js that belongs to it',()=>{
 
 test('every icon named in the page exists',()=>{
   const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
-  const icons=read('src/hud.js').split('const icons = {')[1].split('\n};')[0];
   for(const [,name] of read('index.html').matchAll(/data-icon="([\w-]+)"/g))
-    assert.match(icons,new RegExp('\\b'+name+":'M"),name);
+    assert.ok(icons[name],name);
+  for(const [name,path] of Object.entries(icons))assert.match(path,/^M[\d\sA-Za-z.,-]+$/,name);
+});
+
+test('every button carries a picture',()=>{
+  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+  // Live has a lamp, the dialog and the pause button get theirs from the code.
+  const own=/id="(live|arcStop)"|data-city=/;
+  const page=read('index.html').replace(/<script[\s\S]*?<\/script>/g,'');
+  for(const [all,set,inside] of page.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g))
+    assert.ok(/data-icon=/.test(set)||inside.includes('<svg')||own.test(set),all);
+  for(const file of ['games.js','arcade/index.js','arcade/harian.js','arcade/rute.js'])
+    for(const [,text] of read('src/'+file).matchAll(/\bbutton\((?:[^'(),]*\?)?'([^']+)'/g))assert.ok(wordIcon(text),file+' '+text);
+  for(const file of ['games.js','tour.js','pwa.js','dialog.js'])
+    for(const [,text] of read('src/'+file).matchAll(/\b(?:yes|no):'([^']+)'/g))assert.ok(wordIcon(text),file+' '+text);
 });
 
 test('the about popup has a picture and a view for every city',async()=>{

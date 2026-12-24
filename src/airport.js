@@ -1,3 +1,4 @@
+import { label } from './icons.js';
 import * as THREE from 'three';
 import { airliner, identify, liveries } from './models/airliners.js';
 import { parked, simulation, prepare, pose, wib } from './airport-traffic.js';
@@ -29,7 +30,7 @@ export function airport(world,canvas,state,track){
   }
   function toggleLabel(){
     const title=mode==='live'?'ADSB.lol':'CGK';
-    $('Toggle').textContent='✈ '+title+(following?' · '+following.number+' · Lepas':body.hidden?' · Penerbangan':' · Tutup');
+    label($('Toggle'),title+(following?' · '+following.number+' · Lepas':body.hidden?' · Penerbangan':' · Tutup'),'plane');
   }
   function stop(){
     if(following)track(null);

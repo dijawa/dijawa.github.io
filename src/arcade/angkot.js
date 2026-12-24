@@ -173,7 +173,7 @@ export function createAngkot({stage,graph,traffic,sound,aspect,dice=Math.random}
     how:[['people','Berhenti di dekat orang yang menunggu di kiri'],['seat','Turunkan penumpang di sorot hijau'],['clock','Jangan ngetem kelamaan, penumpang kabur']],
     goal:rupiah(target)+' untuk 3 bintang',pick:'Trayek',
     format:rupiah,
-    options:()=>Object.entries(routes).map(([id,r])=>({id,name:r.name,note:r.note,on:id===choice})),
+    options:()=>Object.entries(routes).map(([id,r])=>({id,name:r.name,icon:'angkot',note:r.note,on:id===choice})),
     choose(id){choice=id;},
     scene:()=>({density:.1}),
     play
