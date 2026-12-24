@@ -98,6 +98,7 @@ def features():
 
 
 def roads():
+    from squeeze import unpack_grades
     grades = json.load(gzip.open('data/grades.bin.gz'))
     for c,p in core()[1]:
         if c<=5 and len(p)>1:
@@ -105,7 +106,7 @@ def roads():
     for path in sorted(Path("assets/metro").glob("metro-*.bin.gz")):
         b = gzip.decompress(path.read_bytes())
         tile = json.loads(b[4:4+int.from_bytes(b[:4],"little")])
-        profiles = grades.get(path.name[6:-7],{})
+        profiles = unpack_grades(grades.get(path.name[6:-7],{}))
         for i,(c,p) in enumerate(tile["roads"]):
             if c<=5 and len(p)>=4:
                 yield sh.LineString(zip(p[::2],p[1::2])), c, profiles.get(str(i))

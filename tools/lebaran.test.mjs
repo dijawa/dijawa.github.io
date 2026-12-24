@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { restoreGrades } from '../src/metro.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
@@ -61,7 +62,7 @@ test('seasonal events switch themselves on and leave manual choices alone',t=>{
 
 function tollLanes(){
   const unpack=f=>gunzipSync(readFileSync(new URL('../'+f,import.meta.url)));
-  const grades=JSON.parse(unpack('data/grades.bin.gz')),lanes=[];
+  const grades=restoreGrades(JSON.parse(unpack('data/grades.bin.gz'))),lanes=[];
   for(const id of ['13063-8477','13063-8478']){
     const raw=unpack('assets/metro/metro-'+id+'.bin.gz'),meta=JSON.parse(raw.subarray(4,4+raw.readUInt32LE(0)));
     meta.roads.forEach(([cls,pts],i)=>{

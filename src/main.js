@@ -1537,6 +1537,7 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
 }
 
 const focusAxis = new THREE.Vector3(), focusOffset = new THREE.Vector3();
+const [bromoX,bromoZ]=mountainView('bromo');
 function drawScene(now,active,height,lens) {
   // The shadow map belongs to the origin it was drawn from.
   const at = lens?.position ?? controls.target;
@@ -1552,7 +1553,10 @@ function paintScene(active,height,lens,focus) {
   if (!lens && finish && (lit || night > .05)) {
     renderer.setRenderTarget(finish.target);
     renderer.render(scene, active);
-    finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : 1);
+    // Keep distant summits in focus in the panoramas above the caldera.
+    const distance=Math.hypot(controls.target.x-bromoX,controls.target.z-bromoZ);
+    const blur=1-.88*THREE.MathUtils.smoothstep(height,3500,7500)*(1-THREE.MathUtils.smoothstep(distance,1500,5500));
+    finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : blur);
   } else if (!phone) finish.drawPlain(scene, active);
   else {
     renderer.setRenderTarget(null);

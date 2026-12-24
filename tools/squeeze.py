@@ -17,6 +17,31 @@ def pack(raw):
     return data
 
 
+def pack_grades(tiles):
+    # Indices are consecutive on most decks. Keep elevations and distances
+    # as integer centimetres, with the optional pier exclusions in metres.
+    compact = {}
+    for name,profiles in tiles.items():
+        rows = compact[name] = []
+        last = 0
+        for key,(lanes,flags,points,*other) in sorted(profiles.items(),key=lambda item:int(item[0])):
+            cm = [round(v*100) for v in points]
+            assert all(p/100==v for p,v in zip(cm,points))
+            rows.append([int(key)-last,lanes,flags,cm,*other])
+            last = int(key)
+    return pack(json.dumps(compact,separators=(',',':')).encode())
+
+
+def unpack_grades(rows):
+    if isinstance(rows,dict):
+        return rows
+    index,result = 0,{}
+    for delta,lanes,flags,cm,*other in rows:
+        index += delta
+        result[str(index)] = [lanes,flags,[p/100 for p in cm],*other]
+    return result
+
+
 def pack_flyovers(paths):
     # Consecutive deck sections have nearly identical normals and grades.
     # Store differences in whole centimetres so decoding is lossless.

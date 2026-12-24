@@ -913,5 +913,75 @@
     "view": {"x": 621300, "z": 202000, "height": 116000, "width": 166000, "elevation": 78},
     "map": {"width": 159000, "x": 621300, "z": 202000},
     "option": "malangRaya"
+  },
+  {
+    "id": "jember",
+    "name": "Bromo dan Jember",
+    "cell": 48,
+    "districts": {
+      "Probolinggo": "Kab. Probolinggo",
+      "Kota Probolinggo": "Kota Probolinggo",
+      "Lumajang": "Kab. Lumajang",
+      "Jember": "Kab. Jember"
+    },
+    "towns": [
+      [725511, -177112, 730911, -171712],
+      [733922, -173022, 739322, -167622],
+      [702562, -220154, 711362, -211354],
+      [706918, -202978, 712318, -197578],
+      [753253, -226123, 766253, -213123],
+      [746760, -226965, 752160, -221565],
+      [770001, -217680, 775401, -212280],
+      [729495, -221880, 734895, -216480],
+      [746649, -241888, 752049, -236488]
+    ],
+    "groups": [
+      {
+        "title": "Bromo dan Jember",
+        "options": [
+          ["jemberRaya", "Bromo dan Jember"],
+          ["probolinggo", "Probolinggo"],
+          ["kraksaan", "Kraksaan"],
+          ["paiton", "Paiton"],
+          ["cemoroLawang", "Cemoro Lawang"],
+          ["lumajang", "Lumajang"],
+          ["klakah", "Klakah"],
+          ["jember", "Jember"],
+          ["rambipuji", "Rambipuji"],
+          ["kalisat", "Kalisat"],
+          ["tanggul", "Tanggul"],
+          ["ambulu", "Ambulu"],
+          ["nusaBarung", "Nusa Barung"]
+        ]
+      }
+    ],
+    "places": {
+      "probolinggo": ["Probolinggo", 113.215, -7.747, 2200],
+      "kraksaan": ["Kraksaan", 113.415, -7.759, 1900],
+      "paiton": ["Paiton", 113.491, -7.722, 1900],
+      "cemoroLawang": ["Cemoro Lawang", 112.953, -7.921, 3200],
+      "lumajang": ["Lumajang", 113.223, -8.133, 2200],
+      "klakah": ["Klakah", 113.247, -7.993, 1900],
+      "jember": ["Jember", 113.7, -8.168, 2400],
+      "rambipuji": ["Rambipuji", 113.607, -8.21, 1800],
+      "kalisat": ["Kalisat", 113.817, -8.126, 1900],
+      "tanggul": ["Tanggul", 113.451, -8.164, 1800],
+      "ambulu": ["Ambulu", 113.606, -8.345, 1800],
+      "nusaBarung": ["Nusa Barung", 113.343, -8.478, 10400]
+    },
+    "area": [
+      [770000, -264000, 778000, -262000],
+      [710000, -262000, 789000, -242000],
+      [671000, -242000, 800000, -202000],
+      [673000, -202000, 760000, -192000],
+      [676000, -192000, 754000, -187000],
+      [680000, -187000, 754000, -182000],
+      [687000, -182000, 754000, -177000],
+      [689000, -177000, 754000, -166000]
+    ],
+    "overview": "metro-jember",
+    "view": {"x": 734500, "z": 215300, "height": 109000, "width": 146000, "elevation": 78},
+    "map": {"width": 139000, "x": 734500, "z": 215300},
+    "option": "jemberRaya"
   }
 ]

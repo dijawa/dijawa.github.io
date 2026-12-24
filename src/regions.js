@@ -24,6 +24,7 @@ export function mountainView(id){
   if(!m)return;
   // Look back from above the city of Cirebon towards the crater.
   if(id==='ciremai')return [m.x,-m.n,4360,141,12,720,false];
+  if(id==='bromo')return [677040,194850,8800,171,11.2,920,false];
   return [m.x,-m.n,Math.max(2100,m.rise*3.4),id==='gedePangrango'?30:52,28,m.rise*.46];
 }
 

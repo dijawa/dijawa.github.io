@@ -133,7 +133,7 @@ test('rail patterns distinguish commuter stops from passing trains and MRT tunne
 test('Gapeka services replace the repeating trains and share existing platforms',()=>{
   const trains=routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs);
   const source=JSON.parse(readFileSync(new URL('./gapeka_2026.json',import.meta.url)));
-  assert.equal(trains.length,463);
+  assert.equal(trains.length,489);
   assert.deepEqual(trains.map(r=>r.id).sort(),source.map(r=>r[0]).sort());
   assert.ok(routes.every(r=>r.runs.length));
   for(const [id,count,number,from,to,first,last] of [
@@ -215,9 +215,9 @@ test('through trains enter and leave at the correct border without a fictitious 
   for(const route of routes)for(const run of route.runs)if(run.edge){
     const time=run.dir>0?run.end:run.start;
     const p=tripPosition(run,time),point=samplePath(run.path,p.distance,{});
-    assert.equal(route.id,'kai:supas');
-    assert.equal(run.dir>0?run.to:run.from,'Probolinggo');
-    const [x,n]=[691124,-169972];
+    assert.ok(['kai:jember','kai:pandalungan'].includes(route.id));
+    assert.equal(run.dir>0?run.to:run.from,'Ketapang');
+    const [x,n]=[785745,-230931];
     assert.ok(Math.hypot(point.x-x,point.n-n)<3,run.id);
     assert.ok(p.speed>0&&!p.stopped);
     assert.ok(!run.calls.includes(run.edge));

@@ -432,5 +432,48 @@
     "rise": 944,
     "offset": 325842,
     "buildings": 38
+  },
+  {
+    "id": "semeru",
+    "name": "Semeru",
+    "x": 673649,
+    "n": -212913,
+    "base": 2300,
+    "west": 668429,
+    "south": -215703,
+    "width": 88,
+    "height": 145,
+    "rise": 1368,
+    "offset": 328969,
+    "buildings": 10
+  },
+  {
+    "id": "lemongan",
+    "name": "Lemongan",
+    "x": 720685,
+    "n": -198344,
+    "base": 650,
+    "west": 717715,
+    "south": -201404,
+    "width": 72,
+    "height": 68,
+    "rise": 1016,
+    "offset": 341729,
+    "buildings": 20
+  },
+  {
+    "id": "bromo",
+    "name": "Bromo dan Batok · Kaldera Tengger",
+    "x": 677080,
+    "n": -194641,
+    "base": 2150,
+    "west": 670285,
+    "south": -200626,
+    "width": 286,
+    "height": 268,
+    "rise": 616,
+    "offset": 346625,
+    "buildings": 96,
+    "step": 45
   }
 ]

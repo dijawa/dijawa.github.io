@@ -11,6 +11,19 @@ async function unpack(url,signal) {
   return {meta,raw,offset:4+length};
 }
 
+export function restoreGrades(tiles){
+  for(const [name,rows] of Object.entries(tiles)){
+    if(!Array.isArray(rows))continue;
+    const profiles=tiles[name]={};
+    let index=0;
+    for(const [delta,lanes,flags,cm,...other] of rows){
+      for(let i=0;i<cm.length;i++)cm[i]/=100;
+      profiles[index+=delta]=[lanes,flags,cm,...other];
+    }
+  }
+  return tiles;
+}
+
 export async function loadRegion() {
   const [{meta,raw,offset},venues,grades]=await Promise.all([
     unpack(dataUrl('data/metro.bin.gz')),
@@ -26,6 +39,7 @@ export async function loadRegion() {
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
     })
   ]);
+  restoreGrades(grades);
   for(const tile of meta.tiles) {
     tile.venues=venues[tile.id];
     tile.grades=grades[tile.id];

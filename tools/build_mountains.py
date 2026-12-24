@@ -1,6 +1,6 @@
 ﻿"""Upper slopes only. Run after building the regional tiles, from the repo root.
 
-Copernicus DEM GLO-30, sampled on a 90 m grid. Choose the lowest
+Copernicus DEM GLO-30, sampled on a 90 m grid (45 m at Tengger). Choose the lowest
 50 m contour with at most 150 mapped buildings, excluding unrelated ridges.
 """
 import gzip
@@ -47,13 +47,16 @@ PEAKS = [
     ('kawiButak','Kawi–Butak',112.451,-7.922,1550),
     ('wilisLiman','Wilis–Liman',111.758,-7.81,1250),
     ('penanggungan','Penanggungan',112.62,-7.615,700),
+    ('semeru','Semeru',112.922,-8.1073,2050),
+    ('lemongan','Lemongan',113.347,-7.9755,600),
+    ('bromo','Bromo dan Batok · Kaldera Tengger',112.953,-7.942,2150),
 ]
 X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
 CELL, R = 90, 120
 
 
-def terrain(x,n):
-    axis = np.arange(-R,R+1)*CELL
+def terrain(x,n,step=CELL,radius=R):
+    axis = np.arange(-radius,radius+1)*step
     lon,lat = X0+(axis+x)/KX, Y0+(axis+n)/KY
     grid = np.zeros((len(axis),len(axis)))
     for a in np.unique(np.floor(lon).astype(int)):
@@ -75,14 +78,14 @@ def read(path):
     return json.loads(raw[4:end]),raw[end:]
 
 
-def nearby(tiles,x,n):
+def nearby(tiles,x,n,step=CELL,radius=R):
     points = []
     for path,(a,b,c,d) in tiles:
         if x+R*CELL<a or x-R*CELL>c or n+R*CELL<b or n-R*CELL>d:
             continue
         info,raw = read(path)
         xy = np.frombuffer(raw,'<i2').reshape(-1,6)[:,:2]/2
-        points.append((xy+[info['x']-x,info['y']-n])/CELL+R)
+        points.append((xy+[info['x']-x,info['y']-n])/step+radius)
     return np.vstack(points).T[::-1]
 
 
@@ -96,18 +99,37 @@ def build():
     index,blob = [],bytearray()
     for ident,name,lon,lat,start in PEAKS:
         x,n = round((lon-X0)*KX),round((lat-Y0)*KY)
-        grid = terrain(x,n)
-        sites = nearby(tiles,x,n)
-        for base in range(start,int(grid[R,R]),50):
-            labels,_ = ndimage.label(grid>base)
-            mask = labels==labels[R,R]
+        caldera = ident=='bromo'
+        step,radius = (45,180) if caldera else (CELL,R)
+        grid = terrain(x,n,step,radius)
+        sites = nearby(tiles,x,n,step,radius)
+        for base in ([start] if caldera else range(start,int(grid[R,R]),50)):
+            if caldera:
+                # Preserve both cones, the sand plain and the broken rim.
+                # Fade out the outer flanks before the villages and Semeru.
+                v,u = (np.indices(grid.shape)-radius)*step
+                r = np.hypot((u+500)/6600,v/6050)
+                grid = base+(grid-base)*np.clip((1-r)*5,0,1)
+                # Cemoro Lawang lies on the north-east lip. Taper the mesh
+                # at the escarpment so its streets stay on the base map.
+                village = np.clip((v-1050)/450,0,1)*np.clip((u-180)/420,0,1)
+                grid = base+(grid-base)*(1-village)
+                mask = (grid>base) & (r<1)
+            else:
+                labels,_ = ndimage.label(grid>base)
+                mask = labels==labels[R,R]
             rows,cols = np.where(mask)
-            if min(rows.min(),cols.min())<2 or max(rows.max(),cols.max())>R*2-2:
+            if min(rows.min(),cols.min())<2 or max(rows.max(),cols.max())>radius*2-2:
                 continue
             # Ease the outer 45 vertical metres into the flat ground.
             rise = np.where(mask,grid-base,0)
             t = np.minimum(1,rise/45)
             heights = np.rint(rise*t*(2-t)/8).astype(int)
+            if caldera:
+                # One is reserved for the flat sand sheet under Pura Poten.
+                sand = (r<.7)&((v<1250)|(u<300))&(grid<2165)
+                heights[sand] = 1
+                rows,cols = np.where(heights)
             count = np.count_nonzero(ndimage.map_coordinates(heights.astype(float),sites,order=1))
             if count<=150:
                 break
@@ -116,8 +138,10 @@ def build():
         assert heights.max()<=255
         i,j = int(cols.min()-1),int(rows.min()-1)
         data = heights[j:rows.max()+2,i:cols.max()+2].astype('u1')
-        index.append(dict(id=ident,name=name,x=x,n=n,base=base,west=x+(i-R)*CELL,south=n+(j-R)*CELL,
+        index.append(dict(id=ident,name=name,x=x,n=n,base=base,west=x+(i-radius)*step,south=n+(j-radius)*step,
                           width=data.shape[1],height=data.shape[0],rise=int(data.max())*8,offset=len(blob),buildings=int(count)))
+        if step!=CELL:
+            index[-1]['step'] = step
         print(ident,base,int(data.max())*8,count,data.shape)
         blob.extend(data.tobytes())
     Path('src/mountains.json').write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n','utf8')
