@@ -4,11 +4,15 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { regions } from '../src/regions.js';
+
 const first=[
   // The coarse overview of the whole island changes with every region.
   ['data/java.','java'],
-  ['assets/metro/metro-bd','bandung'],
-  ['assets/metro/metro-cb','cirebon'],['data/metro-cirebon.','cirebon'],
+  ...regions.filter(r=>r.tiles).flatMap(r=>[['assets/metro/metro-'+r.tiles,r.id],
+    ...r.overview==='metro' ? [] : [['data/'+r.overview+'.',r.id]]]),
+  // Landmark models, see build-models.mjs.
+  ...regions.map(r=>['assets/model/'+r.id+'.',r.id]).filter(([path])=>existsSync(join(new URL('../',import.meta.url).pathname,path+'js'))),
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']
 ];
 export const root=new URL('../',import.meta.url).pathname;

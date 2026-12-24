@@ -4,6 +4,7 @@ import { GROUND_SAMPLERS, WATER_COLOR } from './materials/surface.js';
 import { floodShader } from './runoff.js';
 import { lampSpacing } from './ribbons.js';
 import { cloudShader } from './clouds.js';
+import { HOME_VERTEX, shift } from './origin.js';
 import { GENERATORS, POWER, night, outage } from './outage.js';
 
 // uniform bersama, diperbarui tiap frame dari main.js
@@ -14,6 +15,7 @@ export const G = {
   uNight: night,
   uOutage: outage,
   uHScale: { value: 1 },
+  uShift: shift,
   uHorizon: { value: new THREE.Color('#d4ecfa') },
   uZenith: { value: new THREE.Color('#6aaee6') },
   uSunDir: { value: new THREE.Vector3(.5, .6, -.4).normalize() },
@@ -23,12 +25,13 @@ export const G = {
   uHaze: { value: 0 },
 };
 
-const UNI = `uniform float uFlood; uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
+const UNI = `flat varying vec4 vHome; uniform vec2 uShift; uniform float uFlood; uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt;\n${POWER}`;
 // pantulan langit + kilau matahari untuk permukaan mengilap (kaca, air)
 const REFLECT = /* glsl */`
+vec3 eye(){return cameraPosition+vec3(vHome.z,0.,vHome.w);}
 vec3 skyReflect(vec3 N, out float fres){
-  vec3 V = normalize(vWPos - cameraPosition);
+  vec3 V = normalize(vWPos - eye());
   vec3 R = reflect(V, N);
   fres = pow(1.0 - clamp(dot(-V, N), 0.0, 1.0), 4.0);
   vec3 sky = mix(uHorizon, uZenith, clamp(R.y * 1.5 + 0.1, 0.0, 1.0));
@@ -52,8 +55,8 @@ float paint(vec3 p){
 function patch(mat, { vHead = '', vBegin = '', vBody = '', fHead = '', color = '', emissive = '', surface = '', uniforms = {} }) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, uniforms);
-    s.vertexShader = 'varying vec3 vWPos;\n' + UNI + vHead + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vBegin).replace('#include <project_vertex>',
-      '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvWPos = (modelMatrix * wp).xyz;\n' + vBody);
+    s.vertexShader = 'varying vec3 vWPos;\n' + UNI + HOME_VERTEX + vHead + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHome = homeOf(modelMatrix[3].xyz);\n' + vBegin).replace('#include <project_vertex>',
+      '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvWPos = (modelMatrix * wp).xyz + vec3(vHome.z,0.,vHome.w);\n' + vBody);
     s.fragmentShader = 'varying vec3 vWPos;\n' + UNI + NOISE + REFLECT + fHead + '\n' + s.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + color)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + surface)
@@ -106,7 +109,7 @@ vec3 illumination(vec3 N) {
   float fres;
   vec3 reflection = skyReflect(N, fres);
   float lit = step(hash12(windowCell + seed), mix(.18,.52,glassLevel));
-  float supply = power(vWPos.xz);
+  float supply = power(vWPos.xz+vHome.xy);
   // Some towers have a generator for a part of their lights.
   if (supply < .5 && storeys > 40. && hash11(seed*3.7) > .45 && uOutage.w > ${GENERATORS.toFixed(1)} + 5.*hash11(seed*1.9)) {
     supply = .8; lit *= step(hash12(windowCell*1.7 + seed),.34);
@@ -213,7 +216,7 @@ export function groundMaterial(color, { amt = .12, scale = .08, big = .06, layer
     float n = fbm(p * ${scale.toFixed(4)});
     float b = fbm(p * 0.0025);
     ${plaza ? `
-    vec2 local = abs(p - vec2(-885.,-640.));
+    vec2 local = abs(p + vHome.xy - vec2(-885.,-640.));
     if (max(local.x, local.y) < 182. && min(local.x,local.y) > 24.) {
       float grass = smoothstep(48.,51.,max(local.x,local.y));
       vec3 turf = mix(vec3(.064,.128,.025),vec3(.19,.29,.067),fbm(p * .06));
@@ -351,7 +354,7 @@ export function roadMaterial(color, kind, layer) {
       vec2 side = vRd.y + vec2(-across, across);
       vec2 pools = exp2(-.008 * (along*along + side*side));
       float pool = mix(pools.x + pools.y, .34, smoothstep(5., 20., fwidth(vRd.x)));
-      float supply = power(vWPos.xz);
+      float supply = power(vWPos.xz+vHome.xy);
       totalEmissiveRadiance += uNight * supply * diffuseColor.rgb * vec3(.88,.63,.4) * pool;
       totalEmissiveRadiance+=uNight*supply*uWet*vec3(.69,.4,.14)*dot(exp2(-.065*along*along-.24*side*side),vec2(1.));
       ${water}
@@ -379,7 +382,7 @@ void main(){
   vec3 q = floor(d * 420.0);
   col += vec3(step(.9978, h31(q))) * uNight * smoothstep(.0, .25, d.y) * (.5 + .5 * sin(uTime * 2.0 + h31(q + 1.0) * 30.0));
   if(uCover>0. && d.y>0.){
-    vec2 uv=cameraPosition.xz/2400.+d.xz*.28/(d.y+.08);
+    vec2 uv=(cameraPosition.xz+uShift)/2400.+d.xz*.28/(d.y+.08);
     vec4 cloud=cloudAt(uv,0.);
     col=mix(col,cloud.rgb,cloud.a*smoothstep(.0,.14,d.y));
   }
@@ -443,13 +446,13 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
   const body = mode === 'land' ? /* glsl */`
   {
     vec2 P = vWPos.xz;
-    vec4 sf = uSurfOn > 0.5 ? texture2D(uSurf, (vec2(P.x, -P.y) - uSurfXf.xy) / uSurfXf.zw) : vec4(0.3, 0.3, 0.1, 0.0);
-    vec2 mapUV = (vec2(P.x, -P.y) - uSurfXf.xy) / uSurfXf.zw;
+    vec4 sf = uSurfOn > 0.5 ? texture2D(uSurf, (vec2(P.x, -P.y) + (vec2(vHome.x, -vHome.y) - uSurfXf.xy)) / uSurfXf.zw) : vec4(0.3, 0.3, 0.1, 0.0);
+    vec2 mapUV = (vec2(P.x, -P.y) + (vec2(vHome.x, -vHome.y) - uSurfXf.xy)) / uSurfXf.zw;
     // Area di luar peta kepadatan pusat tetap memiliki pekarangan dan lahan hijau.
     float outside = smoothstep(.0, .15, max(abs(mapUV.x-.5),abs(mapUV.y-.5)) - .35);
     float coverage = smoothstep(.0,.32,dot(sf.rgb,vec3(1.)));
     float zone = vnoise(P * .008);
-    vec2 metro=texture2D(uMetro,(vec2(P.x,-P.y)-uMetroXf.xy)/uMetroXf.zw).rg;
+    vec2 metro=texture2D(uMetro,(vec2(P.x,-P.y)+(vec2(vHome.x,-vHome.y)-uMetroXf.xy))/uMetroXf.zw).rg;
     float urban=smoothstep(.02,.61,metro.r);
     vec4 district = vec4(.03+.12*urban, urban*(${tex ? '.08+.34*zone' : '.25+.38*zone'}), .78-.53*urban, .0);
     sf = mix(district, sf, coverage * (1.0 - outside));
@@ -505,7 +508,7 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     // gelap di sela gedung (AO kepadatan)
     c *= 1.0 - 0.22 * smoothstep(0.35, 0.9, bld);
     c *= mix(.68,1.0,coverage * (1.0 - outside));
-    if (P.y < -12000.0 && P.x < 10000.) c = mix(sLawn * 1.24,vec3(.35,.30,.20), smoothstep(.52,.83,nBroad));
+    if (P.y+vHome.y < -12000.0 && P.x+vHome.x < 10000.) c = mix(sLawn * 1.24,vec3(.35,.30,.20), smoothstep(.52,.83,nBroad));
     // Use the density and road grid when a pixel spans several city blocks.
     float distant=smoothstep(5.,19.,fwP);
     float artery=smoothstep(.51,.73,metro.g);
@@ -515,7 +518,7 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     base=mix(base,vec3(.035,.093,.099),river);
     base=mix(base,vec3(.46,.427,.34),artery);
     c=mix(c,base,distant);
-    cityGlow=uNight*power(vWPos.xz)*distant*(vec3(.05,.042,.032)*artery+vec3(.085,.048,.017)*urban);
+    cityGlow=uNight*power(vWPos.xz+vHome.xy)*distant*(vec3(.05,.042,.032)*artery+vec3(.085,.048,.017)*urban);
     diffuseColor.rgb = c;
   }` : /* glsl */`
   {
@@ -546,7 +549,7 @@ export function treeMaterial(atlas) {
     fHead: 'varying float leafU; uniform float uBare;',
     uniforms: {uBare:bareLeaves},
     vBegin: `
-      vec3 ip = (modelMatrix * instanceMatrix[3]).xyz;
+      vec3 ip = (modelMatrix * instanceMatrix[3]).xyz + vec3(vHome.z,0.,vHome.w);
       float phase = fract(dot(floor(ip.xz),vec2(.321,.713))) * 6.28;
       float sway = .68 + .24*sin(ip.x*.019 + ip.z*.015 - uTime) + .20*sin(uTime*1.5 + phase);
       vec2 move = uWind * vec2(.68,.38) * (aWind.x*2.0 + aWind.y*1.05) * sway;
@@ -567,7 +570,7 @@ export function treeMaterial(atlas) {
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>',
       'if (leafU >= 0.) diffuseColor *= texture2D(map,vMapUv);')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(vNormal);')
-      .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < .46-clamp(fwidth(leafU)*51.2,0.,.14)) discard;\nif (leafU >= 0. && uBare > 0. && distance(vWPos,cameraPosition) < uBare*(.8+.4*leafNoise)) discard;');
+      .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < .46-clamp(fwidth(leafU)*51.2,0.,.14)) discard;\nif (leafU >= 0. && uBare > 0. && distance(vWPos,eye()) < uBare*(.8+.4*leafNoise)) discard;');
   };
   return m;
 }
@@ -592,7 +595,7 @@ export function landmarkMaterial() {
     `,
     surface:'if (role == 1. || role == 3.) { roughnessFactor=.23; metalnessFactor=.38; }',
     emissive:`
-      float supply = power(vWPos.xz);
+      float supply = power(vWPos.xz+vHome.xy);
       if (role == 1.) {
         float f;
         totalEmissiveRadiance += skyReflect(inverseTransformDirection(normal,viewMatrix),f) * .064 * (1.-uNight);

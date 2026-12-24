@@ -56,7 +56,8 @@ export function streamOverviews(regions,load=loadOverview) {
   const slots=regions.map(region=>({...region}));
   // `ahead` is where a flight ends, so its region can come early.
   function update(target,size,ahead,now=performance.now()) {
-    const near=25000+size*.75;
+    // From higher up one pixel is wider than a cell of the coarse grid.
+    const near=size>360000 ? 0 : 25000+size*.75;
     for(const slot of slots) {
       const distance=Math.min(gap(slot.bounds,target),ahead?gap(slot.bounds,ahead):Infinity);
       if(distance>near*1.6) {
@@ -83,7 +84,7 @@ export function streamOverviews(regions,load=loadOverview) {
 // Tiles of a later region lie in a folder of its own.
 export const tileUrl=({id,folder='metro'})=>dataUrl('assets/'+folder+'/metro-'+id+'.bin.gz');
 
-async function loadTile(entry,signal) {
+export async function loadTile(entry,signal) {
   const {meta,raw,offset}=await unpack(tileUrl(entry),signal);
   if(meta.count!==entry.count || raw.byteLength!==offset+12*meta.count)throw Error('Ukuran petak salah');
   meta.blocks=new Int16Array(raw,offset);

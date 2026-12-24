@@ -22,7 +22,7 @@ const types = {
 
 // Hanya berkas publik diorama. Jangan sajikan raw, kode sumber, atau metadata Git.
 const pages = new Set(['index.html', 'app.js', 'v1-canvas.html', '404.html', 'kunjungan.js', 'sw.js', 'robots.txt', 'sitemap.xml', 'THIRD_PARTY_NOTICES.txt']);
-const asset = /^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:svg|webp|png|jpg|json|webmanifest|txt|bin\.gz)$/;
+const asset = /^assets\/(?:[\w-]+\/)*[\w.-]+\.(?:svg|webp|png|jpg|json|webmanifest|txt|bin\.gz)$|^assets\/model\/[\w-]+\.js$/;
 const dataset = /^data\/[\w-]+\.bin\.gz$/;
 
 createServer((req, res) => {

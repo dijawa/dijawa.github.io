@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inSceneMetres } from './origin.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { store } from './games.js';
 import { toast } from './share.js';
@@ -128,6 +129,7 @@ export function createProps(world,tall,changed){
       api.onChange?.();
     },
     hit(ray){
+      inSceneMetres();
       const h=ray.intersectObject(group,true)[0];
       if(!h)return null;
       let o=h.object;

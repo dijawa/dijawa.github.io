@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { roaming } from '../origin.js';
 import { commitInstances } from '../viewport.js';
 
 const black=[.12,.1,.1], gold=[1,.74,.17], red=[.82,.12,.08], wood=[.48,.21,.08];
@@ -107,7 +108,7 @@ export function buildCarriages({prep,box,ball,cyl,ext}) {
 export function carriageMotion(parent,capacity) {
   const material=new THREE.MeshLambertMaterial();
   function batch(geometry,count) {
-    const mesh=new THREE.InstancedMesh(geometry,material,capacity*count);
+    const mesh=roaming(new THREE.InstancedMesh(geometry,material,capacity*count));
     mesh.count=0;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     parent.add(mesh);

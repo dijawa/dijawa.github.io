@@ -1,0 +1,173 @@
+[
+  {
+    "id": "all",
+    "name": "Kepulauan Seribu",
+    "menu": "Jabodetabek & Kepulauan Seribu",
+    "view": {"x": -7300, "z": -19000, "height": 211000, "width": 137000, "elevation": 84},
+    "map": {"width": 117000, "x": -22300, "z": -59400}
+  },
+  {
+    "id": "jawa",
+    "name": "Jawa dan Madura",
+    "menu": "Jawa dan Madura",
+    "view": {"x": 345000, "z": 110000, "height": 360000, "width": 1130000, "elevation": 80},
+    "upright": {"x": 345000, "z": 110000, "height": 1130000, "width": 360000, "bearing": 90, "elevation": 86},
+    "map": {"width": 1140000, "x": 345000, "z": 110000}
+  },
+  {
+    "id": "java",
+    "name": "Jakarta sampai Cirebon",
+    "menu": "Jakarta sampai Bandung dan Cirebon",
+    "view": {"x": 77000, "z": 46000, "height": 232000, "width": 312000, "elevation": 80},
+    "map": {"width": 300000, "x": 77000, "z": 50000}
+  },
+  {
+    "id": "metro",
+    "name": "Jabodetabek",
+    "menu": "Jabodetabek · Daratan",
+    "overview": "metro",
+    "cell": 48,
+    "view": {"x": -7000, "z": 20600, "height": 116000, "width": 140000, "elevation": 80},
+    "map": {"width": 145000, "x": -7200, "z": 19000},
+    "groups": [
+      {
+        "title": "Bogor dan Depok",
+        "options": [
+          ["bogor", "Kota Bogor"],
+          ["istanaBogor", "Istana Bogor"],
+          ["pakansari", "Stadion Pakansari"],
+          ["cibinong", "Kab. Bogor · Cibinong"],
+          ["parung", "Parung Panjang"],
+          ["depok", "Depok · Margonda"],
+          ["margoCity", "Margo City"],
+          ["ui", "Universitas Indonesia"],
+          ["harjamukti", "Harjamukti"]
+        ]
+      },
+      {
+        "title": "Tangerang dan Tangerang Selatan",
+        "options": [
+          ["tangerang", "Kota Tangerang"],
+          ["azhom", "Masjid Raya Al-A'zhom"],
+          ["benteng", "Stadion Benteng"],
+          ["cisauk", "Kab. Tangerang · Cisauk"],
+          ["bsd", "BSD City"],
+          ["aeonBsd", "AEON Mall BSD City"],
+          ["paradiseWalk", "Paradise Walk Serpong"],
+          ["dreamland", "Paradise Dreamland"],
+          ["serpong", "Tangerang Selatan · Serpong"],
+          ["sudimara", "Sudimara"]
+        ]
+      },
+      {
+        "title": "Bekasi",
+        "options": [
+          ["bekasi", "Kota Bekasi"],
+          ["patriot", "Stadion Patriot Candrabhaga"],
+          ["pyramid", "Piramida Terbalik Summarecon"],
+          ["wibawa", "Stadion Wibawa Mukti"],
+          ["cikarang", "Kab. Bekasi · Cikarang"],
+          ["jatimulya", "Jati Mulya"]
+        ]
+      }
+    ],
+    "places": {
+      "bogor": ["Kota Bogor", 106.7985, -6.598, 2150],
+      "cibinong": ["Cibinong", 106.839, -6.479, 1850],
+      "parung": ["Parung Panjang", 106.569846, -6.3442, 1300],
+      "depok": ["Depok", 106.824, -6.39, 1700],
+      "ui": ["Universitas Indonesia", 106.8279, -6.362, 1650],
+      "harjamukti": ["Harjamukti", 106.89567, -6.373893, 1250],
+      "tangerang": ["Kota Tangerang", 106.632011, -6.17694, 1750],
+      "cisauk": ["Cisauk", 106.641626, -6.3244, 1250],
+      "bsd": ["BSD City", 106.6504, -6.302, 1800],
+      "serpong": ["Serpong", 106.665584, -6.320153, 1400],
+      "sudimara": ["Sudimara", 106.712647, -6.296844, 1250],
+      "bekasi": ["Kota Bekasi", 106.998743, -6.236214, 1750],
+      "cikarang": ["Cikarang", 107.145129, -6.255314, 1650],
+      "jatimulya": ["Jati Mulya", 107.021665, -6.264126, 1300],
+      "rangkas": ["Rangkasbitung", 106.251525, -6.3527, 1100]
+    }
+  },
+  {"id": "city", "name": "DKI Jakarta", "map": {"width": 45000, "x": -640, "z": 4900}},
+  {
+    "id": "bandung",
+    "name": "Bandung Raya",
+    "option": "bandungRaya",
+    "overview": "metro",
+    "tiles": "bd",
+    "area": [[46000, -160000, 112000, -4000], [10000, -160000, 46000, -58000]],
+    "view": {"x": 86000, "z": 79500, "height": 30000, "width": 34000, "elevation": 68},
+    "map": {"width": 150000, "x": 72000, "z": 73000},
+    "groups": [
+      {
+        "title": "Bandung",
+        "options": [
+          ["bandungRaya", "Bandung Raya · Seluruh kota"],
+          ["bandung", "Kota Bandung"],
+          ["cimahi", "Kota Cimahi"],
+          ["lembang", "Lembang"],
+          ["tangkuban", "Gunung Tangkuban Parahu"],
+          ["cikalong", "Terowongan Whoosh · Bandung Barat"]
+        ]
+      },
+      {
+        "title": "Cianjur dan Subang",
+        "options": [
+          ["cipanas", "Cipanas · Puncak"],
+          ["cianjur", "Cianjur"],
+          ["ciater", "Ciater · Pemandian air panas"],
+          ["subang", "Subang"]
+        ]
+      }
+    ],
+    "places": {
+      "bandung": ["Kota Bandung", 107.6071, -6.9216, 1500],
+      "cimahi": ["Kota Cimahi", 107.5422, -6.8722, 1700],
+      "lembang": ["Lembang", 107.6176, -6.8117, 1500],
+      "cipanas": ["Cipanas · Puncak", 107.041, -6.7333, 1700],
+      "cianjur": ["Kab. Cianjur", 107.1396, -6.8206, 1700],
+      "ciater": ["Ciater", 107.6548, -6.7406, 1500],
+      "subang": ["Kab. Subang", 107.7605, -6.5706, 1700]
+    }
+  },
+  {
+    "id": "cirebon",
+    "name": "Cirebon Raya",
+    "option": "cirebonRaya",
+    "overview": "metro-cirebon",
+    "tiles": "cb",
+    "cell": 64,
+    "area": [[112000, -160000, 232000, 60000]],
+    "districts": {
+      "Sumedang": "Kab. Sumedang",
+      "Majalengka": "Kab. Majalengka",
+      "Cirebon": "Kab. Cirebon",
+      "Kota Cirebon": "Kota Cirebon",
+      "Indramayu": "Kab. Indramayu",
+      "Kuningan": "Kab. Kuningan"
+    },
+    "view": {"x": 161000, "z": 56500, "height": 126000, "width": 134000, "elevation": 78},
+    "map": {"width": 142000, "x": 161000, "z": 57000},
+    "groups": [
+      {
+        "title": "Cirebon",
+        "options": [
+          ["cirebonRaya", "Cirebon Raya · Seluruh wilayah"],
+          ["cirebon", "Kota Cirebon"],
+          ["indramayu", "Indramayu"],
+          ["kuningan", "Kuningan"],
+          ["majalengka", "Majalengka"],
+          ["sumedang", "Sumedang"]
+        ]
+      }
+    ],
+    "places": {
+      "sumedang": ["Kab. Sumedang", 107.9227, -6.8578, 1700],
+      "majalengka": ["Kab. Majalengka", 108.2278, -6.8364, 1700],
+      "cirebon": ["Kota Cirebon", 108.562, -6.714, 2000],
+      "kuningan": ["Kab. Kuningan", 108.4824, -6.977, 1700],
+      "indramayu": ["Kab. Indramayu", 108.326, -6.327, 1700]
+    }
+  }
+]

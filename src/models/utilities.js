@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mapBounds } from '../viewport.js';
+import { place, roaming, settle } from '../origin.js';
 import { streetLampPositions, sections } from '../ribbons.js';
 
 const grey=0x79878b, dark=0x38444a, concrete=0xb9b6a9;
@@ -29,15 +30,15 @@ function batch(){
   function finish(){
     const group=new THREE.Group();
     if(matrices.length){
-      const mesh=new THREE.InstancedMesh(cube,steel,matrices.length), c=new THREE.Color();
+      const mesh=roaming(new THREE.InstancedMesh(cube,steel,matrices.length)), c=new THREE.Color();
       matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c.set(colors[i]));});
       mesh.castShadow=mesh.receiveShadow=true;
       group.add(mesh);
     }
     if(wires.length){
-      const g=new THREE.BufferGeometry();
+      const g=new THREE.BufferGeometry(),at=settle(wires);
       g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));
-      group.add(new THREE.LineSegments(g,conductor));
+      group.add(place(new THREE.LineSegments(g,conductor),at));
     }
     return group;
   }

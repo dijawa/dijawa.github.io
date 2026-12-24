@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DATA_BASE } from '../src/data-base.js';
+import { writeMenu } from '../src/regions.js';
 import { prefixes, regionOf, siteFiles } from './regions.mjs';
 
 const root=new URL('../',import.meta.url);
@@ -19,10 +20,10 @@ const stamped=/^const VERSION=.*\n.*\n.*$/m;
 
 export function stamps({read=fromDisk,base=DATA_BASE}={}){
   const app='./app.js?v='+digest([read('app.js')]);
-  const html=read('index.html').toString().replace(/\.\/app\.js(\?v=\w+)?(?=["'])/g,app)
+  const html=writeMenu(read('index.html').toString()).replace(/\.\/app\.js(\?v=\w+)?(?=["'])/g,app)
     .replace(/(<link rel="preload" href=")[^"]*(?=data\/)/g,(_,tag)=>tag+base);
   const table=prefixes(),parts={umum:[]};
-  for(const [path] of siteFiles())if(/^(data|assets)\/.*\.(gz|webp|json)$/.test(path))(parts[regionOf(path,table)]??=[]).push(path,read(path));
+  for(const [path] of siteFiles())if(/^(data|assets)\/.*\.(gz|webp|json|js)$/.test(path))(parts[regionOf(path,table)]??=[]).push(path,read(path));
   const maps=Object.fromEntries(Object.entries(parts).map(([name,list])=>[name,digest(list)]));
   const version=digest([html,read('assets/icons/site.webmanifest'),read('assets/icons/favicon.svg'),read('assets/icons/icon-192.png'),read('sw.js').toString().replace(stamped,'')]);
   return {app,html,maps,lines:`const VERSION='${version}',APP='${app}';\nconst MAPS=${JSON.stringify(maps)},PREFIXES=${JSON.stringify(table)};\nconst DATA=${JSON.stringify(base)};`};

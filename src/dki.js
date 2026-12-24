@@ -1,7 +1,8 @@
-import { streamDistricts } from './metro.js';
+import { loadTile, streamDistricts } from './metro.js';
 import { addFlyovers, regionalDeck } from './flyovers.js';
 import { addIcons } from './models/regional-icons.js';
 import { fitSites } from './models/sites.js';
+import { landmarksOf } from './models/regional-models.js';
 import { addShore } from './models/ancol.js';
 import { addVenues } from './models/venues.js';
 import { addPgn, replacePgnBlocks } from './models/pgn.js';
@@ -275,5 +276,9 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       }
     });
     return detach;
+  },async(entry,signal)=>{
+    // The landmarks come first: they decide which buildings of the tile stay.
+    const [tile]=await Promise.all([loadTile(entry,signal),landmarksOf(entry,sites)]);
+    return tile;
   });
 }

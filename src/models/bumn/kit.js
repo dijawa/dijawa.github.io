@@ -163,13 +163,19 @@ export function plant(k,x,z,y,w,d,color=0x8f999f){
 // buildings of the city centre map.
 export function mountPlans(rows,{site,outline},core){
   for(const o of rows){
-    const {id,plan=id,name,group,parts=[],h,draw,pad=14,extra=8,view={},alias,keep}=o,p=outline(plan);
-    p.path=p.paths[0];
-    p.parts=Object.fromEntries(parts.map(key=>[key,placed(key,plan)]));
-    const all=[p.path,...Object.values(p.parts)],reach=axis=>Math.max(...all.flat().map(v=>Math.abs(v[axis])))+pad;
-    site(group,id,name,o.kind??'office',p.x,p.z,p.angle,reach('x'),reach('y'),h+extra,k=>draw(k,p,o),{core,scaled:true,alias,
-      mask:(u,v)=>p.mask(u,v)||Math.hypot(u,v)<.5||all.some(path=>within(path,u,v))||!!keep?.(u,v),...view});
+    const {id,name,kind,x,z,angle,w,d,h,draw,mask}=planned(o,outline);
+    site(o.group,id,name,kind,x,z,angle,w,d,h,draw,{core,scaled:true,alias:o.alias,mask,...o.view});
   }
+}
+
+// The place, size and model of one row. `mask` tells which old buildings go.
+export function planned(o,outline){
+  const {id,plan=id,name,kind='office',parts=[],h,draw,pad=14,extra=8,keep}=o,p=outline(plan);
+  p.path=p.paths[0];
+  p.parts=Object.fromEntries(parts.map(key=>[key,placed(key,plan)]));
+  const all=[p.path,...Object.values(p.parts)],reach=axis=>Math.max(...all.flat().map(v=>Math.abs(v[axis])))+pad;
+  return {id,name,kind,x:p.x,z:p.z,angle:p.angle,w:reach('x'),d:reach('y'),h:h+extra,draw:k=>draw(k,p,o),
+    mask:(u,v)=>p.mask(u,v)||Math.hypot(u,v)<.5||all.some(path=>within(path,u,v))||!!keep?.(u,v)};
 }
 
 // Glass that is dark by day and warm at night, laid on a wall in frame f.

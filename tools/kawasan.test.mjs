@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { areas } from '../src/models/kawasan/index.js';
+import { regional } from './all-models.mjs';
 import { siteCatalog } from '../src/models/sites.js';
 import { destination } from '../src/models/destinations.js';
 import { footprints } from '../src/models/district-plans.js';
 import { grow, vec, within, worldRing } from '../src/models/bumn/kit.js';
 
 const {sites,jumps}=siteCatalog({stops:{}});
+Object.assign(areas,await regional(sites));
 
 // AREA=kuningan checks one district only.
 for(const [area,rows] of Object.entries(areas))if(!process.env.AREA||process.env.AREA===area){

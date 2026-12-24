@@ -2,6 +2,7 @@ import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { setupRegionPicker } from './region-picker.js';
 import { setupCityAudio } from './city-audio.js';
+import { mapOf, regions } from './regions.js';
 import { jakartaDate, todayMode } from './timetable.js';
 import { icon } from './icons.js';
 
@@ -190,22 +191,20 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   const ctx = base.getContext('2d',{willReadFrequently:true}), out = map.getContext('2d');
   const areas=Object.entries(data.areas).sort(([a],[b])=>Number(a.startsWith('Kab.'))-Number(b.startsWith('Kab.')));
   let scale, cx, cz;
-  let islands = null, shown = null;
+  let shown = null;
   function transform(c) {
     c.setTransform(scale, 0, 0, -scale, W / 2 - cx * scale, H / 2 - cz * scale);
   }
-  // Width in metres and centre (x, z) of each map.
-  const frames={islands:[117000,-22300,-59400],city:[45000,-640,4900],suburb:[145000,-7200,19000],
-    bandung:[150000,72000,73000],cirebon:[142000,161000,57000],all:[300000,77000,50000]};
+  // Each region with a map of its own. The islands have no city lights.
+  const maps=Object.fromEntries(regions.filter(r=>r.map).map(r=>[r.id,r]));
   function place(name) {
     shown=name;
-    islands=name==='islands';
-    const [wide,x,z]=frames[name];
-    scale=W/wide;cx=x;cz=z;
+    const {width,x,z}=maps[name].map;
+    scale=W/width;cx=x;cz=z;
   }
   // The building density at the size of this map. The full grid is 19 MB.
   // With outlines it only replaces what is on that land.
-  function density(name,data,light=new Float32Array(W*H),land=null) {
+  function density(name,data,light=new Uint8ClampedArray(W*H),land=null) {
     place(name);
     const [cols,rows,x0,n0,step]=data.grid;
     let inside;
@@ -229,15 +228,16 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     return light;
   }
-  const lights=Object.fromEntries(['city','suburb','bandung','all'].map(name=>[name,density(name,data)]));
-  lights.cirebon=new Float32Array(W*H);
+  const own=regions.filter(r=>r.map&&r.area), beside=own.filter(r=>r.overview!=='metro');
+  const lights={};
+  for(const name in maps)if(name!=='all')lights[name]=beside.some(r=>r.id===name) ? new Uint8ClampedArray(W*H) : density(name,data);
   data.mask=null;
   shown=null;
   // More land later on, first with the coarse grid of the whole island.
   function extend(java) {
     for(const {land} of java.regions)
-      for(const name of ['bandung','all'])density(name,java,lights[name],land);
-    density('cirebon',java,lights.cirebon);
+      for(const name of [...own.filter(r=>!beside.includes(r)).map(r=>r.id),'java','jawa'])density(name,java,lights[name],land);
+    for(const {id} of beside)density(id,java,lights[id]);
     shown=null;last='';
   }
   // Then once with the finer grid of a region, which these small maps keep.
@@ -246,13 +246,13 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     const key=Object.keys(more.areas).join();
     if(known.has(key))return;
     known.add(key);
-    for(const name of ['bandung','cirebon'])density(name,more,lights[name],more.land);
+    for(const {id} of own)density(id,more,lights[id],more.land);
     areas.push(...Object.entries(more.areas));
     shown=null;last='';
   }
   function redraw(name) {
     place(name);
-    const north=islands;
+    const north=name==='all';
     ctx.resetTransform();
     ctx.fillStyle = '#0a2430';
     ctx.fillRect(0,0,W,H);
@@ -300,9 +300,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     if (key === last) return;
     last = key;
     const width = height * size.w / size.h, depth = height / Math.max(.1, Math.cos(polar));
-    const north=z < -12000 && x<10000 && height<120000;
-    const name=north?'islands':height>135000?'all':x>112000?'cirebon':x>46000&&z>4000||x>10000&&z>58000?'bandung':
-      height>40000||Math.hypot(x+640,z-4900)>20000?'suburb':'city';
+    const name=mapOf(x,z,height);
     if (shown!==name) redraw(name);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
     transform(out); out.translate(x,-z); out.rotate(angle);
@@ -328,16 +326,15 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     $('needle').style.transform = 'rotate('+angle+'rad)';
     const unit = height * 105 / size.h;
-    const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000].find(n => n >= unit * .66) || 10000;
+    const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000].find(n => n >= unit * .66) || 200000;
     $('bar').style.width = meters * size.h / height + 'px';
     $('metres').textContent = meters >= 1000 ? meters/1000+' km' : meters+' m';
     ray.setFromCamera(cursor, camera);
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
     $('coords').textContent = coordinates(p);
     const district=areas.find(([,polys])=>polys.some(poly=>data.inPoly(poly,x,-z)))?.[0];
-    const region=islands?'Kepulauan Seribu':shown==='all'?'Jakarta sampai Cirebon':
-      height>40000?({bandung:'Bandung Raya',cirebon:'Cirebon Raya'}[shown]??'Jabodetabek'):
-      district || {suburb:'Jabodetabek',city:'DKI Jakarta',bandung:'Bandung Raya',cirebon:'Cirebon Raya'}[shown];
+    // Close by the district says more than the name of the region.
+    const region=height>40000||name==='all' ? maps[name].name : district||maps[name].name;
     let place=region, best=1500;
     for(const site of state.events?.active??[]){
       const distance=Math.hypot(site.x-controls.target.x,site.z-controls.target.z);

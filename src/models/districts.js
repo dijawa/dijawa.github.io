@@ -9,6 +9,7 @@ import { bumnSites } from './bumn/index.js';
 import { mountPlans } from './bumn/kit.js';
 import { bsdLandmarks } from './bsd-landmarks.js';
 import { around, inJakarta } from './kawasan/index.js';
+import regional from './wilayah.json' with { type: 'json' };
 import { serpongLandmarks } from './serpong-landmarks.js';
 import { landmarks as pikLandmarks, pikGroup } from './pik.js';
 import { bodetabekSites } from './bodetabek-sites.js';
@@ -42,7 +43,7 @@ function inside(path,x,z){
   return hit;
 }
 
-function outline(id,origin){
+export function outline(id,origin){
   const [x,z,angle,w,d,h,rings]=footprints[id];
   const yaw=origin?angle:0,c=Math.cos(yaw),s=Math.sin(yaw);
   const dx=origin?x-origin[0]:0,dz=origin?z-origin[1]:0;
@@ -441,6 +442,9 @@ mountPlans(bsdLandmarks.map(o=>({...o,group:bsd})),{site,outline},false);
 mountPlans(serpongLandmarks,{site,outline},false);
 mountPlans(inJakarta,{site,outline},true);
 mountPlans(around,{site,outline},false);
+// Names and places only. regional-models.js brings the models when they are near.
+for(const {id:area,landmarks} of regional)for(const {group,id,name,kind,x,z,angle,w,d,h,...view} of landmarks)
+  site(group,id,name,kind,x,z,angle,w,d,h,null,{scaled:true,area,...view});
 mountPlans(pikLandmarks.map(o=>({...o,group:pikGroup})),{site,outline},false);
 bodetabekSites({site,building,outline,edges,facade});
 for(const add of [iconSites,transitSites,healthSites,retailSites,staySites])add({site,building,outline,edges,facade});

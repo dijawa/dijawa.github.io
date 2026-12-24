@@ -171,6 +171,10 @@ test('a fine overview comes near its region and goes far away from it',async()=>
   assert(!shown.has('metro-cirebon'));
   await go(77000,-46000,232000,null,performance.now()+20000);
   assert(shown.has('metro-cirebon')&&shown.has('metro'));
+  // The whole island uses the coarse grid and asks for nothing.
+  const before=asked.length;
+  await go(345000,-110000,706000);
+  assert.equal(asked.length,before);assert(shown.size===0);
   // Leaving while it loads drops the answer.
   await go(0,0,3000);
   update({x:190645,z:58130},3000);update({x:0,z:0},3000);
