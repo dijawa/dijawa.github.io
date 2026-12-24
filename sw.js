@@ -2,8 +2,8 @@
 // once; the copies here are used when it is gone or slower than five seconds.
 // tools/version-app.mjs fills in the next three lines on every build. Every region
 // of the map has a version and copies of its own, 'umum' is all that they share.
-const VERSION='c8eba518ae',APP='./app.js?v=6df399feb2';
-const MAPS={"umum":"0a86a0fac0","jabodetabek":"d9686f45ad","banten":"664edb2121","bandung":"c65f6c8fc6","cirebon":"50b8abdc92","java":"605ce50d11"},PREFIXES=[["assets/metro-banten/","banten"],["data/metro-banten.","banten"],["data/java.","java"],["assets/metro/metro-bd","bandung"],["assets/metro/metro-cb","cirebon"],["data/metro-cirebon.","cirebon"],["assets/model/bandung.","bandung"],["assets/model/cirebon.","cirebon"],["assets/model/banten.","banten"],["assets/metro/","jabodetabek"],["assets/landmarks/","jabodetabek"]];
+const VERSION='9a916876f7',APP='./app.js?v=bfaf87adfc';
+const MAPS={"umum":"649fa1b691","jabodetabek":"d9686f45ad","banten":"664edb2121","sukabumi":"1ae1ae1895","bandung":"c65f6c8fc6","cirebon":"50b8abdc92","java":"ea49885f2f"},PREFIXES=[["assets/metro-banten/","banten"],["data/metro-banten.","banten"],["assets/metro-sukabumi/","sukabumi"],["data/metro-sukabumi.","sukabumi"],["data/java.","java"],["assets/metro/metro-bd","bandung"],["assets/metro/metro-cb","cirebon"],["data/metro-cirebon.","cirebon"],["assets/model/bandung.","bandung"],["assets/model/cirebon.","cirebon"],["assets/model/banten.","banten"],["assets/model/sukabumi.","sukabumi"],["assets/metro/","jabodetabek"],["assets/landmarks/","jabodetabek"]];
 const DATA="./";
 const SHELL='dijawa-shell-'+VERSION,FILES='dijawa-files-'+MAPS.umum;
 const tilesOf=region=>'dijawa-peta-'+region+'-'+MAPS[region];

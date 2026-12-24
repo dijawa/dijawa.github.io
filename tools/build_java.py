@@ -56,12 +56,14 @@ def main():
     out[:,1] = 128
     known = cells>0
     out[known] = np.round(total[known]/cells[known,None])
-    # Only the 512 m preview travels with the first map. Match the eight-step
-    # density of the fine grids and keep faint roads and streams around 128.
+    # Only the 512 m preview travels with the first map. Use fewer shades
+    # at that scale, retaining faint roads and streams on either side of 128.
     density, transport = out.T
-    density[:] = np.minimum(255,np.rint(density/8)*8)
-    strong = np.abs(transport.astype(int)-128)>2
-    transport[strong] = np.minimum(255,np.rint(transport[strong]/4)*4)
+    density[:] = np.minimum(255,np.rint(density/16)*16)
+    delta = transport.astype(int)-128
+    strong = np.abs(delta)>2
+    levels = np.maximum(1,np.rint(np.abs(delta[strong])/8))
+    transport[strong] = np.clip(128+np.sign(delta[strong])*8*levels,0,255)
     meta = json.dumps(dict(grid=GRID,regions=regions),separators=(',',':')).encode()
     blob = struct.pack('<I',len(meta))+meta+out.tobytes()
     Path('data/java.bin.gz').write_bytes(gzip.compress(blob,compresslevel=9,mtime=0))

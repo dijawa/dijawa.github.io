@@ -15,8 +15,17 @@
 //   groups    headings and choices of the menu
 //   places    labels: name, longitude, latitude and the height of the view
 import regions from './regions.json' with { type: 'json' };
+import mountains from './mountains.json' with { type: 'json' };
 
-export { regions };
+export { regions, mountains };
+
+export function mountainView(id){
+  const m=mountains.find(m=>m.id===id);
+  if(!m)return;
+  // Look back from above the city of Cirebon towards the crater.
+  if(id==='ciremai')return [m.x,-m.n,4360,141,12,720,false];
+  return [m.x,-m.n,Math.max(2100,m.rise*3.4),id==='gedePangrango'?30:52,28,m.rise*.46];
+}
 
 export const regionView=(option,upright=false)=>{
   const r=regions.find(r=>r.view&&(r.option??r.id)===option);
@@ -26,8 +35,9 @@ export const regionView=(option,upright=false)=>{
 // The small map for a view of `height` metres around x and z.
 const inside=(boxes,x,n)=>boxes?.some(([w,s,e,t])=>x>w&&x<=e&&n>=s&&n<t);
 // The western map runs from Ujung Kulon to Cirebon.
-const mapped=regions.filter(r=>r.area), {width,x:middle}=regions.find(r=>r.id==='java').map, reach=middle+width/2;
+const mapped=regions.filter(r=>r.area).reverse(), {width,x:middle}=regions.find(r=>r.id==='java').map, reach=middle+width/2;
 export function mapOf(x,z,height) {
+  // New regions can overlap the older, broad overview rectangles.
   const local=mapped.find(r=>inside(r.area,x,-z));
   if(!local&&z < -12000 && x<10000 && height<120000)return 'all';
   if(height>400000)return 'jawa';
@@ -41,7 +51,8 @@ const text=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const option=([id,name],indent)=>`${indent}<option value="${id}">${text(name)}</option>\n`;
 export const menu={
   utama:()=>regions.filter(r=>r.menu).map(r=>option([r.id,r.menu],'    ')).join(''),
-  kelompok:()=>regions.flatMap(r=>r.groups??[]).map(g=>
+  kelompok:()=>[...regions.flatMap(r=>r.groups??[]),{title:'Gunung',options:mountains.map(m=>
+    [m.id,'Gunung '+m.name+(m.id==='ciremai'?' · dari Cirebon':'')])}].map(g=>
     `    <optgroup label="${text(g.title)}">\n${g.options.map(o=>option(o,'      ')).join('')}    </optgroup>\n`).join('')
 };
 export const writeMenu=html=>html.replace(/( *<!-- wilayah: (\w+) -->\n)[\s\S]*?( *<!-- \/wilayah -->)/g,(_,open,part,close)=>open+menu[part]()+close);

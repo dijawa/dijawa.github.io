@@ -58,5 +58,11 @@
 {"group":"Banten","id":"surosowan","name":"Keraton Surosowan","kind":"culture","x":-75194.9,"z":-15814.1,"angle":-0.2077,"w":163.1,"d":78,"h":19,"alias":["Benteng Diamant"],"zoom":388,"bearing":172,"pitch":52},
 {"group":"Banten","id":"speelwijk","name":"Benteng Speelwijk","kind":"culture","x":-75759.5,"z":-16578.2,"angle":-0.4196,"w":86.3,"d":78.9,"h":21,"zoom":215,"bearing":42,"pitch":42},
 {"group":"Banten","id":"karian","name":"Bendungan Karian","kind":"landmark","x":-60938.9,"z":25755.7,"angle":-0.5168,"w":327,"d":193.8,"h":49,"alias":["Waduk Karian"],"zoom":620,"bearing":203,"pitch":35}
+]},
+{"id":"sukabumi","file":"./assets/model/sukabumi.js?v=c42b8f85ec","stops":{},"landmarks":[
+{"group":"Sukabumi","id":"stasiunSmi","name":"Stasiun Sukabumi","kind":"transit","x":10455.38,"z":82216.57,"angle":-0.2568,"w":57.3,"d":30.8,"h":18,"zoom":79,"bearing":178,"pitch":23},
+{"group":"Sukabumi","id":"juangSmi","name":"Gedung Juang ’45 Sukabumi","kind":"culture","x":10224.62,"z":81548.37,"angle":-0.809,"w":40.9,"d":31.8,"h":24,"alias":["Gedung Juang 45"],"zoom":72,"bearing":-29,"pitch":22},
+{"group":"Sukabumi","id":"agungRatu","name":"Masjid Agung Palabuhanratu","kind":"culture","x":-31516.73,"z":89213.75,"angle":-0.8964,"w":37.6,"d":36.8,"h":46,"alias":["Masjid Agung Pelabuhan Ratu"],"zoom":103,"bearing":45,"pitch":24},
+{"group":"Sukabumi","id":"situGunung","name":"Jembatan Gantung Situ Gunung","kind":"park","x":10516.21,"z":71696.27,"angle":0.6335,"w":274.8,"d":54,"h":56,"alias":["Situ Gunung Suspension Bridge"],"zoom":283,"bearing":55,"pitch":22,"scaled":false}
 ]}
 ]

@@ -24,7 +24,7 @@ const outside=name=>!name.startsWith('wilayah/');
 export function borrowed(files) {
   const used=new Map();
   for(const file of files){
-    const code=readFileSync(file,'utf8');
+    const code=readFileSync(file,'utf8').replace(/^\uFEFF/,'');
     for(const [,all,names,path] of code.matchAll(/^import\s+(?:\*\s+as\s+(\w+)|\{([^}]*)\})\s+from\s+'([^']+)'/gm)){
       const name=nameOf(path,file);
       if(!outside(name))continue;

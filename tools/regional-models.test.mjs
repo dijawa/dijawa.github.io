@@ -29,14 +29,15 @@ test('the files of the models are up to date and named after their content',asyn
 });
 
 test('app.js holds the names of regional landmarks, not their models',()=>{
-  // The build writes signs such as · as \\xb7.
-  const app=readFileSync(new URL('app.js',root),'utf8').replace(/\\x([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+  // esbuild escapes both Latin-1 and Unicode punctuation.
+  const app=readFileSync(new URL('app.js',root),'utf8').replace(/\\(?:x([\da-f]{2})|u([\da-f]{4}))/gi,
+    (_,latin,unicode)=>String.fromCharCode(parseInt(latin??unicode,16)));
   for(const {id,landmarks} of index){
     const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8');
     for(const l of landmarks)assert.ok(app.includes(l.name),l.name);
     // The outlines on which they stand are only in the model.
     const outlines=[...code.matchAll(/\[\[(-?[\d.]+(?:,-?[\d.]+){7,})/g)].map(m=>m[1]).filter(ring=>ring.length>60);
-    assert.ok(outlines.length>4,id);
+    assert.ok(outlines.length>=Math.min(5,landmarks.length),id);
     for(const ring of outlines)assert.ok(!app.includes(ring),ring);
   }
 });

@@ -8,7 +8,9 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Bandung Raya dan Cirebon Raya dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Bandung dan Cirebon** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya dan Cirebon Raya dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Bandung dan Cirebon** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+
+Pilih **Gunung Ciremai · dari Cirebon** untuk melihat puncaknya dari atas kota. Kelompok **Gunung** memuat sepuluh pilihan. Di kelompok **Sukabumi**, pilih Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung, atau Masjid Agung Palabuhanratu. Ada juga pintasan ke Geopark Ciletuh dan Ujung Genteng.
 
 [Checklist perluasan peta Jawa dan Madura](docs/rencana-jawa.md)
 
@@ -288,7 +290,7 @@ Enam kawasan lain dikerjakan dengan cara yang sama, satu berkas per kawasan di `
 - Kelompok **Bandung** berisi 36 landmark di `src/models/wilayah/bandung.js`: Gedung Sate, Masjid Raya Al Jabbar, Masjid Raya Bandung dan alun-alunnya, Gedung Merdeka, Savoy Homann, Stasiun Bandung, Trans Studio Mall dan hotelnya, GBLA, kedua aula ITB, Monumen Perjuangan, Museum Geologi, Villa Isola, Bosscha, Pusdai, Jembatan Pasupati, Sabuga, Paris Van Java, Ciwalk, BIP, 23 Paskal, Pasar Baru, Katedral Santo Petrus, Bank Indonesia, Stadion Siliwangi, Gasibu, Unpad, Telkom University, IKEA Kota Baru Parahyangan, Farmhouse Lembang, dan beberapa mal lain. Tapaknya dari OpenStreetMap, bentuknya dari foto dan citra satelit, dan sebagian besar tingginya perkiraan.
 - Kelompok **Kereta cepat Whoosh** berisi empat stasiun: Halim, Karawang, Padalarang, dan Tegalluar. Jalurnya mengikuti OpenStreetMap sepanjang 141 km.
 - Jadwal Whoosh adalah perkiraan: 62 perjalanan sehari dengan jarak 30 menit, disusun dari jam kereta pertama dan terakhir. Bukan jadwal resmi. Commuter Line Bandung Raya Padalarang–Cicalengka memakai 38 perjalanan dari Gapeka 1 Februari 2025 di `tools/bandung_local.json`, disalin dari [KeretaApiKita](https://keretaapikita.com/jadwal-ka-ekonomi-lokal-bandung-raya-2015/). Waktu di Haurpugur, Cimekar, Cikudapateuh dan Gadobangkong tidak tercantum, jadi diperkirakan dari jaraknya.
-- Tanah di peta ini datar. Bukit hanya ada di atas terowongan Whoosh (`src/hills.js`), ditambah Gunung Tangkuban Parahu. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit.
+- Tanah dasar peta datar. Selain bukit terowongan Whoosh dan Tangkuban Parahu, sepuluh gunung memakai relief lereng atas dari Copernicus DEM GLO-30. Jalan dan bangunan tetap di permukaan datar. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit. Lihat [acuan dan cara membuat ulang relief](docs/rencana-jawa.md) serta [atribusi data](assets/CREDITS.txt).
 
 Data mentahnya disimpan di `raw/bandung`. Urutan membangun ulang:
 
@@ -302,7 +304,7 @@ python3 tools/build_whoosh.py
 
 - Peta berlanjut dari Subang dan Bandung ke Sumedang, Majalengka, Indramayu, Cirebon, dan Kuningan. Kota Cirebon memakai denah Overture Maps dengan warna atap dari citra satelit, daerah lain memakai bangunan OpenStreetMap yang di desa masih jarang.
 - Kelompok **Cirebon** berisi delapan landmark di `src/models/wilayah/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
-- Gunung Ciremai belum ada dan belum ada kereta jarak jauh ke Cirebon.
+- Layanan kereta jarak jauh ke Cirebon masuk Fase 3.
 
 Daftar petak, jembatan, dan kisi rinci wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat saat kamera mendekat dan dilepas saat menjauh.
 

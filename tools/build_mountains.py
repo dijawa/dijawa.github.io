@@ -1,0 +1,105 @@
+﻿"""Upper slopes only. Run after build_wilayah.py sukabumi, from the repo root.
+
+Copernicus DEM GLO-30, sampled on a 90 m grid. Choose the lowest
+50 m contour with at most 150 mapped buildings, excluding unrelated ridges.
+"""
+import gzip
+import json
+from pathlib import Path
+
+import numpy as np
+import rasterio
+from scipy import ndimage
+from build_metro import fetch
+
+# Seed inside the summit contour, and minimum base to separate adjacent ranges.
+PEAKS = [
+    ('ciremai','Ciremai',108.4067,-6.8933,1400),
+    ('gedePangrango','Gede–Pangrango',106.965,-6.77,1300),
+    ('salak','Salak',106.7333,-6.7158,950),
+    ('halimun','Halimun',106.4517,-6.7108,1100),
+    ('tampomas','Tampomas',107.9608,-6.765,750),
+    # The saddle below this contour joins the existing Tangkuban Parahu mesh.
+    ('burangrang','Burangrang',107.5558,-6.7742,1650),
+    ('malabar','Malabar',107.625,-7.1517,1400),
+    ('patuha','Patuha',107.4,-7.1625,1550),
+    ('karang','Karang',106.0492,-6.2683,700),
+    ('pulosari','Pulosari',105.9783,-6.3417,650),
+]
+X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
+CELL, R = 90, 120
+
+
+def terrain(x,n):
+    axis = np.arange(-R,R+1)*CELL
+    lon,lat = X0+(axis+x)/KX, Y0+(axis+n)/KY
+    grid = np.zeros((len(axis),len(axis)))
+    for a in np.unique(np.floor(lon).astype(int)):
+        for b in np.unique(np.floor(lat).astype(int)):
+            key = f'Copernicus_DSM_COG_10_S{-b:02}_00_E{a:03}_00_DEM'
+            path = fetch(f'https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif',Path('raw',key+'.tif'))
+            i,j = np.where(np.floor(lon)==a)[0],np.where(np.floor(lat)==b)[0]
+            with rasterio.open(path) as src:
+                u,v = (lon[i]-a)*src.width,(b+1-lat[j])*src.height
+                x0,y0 = int(u.min()),int(v.min())
+                values = src.read(1,window=((y0,int(v.max())+2),(x0,int(u.max())+2)))
+                grid[np.ix_(j,i)] = ndimage.map_coordinates(values,np.meshgrid(v-y0,u-x0,indexing='ij'),order=1,mode='nearest')
+    return grid
+
+
+def read(path):
+    raw = gzip.decompress(path.read_bytes())
+    end = 4+int.from_bytes(raw[:4],'little')
+    return json.loads(raw[4:end]),raw[end:]
+
+
+def nearby(tiles,x,n):
+    points = []
+    for path,(a,b,c,d) in tiles:
+        if x+R*CELL<a or x-R*CELL>c or n+R*CELL<b or n-R*CELL>d:
+            continue
+        info,raw = read(path)
+        xy = np.frombuffer(raw,'<i2').reshape(-1,6)[:,:2]/2
+        points.append((xy+[info['x']-x,info['y']-n])/CELL+R)
+    return np.vstack(points).T[::-1]
+
+
+def build():
+    tiles = []
+    for area in ('metro','metro-banten','metro-cirebon','metro-sukabumi'):
+        meta,_ = read(Path('data',area+'.bin.gz'))
+        folder = 'metro' if area=='metro-cirebon' else area
+        tiles.extend((Path('assets',folder,'metro-'+t['id']+'.bin.gz'),t['bounds']) for t in meta['tiles'])
+    index,blob = [],bytearray()
+    for ident,name,lon,lat,start in PEAKS:
+        x,n = round((lon-X0)*KX),round((lat-Y0)*KY)
+        grid = terrain(x,n)
+        sites = nearby(tiles,x,n)
+        for base in range(start,int(grid[R,R]),50):
+            labels,_ = ndimage.label(grid>base)
+            mask = labels==labels[R,R]
+            rows,cols = np.where(mask)
+            if min(rows.min(),cols.min())<2 or max(rows.max(),cols.max())>R*2-2:
+                continue
+            # Ease the outer 45 vertical metres into the flat ground.
+            rise = np.where(mask,grid-base,0)
+            t = np.minimum(1,rise/45)
+            heights = np.rint(rise*t*(2-t)/8).astype(int)
+            count = np.count_nonzero(ndimage.map_coordinates(heights.astype(float),sites,order=1))
+            if count<=150:
+                break
+        else:
+            raise ValueError(ident)
+        assert heights.max()<=255
+        i,j = int(cols.min()-1),int(rows.min()-1)
+        data = heights[j:rows.max()+2,i:cols.max()+2].astype('u1')
+        index.append(dict(id=ident,name=name,x=x,n=n,base=base,west=x+(i-R)*CELL,south=n+(j-R)*CELL,
+                          width=data.shape[1],height=data.shape[0],rise=int(data.max())*8,offset=len(blob),buildings=int(count)))
+        print(ident,base,int(data.max())*8,count,data.shape)
+        blob.extend(data.tobytes())
+    Path('src/mountains.json').write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n','utf8')
+    Path('data/mountains.bin.gz').write_bytes(gzip.compress(blob,mtime=0))
+
+
+if __name__=='__main__':
+    build()
