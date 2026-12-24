@@ -53,3 +53,9 @@ test('the about popup has a picture and a view for every city',async()=>{
   const readme=read('README.md');
   for(const n of ['7.903','1.159'])assert.ok(html.includes(n)&&readme.includes(n),n);
 });
+
+test('nothing stands between the visitor and the map',()=>{
+  const html=read('index.html');
+  assert.doesNotMatch(html,/baseMap|petaAwal|loadBar|id="loader"/);
+  assert.match(html,/<div id="stage" role="status"/);
+});

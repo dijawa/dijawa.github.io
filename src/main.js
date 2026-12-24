@@ -525,23 +525,8 @@ const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
 
-// The first map (peta-awal.js) stays in front until the middle of the view is there,
-// with its landmark. The rest joins in sight: its plain buildings are there already.
-// A network that stalls must not hold it for ever.
-let covered=true;
-async function complete(limit=30000){
-  const start=performance.now(),radius=Math.min(600,Math.max(150,lastView.height*.25));
-  for(let calm=0;calm<2&&performance.now()-start<limit;){
-    await raf();
-    calm=viewport.waiting||districts.busy(controls.target,radius)||updateDetails.busy(controls.target,radius)?0:calm+1;
-  }
-  // The first pictures compile and upload everything, out of sight.
-  covered=false;
-  await raf();await raf();
-}
-
 async function buildStreets() {
-  $('stage').textContent='Memuat jalan dan sungai…';
+  $('stage').textContent = 'Memuat jalan dan sungai…';
   D = await loadData('data/jakpus.bin.gz');
   mats.water = waterMaterial(2,'#123444',.40,1);
   mats.river = waterMaterial(2,'#284239',.35,0);
@@ -561,15 +546,49 @@ async function buildStreets() {
   surfaces.lines(major,1.1,mats.major);
   surfaces.lines(minor,.9,mats.minor);
 
-  $('stage').textContent='Membentuk daratan dan taman…';
-  await raf();
+  $('stage').textContent = 'Membentuk daratan dan taman…';
+  await show();
 }
 
 // The graphics card keeps the picture, so our copy can go.
 const uploadOnce=texture=>{texture.onUpdate=()=>{texture.onUpdate=null;texture.image.data=null;};};
 
+// Grass everywhere until the land arrives, so the map is there from the first frame.
+let meadow;
+function layMeadow() {
+  // Land without a city on it, until the grid of the region is there.
+  SURF.uMetro.value=new THREE.DataTexture(new Uint8Array([0,255]),1,1,THREE.RGFormat);
+  SURF.uMetro.value.needsUpdate=true;
+  mats.street = onGrid(new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),true);
+  mats.land=cutGround(texGroundMaterial(null,'#8f8a80','land'));
+  meadow=surfaceMesh(new THREE.PlaneGeometry(4e4,4e4).rotateX(-Math.PI/2),mats.land);
+  meadow.position.copy(controls.target).setY(0);
+  world.add(meadow);
+}
+
 async function buildTerrain() {
-  [, region, groundTex] = await Promise.all([buildStreets(), loadRegion(), phone ? null : loadGround()]);
+  // Each part shows as soon as its own data is there.
+  const texture=phone ? null : loadGround();
+  await Promise.all([buildStreets().then(()=>buildParks(texture)), buildLand(texture)]);
+  $('stage').textContent = 'Menanam pepohonan…';
+}
+
+async function buildParks(texture) {
+  groundTex=await texture;
+  const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
+  mats.park = cutGround(texGroundMaterial(groundTex,GREENC[0],'green',1));
+  const byCls = {};
+  for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
+  for (const k in byCls) {
+    const mat=k==5 ? groundMaterial('#a5a7a4',{amt:.24,scale:.24,layer:1,plaza:true})
+      : texGroundMaterial(groundTex,GREENC[k],'green',1);
+    surfaces.flat(byCls[k],.3+k*.05,mat);
+  }
+  await show();
+}
+
+async function buildLand(texture) {
+  [region, groundTex] = await Promise.all([loadRegion(), texture]);
   // Daratan dan pulau memakai proyeksi meter yang sama.
   const [gridWidth,gridHeight,west,south,step]=region.grid;
   const grid=new THREE.DataTexture(region.mask,gridWidth,gridHeight,THREE.RGFormat);
@@ -578,9 +597,10 @@ async function buildTerrain() {
   grid.generateMipmaps=true;
   grid.needsUpdate=true;
   uploadOnce(grid);
+  SURF.uMetro.value.dispose();
   SURF.uMetro.value=grid;
   SURF.uMetroXf.value.set(west,south,gridWidth*step,gridHeight*step);
-  mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
+  if(groundTex)mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
   mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
   function landBase(rings,offset=0) {
     viewport.batch(world,rings,ring=>{
@@ -608,33 +628,27 @@ async function buildTerrain() {
     },{},4000);
   }
   landBase(region.land);
+  meadow.removeFromParent();
+  meadow.geometry.dispose();
+  meadow=null;
 
   // laut di sekeliling diorama
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(6e5,6e5,40,40), waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
-  const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
-  mats.park = cutGround(texGroundMaterial(groundTex,GREENC[0],'green',1));
-  const byCls = {};
-  for (const g of D.greens) (byCls[g.cls] ||= []).push(g.rings);
-  for (const k in byCls) {
-    const mat=k==5 ? groundMaterial('#a5a7a4',{amt:.24,scale:.24,layer:1,plaza:true})
-      : texGroundMaterial(groundTex,GREENC[k],'green',1);
-    surfaces.flat(byCls[k],.3+k*.05,mat);
-  }
-  $('stage').textContent='Menyusun gedung dan jembatan…';
-  await raf();
+  await show();
 }
 
 async function buildMap() {
   const [,details,flyovers,props] = await Promise.all([
     buildTerrain(), cityDetails(tall, at, () => { lastShadow=null; }), loadFlyovers(), loadInfrastructure()
   ]);
-  Object.assign(G,masonryTextures(renderer));
-  updateDetails = details;
   addFlyovers(world,viewport,flyovers);
+  Object.assign(G,masonryTextures(renderer));
   const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel)]);
   Object.assign(clearings,{lots:fuelLots(props.fuel),old:props.cleared});
+  // The landmarks need the cleared lots above. They load while the trees grow.
+  updateDetails = details;
   for(const i of props.razed)D.buildings[i].razed=true;
   const mapped=D.buildings.filter(b=>b.h>14);
   D.buildings=clearCore(D.buildings).filter(b=>{
@@ -647,6 +661,12 @@ async function buildMap() {
   });
   const kept=new Set(D.buildings);
   modelled=mapped.filter(b=>!kept.has(b));
+  await show();
+  const onDeck=deckIndex(flyovers);
+  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4)||coreSite(x,-n));
+  D.trees=null;
+  $('stage').textContent = 'Menyusun gedung dan jembatan…';
+  await show();
   B_COUNT=D.buildings.length;
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
@@ -660,19 +680,14 @@ async function buildMap() {
     return view.eco && view.height>1500 ? 3 : 1;
   }},420);
   B_COUNT += region.tiles.reduce((n,t)=>n+t.count,0);
-  await raf();
-
-  $('stage').textContent='Menanam pepohonan…';
-  await raf();
-  const onDeck=deckIndex(flyovers);
-  plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4)||coreSite(x,-n));
-  D.trees=null;
-  await raf();
-  $('stage').textContent='Menyiapkan lalu lintas…';
+  await show();
+  $('stage').textContent = 'Menyiapkan lalu lintas…';
   return {flyovers,props,inLot,onDeck};
 }
 
 async function build() {
+  layMeadow();
+  drawMap(await raf());
   const [{flyovers,props,inLot,onDeck},locations,network,flow] = await Promise.all([
     buildMap(), loadPlaces().catch(error => { console.warn(error); return [[],[]]; }), loadTransit(),
     fetch('data/traffic.bin.gz').then(response=>{
@@ -956,7 +971,6 @@ function landmarks() {
 // ------------------------------------------------------------------ lampu jalan (titik bercahaya)
 const glowTex = glowTexture();
 function streetLights(roads,scope) {
-  mats.street ??= onGrid(new THREE.PointsMaterial({size:26,map:glowTex,color:'#ffc679',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),true);
   scope.batch(world,roads,r=>mapBounds(r.pts,8,20),streets,
     {level:v=>v.height<(v.eco?330:810)?1:0},520);
   scope.batch(world,roads,r=>mapBounds(r.pts,7,20),rows=>{
@@ -1427,6 +1441,34 @@ function drawScene(now,active,height,lens) {
   }
 }
 
+// The map can be moved while it is being built. Everything that is ready is on
+// screen, new objects are spread over the frames. A slow graphics card draws
+// less often, so that most of the time goes to the building itself.
+let building = true, drawnLayers = 0, detailed = false;
+const drawing = {from:-Infinity, cost:0, due:true, open:false, now:false};
+// Put what was just made on screen before the next long step.
+async function show() {
+  drawing.now = true;
+  await raf(); await raf();
+}
+function drawMap(now) {
+  if (!building) return;
+  requestAnimationFrame(drawMap);
+  // The next frame only comes when the last picture is finished.
+  if (drawing.open) { drawing.cost = Math.min(1500, performance.now() - drawing.from); drawing.open = false; }
+  const {active,height,changed}=prepareView(now);
+  const refresh = changed || viewport.waiting || drawnLayers !== viewport.layers.length;
+  drawnLayers = viewport.layers.length;
+  if (refresh && viewport.update(viewport,performance.now()+(drawing.now ? 150 : 24))) lastShadow=null;
+  updateDetails?.(controls.target,viewport,refresh || !detailed);
+  detailed = !!updateDetails;
+  if (changed || lastShadow === null) drawing.due = true;
+  if (!drawing.due || !interacting && !drawing.now && performance.now() - drawing.from < drawing.cost * 3) return;
+  drawing.now = false;
+  drawing.from = performance.now(); drawing.due = false; drawing.open = true;
+  drawScene(now,active,height);
+}
+
 const heliScreen=new THREE.Vector3();
 const heliButton=$('heliWatch'),heliTitle=heliButton.querySelector('span'),heliAction=heliButton.querySelector('strong');
 function helicopterLabel(active,height,lens){
@@ -1551,8 +1593,7 @@ function loop(now, first=false) {
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops,lens);
   interact.update(dt,active);
   props.update(dt);
-  // Nobody sees the scene behind the first map.
-  if (!covered) drawScene(now,active,height,lens);
+  drawScene(now,active,height,lens);
   if (!clip || stepDone()) tour.capture();
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels,state.events);
@@ -1575,13 +1616,11 @@ function loop(now, first=false) {
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }
 
-export const ready = build().then(async () => {
+export const ready = build().finally(() => { building=false; }).then(async () => {
   ui();
   const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
   $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">0</span>kendaraan terlihat</div>`;
   last=performance.now();
-  $('stage').textContent='Merapikan pemandangan…';
   loop(await raf(), true);
-  await complete();
 });
 createInstall($('install'),ready);

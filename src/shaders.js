@@ -397,7 +397,7 @@ void main(){
 
 // ------------------------------------------------------------------ tanah bertekstur (ambientCG CC0, 4 lapis)
 export const SURF = { uSurf:{value:null}, uSurfXf:{value:new THREE.Vector4(0,0,1,1)}, uSurfOn:{value:0},
-  uMetro:{value:null}, uMetroXf:{value:new THREE.Vector4()} };
+  uMetro:{value:null}, uMetroXf:{value:new THREE.Vector4(0,0,1,1)} };
 const GROUND_BASE = /* glsl */`
 uniform sampler2D uSurf; uniform vec4 uSurfXf; uniform float uSurfOn;
 uniform sampler2D uMetro; uniform vec4 uMetroXf;
