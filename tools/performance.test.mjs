@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { phoneProfile, renderRatio, nearLandmark } from '../src/performance.js';
+import { phoneProfile, renderRatio, nearLandmark, createEase } from '../src/performance.js';
 
 test('a phone starts in the light profile in either orientation, a narrow desktop does not',()=>{
   assert.equal(phoneProfile(true,390,844),true);
@@ -31,4 +31,15 @@ test('nearby landmark tiles survive small zoom and pan changes but leave the wid
   assert(nearLandmark(630,2750,true));
   assert(!nearLandmark(700,2454,true));
   assert(!nearLandmark(10,3000,true));
+});
+
+test('a slow game draws fewer pixels in steps and returns to full size afterwards',()=>{
+  const ease=createEase();
+  for(let i=0;i<200;i++)assert.equal(ease(16,true),1);
+  let least=1;
+  for(let i=0;i<300;i++)least=ease(40,true);
+  assert.equal(least,.64);
+  assert.equal(ease(40,false),1);
+  // A single hiccup changes nothing.
+  for(let i=0;i<50;i++)assert.equal(ease(i%10?16:90,true),1);
 });

@@ -74,6 +74,48 @@ function* lanesFor(row,oneWay,ramp){
   }
 }
 
+// The mapped railway is a chain of straight lines. Turn its corners into arcs
+// that stay within `off` metres of the map, and stretch a sudden step to the
+// next track into a gentle one. Returns the new points and a function that
+// moves a distance along the old line to the new one.
+export function roundTrack(points,off=1.2) {
+  const old=distances(points),length=(a,b)=>Math.hypot(b.x-a.x,b.n-a.n);
+  let rows=[];
+  for(let i=0;i<old.length;i++)if(!i||old[i]-rows.at(-1).at>.01)rows.push({x:points[2*i],n:points[2*i+1],at:old[i]});
+  const turn=(a,b,c)=>{
+    const ux=b.x-a.x,un=b.n-a.n,vx=c.x-b.x,vn=c.n-b.n;
+    return Math.atan2(ux*vn-un*vx,ux*vx+un*vn);
+  };
+  const toward=(a,b,d)=>{const f=d/length(a,b);return {x:a.x+(b.x-a.x)*f,n:a.n+(b.n-a.n)*f,at:a.at+(b.at-a.at)*f};};
+  // A short stub at either end of the line points anywhere.
+  while(rows.length>3&&length(rows[0],rows[1])<11&&Math.abs(turn(...rows.slice(0,3)))>.35)rows.splice(1,1);
+  while(rows.length>3&&length(rows.at(-2),rows.at(-1))<11&&Math.abs(turn(...rows.slice(-3)))>.35)rows.splice(-2,1);
+  for(let i=1;i+2<rows.length;i++){
+    const [a,b,c,d]=rows.slice(i-1,i+3),one=turn(a,b,c),two=turn(b,c,d);
+    if(length(b,c)>8||one*two>0||Math.min(Math.abs(one),Math.abs(two))<.5)continue;
+    rows.splice(i,2,toward(b,a,Math.min(45,length(a,b)*.5)),toward(c,d,Math.min(45,length(c,d)*.5)));
+  }
+  const out=[rows[0]];
+  for(let i=1;i<rows.length-1;i++){
+    const a=rows[i-1],b=rows[i],c=rows[i+1],angle=turn(a,b,c),size=Math.abs(angle);
+    if(size<.004){out.push(b);continue;}
+    const cut=Math.min(length(a,b)*.499,length(b,c)*.499,off/Math.tan(size/4)),from=toward(b,a,cut),to=toward(b,c,cut);
+    const radius=cut/Math.tan(size/2),steps=Math.max(2,Math.ceil(size/.035)),l=length(a,b),ux=(b.x-a.x)/l,un=(b.n-a.n)/l;
+    for(let k=0;k<=steps;k++){
+      const f=k/steps,w=size*f,side=Math.sign(angle)*radius*(1-Math.cos(w)),ahead=radius*Math.sin(w);
+      out.push({x:from.x+ux*ahead-un*side,n:from.n+un*ahead+ux*side,at:from.at+(to.at-from.at)*f});
+    }
+  }
+  out.push(rows.at(-1));
+  const flat=out.flatMap(p=>[p.x,p.n]),d=distances(flat);
+  return {points:flat,move(at){
+    if(at>=out.at(-1).at)return d.at(-1)+at-out.at(-1).at;
+    let a=0,b=out.length-1;
+    while(b-a>1){const m=(a+b)>>1;if(out[m].at<=at)a=m;else b=m;}
+    return d[a]+(d[b]-d[a])*(at-out[a].at)/(out[b].at-out[a].at||1);
+  }};
+}
+
 export function distances(p) {
   const d=new Float64Array(p.length/2);
   for(let i=1;i<d.length;i++)d[i]=d[i-1]+Math.hypot(p[2*i]-p[2*i-2],p[2*i+1]-p[2*i-1]);

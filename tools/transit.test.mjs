@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
+import { roundTrack } from '../src/lanes.js';
 import { createTransit, prepareNetwork, samplePath, simulatedMeters, elevation } from '../src/transit.js';
 import { busLaneIndex, createTraffic, laneSpeed, trafficLevel } from '../src/traffic.js';
 import { Viewport } from '../src/viewport.js';
@@ -243,4 +244,39 @@ test('KRL lines use the colors of the official map',()=>{
   near('krl:rangkas',145);
   near('krl:priok',345);
   assert.ok(new THREE.Color(get('krl:tangerang').color).getHSL({},THREE.SRGBColorSpace).l<.45);
+});
+
+test('trains turn and move without a jerk along every line',()=>{
+  for(const route of routes)if(route.mode!=='tj')for(const path of route.paths){
+    const d=path.dist;
+    for(let i=1;i<d.length;i++)assert(d[i]>d[i-1],route.id);
+    let before;
+    // The first metres of a terminus are shorter than a carriage.
+    for(let s=40;s<path.length-40;s+=.5){
+      const p={...samplePath(path,s,{})};
+      if(before){
+        assert(before.dx*p.dx+before.dn*p.dn>Math.cos(.025),route.id+' '+s);
+        assert(Math.abs(Math.hypot(p.x-before.x,p.n-before.n)-.5)<.03,route.id+' '+s);
+      }
+      before=p;
+    }
+  }
+});
+
+test('rounded tracks stay on the map and keep the order of distances',()=>{
+  const points=[0,0,200,0,400,60,600,60,600,63.4,900,63.4],{points:smooth,move}=roundTrack(points);
+  const far=(x,n)=>{
+    let best=Infinity;
+    for(let i=2;i<points.length;i+=2){
+      const ax=points[i-2],an=points[i-1],dx=points[i]-ax,dn=points[i+1]-an;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(n-an)*dn)/(dx*dx+dn*dn)));
+      best=Math.min(best,Math.hypot(x-ax-dx*t,n-an-dn*t));
+    }
+    return best;
+  };
+  for(let i=0;i<smooth.length;i+=2)assert(far(smooth[i],smooth[i+1])<2.6);
+  let last=-1;
+  for(let at=0;at<=900;at+=5){const now=move(at);assert(now>last);last=now;}
+  assert.deepEqual(smooth.slice(0,2),[0,0]);
+  assert.deepEqual(smooth.slice(-2),[900,63.4]);
 });

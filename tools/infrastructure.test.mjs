@@ -51,7 +51,7 @@ test('every crossing is tied to a nearby ground-level service, including shared 
     assert(refs.length>0 && offset>=7);
     for(const [id,k,at] of refs){
       const route=network.routes.find(r=>r.id===id);
-      const p=samplePath(route.paths[k],at,{});
+      const path=route.paths[k],p=samplePath(path,path.move?.(at)??at,{});
       assert(Math.hypot(p.x-x,p.n-n)<8.2,id);
       assert(elevation(route,x,n)<2,id);
     }

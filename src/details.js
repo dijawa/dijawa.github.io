@@ -3,7 +3,7 @@ import { onGrid } from './outage.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { landmarkMaterial, parcelMaterial } from './shaders.js';
-import { nearLandmark, frameQueue } from './performance.js';
+import { nearLandmark, frameQueue, frameShare, ridingShare } from './performance.js';
 import { clearGrounds } from './models/pertamina.js';
 import { replaced } from './models/bumn/index.js';
 
@@ -25,37 +25,66 @@ const local=([x,n,a,type,w,d])=>{
 const within=(p,x,z,spare=0)=>{const [u,v]=p.at(x,z);return Math.abs(u)<p.w-spare&&Math.abs(v)<p.d-spare;};
 
 // Whole pieces of a tile, walls with their roof, that are close to a plot.
-export function pieces(geometry,center,scale,plots,reach=90){
-  const index=geometry.index.array,pos=geometry.attributes.position.array,parent=new Map(),near=[];
-  const root=k=>{let r=k;while(parent.get(r)!==r)r=parent.get(r);while(parent.get(k)!==r){const next=parent.get(k);parent.set(k,r);k=next;}return r;};
-  const key=i=>((pos[i*3]+32768)*65536+pos[i*3+1]+32768)*65536+pos[i*3+2]+32768;
+// `wanted` can turn a piece down by its size and place before its points exist,
+// `bare` leaves the points out.
+export function pieces(geometry,center,scale,plots,reach=90,wanted,bare=false){
+  const index=geometry.index.array,pos=geometry.attributes.position.array,near=[];
   for(let i=0;i<index.length;i+=3){
     const x=center.x+pos[index[i]*3]*scale.x,z=center.z+pos[index[i]*3+2]*scale.z;
-    if(!plots.some(p=>Math.abs(x-p.x)<reach&&Math.abs(z-p.z)<reach))continue;
-    near.push(i);
-    const ks=[0,1,2].map(j=>key(index[i+j]));
-    for(const k of ks)if(!parent.has(k))parent.set(k,k);
-    parent.set(root(ks[1]),root(ks[0]));
-    parent.set(root(ks[2]),root(ks[0]));
+    for(const p of plots)if(Math.abs(x-p.x)<reach&&Math.abs(z-p.z)<reach){near.push(i);break;}
+  }
+  if(!near.length)return [];
+  // Corners at the same spot join their triangles into one piece.
+  let size=16;
+  while(size<near.length*4)size*=2;
+  const slots=new Int32Array(size).fill(-1),spot=new Int32Array(near.length*3),parent=[];
+  const corner=k=>{
+    const x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2];
+    let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791);
+    for(h=(h^h>>>15)&size-1;slots[h]>=0;h=h+1&size-1){
+      const o=slots[h];
+      if(at[o*3]===x&&at[o*3+1]===y&&at[o*3+2]===z)return o;
+    }
+    const id=slots[h]=parent.length;
+    at[id*3]=x;at[id*3+1]=y;at[id*3+2]=z;parent.push(id);
+    return id;
+  },at=new Int16Array(near.length*9);
+  const root=k=>{while(parent[k]!==k)k=parent[k]=parent[parent[k]];return k;};
+  for(let i=0;i<near.length;i++){
+    const f=near[i],a=spot[i*3]=corner(index[f]),b=spot[i*3+1]=corner(index[f+1]),c=spot[i*3+2]=corner(index[f+2]);
+    parent[root(b)]=root(a);
+    parent[root(c)]=root(a);
   }
   const found=new Map();
-  for(const i of near){
-    const id=root(key(index[i]));
-    if(!found.has(id))found.set(id,{faces:[],points:[],x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,top:0,foot:Infinity});
-    const p=found.get(id);
-    p.faces.push(i);
-    const t=[0,1,2].map(j=>[center.x+pos[index[i+j]*3]*scale.x,center.z+pos[index[i+j]*3+2]*scale.z]);
+  for(let i=0;i<near.length;i++){
+    const id=root(spot[i*3]);
+    let p=found.get(id);
+    if(!p)found.set(id,p={faces:[],points:[],x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,top:0,foot:Infinity});
+    p.faces.push(near[i]);
     for(let j=0;j<3;j++){
-      const [x,z]=t[j],[u,v]=t[(j+1)%3];
-      p.x0=Math.min(p.x0,x);p.x1=Math.max(p.x1,x);p.z0=Math.min(p.z0,z);p.z1=Math.max(p.z1,z);
-      const y=pos[index[i+j]*3+1]*scale.y;
-      p.top=Math.max(p.top,y);p.foot=Math.min(p.foot,y);
-      p.points.push([x,z],[(x+u)/2,(z+v)/2]);
+      const k=index[near[i]+j]*3,x=center.x+pos[k]*scale.x,y=pos[k+1]*scale.y,z=center.z+pos[k+2]*scale.z;
+      if(x<p.x0)p.x0=x;if(x>p.x1)p.x1=x;
+      if(z<p.z0)p.z0=z;if(z>p.z1)p.z1=z;
+      if(y>p.top)p.top=y;if(y<p.foot)p.foot=y;
     }
-    p.points.push([(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3]);
   }
-  return [...found.values()];
+  const list=[];
+  for(const p of found.values()){
+    if(wanted&&!wanted(p))continue;
+    if(!bare)for(const f of p.faces){
+      const t=[0,1,2].map(j=>[center.x+pos[index[f+j]*3]*scale.x,center.z+pos[index[f+j]*3+2]*scale.z]);
+      for(let j=0;j<3;j++){
+        const [x,z]=t[j],[u,v]=t[(j+1)%3];
+        p.points.push([x,z],[(x+u)/2,(z+v)/2]);
+      }
+      p.points.push([(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3]);
+    }
+    list.push(p);
+  }
+  return list;
 }
+// Could any part of the piece stand on this round area?
+const touches=(p,x,z,r)=>p.x0<=x+r&&p.x1>=x-r&&p.z0<=z+r&&p.z1>=z-r;
 // A mapped building goes as a whole once a forecourt cuts into it.
 export const cut=(piece,plot)=>Math.max(piece.x1-piece.x0,piece.z1-piece.z0)<60&&piece.points.some(([x,z])=>within(plot,x,z,.7));
 
@@ -63,14 +92,17 @@ export function clearLots(geometry,center,scale,buildings=false,{lots,old}=clear
   const reach=SIZE/2+90,close=rows=>rows.filter(([x,n])=>Math.abs(x-center.x)<reach&&Math.abs(-n-center.z)<reach).map(local);
   const plots=close(lots),gone=close(old);
   if(!plots.length&&!gone.length)return;
-  const drop=new Set(),index=geometry.index.array;
-  for(const p of pieces(geometry,center,scale,[...plots,...gone],buildings?90:50)){
+  const drop=new Set(),index=geometry.index.array,all=[...plots,...gone].map(q=>({...q,r:Math.hypot(q.w,q.d)+1}));
+  for(const p of pieces(geometry,center,scale,all,buildings?90:50,p=>all.some(q=>touches(p,q.x,q.z,q.r)))){
+    // Only the plots that this piece can reach.
+    const here=q=>touches(p,q.x,q.z,Math.hypot(q.w,q.d)+1),plot=plots.filter(here),past=gone.filter(here);
     const x=(p.x0+p.x1)/2,z=(p.z0+p.z1)/2,size=Math.max(p.x1-p.x0,p.z1-p.z0);
-    const whole=buildings?plots.some(q=>cut(p,q))||p.top<9&&gone.some(q=>q.low&&within(q,x,z,8)):
-      size<60&&(plots.some(q=>within(q,x,z)||size<8&&cut(p,q))||gone.some(q=>within(q,x,z)&&!(q.low&&p.foot>8.6)));
-    for(let i=0;i<p.faces.length;i++){
+    const whole=buildings?plot.some(q=>cut(p,q))||p.top<9&&past.some(q=>q.low&&within(q,x,z,8)):
+      size<60&&(plot.some(q=>within(q,x,z)||size<8&&cut(p,q))||past.some(q=>within(q,x,z)&&!(q.low&&p.foot>8.6)));
+    if(whole)for(const face of p.faces)drop.add(face);
+    else if(plot.length)for(let i=0;i<p.faces.length;i++){
       const [u,v]=p.points[i*7+6];
-      if(whole||plots.some(q=>within(q,u,v)))drop.add(p.faces[i]);
+      if(plot.some(q=>within(q,u,v)))drop.add(p.faces[i]);
     }
   }
   if(!drop.size)return;
@@ -82,20 +114,39 @@ export function clearLots(geometry,center,scale,buildings=false,{lots,old}=clear
 // Offices with a model of their own: drop every piece that mostly stands on the
 // new outline, and whatever else lies on top of it. Ledges and frames of the
 // old facade hang a few metres outside.
-export function clearOffices(geometry,center,scale,buildings=false){
+export function clearOffices(...tile){for(const step of officeSteps(...tile))step();}
+// The same as one short step per office, so that a frame can end in between.
+export function officeSteps(geometry,center,scale,buildings=false){
   const near=replaced.filter(o=>Math.abs(o.x-center.x)<SIZE/2+o.reach+30&&Math.abs(o.z-center.z)<SIZE/2+o.reach+30);
-  if(!near.length)return;
-  const drop=new Set(),index=geometry.index.array,key=buildings?'inside':'trim';
-  for(const o of near)for(const p of pieces(geometry,center,scale,[o],o.reach+60)){
-    if(p.x0>o.x+o.reach+4||p.x1<o.x-o.reach-4||p.z0>o.z+o.reach+4||p.z1<o.z-o.reach-4)continue;
-    const hits=p.points.map(([x,z])=>o[key](x,z)),share=hits.filter(Boolean).length/hits.length;
-    const whole=Math.max(p.x1-p.x0,p.z1-p.z0)<o.reach*2+40&&(share>.4||o.inside((p.x0+p.x1)/2,(p.z0+p.z1)/2)&&share>.1);
-    p.faces.forEach((face,i)=>{if(whole||hits[i*7+6])drop.add(face);});
+  if(!near.length)return [];
+  const index=geometry.index.array,pos=geometry.attributes.position.array,drop=new Uint8Array(index.length/3);
+  let dropped=0;
+  const lose=face=>{if(!drop[face/3]){drop[face/3]=1;dropped++;}};
+  function office(o){
+    const test=o[buildings?'inside':'trim'],far=o.reach+5;
+    const hit=(x,z)=>Math.abs(x-o.x)<far&&Math.abs(z-o.z)<far&&test(x,z);
+    for(const p of pieces(geometry,center,scale,[o],o.reach+60,p=>touches(p,o.x,o.z,o.reach+4),true)){
+      const small=Math.max(p.x1-p.x0,p.z1-p.z0)<o.reach*2+40;
+      let hits=0;
+      const middle=[];
+      for(const face of p.faces){
+        const a=index[face]*3,b=index[face+1]*3,c=index[face+2]*3;
+        const ax=center.x+pos[a]*scale.x,az=center.z+pos[a+2]*scale.z,bx=center.x+pos[b]*scale.x,bz=center.z+pos[b+2]*scale.z,
+          cx=center.x+pos[c]*scale.x,cz=center.z+pos[c+2]*scale.z;
+        if(hit((ax+bx+cx)/3,(az+bz+cz)/3)){hits++;middle.push(face);}
+        if(small)hits+=hit(ax,az)+hit((ax+bx)/2,(az+bz)/2)+hit(bx,bz)+hit((bx+cx)/2,(bz+cz)/2)+hit(cx,cz)+hit((cx+ax)/2,(cz+az)/2);
+      }
+      const share=hits/(p.faces.length*7);
+      const whole=small&&(share>.4||share>.1&&o.inside((p.x0+p.x1)/2,(p.z0+p.z1)/2));
+      for(const face of whole?p.faces:middle)lose(face);
+    }
   }
-  if(!drop.size)return;
-  const keep=[];
-  for(let i=0;i<index.length;i+=3)if(!drop.has(i))keep.push(index[i],index[i+1],index[i+2]);
-  geometry.setIndex(new THREE.BufferAttribute(new index.constructor(keep),1));
+  return [...near.map(o=>()=>office(o)),()=>{
+    if(!dropped)return;
+    const keep=new index.constructor(index.length-dropped*3);
+    for(let i=0,n=0;i<index.length;i+=3)if(!drop[i/3]){keep[n++]=index[i];keep[n++]=index[i+1];keep[n++]=index[i+2];}
+    geometry.setIndex(new THREE.BufferAttribute(keep,1));
+  }];
 }
 
 async function binary(name,signal) {
@@ -328,7 +379,8 @@ export async function cityDetails(parent, at, refresh) {
     return {x,z,center,key:(z+16)*32+x+16,parts};
   });
   let pending=0;
-  const later=frameQueue();
+  let riding=false;
+  const later=frameQueue(undefined,undefined,ms=>riding?ridingShare:frameShare(ms));
   // Tiles that just left a close view. Turning back must not load them again.
   const resting=new Set();
   function drop(part){
@@ -355,8 +407,10 @@ export async function cityDetails(parent, at, refresh) {
       if(request.signal.aborted||!part.visible)return;
       const parcel=part.k==='b';
       let geometry;
-      for(const step of [()=>{geometry=decodeTile(buffer,parcel);},()=>clearTile(geometry,parcel,tile.center),
-        ()=>partitionTile(geometry,tile.center)]){
+      const steps=[()=>{geometry=decodeTile(buffer,parcel);},()=>clearGrounds(geometry,tile.center,tileScale,parcel),
+        ()=>clearLots(geometry,tile.center,tileScale,parcel),()=>steps.push(...officeSteps(geometry,tile.center,tileScale,parcel),
+          ()=>partitionTile(geometry,tile.center))];
+      for(const step of steps){
         await later(()=>{if(!request.signal.aborted&&part.visible)step();});
         if(request.signal.aborted||!part.visible)return;
       }
@@ -384,6 +438,7 @@ export async function cityDetails(parent, at, refresh) {
   fountain(parent,at);
   const queue=[];
   const update=(target,view,changed,defer=false)=>{
+    riding=!!view.eye;
     if(changed){
       queue.length=0;
       for(const tile of tiles){

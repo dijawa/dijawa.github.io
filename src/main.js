@@ -7,7 +7,7 @@ import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPosit
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
-import { phoneProfile, renderRatio, frameShare } from './performance.js';
+import { phoneProfile, renderRatio, frameShare, ridingShare, createEase } from './performance.js';
 import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
@@ -462,9 +462,11 @@ const showAir = airBoards(scene);
 const ortho = new THREE.OrthographicCamera();
 let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 // A video is drawn at its own size, whatever the screen and power saving say.
-let fineScale = 0;
+let fineScale = 0, resolution = 1;
+const easeDesktop = createEase(), easeSaving = createEase(45);
 const sizeAll = () => {
-  renderer.setPixelRatio(fineScale || renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h));
+  const full = renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h);
+  renderer.setPixelRatio(fineScale || Math.max(Math.min(1,full),full*resolution));
   renderer.setSize(size.w, size.h, false);
   // Release the offscreen target when neither the lens effect nor bloom needs it.
   const wanted = !phone || tiltOn || !eco || photo?.active;
@@ -1373,10 +1375,11 @@ function ui() {
 const fpsEl = $('fps');
 let last = performance.now(), fN = 0, fT = 0;
 let displayedMinute=-1, shadowTime=-Infinity, nextFrame=0;
-function shadowCam(now) {
-  if(!shadows || (eco && now-shadowTime<180))return;
+function shadowCam(now,riding) {
+  // While driving or flying something enters the view in almost every frame.
+  if(!shadows || (eco || riding) && now-shadowTime<(eco ? 180 : 120))return;
   // kotak bayangan mengikuti area yang sedang dilihat; peta hanya dirender ulang bila perlu
-  const dist = viewDistance(), R = clamp(dist * .56 * Math.max(1, camera.aspect / 1.55), 260, 7000);
+  const dist = viewDistance(), R = clamp(dist * .56 * Math.max(1, camera.aspect / 1.55), 260, riding ? 700 : 7000);
   const key = [Math.round(controls.target.x / (R * .1)), Math.round(controls.target.z / (R * .1)), Math.round(Math.log(R) * 8), Math.round(minutes / 4), sun.castShadow, tall.scale.y].join();
   if (key === lastShadow) return;
   shadowTime=now;
@@ -1418,14 +1421,14 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
     ortho.right = ortho.top * camera.aspect; ortho.left = -ortho.right;
     ortho.far = camera.far; ortho.updateProjectionMatrix();
   }
-  const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0);
+  const changed=viewport.sync(active,tall.scale.y,height,eco,mats.street.opacity>0,!!lens);
   lastView.active=active;lastView.height=height;
   return {active,height,changed};
 }
 
 const focusAxis = new THREE.Vector3(), focusOffset = new THREE.Vector3();
 function drawScene(now,active,height,lens) {
-  shadowCam(now);
+  shadowCam(now,!!lens);
   const night = G.uNight.value;
   const lit = tiltOn || !!photo?.active;
   if (!lens && finish && (lit || night > .05)) {
@@ -1526,7 +1529,8 @@ function loop(now, first=false) {
   nextFrame=eco && !clip ? Math.max(now-8,nextFrame)+1000/30 : 0;
   last = now;
   const dt = Math.min(ms / 1000, .1);
-  const time=clip ? steps.date : Date.now();
+  // The moment of this frame, not of this line, or the trains would jerk.
+  const time=clip ? steps.date : Date.now()-Math.max(0,performance.now()-now);
   if (state.clock === 'live') minutes = (time / 60000 + 420) % 1440;
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
   const reading = localWeather(state.weather==='realtime' && state.weatherSource,
@@ -1566,6 +1570,8 @@ function loop(now, first=false) {
   if(fly||lens||clip)glide.stop();
   else if(glide.step(dt,arm.subVectors(camera.position,controls.target),YA,controls.minDistance,controls.maxDistance))
     camera.position.addVectors(controls.target,arm);
+  const share=(eco ? easeSaving : easeDesktop)(ms,!!lens && !clip && !document.hidden);
+  if(share!==resolution){resolution=share;sizeAll();}
   const flash=lightning.update(dt,storm,{camera:lens??camera,target:controls.target,street:!!lens,
     height:lens?0:lastView.height},cityAudio.thunder);
   const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud,haze,flash);
@@ -1574,7 +1580,7 @@ function loop(now, first=false) {
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
   const changed=first || cameraChanged;
   // A video waits for everything, live views spread new objects over frames.
-  const due=clip ? Infinity : performance.now()+frameShare(ms);
+  const due=clip ? Infinity : performance.now()+(lens ? ridingShare : frameShare(ms));
   if((changed || transit.state.dirty || viewport.waiting) && viewport.update(viewport,due))lastShadow=null;
   transit.state.dirty=false;
   const traveling=fly && fly.t<.85;

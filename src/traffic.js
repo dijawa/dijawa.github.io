@@ -98,6 +98,9 @@ function roadCells(roads,flyovers) {
   return [...cells.values()];
 }
 
+// How far a street or a helicopter shows its traffic, in metres.
+const sight=900;
+
 function simpleVehicle(moto) {
   const box=(l,h,w,y)=>new THREE.BoxGeometry(l,h,w).translate(0,y,0);
   const parts=moto ? [box(2,.8,.65,.54),box(.65,1,.55,1.28)] :
@@ -162,6 +165,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   world.add(points,car,bike);
   car.name='mobil';bike.name='motor';
   const seen=[];
+  const ground=new THREE.Vector3();
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
   // One set of phases for each kind of flow: normal, packed and empty roads.
   const phases=[0,1,2,3].map(()=>new Float64Array(16)), slowPhases=new Float64Array(16);
@@ -218,10 +222,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       const before=nearby.slice();
       for(const path of nearby)path.first=undefined;
       nearby.length=0;
+      const tooFar=box=>view.eye&&box.distanceToPoint(ground.set(view.eye.x,0,view.eye.z))>sight;
       for(const group of [cells,...districts.values()])for(const cell of group) {
         const frustum=cell.scaled ? view.tall : view.world;
-        if(!frustum.intersectsBox(cell.box))continue;
-        for(const row of cell.rows) if(frustum.intersectsBox(row.box)) {
+        if(!frustum.intersectsBox(cell.box)||tooFar(cell.box))continue;
+        for(const row of cell.rows) if(frustum.intersectsBox(row.box)&&!tooFar(row.box)) {
           const {path,start,end,box}=row;
           if(path.first===undefined){
             path.first=start;path.last=end;path.dist=box.distanceToPoint(target);
@@ -449,7 +454,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         v.travel=vehicle.mileage+id%37;
         const palette=liveries[type] || (moto ? jackets : cars);
         v.color=vehicle.paint??=(type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length]);
-        if(close && detail<detailLimit && fleet.draw(v,matrix)) detail++;
+        if(close && detail<detailLimit && !(view.eye && view.beyond(x,z,320)) && fleet.draw(v,matrix)) detail++;
         else {
           const im=moto || type==='becak' || bajaj ? bike : car;
           im.setColorAt(im.count,v.color);

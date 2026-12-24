@@ -3,7 +3,7 @@ import { createRailFleet } from './models/fleet.js';
 import { commitInstances } from './viewport.js';
 import { buildTransitLayer } from './transit-layer.js';
 import { deckHeight } from './flyovers.js';
-import { distances, steer } from './lanes.js';
+import { distances, roundTrack, steer } from './lanes.js';
 import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
 
@@ -45,6 +45,11 @@ export function prepareNetwork(data,flyovers=[]) {
     route.deck=flyovers.find(p=>p.corridor===route.id)?.sections;
     for(const path of route.paths) {
       if(route.deck)alignBusway(path,route.deck);
+      if(route.mode!=='tj') {
+        const {points,move}=roundTrack(path.points);
+        path.points=points;path.move=move;path.rail=true;
+        for(const call of path.calls)call[1]=move(call[1]);
+      }
       const dist=path.dist=distances(path.points);
       path.length=dist.at(-1);
       for(const [key,at] of path.calls) {
@@ -102,8 +107,9 @@ export function samplePath(path,s,out,bus=false) {
     const m=(a+b)>>1;
     if(d[m]<=s)a=m;else b=m;
   }
-  if(bus){
-    steer({p,d},a,s,6,out);
+  // A bus turns over its wheelbase, a carriage between its two bogies.
+  if(bus||path.rail){
+    steer({p,d},a,s,bus?6:7,out);
     out.dx=out.ux;out.dn=out.un;
     return out;
   }
