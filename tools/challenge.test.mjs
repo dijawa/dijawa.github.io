@@ -40,8 +40,9 @@ test('the result says who is ahead',()=>{
   assert.match(versus(300,340,f),/^Kurang 41 poin/);
 });
 
-test('every card of the first visit points at something on the page',()=>{
+test('the guide starts hidden and its cards point at controls on the page',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/<section id="guide"[^>]*\bhidden\b/);
   for(const touch of [true,false]){
     const list=steps(touch);
     assert.equal(list.length,4);

@@ -98,7 +98,6 @@ async function visit(name,options,more){
   const state=await publish(),out=[],say=text=>out.push(text),context=await browser.newContext(options);
   try{
     await context.addInitScript(watchGpu);
-    await context.addInitScript(()=>localStorage.setItem('jabodetabek.panduan.v1','1'));
     const page=await context.newPage();
     page.on('pageerror',error=>say('  galat: '+error.message));
     await page.goto(state.address,{waitUntil:'commit'});

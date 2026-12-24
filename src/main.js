@@ -1176,7 +1176,7 @@ function viewLink(view) {
 }
 
 // ------------------------------------------------------------------ UI
-let cityAudio, updateMap, guide;
+let cityAudio, updateMap;
 function ui() {
   function syncTilt(){
     $('tilt').classList.toggle('on',tiltOn);
@@ -1340,7 +1340,7 @@ function ui() {
     games.look({x:controls.target.x,z:controls.target.z,height:lastView?.height??1e9,time:performance.now(),night:G.uNight.value>.6,rain:!!rain?.visible,aspect:camera.aspect});
   },500);
   $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jawa');
-  guide=createGuide();
+  const guide=createGuide();
   createAbout({onOpen:()=>{explore.close();guide.end();},guide:guide.open,go(v){explore.exit();move(vista(...v));}});
   function accept(challenge){
     guide.end();
@@ -1349,7 +1349,6 @@ function ui() {
     history.replaceState(null,'',location.pathname+location.search);
   }
   if(invited)ready.then(()=>{toast('Tantangan siap',1200);accept(invited);});
-  else ready.then(()=>setTimeout(guide.greet,2200));
   function openShared(v){
     if(v.minutes!==undefined)minutes=v.minutes;
     if(v.weather)document.querySelector('#weather [data-mode="'+v.weather+'"]').click();

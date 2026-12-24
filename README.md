@@ -147,6 +147,7 @@ Ujung timur Jawa bisa dicoba sebelum petanya ada. `node tools/fake-region.mjs FO
 
 ## Interaksi
 
+- Peta langsung terbuka tanpa panduan otomatis. Pilih **Tentang → Lihat panduan** kapan saja untuk memulai panduan dari langkah pertama.
 - **Ketuk gedung** untuk melihat nama, jenis, dan perkiraan ukurannya di model. Bangunan yang dipilih diberi garis tepi menyala. Kartunya menyediakan **Lihat dekat**, **Simpan** (masuk ke favorit di panel Jelajah), dan **Bagikan**. Label lokasi membuka kartu yang sama. Bangunan tanpa nama di data peta ditulis menurut tingginya beserta tempat terdekat.
 - **Ketuk kendaraan, orang, atau pohon** saat kamera dekat. Mobil, motor, bus, dan kereta membunyikan klakson, orang melambaikan tangan, dan burung beterbangan dari pohon. Bunyinya mengikuti sakelar di panel **Suara**.
 - **Jelajah → Bagikan tampilan ini** membuat tautan berisi lokasi, sudut kamera, jam, dan cuaca yang dipilih manual. Di HP tautan dikirim lewat menu berbagi, di desktop disalin ke papan klip. Format tautan ada di `src/share.js`.

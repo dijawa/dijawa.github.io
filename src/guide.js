@@ -1,9 +1,8 @@
 import { view as size } from './view-size.js';
 import { label } from './icons.js';
 
-// Four small cards for the first visit. The map keeps working underneath, and
-// using any button ends the tour.
-const $=id=>document.getElementById(id), key='jabodetabek.panduan.v1';
+// Opened from the About dialog. The map keeps working underneath.
+const $=id=>document.getElementById(id);
 export const steps=touch=>[
   {title:'Gerakkan petanya',text:touch?'Geser dengan satu jari. Cubit untuk memperbesar, putar dengan dua jari.':
     'Seret untuk berpindah, gulir untuk memperbesar, dan seret dengan klik kanan untuk memutar.'},
@@ -16,7 +15,6 @@ export function createGuide(){
   const box=$('guide'),[title,text]=[$('guideTitle'),$('guideText')],next=$('guideNext'),dots=$('guideDots');
   const list=steps(matchMedia('(pointer: coarse)').matches);
   let index=0,target=null;
-  const seen=()=>{try{return !!localStorage.getItem(key);}catch{return true;}};
   function place(){
     if(box.hidden)return;
     box.removeAttribute('style');
@@ -49,7 +47,6 @@ export function createGuide(){
     if(box.hidden)return;
     box.hidden=true;
     target?.classList.remove('guided');target=null;
-    try{localStorage.setItem(key,'1');}catch{}
   }
   function open(){box.hidden=false;show(0);}
   next.onclick=()=>index<list.length-1?show(index+1):end();
@@ -59,10 +56,5 @@ export function createGuide(){
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')end();});
   addEventListener('resize',place);
-  return {open,end,
-    // Only for somebody new, and never inside another page.
-    greet(){
-      const {game,ride,photo}=document.body.dataset;
-      if(!seen()&&self===top&&game===undefined&&ride===undefined&&photo===undefined&&!document.querySelector('dialog[open]')&&$('explorePanel').hidden)open();
-    }};
+  return {open,end};
 }
