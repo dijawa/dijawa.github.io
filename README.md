@@ -63,11 +63,30 @@ GitHub Pages memberi ETag baru untuk semua berkas pada setiap rilis, juga yang i
 
 ### Menambah wilayah
 
-1. Beri wilayah satu nama pendek, misalnya `semarang`. Petaknya masuk ke folder sendiri, `assets/metro-semarang/`. Setel `METRO_OUT=assets/metro-semarang` saat menjalankan skrip pembuatnya.
-2. Buat tepat satu ikhtisar, `data/metro-semarang.bin.gz`, dengan `build_metro.overview(index, grid, "metro-semarang")`. Lebar dan tinggi kisinya paling banyak 4.096.
-3. Jalankan `python3 tools/build_java.py`, lalu `npm run build`. Aplikasi, `sw.js`, dan skrip ukur mengenali wilayah baru dari nama foldernya.
-4. Simpan semua data satu wilayah dalam satu commit, terpisah dari kode. Data yang dibuat ulang menambah riwayat Git selamanya, jadi commit setelah hasilnya final.
-5. Satu folder memuat paling banyak 3.000 berkas. Pecah wilayah yang lebih besar menjadi dua nama. `assets/metro` sudah melewati angka itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah. Uji menolak pelanggarannya.
+Semua wilayah ada di satu daftar, `src/regions.json`. Aplikasi, `index.html`, peta kecil, dan skrip di `tools/` membacanya. Arti tiap isian ditulis di `src/regions.js`.
+
+1. Tambahkan wilayah di akhir daftar. `id` menjadi nama berkasnya, dan `districts` memakai nama dari `raw/adm2.json`:
+
+   ```json
+   {
+     "id": "tegal", "name": "Tegal Raya", "cell": 64,
+     "districts": {"Brebes": "Kab. Brebes", "Tegal": "Kab. Tegal", "Kota Tegal": "Kota Tegal"},
+     "groups": [{"title": "Tegal", "options": [["tegal", "Kota Tegal"]]}],
+     "places": {"tegal": ["Kota Tegal", 109.1402, -6.8694, 2600]}
+   }
+   ```
+
+2. Jalankan `python3 -u tools/build_wilayah.py tegal`. Skrip mengunduh petak, lalu membuat petak rinci di `assets/metro-tegal/`, jembatan dan arah jalan, ikhtisar `data/metro-tegal.bin.gz`, ikhtisar seluruh Jawa, dan aplikasinya. Kamera, peta kecil, dan batas yang belum ditulis di daftar diisi dari bentuk daratannya; ubah bila perlu, lalu `npm run build`.
+3. Simpan semua data satu wilayah dalam satu commit, terpisah dari kode. Data yang dibuat ulang menambah riwayat Git selamanya, jadi commit setelah hasilnya final.
+
+Aturannya:
+
+- Wilayah yang lebih dulu di daftar menyimpan tanahnya. Wilayah berikutnya mengisi sisanya, jadi buat sesuai urutan daftar.
+- Pulau seluas 1 km² ke atas ikut jika jaraknya paling jauh 25 km dari daratan. Isian `islands` mengubah jarak itu, dalam km.
+- Kota (nama yang diawali “Kota”, dan kotak di `towns`) memakai semua denah Overture seluas 14 m² ke atas. Di luar kota hanya bangunan 80 m² ke atas. Warna atap kota dipilih dari palet tetap menurut ukuran bangunannya, bukan dari citra satelit.
+- Jalan yang masih dibangun atau direncanakan tidak ikut.
+- Satu wilayah memuat paling banyak 3.000 petak dan kisi 4.096 × 4.096. Skrip berhenti jika lebih; pecah menjadi dua nama atau perbesar `cell`. `assets/metro` sudah melewati angka petak itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah.
+- Geometri yang jauh dari Monas digambar dari titik asal terdekat (`src/origin.js`), supaya koordinatnya tetap teliti sampai Banyuwangi. Model baru cukup memakai koordinat adegan biasa.
 
 ## Pencarian dan pemasangan
 

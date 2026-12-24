@@ -42,6 +42,6 @@ test('the small map follows the camera as before, and the whole island beyond it
     x>112000?'cirebon':x>46000&&z>4000||x>10000&&z>58000?'bandung':height>40000||Math.hypot(x+640,z-4900)>20000?'metro':'city';
   for(let x=-90500;x<227000;x+=7000)for(let z=-59500;z<150000;z+=7000)for(const h of [300,39000,60000,130000,300000])
     assert.equal(mapOf(x,z,h),before(x,z,h),[x,z,h].join());
-  for(const h of [100,50000,300000])assert.equal(mapOf(860000,240000,h),'jawa');
+  for(const h of [100,50000,300000])assert.equal(mapOf(1000000,240000,h),'jawa');
   assert.equal(mapOf(0,0,700000),'jawa');
 });

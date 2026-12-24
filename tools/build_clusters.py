@@ -34,6 +34,7 @@ AREAS = dict(
 NAME = sys.argv[1] if __name__=='__main__' else 'serpong'
 AREA, RAW = AREAS[NAME], Path('raw')/NAME
 TURN = 2*math.pi
+SMALLEST = 26                               # m2, for outlines that a machine drew
 # Order of ROOFS in src/dki.js.
 WHITE, LIGHT, GREY, DARK, BROWN, ORANGE, TAN, BLUE = 1, 2, 3, 4, 5, -1, -2, -3
 
@@ -133,6 +134,9 @@ class Imagery:
         i = np.clip(((px-self.u)*256).astype(int),0,self.data.shape[1]-1)
         j = np.clip(((py-self.v)*256).astype(int),0,self.data.shape[0]-1)
         return np.median(self.data[j,i],axis=0)
+
+    def colour(self, x, z, w, d, angle):
+        return colour(self.roof(x,z,w,d,angle))
 
     def row_is_white(self, x, z, w, d, angle):
         """Imagery and outlines can be some metres apart, so look beside a row too."""
@@ -244,7 +248,7 @@ def boxes(i, sky, rows, tree, used):
     slabs(p,out)
     row = sum(used[j] and j<i for j in tree.query(p.buffer(.7),'intersects'))
     for x,z,w,d,a in out:
-        c = colour(sky.roof(x,z,w,d,a))
+        c = sky.colour(x,z,w,d,a)
         high = r['h'] or r['f'] and max(3.2,r['f']*(3.9 if r['f']>8 else 3.5))
         strip = w>22 and w/d>(1.4 if d>21 else 2) and 8<d<36 and not (high and high>24)
         if strip and p.area<4200 and (d<22 or c in (GREY,DARK)):
@@ -270,8 +274,8 @@ def boxes(i, sky, rows, tree, used):
         yield x,z,w,d,a,high,c
 
 
-def blocks():
-    sky, rows = Imagery(), []
+def blocks(sky=None):
+    sky, rows = sky or Imagery(), []
     for r in footprints():
         if len(r['p'])<4:
             continue
@@ -281,7 +285,7 @@ def blocks():
         if p is None or not AREA.contains(p.centroid):
             continue
         mapped = r['s']=='OpenStreetMap'
-        if p.area<(14 if mapped else 26):
+        if p.area<(14 if mapped else SMALLEST):
             continue
         rows.append((p,r,mapped))
     # Mapped outlines first: a machine drawn one on top of them is a double.
