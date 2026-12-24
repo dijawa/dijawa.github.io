@@ -16,10 +16,10 @@
   },
   {
     "id": "java",
-    "name": "Merak sampai Cirebon",
-    "menu": "Merak sampai Bandung dan Cirebon",
-    "view": {"x": 12500, "z": 42000, "height": 246000, "width": 450000, "elevation": 80},
-    "map": {"width": 440000, "x": 12500, "z": 40000}
+    "name": "Merak sampai Banjar dan Cirebon",
+    "menu": "Merak sampai Banjar dan Cirebon",
+    "view": {"x": 12500, "z": 54000, "height": 268000, "width": 450000, "elevation": 80},
+    "map": {"width": 440000, "x": 12500, "z": 54000}
   },
   {
     "id": "metro",
@@ -237,5 +237,52 @@
     "view": {"x": -13000, "z": 99000, "height": 92000, "width": 88000, "elevation": 78},
     "map": {"width": 104000, "x": -13000, "z": 99000},
     "option": "sukabumiRaya"
+  },
+  {
+    "id": "priangan",
+    "name": "Priangan Timur",
+    "cell": 48,
+    "districts": {
+      "Garut": "Kab. Garut",
+      "Kota Tasikmalaya": "Kota Tasikmalaya",
+      "Tasikmalaya": "Kab. Tasikmalaya",
+      "Ciamis": "Kab. Ciamis",
+      "Kota Banjar": "Kota Banjar",
+      "Pangandaran": "Kab. Pangandaran"
+    },
+    "towns": [[114530, -117042, 122277, -109304], [164333, -130306, 172080, -123674], [197535, -170101, 204175, -164574]],
+    "groups": [
+      {
+        "title": "Priangan Timur",
+        "options": [
+          ["prianganRaya", "Priangan Timur"],
+          ["garut", "Garut"],
+          ["tasik", "Tasikmalaya"],
+          ["ciamis", "Ciamis"],
+          ["banjar", "Banjar"],
+          ["pangandaran", "Pangandaran"]
+        ]
+      }
+    ],
+    "places": {
+      "garut": ["Garut", 107.9, -7.216, 1650],
+      "tasik": ["Tasikmalaya", 108.221, -7.326, 2100],
+      "ciamis": ["Ciamis", 108.353, -7.327, 1700],
+      "banjar": ["Banjar", 108.54, -7.37, 1900],
+      "pangandaran": ["Pangandaran", 108.654, -7.699, 2700]
+    },
+    "overview": "metro-priangan",
+    "area": [
+      [64000, -182000, 95000, -118000],
+      [95000, -182000, 105000, -108000],
+      [105000, -182000, 115000, -97000],
+      [115000, -182000, 145000, -84000],
+      [145000, -182000, 185000, -96000],
+      [185000, -182000, 195000, -105000],
+      [195000, -182000, 218000, -128000]
+    ],
+    "view": {"x": 141200, "z": 133100, "height": 111000, "width": 176000, "elevation": 78},
+    "map": {"width": 168000, "x": 141200, "z": 133100},
+    "option": "prianganRaya"
   }
 ]

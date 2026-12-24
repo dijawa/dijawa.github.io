@@ -133,7 +133,7 @@ test('rail patterns distinguish commuter stops from passing trains and MRT tunne
 test('Gapeka services replace the repeating trains and share existing platforms',()=>{
   const trains=routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs);
   const source=JSON.parse(readFileSync(new URL('./gapeka_2026.json',import.meta.url)));
-  assert.equal(trains.length,115);
+  assert.equal(trains.length,133);
   assert.deepEqual(trains.map(r=>r.id).sort(),source.map(r=>r[0]).sort());
   assert.ok(routes.every(r=>r.runs.length));
   for(const [id,count,number,from,to,first,last] of [
@@ -179,11 +179,43 @@ test('Anggrek crosses the Cirebon seam continuously while KRL and Whoosh remain 
   assert.equal(transit.state.tracked,null);
 });
 
+test('Garut services share the Cibatu junction, including both short turns',()=>{
+  const {runs}=get('kai:garut');
+  assert.equal(runs.length,6);
+  const byId=id=>runs.find(r=>r.id===id);
+  const train=byId('386');
+  assert.deepEqual([train.from,train.to,clockText(train.end)],['Purwakarta','Garut','10:08']);
+  const junction=train.calls.find(c=>c.name==='Cibatu');
+  assert.equal(byId('412').calls.at(-1).at,junction.at);
+  assert.equal(byId('423').calls[0].at,junction.at);
+  assert.ok(junction.at<train.calls.at(-1).at);
+});
+
+test('Argo Wilis runs continuously from Bandung over Cirahong to Banjar',()=>{
+  const route=get('kai:banjar'),run=route.runs.find(r=>r.id==='10');
+  assert.equal(route.runs.length,12);
+  assert.deepEqual(run.calls.map(c=>c.name),['Bandung','Cipeundeuy','Tasikmalaya','Ciamis','Banjar']);
+  const arrival=run.calls.at(-1).arrive;
+  assert.equal(clockText(arrival),'11:02');
+  let previous=0;
+  for(let t=run.start;t<=arrival;t++){
+    const {distance}=tripPosition(run,t);
+    assert.ok(distance>=previous&&distance-previous<40);
+    previous=distance;
+  }
+  assert.equal(previous,run.calls.at(-1).at);
+  for(const [time,east,north,y] of [[31232,117480,-96510,1.53],[38057,164030.84,-128085.49,9.53]]){
+    const {x,n}=samplePath(run.path,tripPosition(run,time).distance,{});
+    assert.ok(Math.hypot(x-east,n-north)<12);
+    assert.equal(elevation(route,x,n),y);
+  }
+});
+
 test('through trains enter and leave at the correct border without a fictitious stop',()=>{
   for(const route of routes)for(const run of route.runs)if(run.edge){
     const time=run.dir>0?run.end:run.start;
     const p=tripPosition(run,time),point=samplePath(run.path,p.distance,{});
-    const [x,n]=route.id.endsWith('-selatan')?[212925,-80246]:[218730,-73765];
+    const [x,n]=route.id==='kai:banjar'?[204419,-131720]:route.id.endsWith('-selatan')?[212925,-80246]:[218730,-73765];
     assert.ok(Math.hypot(point.x-x,point.n-n)<3,run.id);
     assert.ok(p.speed>0&&!p.stopped);
     assert.ok(!run.calls.includes(run.edge));

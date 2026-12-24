@@ -19,6 +19,7 @@ BOUNDS = {
     'south': '(-6.96,106.75,-6.58,106.95)',
     'east': '(-6.91,107.11,-6.18,108.9)',
     'bandung': '(-7.02,107.47,-6.83,107.86)',
+    'priangan': '(-7.45,107.78,-6.93,108.82)',
 }
 WEST = 'RK JBU CT CKL WLT SG KRA TOJ CLG KEN MER'
 SOUTH = 'BOP BTT CS MSG CGB CCR PRK CBD KE CSA SI'
@@ -27,9 +28,9 @@ EAST = ' JNG BKS CKR KW CKP PGB HGL JTB AWN '
 FILE = Path('data/transit.bin.gz')
 
 
-def border(line):
-    # Stop the track exactly where it leaves the Cirebon land polygon.
-    raw = gzip.decompress(Path('data/metro-cirebon.bin.gz').read_bytes())
+def border(line, region='cirebon'):
+    # Stop the track exactly where it leaves the mapped land.
+    raw = gzip.decompress(Path(f'data/metro-{region}.bin.gz').read_bytes())
     end = 4+int.from_bytes(raw[:4], 'little')
     rings = json.loads(raw[4:end])['land']
     land = sh.union_all([sh.Polygon(list(zip(r[::2], r[1::2]))).buffer(0) for r in rings])
@@ -59,6 +60,13 @@ def railways(data, stations):
     local = hills + walk(city, 'PDL BD CCL')[1:]
     yield 'bandung', 'Commuter Line Bandung Raya', LOCAL, local
 
+    priangan = segment('priangan')
+    yield 'garut', 'Commuter Line Garut', LOCAL+' NG LL KRAI LO CB PJ WNR GRT', (
+        local + walk(priangan, 'CCL GRT')[1:])
+    tail = border(sh.LineString(walk(priangan,'BJR MLW')), 'priangan')
+    yield 'banjar', 'Bandung – Tasikmalaya – Banjar', 'BD KAC RCK CCL LL KRAI CB WB CPD IH TSM MNJ CI BJG BJR', (
+        walk(city,'BD CCL') + walk(priangan,'CCL BJR')[1:] + tail[1:])
+
     # Follow the same alignment as the KRL between Jatinegara and Cikarang.
     krl = next(r for r in data['routes'] if r['id']=='krl:cikarang-s')['paths'][0]
     pos = next(d for key,d,_ in krl['calls'] if data['stops'][key]['code']=='JNG')
@@ -85,6 +93,10 @@ def railways(data, stations):
 
 
 def route_id(service, codes):
+    if service=='CL Garut':
+        return 'garut'
+    if 'BJR' in codes:
+        return 'banjar'
     local = {'CL Merak':'merak','CL Bandung Raya':'bandung','Pangrango':'pangrango','Parahyangan':'parahyangan'}
     if service in local:
         return local[service]
@@ -122,10 +134,14 @@ def schedule(path, indices, row):
 def compact(data):
     # Repeated timetables compress better as seconds from the initial call.
     for route in data['routes']:
-        if route['mode'] not in ('krl','mrt','lrt'):
-            continue
         for path in route['paths']:
-            if path.get('relative'):
+            # The bus and conventional rail traces use decimetre precision.
+            if route['mode'] in ('kai','tj') and 'points' in path:
+                pts = path.pop('points')
+                values = [round(x*10) for x in pts]
+                assert all(v/10==x for v,x in zip(values,pts))
+                path['deltas'] = [v-(values[i-2] if i>=2 else 0) for i,v in enumerate(values)]
+            if route['mode'] not in ('krl','mrt','lrt') or path.get('relative'):
                 continue
             for trip in path['trips']:
                 first = trip[2][0][1]
@@ -140,8 +156,12 @@ def main(data=None):
     stops = data['stops']
     codes = {v['code']:k for k,v in stops.items() if v['code'] and not k.startswith(('ka:','bdg:'))}
     stations = {}
-    for node in osm('ka-stops.json','nwr[railway=station](-7.1,105.94,-5.85,108.9);out center;'):
+    nodes = osm('ka-stops.json','nwr[railway=station](-7.1,105.94,-5.85,108.9);out center;')
+    nodes += osm('ka-priangan-stops.json','node[railway~"^(station|halt)$"](-7.5,107.78,-6.94,108.8);out;')
+    for node in nodes:
         tag = node.get('tags',{})
+        if tag.get('name')=='Pasirjengkol':
+            stations['PJ'] = tag['name'],xy(node['lon'],node['lat'])
         if 'railway:ref' in tag:
             pt = node.get('center',node)
             if tag['railway:ref']=='GMR':
@@ -171,12 +191,13 @@ def main(data=None):
             times = schedule(path,indices,row)
             path['trips'].append([number,'daily',times,service,*beyond])
         print(rid,len(path['trips']),round(sh.LineString(points).length))
-        color = {'merak':'#c24738','pangrango':'#308570','bandung':'#ffac38','parahyangan':'#386da9'}.get(rid,'#e66b28')
+        color = {'merak':'#c24738','pangrango':'#308570','bandung':'#ffac38','parahyangan':'#386da9',
+                 'garut':'#9e447b','banjar':'#147a86'}.get(rid,'#e66b28')
         routes.insert(next(i for i,r in enumerate(routes) if r['mode']=='tj'),
                       dict(id='kai:'+rid,mode='kai',name=name,color=color,paths=[path]))
     assert not services
     compact(data)
-    data['version'] = 3
+    data['version'] = 4
     FILE.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
 
 

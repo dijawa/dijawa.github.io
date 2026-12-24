@@ -1,4 +1,4 @@
-﻿"""Upper slopes only. Run after build_wilayah.py sukabumi, from the repo root.
+﻿"""Upper slopes only. Run after building the regional tiles, from the repo root.
 
 Copernicus DEM GLO-30, sampled on a 90 m grid. Choose the lowest
 50 m contour with at most 150 mapped buildings, excluding unrelated ridges.
@@ -25,6 +25,11 @@ PEAKS = [
     ('patuha','Patuha',107.4,-7.1625,1550),
     ('karang','Karang',106.0492,-6.2683,700),
     ('pulosari','Pulosari',105.9783,-6.3417,650),
+    ('papandayan','Papandayan',107.7162,-7.329,1900),
+    ('cikuray','Cikuray',107.86,-7.3224,1300),
+    ('guntur','Guntur',107.8416,-7.1424,1300),
+    ('galunggung','Galunggung–Telagabodas',108.0687,-7.2341,1200),
+    ('sawal','Sawal',108.2716,-7.1892,800),
 ]
 X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
 CELL, R = 90, 120
@@ -66,9 +71,10 @@ def nearby(tiles,x,n):
 
 def build():
     tiles = []
-    for area in ('metro','metro-banten','metro-cirebon','metro-sukabumi'):
-        meta,_ = read(Path('data',area+'.bin.gz'))
-        folder = 'metro' if area=='metro-cirebon' else area
+    for file in sorted(Path('data').glob('metro*.bin.gz')):
+        meta,_ = read(file)
+        area = file.name[:-7]
+        folder = area if Path('assets',area).is_dir() else 'metro'
         tiles.extend((Path('assets',folder,'metro-'+t['id']+'.bin.gz'),t['bounds']) for t in meta['tiles'])
     index,blob = [],bytearray()
     for ident,name,lon,lat,start in PEAKS:

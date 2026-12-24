@@ -64,5 +64,16 @@
 {"group":"Sukabumi","id":"juangSmi","name":"Gedung Juang ’45 Sukabumi","kind":"culture","x":10224.62,"z":81548.37,"angle":-0.809,"w":40.9,"d":31.8,"h":24,"alias":["Gedung Juang 45"],"zoom":72,"bearing":-29,"pitch":22},
 {"group":"Sukabumi","id":"agungRatu","name":"Masjid Agung Palabuhanratu","kind":"culture","x":-31516.73,"z":89213.75,"angle":-0.8964,"w":37.6,"d":36.8,"h":46,"alias":["Masjid Agung Pelabuhan Ratu"],"zoom":103,"bearing":45,"pitch":24},
 {"group":"Sukabumi","id":"situGunung","name":"Jembatan Gantung Situ Gunung","kind":"park","x":10516.21,"z":71696.27,"angle":0.6335,"w":274.8,"d":54,"h":56,"alias":["Situ Gunung Suspension Bridge"],"zoom":283,"bearing":55,"pitch":22,"scaled":false}
+]},
+{"id":"priangan","file":"./assets/model/priangan.js?v=7f67732bc2","stops":{"ka:GRT":"garutKA","ka:CB":"cibatuKA","ka:TSM":"tasikKA"},"landmarks":[
+{"group":"Priangan Timur","id":"agungGarut","name":"Masjid Agung Garut","kind":"culture","x":117935.41,"z":114404.41,"angle":1.1395,"w":39.8,"d":39.1,"h":45,"zoom":90,"bearing":75,"pitch":22},
+{"group":"Priangan Timur","id":"garutKA","name":"Stasiun Garut","kind":"transit","x":118236.66,"z":114116.57,"angle":-0.0266,"w":63.4,"d":25.8,"h":22,"zoom":85,"bearing":12,"pitch":21},
+{"group":"Priangan Timur","id":"cibatuKA","name":"Stasiun Cibatu","kind":"transit","x":126646.23,"z":101586.28,"angle":0.3155,"w":59.3,"d":33.7,"h":17,"zoom":64,"bearing":34,"pitch":20},
+{"group":"Priangan Timur","id":"tasikKA","name":"Stasiun Tasikmalaya","kind":"transit","x":153688.21,"z":126144.9,"angle":-0.876,"w":62,"d":33.3,"h":21,"zoom":75,"bearing":-34,"pitch":21},
+{"group":"Priangan Timur","id":"cirahong","name":"Jembatan Cirahong","kind":"transit","x":164030.84,"z":128085.49,"angle":1.4337,"w":247,"d":150.5,"h":18,"zoom":182,"bearing":115,"pitch":16,"scaled":false},
+{"group":"Priangan Timur","id":"pantaiPgd","name":"Pantai Barat Pangandaran","kind":"park","x":201427,"z":167758,"angle":-1.18,"w":222,"d":87.8,"h":21,"alias":["Pantai Pangandaran"],"scaled":false,"minY":-6,"zoom":213,"bearing":-47,"pitch":28},
+{"group":"Priangan Timur","id":"nusawiru","name":"Bandara Nusawiru","kind":"transit","x":183034.35,"z":170097.83,"angle":0.3055,"w":765.5,"d":261.78332190008916,"h":28,"zoom":666,"bearing":179,"pitch":37},
+{"group":"Priangan Timur","id":"cangkuang","name":"Candi Cangkuang","kind":"culture","x":119944.5,"z":101877.2,"angle":1.57,"w":11.35,"d":12.85,"h":16,"zoom":22,"bearing":116,"pitch":19},
+{"group":"Priangan Timur","id":"naga","name":"Kampung Naga","kind":"culture","x":128051.6,"z":130375.4,"angle":0,"w":93,"d":92,"h":24,"zoom":159,"bearing":36,"pitch":34}
 ]}
 ]
