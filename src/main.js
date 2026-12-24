@@ -50,7 +50,7 @@ import { createArcade } from './arcade/index.js';
 import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
 import { onGrid } from './outage.js';
-import { hunt, extras, resolveLandmarks } from './landmark-list.js';
+import { hunt, inArea, ordered, peaks, registered, resolveLandmarks } from './landmark-list.js';
 import { createAbout } from './about.js';
 import { createInstall } from './pwa.js';
 import { createGlide, glideButton } from './glide.js';
@@ -1297,7 +1297,7 @@ function ui() {
     }
   });
   props=createProps(world,tall,()=>{lastShadow=null;});
-  const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews);
+  const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews), spots=ordered(known(registered()));
   tour=createTour({canvas,area:()=>$('area').textContent,
     current:()=>measure({pos:camera.position,tgt:controls.target}),
     phone,
@@ -1377,12 +1377,21 @@ function ui() {
       cover.hidden=true;
     }
   }
+  // The whole island, or one part of it from its first place to its last.
+  const partView=area=>{
+    if(!area)return overview();
+    const list=inArea(spots,area),span=k=>{const all=list.map(p=>p[k]);return [Math.min(...all),Math.max(...all)];};
+    const [west,east]=span('x'),[north,south]=span('z');
+    const height=Math.max((south-north)*1.7,(east-west)*1.12/camera.aspect);
+    // On a phone the panel covers the lower half.
+    return vista((west+east)/2,(north+south)/2+(camera.aspect<1?height*.24:0),height,0,62,0,false);
+  };
   const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
     dining:gameData.dining,places:gameData.places,
-    move,vista,overview,picture,landmarks:()=>known([...hunt,...extras]),
+    move,vista,overview:partView,picture,landmarks:()=>spots,
     explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
-  games=createGames({arcade,tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
+  games=createGames({arcade,tour,icons:known(hunt),places:spots,peaks,props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,
     onMode(mode){
       explore.close();

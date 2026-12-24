@@ -52,24 +52,26 @@ export function createArcade(world){
       row.insertAdjacentHTML('afterbegin',drawn(image));
       return row;
     })));
-    const options=(current.options?.()??[]).map(o=>{
+    const choice=o=>{
       const b=button(o.name,()=>{current.choose(o.id);intro();},o.on?'on':'');
       if(o.icon)icon(b,o.icon);
       b.append(Object.assign(document.createElement('small'),{textContent:o.note}));
       b.setAttribute('aria-pressed',o.on);
       return b;
-    });
+    },options=(current.options?.()??[]).map(choice);
     // A challenge is only fair with the same choice.
     if(options.length&&!invite)middle.push(make('span','pick',current.pick),...options);
-    const same=invite&&current.options?.().find(o=>o.on);
-    middle.push(make('p','aim',make('span','',same?(current.pick??'Pilihan')+': '+same.name:'Target: '+current.goal),...(best?[make('b','','Rekor '+current.format(best))]:[])));
+    // A second choice under its own heading.
+    if(!invite&&current.places)middle.push(make('span','pick',current.places.title),...current.places.list().map(choice));
+    const same=invite&&current.options?.().filter(o=>o.on).map(o=>o.name).join(' · ');
+    middle.push(make('p','aim',make('span','',same?(current.pick??'Pilihan')+': '+same:'Target: '+current.goal),...(best?[make('b','','Rekor '+current.format(best))]:[])));
     if(invite)return paint('Tantangan '+current.title,'Mainkan soal yang sama dan kalahkan skornya.',[button('Terima tantangan',begin,'main'),button('Main bebas',free),button('Nanti saja',close)],middle);
     paint(current.title,current.text,[button('Mulai',begin,'main')],middle);
   }
   function begin(){
     restore();
     const at=world.start(),{seed=Math.floor(Math.random()*2**32),from={x:Math.round(at.x),n:Math.round(at.n)}}=invite??{};
-    round={seed,from,option:current.options?.().find(o=>o.on)?.id};
+    round={seed,from,option:current.option?.()??current.options?.().find(o=>o.on)?.id};
     roll=seeded(seed);
     undo=world.conditions(current.scene?.()??{});
     if(!current.play(result,panel)){
@@ -127,8 +129,8 @@ export function createArcade(world){
       current=game(id);
       invite=challenge&&!current.open?challenge:null;
       // Links can name a choice that does not exist.
-      if(invite?.option&&current.options?.().some(o=>o.id===invite.option))current.choose(invite.option);
-      if(current.open)current.open(panel);
+      if(invite?.option)current.adopt?current.adopt(invite.option):current.options?.().some(o=>o.id===invite.option)&&current.choose(invite.option);
+      if(current.open)current.open(panel,challenge?.option??'jawa');
       else intro();
     },
     // Only some games are played by tapping the map.

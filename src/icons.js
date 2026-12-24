@@ -94,7 +94,7 @@ export function icon(button, name) {
 
 // The same word gets the same picture everywhere.
 const words={
-  'Mulai':'play','Main lagi':'redo','Coba lagi':'redo','Ulang dari awal':'redo','Main bebas':'play','Ganti pilihan':'sliders',
+  'Mulai':'play','Main lagi':'redo','Coba lagi':'redo','Ulang dari awal':'redo','Main bebas':'play','Ganti pilihan':'sliders','Ganti wilayah':'map',
   'Terima tantangan':'duel','Tantang teman':'duel','Balas tantangan':'duel','Bagikan hasil':'share','Bagikan':'share',
   'Selesai':'check','Mengerti':'check','Tutup':'close','Batal':'close','Belum':'close','Nanti saja':'clock','Kembali':'prev','Berikutnya':'next','Lanjut':'next',
   'Mulai jelajah':'explore','Lihat hasil':'trophy','Lihat jawaban':'eye','Lihat tempatnya':'eye','Lihat stempel':'star','Stempel':'star','Lewati':'skip',

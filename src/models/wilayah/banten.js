@@ -329,7 +329,7 @@ function karian(k,p){
 
 const group='Banten';
 export const rows=[
-  {group,id:'pelabuhanMerak',name:'Pelabuhan Merak Â· Terminal Sosoro',alias:['Dermaga Eksekutif Merak','Feri Merak'],kind:'transit',h:23,pad:460,draw:sosoro,view:{scaled:false,minY:-9,zoom:325,bearing:268,pitch:42}},
+  {group,id:'pelabuhanMerak',name:'Pelabuhan Merak · Terminal Sosoro',alias:['Dermaga Eksekutif Merak','Feri Merak'],kind:'transit',h:23,pad:460,draw:sosoro,view:{scaled:false,minY:-9,zoom:325,bearing:268,pitch:42}},
   {group,id:'stasiunMerak',name:'Stasiun Merak',kind:'transit',h:21,pad:15,draw:stasiun,view:{zoom:61,bearing:160,pitch:24}},
   {group,id:'masjidBanten',name:'Masjid Agung Banten',alias:['Menara Masjid Agung Banten'],kind:'culture',parts:['menaraBanten'],h:25,pad:8,draw:masjid,view:{zoom:113,bearing:64,pitch:24}},
   {group,id:'surosowan',name:'Keraton Surosowan',alias:['Benteng Diamant'],kind:'culture',h:11,pad:5,draw:keraton,view:{zoom:388,bearing:172,pitch:52}},

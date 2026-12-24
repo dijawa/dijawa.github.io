@@ -12,10 +12,10 @@ import { createAngkot, routes as trayek, ticket, people, target as setoran } fro
 import { createHeli, waterIndex, roofIndex, fly, aim } from '../src/arcade/heli.js';
 import { createMasinis, lines, legTime, stationScore, step as roll, effort, whoosh, fastLines, shortcuts, busway, busLines, hazards } from '../src/arcade/masinis.js';
 import { buildNetwork, plan, pick, exits, reached, boardable, points } from '../src/arcade/rute.js';
-import { placeOf, today, summary, arrow, mark } from '../src/arcade/harian.js';
-import { hunt, extras } from '../src/landmark-list.js';
+import { candidates, placeOf, today, summary, arrow, mark } from '../src/arcade/harian.js';
+import { areas, ordered, registered } from '../src/landmark-list.js';
 import { prepareNetwork } from '../src/transit.js';
-import { createPilot, fly as glideDown, glide, landingScore, runway, skies } from '../src/arcade/pilot.js';
+import { airports, createPilot, fly as glideDown, glide, landingScore, runway, skies } from '../src/arcade/pilot.js';
 import { seeded } from '../src/challenge.js';
 import { leftLane } from '../src/arcade/stage.js';
 
@@ -249,16 +249,27 @@ test('a bus driver honks at intruders, waits for people and stops at each shelte
   assert.ok(list.every((h,i)=>h.s<=1390&&(!i||h.s-list[i-1].s>=190)));
 });
 
+test('the runways of the pilot are those of the models',async()=>{
+  for(const [id,file,name] of [['yia','jogjasolo','yiaRunway'],['juanda','surabaya','juandaRunway']]){
+    const code=readFileSync(new URL('../src/models/wilayah/'+file+'.js',import.meta.url),'utf8');
+    const [x,z,angle,length,,,[ring]]=JSON.parse(code.match(new RegExp(name+':(\\[.*\\]\\]\\]),'))[1].replace(/([[,]-?)\./g,'$10.'));
+    const a=(ring[0]+ring[4])/2,b=(ring[1]+ring[5])/2,c=Math.cos(angle),s=Math.sin(angle),port=airports[id];
+    const far=[a+length/2,b],[px,pz]=port.point(port.to,0);
+    assert.ok(Math.hypot(x+c*far[0]+s*far[1]-px,z-s*far[0]+c*far[1]-pz)<3,id);
+  }
+});
+
 test('a pilot who follows the slope lands softly, one who dives does not',()=>{
   globalThis.document.getElementById??=()=>({});
-  for(const id of Object.keys(skies))for(const good of [true,false]){
+  for(const [id,port] of [...Object.keys(skies).map(s=>[s,'cgk']),['cerah','juanda'],['cerah','yia']])for(const good of [true,false]){
     const stage=fakeStage(),world=new THREE.Group();let result,u=-8400,v=0,last;
     stage.signs.target=()=>{};
     const game=createPilot({stage,world,sound(){},aspect:()=>1.6,dice:seeded(5)});
-    game.choose(id);
+    game.choose(port);game.choose(id);
+    assert.equal(game.option(),port==='cgk'?id:port+'-'+id);
     assert.equal(game.play(r=>{result=r;}),true);
-    const plane=world.children[0],here=()=>{
-      const c=Math.cos(.378),s=Math.sin(.378),x=plane.position.x+20060,z=plane.position.z+7310;
+    const {angle,point}=airports[port],[ox,oz]=point(0,0),plane=world.children[0],here=()=>{
+      const c=Math.cos(angle),s=Math.sin(angle),x=plane.position.x-ox,z=plane.position.z-oz;
       return {u:c*x-s*z,v:s*x+c*z,h:plane.position.y-1.55};
     };
     stage.run(260,input=>{
@@ -397,7 +408,13 @@ test('the shortest route uses the fewest rides and can be made with the buttons'
 });
 
 test('the daily place is the same for everyone and changes at midnight in Jakarta',()=>{
-  const list=[...hunt,...extras].map(([id])=>({id}));
+  // Places take part from their own day, so the place of a day never changes.
+  const places=ordered(registered().map(([id,city])=>({id,city})));
+  assert.deepEqual([1,2,3,4].map(d=>placeOf(d,candidates(d,places)).id),['katedralBdg','ciptaRasa','umnEgg1','whooshTegalluar']);
+  const later=[...places,{id:'baru',city:'bandung',since:21}];
+  for(let d=1;d<21;d++)for(const area of ['jawa',...Object.keys(areas)])assert.equal(placeOf(d,candidates(d,later,area)).id,placeOf(d,candidates(d,places,area)).id);
+  assert.equal(candidates(21,later).length,candidates(20,later).length+1);
+  const list=candidates(30,places);
   assert.equal(today(Date.UTC(2026,11,23,16,59)),1);
   assert.equal(today(Date.UTC(2026,11,23,17,0)),2);
   const cycle=list.map((_,i)=>placeOf(i+1,list).id);

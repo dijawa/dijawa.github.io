@@ -1,6 +1,24 @@
-// Places used by the hunt and the quiz. An id refers to a camera preset.
+import regional from './models/wilayah.json' with { type: 'json' };
+import { mountains, mountainView } from './regions.js';
+import register from './places.json' with { type: 'json' };
+
+// Places used by the collection, the hunt and the quiz. An id refers to a camera preset.
 // Rows without a preset carry their own view: x, z, height, bearing, pitch, y.
-export const cities={jakarta:'Jakarta',bogor:'Bogor',depok:'Depok',tangerang:'Tangerang',tangsel:'Tangerang Selatan',bekasi:'Bekasi',bandung:'Bandung',cirebon:'Cirebon'};
+export const cities={jakarta:'Jakarta',bogor:'Bogor',depok:'Depok',tangerang:'Tangerang',tangsel:'Tangerang Selatan',bekasi:'Bekasi',
+  bandung:'Bandung',cirebon:'Cirebon',banten:'Banten',sukabumi:'Sukabumi',priangan:'Priangan Timur',
+  jatengbarat:'Tegal dan Banyumas',semarang:'Semarang dan Kedu',jogjasolo:'Yogyakarta dan Solo',muria:'Muria dan Blora',karimunjawa:'Karimunjawa',
+  madiun:'Madiun dan Pacitan',surabaya:'Surabaya dan Sekitarnya',madura:'Madura',malang:'Malang dan Kediri',jember:'Bromo dan Jember',ujungtimur:'Banyuwangi dan Ijen',
+  bawean:'Bawean',kangean:'Raas dan Kangean',masalembu:'Masalembu',gunung:'Gunung'};
+// The four parts of the island that the quiz and the daily place can keep to.
+export const areas={
+  jabodetabek:{name:'Jabodetabek',cities:['jakarta','bogor','depok','tangerang','tangsel','bekasi']},
+  barat:{name:'Jawa Barat dan Banten',cities:['bandung','cirebon','banten','sukabumi','priangan']},
+  tengah:{name:'Jawa Tengah dan DIY',cities:['jatengbarat','semarang','jogjasolo','muria','karimunjawa']},
+  timur:{name:'Jawa Timur dan Madura',cities:['madiun','surabaya','madura','malang','jember','ujungtimur','bawean','kangean','masalembu']}
+};
+export const islands=['karimunjawa','bawean','kangean','masalembu'];
+export const areaName=id=>areas[id]?.name??'Seluruh Jawa';
+export const inArea=(places,id)=>areas[id]?places.filter(p=>areas[id].cities.includes(p.city)):places;
 
 export const hunt=[
   ['monas','jakarta','Monas','Tugu dengan puncak berbentuk api emas di tengah lapangan luas.',[-884,-640,340,48,25,62]],
@@ -38,7 +56,54 @@ export const hunt=[
   ['kasepuhan','cirebon','Keraton Kasepuhan','Keraton dengan teras berpagar bata merah dan pendopo beratap sirap.'],
   ['sunyaragi','cirebon','Gua Sunyaragi','Taman sari yang dibangun menyerupai gua karang.'],
   ['balaiCrb','cirebon','Balai Kota Cirebon','Gedung putih tahun 1927 dengan hiasan udang di menaranya.'],
-  ['kertajati','cirebon','Bandara Kertajati','Bandara di Majalengka dengan atap seperti ekor merak.']
+  ['kertajati','cirebon','Bandara Kertajati','Bandara di Majalengka dengan atap seperti ekor merak.'],
+  ['pelabuhanMerak','banten','Pelabuhan Merak','Ujung barat Pulau Jawa. Dari sini feri menyeberang ke Sumatra.'],
+  ['masjidBanten','banten','Masjid Agung Banten','Masjid kesultanan dengan atap tumpuk lima dan menara putih mirip mercusuar.'],
+  ['speelwijk','banten','Benteng Speelwijk','Reruntuhan benteng VOC dekat muara, tidak jauh dari keraton kesultanan.'],
+  ['situGunung','sukabumi','Jembatan Gantung Situ Gunung','Jembatan gantung panjang untuk pejalan kaki di atas hutan kaki Gunung Gede Pangrango.'],
+  ['agungRatu','sukabumi','Masjid Agung Palabuhanratu','Masjid besar di kota pantai yang lekat dengan legenda Ratu Kidul.'],
+  ['juangSmi','sukabumi','Gedung Juang ’45 Sukabumi','Gedung perjuangan di kota kecil di selatan Gunung Gede.'],
+  ['naga','priangan','Kampung Naga','Perkampungan adat di lembah sungai. Semua rumahnya beratap ijuk dan menghadap arah yang sama.'],
+  ['cangkuang','priangan','Candi Cangkuang','Bangunan batu kecil dari zaman Hindu di sebuah pulau di tengah situ, di Garut.'],
+  ['cirahong','priangan','Jembatan Cirahong','Jembatan baja tinggi: kereta lewat di atas, kendaraan lewat di bawah relnya.'],
+  ['birao','jatengbarat','Gedung Birao Tegal','Bekas kantor perusahaan kereta Belanda di kota warteg.'],
+  ['museumBatik','jatengbarat','Museum Batik Pekalongan','Gedung tua yang menyimpan ratusan kain bermotif, di kota pesisir utara.'],
+  ['teratai','jatengbarat','Menara Teratai Purwokerto','Menara pandang berpuncak bunga, di selatan Gunung Slamet.'],
+  ['lawangSewu','semarang','Lawang Sewu','Bekas kantor kereta api yang namanya berarti seribu pintu.'],
+  ['candiBorobudur','semarang','Candi Borobudur','Bangunan Buddha terbesar di dunia, bersusun dengan puluhan stupa berlubang.'],
+  ['samPooKong','semarang','Sam Poo Kong','Kelenteng merah besar yang mengenang Laksamana Cheng Ho.'],
+  ['prambanan','jogjasolo','Candi Prambanan','Tiga menara batu utama untuk Brahma, Siwa, dan Wisnu, tempat cerita Roro Jonggrang.'],
+  ['tuguJogja','jogjasolo','Tugu Yogyakarta','Tiang putih berujung emas di tengah perempatan, segaris dengan keraton dan Merapi.'],
+  ['zayedSolo','jogjasolo','Masjid Raya Sheikh Zayed','Masjid putih berkubah banyak, hadiah dari Uni Emirat Arab.'],
+  ['menaraKudus','muria','Menara Kudus','Menara masjid dari bata merah yang bentuknya seperti candi Hindu.'],
+  ['demakAgung','muria','Masjid Agung Demak','Masjid Wali Songo beratap tumpuk tiga dengan tiang dari serpihan kayu.'],
+  ['bledugKuwu','muria','Bledug Kuwu','Lumpur asin yang meletup-letup di dataran Grobogan, jauh dari laut.'],
+  ['bukitLove','karimunjawa','Bukit Love','Bukit di kepulauan utara Jepara dengan tulisan kasih sayang menghadap laut.'],
+  ['dewadaru','karimunjawa','Bandara Dewadaru','Landasan pendek di Pulau Kemujan, bernama seperti kayu keramat setempat.'],
+  ['pelabuhanKarimunjawa','karimunjawa','Pelabuhan Karimunjawa','Dermaga kapal dari Jepara di sebuah taman nasional laut.'],
+  ['pendemNgawi','madiun','Benteng Van den Bosch','Benteng Belanda di pertemuan Bengawan Solo dan Bengawan Madiun, dikelilingi tanggul.'],
+  ['sarangan','madiun','Telaga Sarangan','Danau di lereng Gunung Lawu dengan pulau kecil di tengahnya.'],
+  ['agungPonorogo','madiun','Masjid Agung Ponorogo','Masjid di sebelah alun-alun kota reog.'],
+  ['tuguPahlawan','surabaya','Tugu Pahlawan','Monumen berbentuk paku terbalik untuk pertempuran 10 November.'],
+  ['suroboyo','surabaya','Jembatan Suroboyo','Jembatan melengkung di tepi pantai Kenjeran dengan air mancur.'],
+  ['akbarSby','surabaya','Masjid Nasional Al-Akbar','Masjid besar berkubah biru kehijauan di tepi jalan tol kota.'],
+  ['suramadu','madura','Jembatan Suramadu','Jembatan laut terpanjang di Indonesia, bertali dari dua menara.'],
+  ['keratonSumenep','madura','Keraton Sumenep','Istana di ujung timur pulau garam, dengan gerbang Labang Mesem.'],
+  ['kalianget','madura','Pelabuhan Kalianget','Dermaga ujung timur Madura, dekat bekas pabrik garam tua.'],
+  ['gumul','malang','Simpang Lima Gumul','Bangunan mirip Arc de Triomphe di tengah bundaran, di Kediri.'],
+  ['makamSoekarno','malang','Makam Soekarno','Tempat peristirahatan proklamator di Blitar.'],
+  ['candiSingosari','malang','Candi Singosari','Peninggalan kerajaan Ken Arok di utara Malang.'],
+  ['poten','jember','Pura Luhur Poten','Tempat ibadah umat Hindu Tengger di tengah lautan pasir.'],
+  ['papuma','jember','Tanjung Papuma','Tanjung berpasir putih dengan batu karang tinggi di pantai selatan.'],
+  ['pltuPaiton','jember','PLTU Paiton','Pembangkit listrik besar bercerobong tinggi di tepi jalan pantura.'],
+  ['pelabuhanKetapang','ujungtimur','Pelabuhan Ketapang','Ujung timur Pulau Jawa. Dari sini feri menyeberang ke Bali.'],
+  ['gandrung','ujungtimur','Patung Gandrung','Penari raksasa di tepi pantai Selat Bali.'],
+  ['pantaiBoom','ujungtimur','Pantai Boom','Pantai bekas pelabuhan lama yang kini punya marina, di kota Banyuwangi.'],
+  ['pelabuhanBawean','bawean','Pelabuhan Bawean','Dermaga Sangkapura di pulau rusa, di utara Gresik.'],
+  ['harunThohir','bawean','Bandara Harun Thohir','Bandara kecil di pulau di tengah Laut Jawa, bernama seorang pahlawan KKO.'],
+  ['masjidSangkapura','bawean',"Masjid Jami' Sangkapura",'Masjid di depan alun-alun pulau kecil yang banyak perantaunya di Singapura.'],
+  ['batuGuluk','kangean','Pelabuhan Batu Guluk','Dermaga di pulau jauh di timur Madura, terkenal dengan ayam bekisar.'],
+  ['kilangPagerungan','kangean','Kilang Gas dan Bandara Pagerungan','Pulau kecil penghasil gas alam di timur jauh Madura.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
@@ -61,6 +126,25 @@ export const extras=[
   ['pasupati','bandung','Jembatan Pasupati'],['rayaBdg','bandung','Masjid Raya Bandung'],['whooshTegalluar','bandung','Stasiun Whoosh Tegalluar'],
   ['stasiunCrb','cirebon','Stasiun Cirebon'],['taqwa','cirebon','Masjid Raya At-Taqwa Cirebon'],['ciptaRasa','cirebon','Masjid Agung Sang Cipta Rasa'],['batCrb','cirebon','Gedung BAT Cirebon']
 ];
+
+// Every other landmark of the regions joins by itself, and so do the mountains.
+const named=new Set([...hunt,...extras].map(([id])=>id)), elsewhere={whooshHalim:'jakarta',ujung:'surabaya'};
+export const others=regional.flatMap(({id:region,landmarks})=>landmarks.filter(l=>!named.has(l.id))
+  .map(l=>[l.id,elsewhere[l.id]??region,l.name.split(' · ')[0]]));
+export const peaks=mountains.map(m=>{
+  const view=mountainView(m.id);
+  return {id:'gunung-'+m.id,city:'gunung',name:'Gunung '+m.name.split(' · ')[0],view,x:m.x,z:-m.n,reach:1600};
+});
+
+// places.json only ever grows at its end: [id, first day of the daily place].
+// So a link that says how many places there were still has the same questions,
+// and a place that is added today cannot change the daily place of today.
+export const first=90, launch=5;
+export const registered=()=>[...hunt,...extras,...others];
+export function ordered(places) {
+  const at=new Map(places.map(p=>[p.id,p]));
+  return register.flatMap(([id,since])=>at.has(id)?[{...at.get(id),since}]:[]);
+}
 
 // Join the lists with the model catalogue. A preset that no longer exists is left out.
 export function resolveLandmarks(rows,{jumps,sites},...views){
