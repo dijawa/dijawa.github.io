@@ -144,8 +144,8 @@ def overview(index):
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
     # Reaches Bandung. Phones allow textures of at most 4096 pixels.
-    width, height, cell = 3952, 3328, 48
-    x0, y0 = -68000, -127000
+    width, height, cell = 3952, 3760, 48
+    x0, y0 = -68000, -147000
     density = np.zeros((height,width), dtype=np.uint16)
     roads = Image.new("L",(width,height))
     lines = Image.new("L",(width,height),128)

@@ -125,7 +125,7 @@ export function createStage({world,explore,traffic,onEnd}){
 
   function show(next){
     game=next;paused=again=false;ready=next.controls.lever?0:3;shown='';hint=9;cells=[];
-    box.classList.remove('paused','bad');$('arcMenu').hidden=true;$('arcCount').hidden=true;$('arcDock').hidden=true;$('arcSpeed').hidden=true;
+    box.classList.remove('paused','bad');$('arcMenu').hidden=true;$('arcCount').hidden=true;$('arcDock').hidden=true;$('arcSpeed').hidden=$('arcDark').hidden=true;
     held.clear();analog={x:0,y:0};time=0;lastGoal=lastChips='';
     const {controls}=next;
     box.hidden=false;
@@ -273,6 +273,13 @@ export function createStage({world,explore,traffic,onEnd}){
         el.style.setProperty('--at',clamp((60-left)/84,0,1)*100+'%');
         el.classList.toggle('right',Math.abs(left)<=1);
       }
+    },
+    // Covers the picture for a second, as in a tunnel.
+    dark(text){
+      const el=$('arcDark');
+      el.firstElementChild.textContent=text;el.hidden=false;
+      el.style.animation='none';void el.offsetWidth;el.style.animation='';
+      el.onanimationend=()=>{el.hidden=true;};
     },
     say(text,tone='',seconds=2.6){
       const el=$('arcSay');

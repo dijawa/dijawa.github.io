@@ -10,7 +10,7 @@ import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/dr
 import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
 import { createAngkot, routes as trayek, ticket, people, target as setoran } from '../src/arcade/angkot.js';
 import { createHeli, waterIndex, roofIndex, fly, aim } from '../src/arcade/heli.js';
-import { createMasinis, lines, legTime, stationScore, step as roll, effort } from '../src/arcade/masinis.js';
+import { createMasinis, lines, legTime, stationScore, step as roll, effort, whoosh, fastLines, shortcuts } from '../src/arcade/masinis.js';
 import { buildNetwork, plan, pick, exits, reached, boardable, points } from '../src/arcade/rute.js';
 import { placeOf, today, summary, arrow, mark } from '../src/arcade/harian.js';
 import { hunt, extras } from '../src/landmark-list.js';
@@ -32,7 +32,7 @@ const somewhere=()=>{const s=graph.segments[Math.floor(random()*graph.segments.l
 // The panels and the camera replaced by plain values.
 function fakeStage(){
   const said=[],stage={time:0,playing:false,said,signs:{target(){},path(){},clear(){}},notch(n){stage.lever=n;},
-    hud:{goal(a,b){stage.goal=a+' · '+b;},meter(){},speed(v,limit){stage.speed=v;stage.limit=limit;},dock(){},stats(rows){stage.chips=rows.map(r=>r.slice(0,2).join(' '));},say(text){said.push(text);}},
+    hud:{goal(a,b){stage.goal=a+' · '+b;},meter(){},speed(v,limit){stage.speed=v;stage.limit=limit;},dock(){},dark(text){said.push(text);},stats(rows){stage.chips=rows.map(r=>r.slice(0,2).join(' '));},say(text){said.push(text);}},
     show(game){stage.game=game;stage.playing=true;},stop(){if(stage.playing){stage.playing=false;stage.game.end();}}};
   const view={eye:new THREE.Vector3(),forward:new THREE.Vector3(),far:0,fov:0};
   stage.run=(seconds,pilot,until)=>{
@@ -186,6 +186,34 @@ test('every line can be driven to its last station',()=>{
     assert.equal(transit.guest,null);
   }
   assert.ok(legTime(1900)>110&&legTime(1900)<160);
+});
+
+test('Whoosh reaches full speed, skips the long way and stops at its platforms',()=>{
+  const t={speed:0,accel:0};let d=0,s=0;
+  while(t.speed<96&&s<120){roll(t,4,1/30,whoosh);d+=t.moved;s+=1/30;}
+  assert.ok(s>45&&s<75&&d<3600,s+' '+d);
+  for(const id of Object.keys(fastLines)){
+    const stage=fakeStage(),transit={data:network};let result;
+    const game=createMasinis({stage,graph,transit,sound(){},scale:()=>1,aspect:()=>1.6},whoosh);
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true,id);
+    const run=transit.guest;let top=0;
+    stage.run(900,()=>{
+      const text=stage.goal?.match(/Sisa ([\d,]+) (m|km)/);
+      if(!text)return;
+      const left=+text[1].replace(',','.')*(text[2]==='km'?1000:1),v=run.speed/3.6,zone=stage.limit===100?26:96;
+      const want=Math.min(zone,left<520?Math.max(.6,Math.sqrt(2*.8*Math.max(0,left-.3))):Math.sqrt(26*26+2*1*(left-520)));
+      top=Math.max(top,run.speed);
+      stage.lever=left<.35?-2:v>want+1?-4:v>want+.2?-2:v>want-.5?0:left<8?1:4;
+    });
+    assert.ok(result,id);
+    assert.ok(top>325&&top<356,'top '+top);
+    assert.equal(result.rows.length,fastLines[id].stops.length-1);
+    assert.ok(result.score>=200&&stage.time<560,id+' '+stage.time+' '+result.score+' '+JSON.stringify(result.rows));
+  }
+  const route=network.routes.find(r=>r.mode==='whoosh'),path=route.paths[0],at=path.calls.map(c=>c[1]);
+  assert.equal(shortcuts(route,path,at[0],at[1]).length,2);
+  assert.equal(shortcuts(route,path,at[2],at[3]).length,1);
 });
 
 test('the crowd of an angkot always rides a while and leaves before the end',()=>{

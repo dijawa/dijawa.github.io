@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=37457e71c7">
+<link rel="modulepreload" href="./app.js?v=71aabe9b75">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -604,6 +604,8 @@
   #arcHelp{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-bottom:6px;font-size:13px;color:var(--muted)}#arcHelp span{display:flex;align-items:center;gap:8px}
   #arcade kbd{flex:none;min-width:16px;padding:2px 7px;border-radius:7px;background:#fff;border:1px solid var(--edge);border-bottom-width:2px;color:var(--text);font:650 12px/1.4 "Segoe UI",system-ui,sans-serif;text-align:center;white-space:nowrap}
   #arcMap{position:absolute;right:18px;top:max(16px,env(safe-area-inset-top));width:190px;height:190px;border-radius:50%;border:4px solid var(--panel);box-shadow:var(--panel-shadow);background:#e8eee6}
+  #arcDark{position:absolute;inset:0;display:grid;place-items:center;background:#06090b;color:#fff;font-size:20px;text-align:center;padding:24px;animation:dark 2s linear both}
+  @keyframes dark{0%,100%{opacity:0}18%,75%{opacity:1}}
   #arcSay{position:absolute;left:50%;top:26%;transform:translateX(-50%);margin:0;padding:11px 18px;border-radius:14px;max-width:min(430px,calc(100*var(--vw) - 40px));box-sizing:border-box;text-align:center;
     background:var(--deep);color:#fff;font-size:16px;font-weight:650;box-shadow:var(--panel-shadow);width:max-content;animation:rise .22s}
   #arcSay[data-tone=good]{background:var(--lime);color:var(--deep)}#arcSay[data-tone=bad]{background:#b0341a}
@@ -895,6 +897,7 @@
     <button id="playHarian" data-icon="harian" style="--hue:#b57600"><span>Tantangan Harian<small>Satu misteri tiap hari</small></span></button>
     <button id="playOjol" data-icon="moto" style="--hue:#0f8a40"><span>Ojol Ngebut<small>Antar sebelum telat</small></span></button>
     <button id="playMasinis" data-icon="train" style="--hue:#c5361f"><span>Masinis KRL<small>Berhenti pas di peron</small></span></button>
+    <button id="playWhoosh" data-icon="bullet" style="--hue:#af1430"><span>Masinis Whoosh<small>350 km/jam ke Bandung</small></span></button>
     <button id="playAngkot" data-icon="angkot" style="--hue:#2379b5"><span>Sopir Angkot<small>Cari penumpang, kejar setoran</small></span></button>
     <button id="playHeli" data-icon="heli" style="--hue:#d0600f"><span>Heli Pemadam<small>Padamkan kebakaran kota</small></span></button>
     <button id="playRute" data-icon="rute" style="--hue:#6a4fb3"><span>Susun Rute<small>A ke B, sedikit pindah</small></span></button>
@@ -944,7 +947,7 @@
     <div id="arcHead"><strong id="arcTitle"></strong><span id="arcNote"></span></div><button id="arcStop" title="Jeda"></button>
     <div id="arcMeter" hidden><b></b></div><div id="arcStats"></div></div>
   <canvas id="arcMap" width="380" height="380" aria-hidden="true"></canvas>
-  <p id="arcSay" role="status" hidden></p><b id="arcCount" hidden></b>
+  <p id="arcSay" role="status" hidden></p><b id="arcCount" hidden></b><div id="arcDark" hidden><b></b></div>
   <div id="arcDock" hidden aria-hidden="true"><i></i><b></b></div>
   <div id="arcSpeed" hidden><b>0</b><small>km/jam</small><span></span></div>
   <div id="arcStick" aria-hidden="true"><b></b></div><div id="arcPads"></div><p id="arcKeys"></p>
@@ -1161,7 +1164,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=37457e71c7');
+    const app = await import('./app.js?v=71aabe9b75');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
