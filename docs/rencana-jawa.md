@@ -15,7 +15,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
 - [x] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
 - [x] [8. Muria dan Blora](#fase-8-muria-dan-blora) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
-- [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan)
+- [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan) — [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55)
 - [ ] [10. Surabaya](#fase-10-surabaya)
 - [ ] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
 - [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
