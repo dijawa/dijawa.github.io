@@ -97,10 +97,10 @@
   #live:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
   #live.on{background:#d8efdc;color:#116344}
   #live.on:before{background:#119a64}
-  #body{gap:2px;margin-left:5px;padding-left:12px;position:relative}
+  #body{gap:4px;margin-left:5px;padding-left:12px;position:relative}
   #body:before{position:absolute;content:"";height:34px;left:0;width:1px;background:var(--rule)}
-  #body button{height:52px;min-width:60px;flex-direction:column;font-size:12px;font-weight:600;gap:4px;padding:0 9px;border-radius:13px}
-  #body button svg{width:21px;height:21px}
+  #body button{height:46px;min-width:50px;flex-direction:column;font-size:11px;font-weight:600;gap:4px;padding:0 6px;border-radius:12px}
+  #body button svg{width:18px;height:18px}
   #ui #body button[aria-expanded=true]{background:var(--text);color:var(--lime)}
   #collapse{width:30px;height:40px;flex:none;color:var(--muted);border-radius:11px}
   #collapse svg{width:16px}
@@ -301,7 +301,7 @@
     #cameraTools{right:14px}
     #ui{left:calc(50% + 40px)}
     .timeline{width:112px}
-    #body button{min-width:54px;padding:0 7px}
+    #body button{min-width:46px;padding:0 4px}
     #body{padding-left:8px;margin-left:0}
   }
   @media(max-width:1420px){
@@ -313,9 +313,9 @@
     .transport{padding-right:38px;gap:10px}
     .timeline{flex:1;min-width:0}
     #collapse{position:absolute;right:10px;top:16px}
-    #body{border-top:1px solid var(--rule);margin-top:9px;padding:6px 0 0;gap:0}
+    #body{border-top:1px solid var(--rule);margin-top:9px;padding:6px 0 0;gap:4px}
     #body:before{display:none}
-    #body button{flex:1;min-width:0;padding:0 2px;height:48px}
+    #body button{flex:1;min-width:0;padding:0;height:44px}
     .sheet{left:0;width:100%;max-height:calc(100*var(--dvh) - 252px)}
     /* Rute yang dipilih sudah tertulis di panel, jadi labelnya tidak perlu mengintip di belakangnya. */
     body:has(#transitSheet:not([hidden])) #exitTransit{visibility:hidden}
@@ -344,7 +344,7 @@
     .transport{gap:7px;padding-right:33px}#play{width:38px;height:38px}
     #clock{font-size:18px}.time-display{width:48px}#live{min-width:46px}
     .timeline div{font-size:9px}.timeline div span:nth-child(even){display:none}
-    #body button{font-size:11px}#collapse{top:12px}#ui.min #collapse{top:10px}
+    #body button{font-size:10.5px}#collapse{top:12px}#ui.min #collapse{top:10px}
   }
   @media(max-height:530px){
     #mapbox.expanded{bottom:50%;left:50%;transform:translate(-50%,50%);z-index:5;--diameter:min(240px,calc(100*var(--dvh)) - 80px)}
