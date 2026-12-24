@@ -1,3 +1,4 @@
+import { groundShader } from '../relief.js';
 import * as THREE from 'three';
 import { CLIP_WALK, CLIP_JOG, UPPER_HAIL_WAVE, UPPER_CHAT, UPPER_PHONE, UPPER_CARRY_TRAY, UPPER_WORK_GUARD,
   PROFILE_RESIDENT, PROFILE_CHILD, PROFILE_ELDER, PROFILE_CONSTRUCTION, PROFILE_SATPAM, deterministicSeedHash as random } from './human-rig-bat.js';
@@ -463,7 +464,7 @@ export function live(site,group,people){
   const mix=(i,j)=>random(i.key,111)-random(j.key,111);
   puffs.forEach((p,i)=>{p.key=i;});puffs.sort(mix);
   const uniforms={...shared};
-  sprites('Lidah api',tongues,[['aPos',3],['aSeed',4],['aLife',4]],new THREE.ShaderMaterial({...blend,uniforms,
+  sprites('Lidah api',tongues,[['aPos',3],['aSeed',4],['aLife',4]],groundShader({...blend,uniforms,
     vertexShader:LIFE+`
 attribute vec3 aPos;attribute vec4 aSeed,aLife;varying vec2 vUv;varying vec3 vHeat;
 void main(){
@@ -506,7 +507,7 @@ void main(){
   }`+SCREEN+'}'}),7);
 
   // --- smoke. The strength belongs to the second a puff left the roof.
-  const smokeRows=[['aPos',3],['aSeed',4],['aLife',4]],smoke=new THREE.ShaderMaterial({...blend,uniforms,
+  const smokeRows=[['aPos',3],['aSeed',4],['aLife',4]],smoke=groundShader({...blend,uniforms,
     vertexShader:LIFE+`
 attribute vec3 aPos;attribute vec4 aSeed,aLife;varying vec2 vUv;varying vec4 vPuff;varying vec3 vTone;varying vec3 vEye;varying vec4 vSheet;varying vec2 vProj;
 void main(){
@@ -570,7 +571,7 @@ void main(){
   coreMesh.name='Inti asap';coreMesh.frustumCulled=false;coreMesh.renderOrder=11;own.add(coreMesh);
 
   // --- embers
-  const emberMesh=sprites('Bara',sparks,[['aPos',3],['aSeed',3],['aLife',4]],new THREE.ShaderMaterial({...blend,uniforms,
+  const emberMesh=sprites('Bara',sparks,[['aPos',3],['aSeed',3],['aLife',4]],groundShader({...blend,uniforms,
     vertexShader:LIFE+`
 attribute vec3 aPos,aSeed;attribute vec4 aLife;varying vec2 vUv;varying float vHot;
 void main(){
@@ -658,7 +659,7 @@ void main(){
     lit(p,s,t,n);lit(p,t,r,n);
   }
   const lightGeo=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lightPos,3)).setAttribute('normal',new THREE.Float32BufferAttribute(lightNrm,3));
-  const lightMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
+  const lightMat=groundShader({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
     uniforms:{...shared,uFire},
     vertexShader:'varying vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:NOISE+`uniform vec4 uFire[${fires.length}];uniform float uNight,uTime;varying vec3 vP,vN;
@@ -708,7 +709,7 @@ void main(){
     if(!bucket)for(let s=0;s<14;s++)drops.push([s/14,1/14,i,0,...j.slice(0,3),j[9],...j.slice(3,6),j[10],...j.slice(6,9),j[11]]);
     for(let s=0;s<n;s++)drops.push([random(i*300+s,101),random(i*300+s,102),i,bucket?2:1,...j.slice(0,3),j[9],...j.slice(3,6),j[10],...j.slice(6,9),j[11]]);
   }
-  const waterMesh=sprites('Semprotan air',drops,[['aDrop',4],['aFrom',4],['aAim',4],['aNext',4]],new THREE.ShaderMaterial({...blend,uniforms,
+  const waterMesh=sprites('Semprotan air',drops,[['aDrop',4],['aFrom',4],['aAim',4],['aNext',4]],groundShader({...blend,uniforms,
     vertexShader:LIFE+`
 attribute vec4 aDrop,aFrom,aAim,aNext;varying vec2 vUv;varying vec4 vLook;
 vec3 path(float q,float t){
@@ -753,7 +754,7 @@ void main(){
   gl_FragColor=vec4(c*a,a*.8);`+SCREEN+'}'}),6);
 
   // --- rotating beacons and the screens of the phones
-  const halo=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  const halo=groundShader({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:`varying vec2 vUv;varying vec3 vC;void main(){vUv=uv;vC=instanceColor;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*length(instanceMatrix[0].xyz);c.z+=.5;gl_Position=projectionMatrix*c;}`,
     fragmentShader:'varying vec2 vUv;varying vec3 vC;void main(){float d=max(0.,1.-length(vUv-.5)*2.);gl_FragColor=vec4(vC*(d*d*.8+pow(d,9.)*2.),1.);'+SCREEN+'}'});
   const watchers=people.filter(p=>p.phone),lamps=new THREE.InstancedMesh(quad,halo,fleet.length*2+watchers.length);

@@ -1,3 +1,4 @@
+import { levelRay, projectOn } from './relief.js';
 import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { inSceneMetres, place } from './origin.js';
@@ -160,12 +161,14 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     // Instances are repacked as the camera moves. Drop their stale bounds.
     for(const o of [...solid,...trees])if(o.isInstancedMesh)o.boundingSphere=o.boundingBox=null;
     inSceneMetres();
+    // From here on everything counts from level ground.
+    const ground=levelRay(ray.ray);
     const wall=ray.intersectObjects(solid,true)[0];
     const tree=ray.intersectObjects(trees,false)[0];
     const eye=active.getWorldPosition(new THREE.Vector3());
     const project=p=>{
       const distance=p.distanceTo(eye);
-      p.project(active);
+      projectOn(p,active);
       return Math.abs(p.z)>1?null:{x:(p.x+1)*w/2,y:(1-p.y)*h/2,distance};
     };
     let mover=null;
@@ -173,7 +176,6 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
       const moving=world.children.filter(o=>o.isInstancedMesh&&(crowd.has(o.name)||traffic.names.has(o.name)||o.name==='kereta'));
       mover=pickMover(moving,project,px,py,h/height,matchMedia('(pointer: coarse)').matches?17:10,(wall?.distance??Infinity)+5);
     }
-    const ground=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
     const focus=mover?new THREE.Vector3(mover.x,mover.y+1,mover.z):
       [wall,tree].filter(Boolean).sort((a,b)=>a.distance-b.distance)[0]?.point??ground;
     // Objects placed by the user come first, then the ground they stand on.
@@ -253,7 +255,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
       talk.left-=dt;
       const p=talk.follow?.()??point.set(talk.at.x,talk.at.y,talk.at.z);
       p.y+=talk.at.lift;
-      p.project(active);
+      projectOn(p,active);
       if(talk.left<=0||Math.abs(p.z)>1){
         talk=null;
         bubble.hidden=true;

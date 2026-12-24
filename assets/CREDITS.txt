@@ -11,7 +11,7 @@ Bus frequencies and stop times from the static TransJakarta GTFS feed. Positions
 Jabodetabek buildings, transport, waterways and places adapted from © OpenStreetMap contributors (ODbL), via OpenFreeMap and OpenMapTiles. https://www.openstreetmap.org/copyright https://openfreemap.org/ https://openmaptiles.org/
 Regional boundaries adapted and simplified from geoBoundaries gbOpen IDN ADM2 (2020), BPS - Statistics Indonesia, World Food Programme and OCHA ROAP. https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/ CC BY 3.0 IGO https://creativecommons.org/licenses/by/3.0/igo/
 Java outline of the app icon from Natural Earth 1:10m (public domain), https://www.naturalearthdata.com/
-Relief gunung di Jawa, Karimunjawa dan Bawean, diolah dan disampel ulang pada kisi 90 m.
+Ketinggian tanah seluruh peta pada kisi 256 m, dan relief gunung di Jawa, Karimunjawa dan Bawean pada kisi 90 m, diolah dan disampel ulang.
 produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 Organisasi yang bertanggung jawab atas program Copernicus berdasarkan hukum atau pelimpahan wewenang tidak menanggung tanggung jawab atas penggunaan Copernicus WorldDEM-30.
 Penggunaan dan distribusi ulang data ini tunduk pada ketentuan lisensi Copernicus WorldDEM-30, termasuk Pasal 6. https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf

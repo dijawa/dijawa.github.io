@@ -1,3 +1,4 @@
+import { levelRay } from './relief.js';
 import { label } from './icons.js';
 import * as THREE from 'three';
 import { airliner, identify, liveries } from './models/airliners.js';
@@ -199,6 +200,7 @@ export function airport(world,canvas,state,track){
     if(!down||!camera||panel.hidden||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera);
+    levelRay(ray.ray);
     let closest=Infinity,id;
     for(const [key,{mesh}] of active){
       const hit=ray.intersectObject(mesh,true)[0];

@@ -1,3 +1,4 @@
+import { liftAt } from './relief.js';
 import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { clockText, serviceName } from './timetable.js';
@@ -165,7 +166,7 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
           if(!category && view.height>40000 && !regionalNames.has(r.name))continue;
           if(view.height<=40000 && r.name==='Jakarta')continue;
         }
-        point.set(r.x,r.y * (r.stop ? 1 : view.scale),r.z).applyMatrix4(view.previous);
+        point.set(r.x,r.y * (r.stop ? 1 : view.scale)+liftAt(r.x,r.z),r.z).applyMatrix4(view.previous);
         if (Math.abs(point.z)>1 || Math.abs(point.x)>1 || Math.abs(point.y)>1) continue;
         const x = (point.x+1)*w/2, y = (1-point.y)*h/2;
         r.width ??= Math.min(202,Math.ceil(measure.measureText(r.name).width)+30);

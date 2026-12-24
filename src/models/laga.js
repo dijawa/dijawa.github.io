@@ -1,3 +1,4 @@
+import { groundShader } from '../relief.js';
 import * as THREE from 'three';
 import { builder } from './venues.js';
 import { G } from '../shaders.js';
@@ -263,7 +264,7 @@ const ending=`
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 `;
-const shader=(vertexShader,fragmentShader,extra={})=>new THREE.ShaderMaterial({uniforms:{...uniforms,...extra.uniforms},
+const shader=(vertexShader,fragmentShader,extra={})=>groundShader({uniforms:{...uniforms,...extra.uniforms},
   vertexShader:common+vertexShader,fragmentShader:common+fragmentShader.replace('//END',ending),
   ...Object.fromEntries(Object.entries(extra).filter(([k])=>k!=='uniforms'))});
 

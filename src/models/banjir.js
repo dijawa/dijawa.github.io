@@ -1,3 +1,4 @@
+import { groundShader } from '../relief.js';
 import * as THREE from 'three';
 import { G } from '../shaders.js';
 import { NOISE } from '../materials/architecture.js';
@@ -843,7 +844,7 @@ function spray(){
   geo.instanceCount=n;
   geo.setAttribute('aFrom',new THREE.InstancedBufferAttribute(from,3));geo.setAttribute('aSpeed',new THREE.InstancedBufferAttribute(speed,3));geo.setAttribute('aMeta',new THREE.InstancedBufferAttribute(meta,4));
   const own={uClock:{value:0},uPump:{value:1},uPlay:{value:1},uNight:G.uNight,uSunAmt:G.uSunAmt};
-  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:own,vertexShader:`
+  const material=groundShader({transparent:true,depthWrite:false,uniforms:own,vertexShader:`
     attribute vec3 aFrom,aSpeed;attribute vec4 aMeta;uniform float uClock,uPump,uPlay;varying vec2 vUvw;varying float vA,vKind;
     void main(){
       float u=fract(uClock/aMeta.z+aMeta.y),s=u*aMeta.z;vKind=aMeta.x;

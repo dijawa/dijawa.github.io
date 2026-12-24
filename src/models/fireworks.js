@@ -1,3 +1,4 @@
+import { groundShader } from '../relief.js';
 import * as THREE from 'three';
 import { deterministicSeedHash as random } from './human-rig-bat.js';
 
@@ -73,7 +74,7 @@ void main(){
 
 // Colored light on the plaza under the bursts.
 function glowDisc(){
-  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  const material=groundShader({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     uniforms:{uColor:{value:new THREE.Color()}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec2 vUv;uniform vec3 uColor;void main(){float f=max(0.,1.-length(vUv));gl_FragColor=vec4(uColor*f*f,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
@@ -103,7 +104,7 @@ export function createFireworks(){
   const kinds=Array.from({length:SLOTS},()=>new THREE.Vector4());
   const inner=Array.from({length:SLOTS},()=>new THREE.Color()),outer=Array.from({length:SLOTS},()=>new THREE.Color());
   // Stars write depth, so the miniature blur keeps them as sharp as the monument.
-  const material=new THREE.ShaderMaterial({vertexShader,fragmentShader,transparent:true,blending:THREE.AdditiveBlending,
+  const material=groundShader({vertexShader,fragmentShader,transparent:true,blending:THREE.AdditiveBlending,
     uniforms:{uTime:{value:0},uPixels:{value:400},uShell:{value:shells},uKind:{value:kinds},uInner:{value:inner},uOuter:{value:outer}}});
   const points=new THREE.Points(geometry,material);
   points.frustumCulled=false;

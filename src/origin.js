@@ -6,34 +6,6 @@ import * as THREE from 'three';
 const NEAR=230000, STEP=131072;
 export const home=v=>Math.abs(v)<NEAR?0:Math.floor(v/STEP+.5)*STEP;
 
-// Cut an outline of x and north pairs where the origin changes, so that every
-// part of it can lie near its own.
-const edges=[];
-for(let v=-10;v<10;v++)edges.push((v+.5)*STEP);
-const borders=[-NEAR,NEAR,...edges.filter(v=>Math.abs(v)>NEAR)].sort((a,b)=>a-b);
-export function cutRing(ring) {
-  let parts=[ring];
-  for(const axis of [0,1])for(const at of borders)parts=parts.flatMap(r=>{
-    let low=false,high=false;
-    for(let i=axis;i<r.length;i+=2)if(r[i]<at)low=true;else if(r[i]>at)high=true;
-    return low&&high ? [half(r,axis,at,-1),half(r,axis,at,1)] : [r];
-  });
-  return parts;
-}
-function half(ring,axis,at,side) {
-  const out=[],n=ring.length;
-  for(let i=0;i<n;i+=2){
-    const j=(i+2)%n,a=(ring[i+axis]-at)*side,b=(ring[j+axis]-at)*side;
-    if(a>=0)out.push(ring[i],ring[i+1]);
-    if(a>0&&b<0||a<0&&b>0){
-      const t=a/(a-b),p=[ring[i]+(ring[j]-ring[i])*t,ring[i+1]+(ring[j+1]-ring[i+1])*t];
-      p[axis]=at;
-      out.push(...p);
-    }
-  }
-  return out;
-}
-
 // The origin of the current picture, for the shaders.
 export const shift={value:new THREE.Vector2()};
 
