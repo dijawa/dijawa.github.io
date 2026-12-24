@@ -224,9 +224,26 @@ export function siteCatalog(network){
 }
 
 // Dedicated models in the city centre, where buildings come from the core map.
+// Every tree and building asks, so the sites are sorted into squares of 256 m.
+let squares;
+const square=(i,j)=>i*4096+j;
+function centralSquares(){
+  const map=new Map();
+  for(const s of districts)if(s.core){
+    const r=Math.hypot(s.w,s.d);
+    for(let i=Math.floor((s.x-r)/256);i<=Math.floor((s.x+r)/256);i++)
+      for(let j=Math.floor((s.z-r)/256);j<=Math.floor((s.z+r)/256);j++){
+        const key=square(i,j);
+        if(map.has(key))map.get(key).push(s);else map.set(key,[s]);
+      }
+  }
+  return map;
+}
 export function coreSite(x,z,h=0){
-  return districts.some(s=>{
-    if(!s.core||!s.clear&&h>s.h+5)return false;
+  squares??=centralSquares();
+  const near=squares.get(square(Math.floor(x/256),Math.floor(z/256)));
+  return !!near&&near.some(s=>{
+    if(!s.clear&&h>s.h+5)return false;
     const dx=x-s.x,dz=z-s.z,c=Math.cos(s.angle),r=Math.sin(s.angle);
     const u=dx*c-dz*r,v=dx*r+dz*c;
     return Math.abs(u)<s.w&&Math.abs(v)<s.d&&(!s.mask||s.mask(u,v));

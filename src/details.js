@@ -427,10 +427,7 @@ export async function cityDetails(parent, at, refresh) {
     }
   };
   // Something in view is still on its way. Failed tiles don't count.
-  // With a place, only the buildings within the radius around it count.
-  update.busy=(at,radius)=>at?queue.some(({tile,part})=>part.k!=='d'&&part.visible&&!part.mesh&&performance.now()>=part.retry&&
-      Math.max(Math.abs(tile.center.x-at.x),Math.abs(tile.center.z-at.z))<SIZE/2+radius):
-    pending>0||queue.some(({part})=>part.visible&&!part.mesh&&performance.now()>=part.retry);
+  update.busy=()=>pending>0||queue.some(({part})=>part.visible&&!part.mesh&&performance.now()>=part.retry);
   return update;
 }
 
