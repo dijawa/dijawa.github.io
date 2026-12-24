@@ -16,7 +16,7 @@ export function depthAt(x,z,water){
   return .36*water*depth;
 }
 export const floodShader=basins.map(([,x,z,r])=>
-  'depth=max(depth,1.-smoothstep('+ (r*.32).toFixed(2)+','+r.toFixed(2)+',distance(position.xz,vec2('+x.toFixed(2)+','+z.toFixed(2)+'))));').join('\n');
+  'depth=max(depth,1.-smoothstep('+ (r*.32).toFixed(2)+','+r.toFixed(2)+',distance(position.xz+vHome.xy,vec2('+x.toFixed(2)+','+z.toFixed(2)+'))));').join('\n');
 
 export function runoff(previous,storm,dt){
   return THREE.MathUtils.clamp(previous+dt*(storm?1/12:-1/25),0,1);

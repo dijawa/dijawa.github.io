@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gbkLanes } from './gbk.js';
 import { spatialIndex } from './places.js';
+import { roaming } from './origin.js';
 import { commitInstances } from './viewport.js';
 import { umbrellas } from './street-props.js';
 import { G } from './shaders.js';
@@ -82,12 +83,12 @@ export function makePeople(world,limit=capacity,geo=createMesoHumanGeometry()) {
     geo.setAttribute(name,attr.setUsage(THREE.DynamicDrawUsage));
     return attr;
   });
-  const people = new THREE.InstancedMesh(geo,sharedMaterial,limit);
+  const people = roaming(new THREE.InstancedMesh(geo,sharedMaterial,limit));
   people.name = 'Pejalan kaki';
   people.receiveShadow = true;
   people.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const {mesh:shadows} = createPedContactShadowResources(limit);
-  shadows.layers.set(0);
+  roaming(shadows).layers.set(0);
   world.add(people,shadows);
   return {people,shadows,attrs};
 }

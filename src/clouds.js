@@ -66,11 +66,12 @@ export function cloudLayer(lighting){
   const material=new THREE.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,
     vertexShader:/* glsl */`
+      uniform vec2 uShift;
       varying vec2 vCloudUV;
       varying vec4 vClip;
       void main(){
         vec4 world=modelMatrix*vec4(position,1.);
-        vCloudUV=world.xz/2400.;
+        vCloudUV=(world.xz+uShift)/2400.;
         gl_Position=vClip=projectionMatrix*viewMatrix*world;
       }`,
     fragmentShader:/* glsl */`

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { settle } from './origin.js';
 
 // Sambung sebelum pembagian viewport agar perbatasan petak bukan ujung jalan.
 // Kunci setengah meter mengikuti ketelitian data pusat dan regional.
@@ -263,6 +264,7 @@ export function ribbonGeometry(lines,height,kind) {
     });
   }
   const g=new THREE.BufferGeometry();
+  g.userData.home=settle(pos);
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   if(kind!=='minor') g.setAttribute('aRd',new THREE.Float32BufferAttribute(rd,3));
   if(marked) g.setAttribute('aPaint',new THREE.Uint8BufferAttribute(paint,1,true));

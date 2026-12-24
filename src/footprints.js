@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { settle } from './origin.js';
 
 // Rings hold world x and z pairs.
 export function inRing(r,x,z){
@@ -89,6 +90,7 @@ export function outlineGeometry(ring,h){
     }
   });
   const geo=new THREE.BufferGeometry();
+  geo.userData.home=settle(pos);
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(alpha,4));
   geo.setIndex(index);

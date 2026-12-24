@@ -6,6 +6,7 @@ import { streetLanes, distances, steer } from './lanes.js';
 import { roadWidths } from './jakpus.js';
 import { connect, integrateDecks, remaining } from './traffic-routes.js';
 import { arrive, drive, driver, position as steerVehicle, vehicleDetails } from './driving.js';
+import { home, roaming } from './origin.js';
 import { mapBounds, commitInstances } from './viewport.js';
 import { createFleet, roadModel } from './models/fleet.js';
 import { deckHeight, roadLevel } from './flyovers.js';
@@ -105,7 +106,7 @@ function simpleVehicle(moto) {
   const box=(l,h,w,y)=>new THREE.BoxGeometry(l,h,w).translate(0,y,0);
   const parts=moto ? [box(2,.8,.65,.54),box(.65,1,.55,1.28)] :
     [box(4.6,1.05,1.95,.73),box(2.7,.67,1.75,1.52)];
-  const mesh=new THREE.InstancedMesh(mergeGeometries(parts),new THREE.MeshLambertMaterial(),capacity);
+  const mesh=roaming(new THREE.InstancedMesh(mergeGeometries(parts),new THREE.MeshLambertMaterial(),capacity));
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.count=0;
   return mesh;
@@ -463,10 +464,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         // Bags on the roof of every third family car during the exodus.
         if(kind===1 && id%3===0 && vehicle.l<3 && view.height<300 && activity)
           activity.actors.box(x,y+(type==='mpv'||type==='suv'?1.98:1.7),z,Math.atan2(un*dir,ux*dir),1.45,.4,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45,0x8a8f94][(id>>>6)%4]);
+        if(!hk)points.position.set(home(x),0,home(z));
         if(!slow && head.opacity>0 && (!moto || id%2)) {
           const d=dir*(moto ? 1 : bajaj ? 1.4 : 2.32)/Math.sqrt(1+slope*slope);
-          hp[hk++]=x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-un*d;
-          hp[hk++]=x-ux*d;hp[hk++]=y+.8-slope*d;hp[hk++]=z+un*d;
+          hp[hk++]=x-points.position.x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-points.position.z-un*d;
+          hp[hk++]=x-points.position.x-ux*d;hp[hk++]=y+.8-slope*d;hp[hk++]=z-points.position.z+un*d;
         }
         if(++count>=limit)break outer;
       }

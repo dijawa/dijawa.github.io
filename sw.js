@@ -2,7 +2,7 @@
 // once; the copies here are used when it is gone or slower than five seconds.
 // tools/version-app.mjs fills in the next three lines on every build. Every region
 // of the map has a version and copies of its own, 'umum' is all that they share.
-const VERSION='41524c456a',APP='./app.js?v=652483ac55';
+const VERSION='c92dae386f',APP='./app.js?v=a9ddf0ef26';
 const MAPS={"umum":"0a86a0fac0","jabodetabek":"d9686f45ad","bandung":"90dfe629bd","cirebon":"c1ccf1bd4e","java":"39470ec165"},PREFIXES=[["data/java.","java"],["assets/metro/metro-bd","bandung"],["assets/metro/metro-cb","cirebon"],["data/metro-cirebon.","cirebon"],["assets/metro/","jabodetabek"],["assets/landmarks/","jabodetabek"]];
 const DATA="./";
 const SHELL='dijawa-shell-'+VERSION,FILES='dijawa-files-'+MAPS.umum;

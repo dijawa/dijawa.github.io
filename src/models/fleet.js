@@ -1,3 +1,4 @@
+import { roaming } from '../origin.js';
 import { commitInstances } from '../viewport.js';
 import * as THREE from 'three';
 import { buildVehicleGeometries } from './traffic-models.js';
@@ -46,7 +47,7 @@ export function createFleet(parent) {
       const id = v.type==='bus' ? buses[v.i%buses.length] : v.type;
       let mesh = meshes.get(id);
       if(!mesh){
-        mesh = new THREE.InstancedMesh(models[id],material,limit);
+        mesh = roaming(new THREE.InstancedMesh(models[id],material,limit));
         mesh.name=id;
         mesh.count=0;
         mesh.frustumCulled=false;

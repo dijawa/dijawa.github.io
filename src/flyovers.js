@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roadMaterial } from './shaders.js';
+import { place, settle } from './origin.js';
 import { motorwayEdges } from './models/utilities.js';
 import { dataUrl } from './data-base.js';
 
@@ -113,6 +114,7 @@ export function deckGeometry(paths,scale=1,detail=true) {
     }
   }
   const geometry=new THREE.BufferGeometry();
+  geometry.userData.home=settle(pos);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geometry.setAttribute('aRd',new THREE.Float32BufferAttribute(rd,3));
   geometry.setIndex(idx);
@@ -192,6 +194,7 @@ function cutGeometry(paths) {
   }
   if(!idx.length)return null;
   const geometry=new THREE.BufferGeometry();
+  geometry.userData.home=settle(pos);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geometry.setIndex(idx);
   return geometry;
@@ -213,12 +216,14 @@ export function addFlyovers(world,view,paths) {
   if(divided.length)view.batch(world,divided,p=>bounds(p).expandByScalar(9),motorwayEdges,
     {level:v=>v.height<(v.eco?430:1050)?1:0},780);
   view.batch(world,paths,bounds,(rows,mode)=>{
-    const mesh=new THREE.Mesh(deckGeometry(rows,Math.abs(mode),mode>0),asphalt);
+    const deck=deckGeometry(rows,Math.abs(mode),mode>0),mesh=place(new THREE.Mesh(deck,asphalt),deck.userData.home);
     mesh.castShadow=mesh.receiveShadow=true;
     const cut=cutGeometry(rows);
     if(cut) {
-      const mask=new THREE.Mesh(cut,opening);
+      const mask=place(new THREE.Mesh(cut,opening),cut.userData.home);
       mask.renderOrder=-10;
+      // The mask counts from the deck. Both start in the same place or at the next origin.
+      mask.position.sub(mesh.position);
       mesh.add(mask);
     }
     return mesh;

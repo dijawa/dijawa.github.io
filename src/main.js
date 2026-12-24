@@ -4,6 +4,7 @@
 import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
+import { cutRing, drawNearby, home, originMoved, place, settle } from './origin.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
@@ -103,6 +104,7 @@ function flatGeometry(polys, y) {
     }
   }
   const g = new THREE.BufferGeometry();
+  g.userData.home = settle(pos);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
   g.setIndex(idx);
@@ -516,7 +518,7 @@ const mats = {};
 const viewport = new Viewport();
 viewport.phone=phone;
 function surfaceMesh(geo,mat,cast=false){
-  const mesh=new THREE.Mesh(geo,mat);
+  const mesh=place(new THREE.Mesh(geo,mat),geo.userData.home);
   mesh.receiveShadow=true;
   mesh.castShadow=cast;
   return mesh;
@@ -632,20 +634,22 @@ function limits(rings) {
 const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy();
 
 function landBase(rings,material) {
-  viewport.batch(world,rings,ring=>{
+  viewport.batch(world,rings.flatMap(cutRing),ring=>{
     const box=mapBounds(ring,0);
     box.min.y=-SLAB;
     return box;
   },rings=>{
+    const x=home(rings[0][0]),z=home(-rings[0][1]);
     const shapes=rings.map(ring=>{
       const points=[];
-      for(let i=0;i<ring.length/2;i++)points.push(v2(ring,i));
+      for(let i=0;i<ring.length;i+=2)points.push(new THREE.Vector2(ring[i]-x,ring[i+1]+z));
       return new THREE.Shape(points);
     });
     const slab=new THREE.ExtrudeGeometry(shapes,{depth:SLAB,bevelEnabled:false,curveSegments:1});
     slab.rotateX(-Math.PI/2);
     slab.translate(0,-SLAB,0);
     slab.deleteAttribute('uv');
+    slab.userData.home={x,z};
     const pos=slab.attributes.position,colors=new Uint8Array(pos.count*3);
     const top=hex('#7a5a3c'),bottom=hex('#3b2a1d');
     for(let i=0;i<pos.count;i++){
@@ -1062,9 +1066,9 @@ function streetLights(roads,scope) {
     {level:v=>v.height<(v.eco?330:810)?1:0},520);
   scope.batch(world,roads,r=>mapBounds(r.pts,7,20),rows=>{
     const p=streetLampPositions(rows);
-    const g=new THREE.BufferGeometry();
+    const g=new THREE.BufferGeometry(),at=settle(p);
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
-    return new THREE.Points(g,mats.street);
+    return place(new THREE.Points(g,mats.street),at);
   },{level:view=>view.lights && view.height<=15000 ? 1 : 0},1200);
 }
 
@@ -1085,15 +1089,16 @@ function makeRain() {
 }
 function updateRain(t,storm,drops=1,lens) {
   const dist = viewDistance(), R = lens?Math.max(50,lens.position.y*2):clamp(dist * .7, 150, 5000), H = R * 1.2, len = R * .035;
-  const p = rain.geometry.attributes.position.array, c = controls.target;
+  const p = rain.geometry.attributes.position.array, c = controls.target, ox = home(c.x), oz = home(c.z);
+  rain.position.set(ox,0,oz);
   const data=rain.userData.d, limit=(storm ? RN*3 : RN*1.5*drops)*(eco ? .35 : 1);
   let n=0;
   for(let i=0;i<limit;i+=3){
     const x=c.x+(data[i]-.5)*2*R, z=c.z+(data[i+1]-.5)*2*R, s=data[i+2];
     const y=H-((t*H*.9*(.8+s*.4)+s*H)%H);
     if(!viewport.visible(x,y-len*.5,z,len*.6,false))continue;
-    p[n++]=x; p[n++]=y; p[n++]=z;
-    p[n++]=x-len*.15*G.uWind.value; p[n++]=y-len; p[n++]=z;
+    p[n++]=x-ox; p[n++]=y; p[n++]=z-oz;
+    p[n++]=x-ox-len*.15*G.uWind.value; p[n++]=y-len; p[n++]=z-oz;
   }
   rain.geometry.setDrawRange(0,n/3);
   rain.geometry.attributes.position.clearUpdateRanges();
@@ -1534,14 +1539,19 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
 
 const focusAxis = new THREE.Vector3(), focusOffset = new THREE.Vector3();
 function drawScene(now,active,height,lens) {
+  // The shadow map belongs to the origin it was drawn from.
+  if (originMoved(active)) renderer.shadowMap.needsUpdate = true;
   shadowCam(now,!!lens);
+  const focus = photo?.point ? active.getWorldDirection(focusAxis).dot(focusOffset.copy(photo.point).sub(active.position)) :
+    camera.position.distanceTo(controls.target);
+  drawNearby(scene,active,()=>paintScene(active,height,lens,focus));
+}
+function paintScene(active,height,lens,focus) {
   const night = G.uNight.value;
   const lit = tiltOn || !!photo?.active;
   if (!lens && finish && (lit || night > .05)) {
     renderer.setRenderTarget(finish.target);
     renderer.render(scene, active);
-    const focus = photo?.point ? active.getWorldDirection(focusAxis).dot(focusOffset.copy(photo.point).sub(active.position)) :
-      camera.position.distanceTo(controls.target);
     finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : 1);
   } else if (!phone) finish.drawPlain(scene, active);
   else {

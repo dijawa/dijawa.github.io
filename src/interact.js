@@ -1,5 +1,6 @@
 import { view as size } from './view-size.js';
 import * as THREE from 'three';
+import { inSceneMetres, place } from './origin.js';
 import { categories } from './places.js';
 import { boxRing, inRing, extent, footprintIndex, instanceBox, blockAt, describe, outlineGeometry } from './footprints.js';
 import { createBirds } from './models/birds.js';
@@ -31,7 +32,7 @@ export function pickMover(meshes,project,px,py,scale,minimum,limit){
     const kind=reaction(mesh.name),radius=Math.max(minimum,kind.reach*scale);
     for(let i=0;i<mesh.count;i++){
       mesh.getMatrixAt(i,matrix);
-      p.setFromMatrixPosition(matrix);
+      p.setFromMatrixPosition(matrix).add(mesh.position);
       const x=p.x,y=p.y,z=p.z;
       const s=project(p.setY(y+kind.lift*.4));
       if(!s||s.distance>limit)continue;
@@ -90,6 +91,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     current=t;
     glow.geometry.dispose();
     glow.geometry=outlineGeometry(t.ring,t.h);
+    place(glow,glow.geometry.userData.home);
     glow.visible=true;
     const [label,color]=categories[t.kind]??[t.detail?'Bangunan':'Lokasi','#d6ef57'];
     $('placeKind').textContent=label;
@@ -157,6 +159,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
     for(const o of world.children)if(o.material===mats.tree&&o.visible)trees.push(o);
     // Instances are repacked as the camera moves. Drop their stale bounds.
     for(const o of [...solid,...trees])if(o.isInstancedMesh)o.boundingSphere=o.boundingBox=null;
+    inSceneMetres();
     const wall=ray.intersectObjects(solid,true)[0];
     const tree=ray.intersectObjects(trees,false)[0];
     const eye=active.getWorldPosition(new THREE.Vector3());

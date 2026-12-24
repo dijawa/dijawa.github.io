@@ -1,8 +1,9 @@
 ﻿import * as THREE from 'three';
+import { roaming } from './origin.js';
 import { commitInstances } from './viewport.js';
 
 export function instances(world,geometry,material,capacity){
-  const mesh=new THREE.InstancedMesh(geometry,material,capacity);
+  const mesh=roaming(new THREE.InstancedMesh(geometry,material,capacity));
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.count=0;
   world.add(mesh);
