@@ -2,15 +2,15 @@
 
 ## Lanjut dari sini
 
-**24 Desember 2026** · Fase 0–3 sudah masuk `main`. Fase 4 sudah lolos uji lokal. Periksa [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52) sebelum memulai [Fase 5](#fase-5-jawa-tengah-barat). Jika sudah digabung, centang Fase 4 lalu buat branch Jawa Tengah barat dari `main` terbaru. Jika masih terbuka, lanjutkan di `feat/priangan-timur`.
+**24 Desember 2026** · Fase 0–4 selesai dan sudah diuji. Sebelum memulai [Fase 5](#fase-5-jawa-tengah-barat), pastikan [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52) sudah digabung ke `main`, lalu buat branch Jawa Tengah barat dari `main` terbaru.
 
-Centang di daftar ini berarti **sudah diuji dan digabung ke `main`**. Centang di dalam setiap fase mencatat pekerjaan yang sudah diverifikasi, termasuk di branch yang belum digabung.
+Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
 - [x] [0. Fondasi teknis](#fase-0-fondasi-teknis) — [PR #48](https://github.com/dijawa/dijawa.github.io/pull/48)
 - [x] [1. Banten](#fase-1-banten) — [PR #49](https://github.com/dijawa/dijawa.github.io/pull/49)
 - [x] [2. Gunung dan Sukabumi](#fase-2-gunung-dan-sukabumi) — [PR #50](https://github.com/dijawa/dijawa.github.io/pull/50)
 - [x] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51)
-- [ ] [4. Priangan timur](#fase-4-priangan-timur) — [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52) di `feat/priangan-timur`, menunggu penggabungan
+- [x] [4. Priangan timur](#fase-4-priangan-timur) — [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52)
 - [ ] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat)
 - [ ] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
 - [ ] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
