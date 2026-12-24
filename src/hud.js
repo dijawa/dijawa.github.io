@@ -123,10 +123,6 @@ export function setupPanel(state, stopFollowing) {
       select(btn.dataset);
     };
   }
-  group('viewTabs',({tab})=>{
-    for(const id of ['mapTab','eventTab'])$(id).hidden=id!==tab;
-    $('viewSheet').scrollTop=0;
-  });
   function clock(mode) {
     state.clock = mode;
     $('weatherNow').hidden = mode==='live';

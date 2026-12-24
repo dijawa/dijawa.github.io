@@ -24,7 +24,7 @@ function element() {
 }
 
 test('simulated events have independent meshes, pins and camera targets', t => {
-  const containers = { demoSites: element(), otherSites: element(), layers: { click() {} }, eventLabels: element() };
+  const containers = { demoSites: element(), otherSites: element(), eventMenu: { click() {} }, eventLabels: element() };
   globalThis.document = { body: element(), getElementById: id => containers[id], createElement: element };
   globalThis.innerWidth = 375;
   globalThis.innerHeight = 720;

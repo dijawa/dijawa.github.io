@@ -90,7 +90,7 @@ export function setupEvents(scene, focusSite) {
     focus.setAttribute('data-event', config.id);
     focus.setAttribute('aria-label', 'Lihat ' + name);
     focus.onclick = direct => {
-      if (direct!==true) document.getElementById('layers').click();
+      if (direct!==true) document.getElementById('eventMenu').click();
       if (!active.has(site)) toggle.onclick();
       focusSite(site);
     };

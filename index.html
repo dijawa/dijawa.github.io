@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=4523c1f1a1">
+<link rel="modulepreload" href="./app.js?v=9f5725fe12">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -145,8 +145,7 @@
   #weatherDetails a{color:inherit}
   #weatherNow{float:right;color:var(--accent);font-weight:650;padding:4px 9px;background:var(--raised);border-radius:8px}
   .choices button.on{background:var(--text);color:var(--lime)}
-  #viewTabs{margin-bottom:12px}
-  #eventTab>p{margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.45}
+  #eventSheet>p{margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.45}
   .event-sites>div{display:flex;gap:10px;align-items:center}
   .event-sites>div+div{border-top:1px solid var(--rule)}
   .event-sites button+button{height:36px;font-weight:650;padding:0 10px;flex:none;background:var(--raised);border-radius:10px}
@@ -995,7 +994,8 @@
       <button id="climate" data-icon="auto" aria-controls="climateSheet" aria-expanded="false">Cuaca</button>
       <button id="calendar" data-icon="calendar" aria-controls="daySheet" aria-expanded="false">Hari</button>
       <button id="network" data-icon="train" aria-controls="transitSheet" aria-expanded="false">Transit</button>
-      <button id="layers" data-icon="layers" aria-controls="viewSheet" aria-expanded="false">Tampilan</button>
+      <button id="mapMenu" data-icon="map" aria-controls="mapSheet" aria-expanded="false">Peta</button>
+      <button id="eventMenu" data-icon="party" aria-controls="eventSheet" aria-expanded="false">Acara</button>
       <button id="settings" data-icon="sliders" aria-controls="options" aria-expanded="false">Setelan</button>
       <button id="sound" data-icon="sound" title="Suara kota" aria-controls="soundSheet" aria-expanded="false">Suara</button>
     </div>
@@ -1059,12 +1059,8 @@
     <div id="stopList" aria-label="Pemberhentian"></div>
     <small id="scheduleInfo">Simulasi jadwal WIB · Posisi dan kecepatan merupakan estimasi.</small>
   </section>
-  <section class="sheet" id="viewSheet" aria-labelledby="viewTitle" hidden>
-    <h2 id="viewTitle">Tampilan</h2>
-    <div class="choices" id="viewTabs" role="group" aria-label="Isi panel">
-      <button data-icon="map" class="on" data-tab="mapTab">Peta</button><button data-icon="calendar" data-tab="eventTab">Acara</button>
-    </div>
-    <div id="mapTab">
+  <section class="sheet" id="mapSheet" aria-labelledby="mapTitle" hidden>
+    <h2 id="mapTitle">Peta</h2>
     <button id="ortho" data-icon="cube" class="switch">Kamera ortografis</button>
     <button id="real" data-icon="spark" class="switch">Mode realistis</button>
     <button id="labels" data-icon="tag" class="switch on">Label lokasi</button>
@@ -1072,8 +1068,9 @@
     <button id="pointer" data-icon="pointer" class="switch">Koordinat kursor</button>
     <label for="hscale">Skala tinggi gedung<output id="hval" for="hscale">1.0×</output></label>
     <input id="hscale" type="range" min="1" max="3" step="0.1" value="1">
-    </div>
-    <div id="eventTab" hidden>
+  </section>
+  <section class="sheet" id="eventSheet" aria-labelledby="eventTitle" hidden>
+    <h2 id="eventTitle">Acara</h2>
       <p>Semua acara fiktif. <b>Lihat</b> menyalakan acara dan membawa kamera ke sana.</p>
       <button id="eventLabels" data-icon="tag" class="switch" aria-pressed="false">Label simulasi</button>
       <h3>Unjuk rasa ricuh</h3>
@@ -1082,7 +1079,6 @@
       <div class="block event-sites" id="otherSites"></div>
       <h3>Kejadian di jalan</h3>
       <div class="block event-sites" id="incidentSites"></div>
-    </div>
   </section>
   <section class="sheet" id="soundSheet" aria-labelledby="soundTitle" hidden>
     <h2 id="soundTitle">Suara kota</h2>
@@ -1170,7 +1166,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=4523c1f1a1');
+    const app = await import('./app.js?v=9f5725fe12');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
