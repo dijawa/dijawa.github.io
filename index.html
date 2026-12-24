@@ -9,14 +9,14 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <link rel="manifest" href="assets/icons/site.webmanifest">
 <meta name="theme-color" content="#14403c">
-<meta name="description" content="Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.">
+<meta name="description" content="Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.">
 <link rel="canonical" href="https://dijawa.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Diorama Jawa">
 <meta property="og:locale" content="id_ID">
 <meta property="og:url" content="https://dijawa.github.io/">
 <meta property="og:title" content="Diorama Jawa">
-<meta property="og:description" content="Peta 3D interaktif Jabodetabek bergaya miniatur: gedung, KRL, lalu lintas, cuaca, siang dan malam, plus permainan kecil.">
+<meta property="og:description" content="Peta 3D interaktif Jabodetabek dan Bandung bergaya miniatur: gedung, KRL, Whoosh, lalu lintas, cuaca, siang dan malam, plus permainan kecil.">
 <meta property="og:image" content="https://dijawa.github.io/assets/preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -30,9 +30,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Diorama Jawa">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Bandung dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=1227a8b297">
+<link rel="modulepreload" href="./app.js?v=37457e71c7">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -254,7 +254,7 @@
   /* Ikonnya memakai warna moda. */
   #modes [data-mode]:not([data-mode=""]) svg{color:var(--moda);stroke-width:2.2}
   #modes [data-mode=krl]{--moda:#e2403a}#modes [data-mode=mrt]{--moda:#2a6fd0}#modes [data-mode=lrt]{--moda:#f08a24}
-  #modes [data-mode=kai]{--moda:#8d9aa8}#modes [data-mode=tj]{--moda:#3aa3d8}
+  #modes [data-mode=whoosh]{--moda:#d0202e}#modes [data-mode=kai]{--moda:#8d9aa8}#modes [data-mode=tj]{--moda:#3aa3d8}
   #route{width:100%;height:46px;font:inherit;font-weight:600;color:inherit;background:var(--well);border:1px solid var(--edge);padding:0 10px;border-radius:12px}
   #routeSummary{display:flex;align-items:center;justify-content:space-between;min-height:42px;font-weight:600}
   #reverseRoute{color:var(--accent);padding:7px;font-weight:650}
@@ -664,7 +664,7 @@
   #about ul{padding-left:18px}#about li{margin-top:3px}
   #about .link{color:var(--text)}
   #about a:not(.link){color:var(--accent);text-underline-offset:2px}
-  #aboutCities{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+  #aboutCities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
   #aboutCities button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;overflow:hidden;border-radius:14px;background:var(--well);text-align:left;white-space:normal}
   #aboutCities img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
   #aboutCities span{display:block;padding:7px 9px 9px;font-size:14px;line-height:1.3}
@@ -680,8 +680,7 @@
   #about :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #aboutCities :focus-visible{outline-offset:-3px}
   @media(hover:hover){#aboutCities button:hover{background:var(--hover)}#aboutActions>:hover{filter:brightness(.95)}}
-  @media(max-width:520px){#aboutBody{padding:18px 16px 18px}#aboutCities{grid-template-columns:repeat(6,minmax(0,1fr))}#aboutCities button{grid-column:span 2}
-    #aboutCities button:nth-child(-n+2){grid-column:span 3}#about dt{font-size:17px}}
+  @media(max-width:520px){#aboutBody{padding:18px 16px 18px}#aboutCities{grid-template-columns:repeat(2,minmax(0,1fr))}#about dt{font-size:17px}}
   @media(prefers-reduced-motion:no-preference){#about[open]{animation:dialogIn .16s ease-out}}
   @media(prefers-reduced-motion:no-preference){#dialog[open]{animation:dialogIn .16s ease-out}}
   @keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
@@ -792,6 +791,7 @@
     <select id="region" aria-label="Pilih kawasan" hidden>
     <option value="">Pilih kawasan…</option>
     <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
+    <option value="java">Jakarta sampai Bandung</option>
     <option value="metro">Jabodetabek · Daratan</option>
     <optgroup label="Jakarta">
     <option value="main">Daratan Jakarta</option>
@@ -833,6 +833,14 @@
       <option value="cikarang">Kab. Bekasi · Cikarang</option>
       <option value="jatimulya">Jati Mulya</option>
     </optgroup>
+    <optgroup label="Bandung">
+      <option value="bandungRaya">Bandung Raya · Seluruh kota</option>
+      <option value="bandung">Kota Bandung</option>
+      <option value="cimahi">Kota Cimahi</option>
+      <option value="lembang">Lembang</option>
+      <option value="tangkuban">Gunung Tangkuban Parahu</option>
+      <option value="cikalong">Terowongan Whoosh · Bandung Barat</option>
+    </optgroup>
     <optgroup label="Koridor KRL">
       <option value="rangkas">Rangkasbitung</option>
     </optgroup>
@@ -863,7 +871,7 @@
 <div id="scale"><div><span id="metres"></span><i id="bar"></i></div><div id="compass" title="Arah utara"><i id="needle"></i></div></div>
 <aside id="mapbox" aria-label="Navigasi peta">
   <div class="atlas">
-    <canvas id="map" width="560" height="560" aria-label="Klik untuk berpindah di peta Jabodetabek"></canvas>
+    <canvas id="map" width="560" height="560" aria-label="Klik untuk berpindah di peta"></canvas>
     <span class="north" aria-hidden="true">U</span>
     <button id="mapToggle" data-icon="expand" title="Perbesar peta" aria-expanded="false" aria-controls="map mapLinks"></button>
   </div>
@@ -1025,7 +1033,7 @@
     <h2 id="transitTitle">Transportasi umum</h2>
     <div class="choices" id="modes" role="group" aria-label="Moda transportasi">
       <button data-icon="layers" data-mode="" class="on">Semua</button><button data-icon="train" data-mode="krl">KRL</button>
-      <button data-icon="train" data-mode="mrt">MRT</button><button data-icon="train" data-mode="lrt">LRT</button>
+      <button data-icon="train" data-mode="mrt">MRT</button><button data-icon="train" data-mode="lrt">LRT</button><button data-icon="train" data-mode="whoosh">Whoosh</button>
       <button data-icon="train" data-mode="kai">KA jarak jauh</button><button data-icon="bus" data-mode="tj">TransJakarta</button>
     </div>
     <select id="route" aria-label="Pilih rute"></select>
@@ -1100,7 +1108,7 @@
   <img id="aboutPicture" src="assets/about/bundaran-hi.jpg" width="1120" height="460" loading="lazy" alt="Bundaran HI dan gedung di sekitarnya dalam diorama">
   <div id="aboutBody">
     <h2 id="aboutTitle">Tentang diorama ini</h2>
-    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam.</p>
+    <p>Miniatur 3D Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Kepulauan Seribu yang bisa dijelajahi langsung di browser. Letak bangunan, jalan, sungai, dan relnya mengikuti data peta. Di dalamnya kereta, bus, kendaraan, dan orang terus bergerak dari pagi sampai malam.</p>
     <h3>Dari mana mau mulai?</h3>
     <div id="aboutCities">
       <button data-city="jakarta" title="Terbang ke Monas"><img src="assets/about/jakarta.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Ja</b>karta<small>Monas</small></span></button>
@@ -1108,6 +1116,7 @@
       <button data-city="depok" title="Terbang ke Perpustakaan UI"><img src="assets/about/depok.jpg" width="240" height="180" loading="lazy" alt=""><span><b>De</b>pok<small>Perpustakaan UI</small></span></button>
       <button data-city="tangerang" title="Terbang ke Pintu Air Sepuluh"><img src="assets/about/tangerang.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Ta</b>ngerang<small>Pintu Air Sepuluh</small></span></button>
       <button data-city="bekasi" title="Terbang ke Piramida Terbalik"><img src="assets/about/bekasi.jpg" width="240" height="180" loading="lazy" alt=""><span><b>Bek</b>asi<small>Piramida Terbalik</small></span></button>
+      <button data-city="bandung" title="Terbang ke Gedung Sate"><img src="assets/about/bandung.jpg" width="240" height="180" loading="lazy" alt=""><span>Bandung<small>Gedung Sate</small></span></button>
     </div>
     <dl>
       <div><dt>1,7 juta lebih</dt><dd>bangunan dari data peta</dd></div>
@@ -1145,7 +1154,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=1227a8b297');
+    const app = await import('./app.js?v=37457e71c7');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

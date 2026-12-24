@@ -81,7 +81,8 @@ export function createRailFleet(parent) {
     ['kaiLoco203','kaiSsngMid','kaiPembangkit','kaiSsngTail'],
     ['arsHead','arsMid','arsMidP','arsTail'],
     ['mrtHead','mrtMid','mrtMidP','mrtTail'],
-    ['lrtHead','lrtMid','lrtMid','lrtTail']
+    ['lrtHead','lrtMid','lrtMid','lrtTail'],
+    ['hsrHead','hsrMid','hsrMidP','hsrTail']
   ];
   const cache = new Map();
   return (train,car,count) => {

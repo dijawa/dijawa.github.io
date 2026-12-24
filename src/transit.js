@@ -7,7 +7,7 @@ import { distances, roundTrack, steer } from './lanes.js';
 import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
 
-export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', kai:'KA jarak jauh', tj:'TransJakarta'};
+export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA jarak jauh', tj:'TransJakarta'};
 
 export async function loadTransit() {
   const response=await fetch('data/transit.bin.gz');
@@ -141,6 +141,9 @@ export function elevation(route,x,n,scale=1) {
     return 1.32;
   }
   if(route.mode==='lrt')return 13.8;
+  // A viaduct all the way, also inside the hills. Only the tunnel under the toll
+  // road east of Halim goes below the ground.
+  if(route.mode==='whoosh')return 12.6-24.6*smooth(x,6150,7350)*(1-smooth(x,9450,10650));
   if(route.mode==='mrt')return 13-25*smooth(n,-6140,-5560);
   // Central elevated line through Gambir. Other suburban tracks are at grade.
   if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id==='kai:gambir') {
@@ -185,11 +188,11 @@ export function createTransit(world,view,data) {
   for(const route of data.routes) {
     const lrt=route.mode==='lrt', bus=route.mode==='tj';
     const count=lrt ? (route.id==='lrt:jakarta'?2:6) : route.mode==='mrt'?6:8;
-    const series=({mrt:6,lrt:7,kai:route.id==='kai:gambir'?3:4})[route.mode];
+    const series=({mrt:6,lrt:7,whoosh:8,kai:route.id==='kai:gambir'?3:4})[route.mode];
     const sets=bus?[]:series===undefined?[0,1,2].map(i=>consist(i,count)):[consist(series,count)];
     route.runs.forEach((run,i)=>{
       run.cars=bus?null:sets[i%sets.length];
-      run.spacing=lrt?18.5:20.5;
+      run.spacing=lrt?18.5:route.mode==='whoosh'?25.4:20.5;
     });
     if(route.mode==='kai')for(const path of route.paths) {
       const departures=Math.max(2,Math.round(path.duration/510));
@@ -282,7 +285,9 @@ export function createTransit(world,view,data) {
         const x=p.x-p.dn*off,n=p.n+p.dx*off;
         const y=elevation(route,x,n,view.scale);
         if(y<1 || !view.visible(x,y+2,-n,12,false) || bus&&y<4&&shut?.(x,-n))continue;
-        matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)).setPosition(x,y,-n);
+        // The last car of a multiple unit has its cab at the other end.
+        const back=!bus&&i===count-1&&route.mode!=='kai'?Math.PI:0;
+        matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)+back).setPosition(x,y,-n);
         if(actors&&s.stopped&&view.height<240){
           const stop=data.stops[path.calls[s.call.index][0]];
           passengers(actors,s,stop,x,y,-n,Math.atan2(dir*p.dn,dir*p.dx),i);

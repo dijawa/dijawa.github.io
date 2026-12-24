@@ -6,6 +6,7 @@ export const cityViews={
   depok:[-597.6,20339.8,163,7.8,40,13.9],
   tangerang:[-22332,-1605,128,190,30,7.9],
   bekasi:[17841,5035,112,26,28,12],
+  bandung:[86727,79741,150,200,30,14],
 };
 
 export function createAbout({onOpen,go,guide}){

@@ -23,7 +23,7 @@ export function decodeChallenge(hash){
   if(/^[a-z0-9]{1,7}$/.test(seed)&&parseInt(seed,36)<2**32)out.seed=parseInt(seed,36);
   if(/^[a-z0-9-]{1,20}$/.test(option))out.option=option;
   const at=/^(-?\d{1,6}),(-?\d{1,6})$/.exec(query.get('dari')??'');
-  if(at&&placed.includes(id)&&Math.hypot(at[1],at[2])<9e4)out.from={x:+at[1],n:+at[2]};
+  if(at&&placed.includes(id)&&Math.hypot(at[1],at[2])<1.5e5)out.from={x:+at[1],n:+at[2]};
   return out;
 }
 

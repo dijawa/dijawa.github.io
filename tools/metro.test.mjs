@@ -70,14 +70,15 @@ test('beaches and piers release their geometry outside the view, including in ec
   }
 });
 
-test('regional manifest covers all eight municipalities and regencies and has a complete grid',()=>{
+test('regional manifest covers every municipality and regency and has a complete grid',()=>{
   assert.equal(index.grid[0]*index.grid[1]*2,size);
   assert.deepEqual(Object.keys(index.areas).sort(),[
-    'Kab. Bekasi','Kab. Bogor','Kab. Tangerang','Kota Bekasi','Kota Bogor','Kota Depok','Kota Tangerang','Kota Tangerang Selatan'
+    'Kab. Bandung','Kab. Bandung Barat','Kab. Bekasi','Kab. Bogor','Kab. Karawang','Kab. Purwakarta','Kab. Tangerang',
+    'Kota Bandung','Kota Bekasi','Kota Bogor','Kota Cimahi','Kota Depok','Kota Tangerang','Kota Tangerang Selatan'
   ]);
   assert.equal(new Set(index.tiles.map(t=>t.id)).size,index.tiles.length);
   for(const [lon,lat] of [[106.7985,-6.598],[106.824,-6.39],[106.63,-6.176],[106.6656,-6.32],
-                         [106.999,-6.236],[107.145,-6.255],[106.2515,-6.3527],[106.614,-5.746]]) {
+                         [106.999,-6.236],[107.145,-6.255],[107.6186,-6.9025],[107.5415,-6.8722],[107.2912,-6.3646],[106.2515,-6.3527],[106.614,-5.746]]) {
     const x=(lon-106.83514670871315)*110672.82753326274,n=(lat+6.181184035345233)*110540;
     assert(index.tiles.some(({bounds:[w,s,e,b],count})=>count && x>w && x<e && n>s && n<b),String(lon));
   }

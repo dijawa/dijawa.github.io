@@ -18,7 +18,7 @@ export function setupTransitPanel(transit,move,vista) {
     const run=moving || transit.nextRun(route,direction);
     find.disabled=!moving;
     const day=previousDay==='weekend'?'Akhir pekan/libur':'Hari kerja';
-    info.textContent=(route.mode==='tj'?'Estimasi interval GTFS':day)+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.';
+    info.textContent=(route.mode==='tj'?'Estimasi interval GTFS':route.mode==='whoosh'?'Perkiraan jadwal, kereta tiap 30 menit':day)+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.';
     if(!run) {
       summary.textContent='Tidak ada perjalanan lagi hari ini ke arah ini.';
     } else {
@@ -76,7 +76,7 @@ export function setupTransitPanel(transit,move,vista) {
     summary.textContent='';
     find.disabled=false;
     info.textContent=route?.mode==='kai'?'KA jarak jauh memakai waktu simulasi.':
-      'Simulasi jadwal WIB untuk KRL, MRT, LRT dan 14 koridor TransJakarta. Posisi bukan data GPS.';
+      'Simulasi jadwal WIB untuk KRL, MRT, LRT, Whoosh dan 14 koridor TransJakarta. Posisi bukan data GPS.';
     $('routeDestination').textContent='';
     reverse.hidden=$('findVehicle').hidden=!route;
     if(!route) {

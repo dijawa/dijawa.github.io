@@ -1,4 +1,4 @@
-"""Real footprints and roof colours for new towns: pik, serpong.
+"""Real footprints and roof colours for new towns and Bandung: pik, serpong, bandung.
 
     python3 tools/build_clusters.py serpong
 
@@ -26,6 +26,8 @@ AREAS = dict(
                     (-11950,-7350),(-12300,-10800),(-19000,-10800)]),
     # BSD City, Alam Sutera, Gading Serpong and the kampungs between them.
     serpong=sh.box(-27150,5250,-15600,19600),
+    # Bandung and Cimahi, from Cibabat to Ujungberung. Run build_bandung.py first.
+    bandung=sh.box(76600,74600,96200,86200),
 )
 NAME = sys.argv[1] if __name__=='__main__' else 'serpong'
 AREA, RAW = AREAS[NAME], Path('raw')/NAME
@@ -318,6 +320,11 @@ def main():
     index = json.loads(raw[4:4+struct.unpack_from('<I',raw)[0]])
     venues = json.loads(gzip.decompress(Path('data/venues.bin.gz').read_bytes()))
     made = [b for b in blocks() if AREA.contains(sh.Point(b[0],b[1]))]
+    if NAME=='bandung':                     # nothing under the high-speed line or in its hills
+        from bandung_area import tracks
+        line = sh.union_all([g for _,g in tracks()])
+        sh.prepare(line)
+        made = [b for b in made if not line.dwithin(sh.Point(b[0],-b[1]),7+max(b[2:4])/2)]
     grounds = AREA.buffer(1)                # half metre steps in the tiles
     pos = np.array([(b[0],b[1]) for b in made])
     x0, z0, x1, z1 = AREA.bounds

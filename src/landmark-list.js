@@ -1,6 +1,6 @@
 // Places used by the hunt and the quiz. An id refers to a camera preset.
 // Rows without a preset carry their own view: x, z, height, bearing, pitch, y.
-export const cities={jakarta:'Jakarta',bogor:'Bogor',depok:'Depok',tangerang:'Tangerang',tangsel:'Tangerang Selatan',bekasi:'Bekasi'};
+export const cities={jakarta:'Jakarta',bogor:'Bogor',depok:'Depok',tangerang:'Tangerang',tangsel:'Tangerang Selatan',bekasi:'Bekasi',bandung:'Bandung'};
 
 export const hunt=[
   ['monas','jakarta','Monas','Tugu dengan puncak berbentuk api emas di tengah lapangan luas.',[-884,-640,340,48,25,62]],
@@ -30,7 +30,11 @@ export const hunt=[
   ['pyramid','bekasi','Piramida Terbalik','Bangunan dengan puncak menghadap ke bawah, di Summarecon Bekasi.'],
   ['patriot','bekasi','Stadion Patriot Candrabhaga','Stadion di pusat Kota Bekasi.'],
   ['barkah','bekasi','Masjid Agung Al-Barkah','Masjid agung di samping alun-alun Kota Bekasi.'],
-  ['grandWisata','bekasi','Jembatan Grand Wisata','Jembatan megah yang melintas di atas jalan tol di Tambun.']
+  ['grandWisata','bekasi','Jembatan Grand Wisata','Jembatan megah yang melintas di atas jalan tol di Tambun.'],
+  ['gedungSate','bandung','Gedung Sate','Kantor gubernur dengan enam bulatan seperti tusukan sate di puncaknya.'],
+  ['jabbar','bandung','Masjid Raya Al Jabbar','Masjid di tengah danau. Dindingnya bersusun seperti sisik ikan.'],
+  ['merdeka','bandung','Gedung Merdeka','Tempat Konferensi Asia-Afrika tahun 1955.'],
+  ['monju','bandung','Monumen Perjuangan Rakyat Jawa Barat','Monumen berbentuk bambu runcing, lurus di utara Gedung Sate.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
@@ -46,7 +50,9 @@ export const extras=[
   ['rector','depok','Rektorat UI'],['balairung','depok','Balairung UI'],['uiii','depok','Kampus UIII'],
   ['umnEgg1','tangerang','Universitas Multimedia Nusantara'],['supermal','tangerang','Supermall Karawaci'],['arenaRing','tangerang','Indomilk Arena'],
   ['aeonBsd','tangsel','AEON Mall BSD'],['breeze','tangsel','The Breeze BSD'],['dreamland','tangsel','Paradise Dreamland'],['monash','tangsel','Monash University Indonesia'],
-  ['wibawa','bekasi','Stadion Wibawa Mukti'],['goWet','bekasi','Go! Wet Waterpark'],['president','bekasi','President University'],['smb','bekasi','Summarecon Mall Bekasi']
+  ['wibawa','bekasi','Stadion Wibawa Mukti'],['goWet','bekasi','Go! Wet Waterpark'],['president','bekasi','President University'],['smb','bekasi','Summarecon Mall Bekasi'],
+  ['gbla','bandung','Stadion GBLA'],['bosscha','bandung','Observatorium Bosscha'],['isola','bandung','Villa Isola'],
+  ['pasupati','bandung','Jembatan Pasupati'],['rayaBdg','bandung','Masjid Raya Bandung'],['whooshTegalluar','bandung','Stasiun Whoosh Tegalluar']
 ];
 
 // Join the lists with the model catalogue. A preset that no longer exists is left out.

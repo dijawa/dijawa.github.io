@@ -18,6 +18,7 @@ import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './model
 import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces, fuelPlaces } from './infrastructure.js';
 import { loadRegion } from './metro.js';
+import { createHills } from './hills.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
 import { createPedestrians } from './pedestrians.js';
@@ -432,6 +433,9 @@ const regionalAreas = {
   bekasi:['Kota Bekasi',106.998743,-6.236214,1750],
   cikarang:['Cikarang',107.145129,-6.255314,1650],
   jatimulya:['Jati Mulya',107.021665,-6.264126,1300],
+  bandung:['Kota Bandung',107.60710,-6.92160,1500],
+  cimahi:['Kota Cimahi',107.54220,-6.87220,1700],
+  lembang:['Lembang',107.61760,-6.81170,1500],
   rangkas:['Rangkasbitung',106.251525,-6.3527,1100]
 };
 const areas = {
@@ -633,6 +637,7 @@ async function buildLand(texture) {
     },{},4000);
   }
   landBase(region.land);
+  createHills(world,viewport,region.hills);
   meadow.removeFromParent();
   meadow.geometry.dispose();
   meadow=null;
@@ -970,6 +975,7 @@ function landmarks() {
     ['Kemayoran', 106.84600, -6.15300, 2500], ['Gedung DPR/MPR', 106.80000, -6.21000, 1500],
   ];
   for (const [t, lon, lat, d] of [...L,...Object.values(regionalAreas)]) labels.push([t, at(lon, lat).setY(60), d]);
+  labels.push(['Gunung Tangkuban Parahu', new THREE.Vector3(85700,480,63700), 4700]);
   labels.push(['Jakarta',at(106.827,-6.18).setY(60),3500]);
 }
 
@@ -1344,6 +1350,10 @@ function ui() {
     }
     else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
+    else if (id === 'java') move(vista(27000,45000,Math.max(182000,212000/camera.aspect),0,80,0,false));
+    else if (id === 'bandungRaya') move(vista(86000,79500,Math.max(30000,34000/camera.aspect),0,68,0,false));
+    else if (id === 'tangkuban') move(vista(85900,63500,Math.max(3900,5900/camera.aspect),18,24,260,false));
+    else if (id === 'cikalong') move(vista(66900,67050,900,-24,30,20));
     else if (id === 'main') move(overview());
     else if (id === 'hi') move(thamrin());
     else if (camera.aspect<.85 && destinations.jumps.get(id)?.portrait) {

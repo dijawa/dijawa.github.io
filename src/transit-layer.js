@@ -6,6 +6,7 @@ import { catenary } from './models/utilities.js';
 
 const cube=new THREE.BoxGeometry();
 const finish=new THREE.MeshLambertMaterial({color:0xffffff});
+const finishDouble=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
 
 // Platforms face the tangent of their actual track. Local X runs along it.
 function structure(parts,p,cutaway) {
@@ -15,6 +16,12 @@ function structure(parts,p,cutaway) {
   function block(l,h,w,u,v,d,tint) {
     parts.push([new THREE.Matrix4().makeRotationY(angle).scale(new THREE.Vector3(l,h,w))
       .setPosition(x+u*dx-d*dn,base+v,-n-u*dn-d*dx),tint]);
+  }
+  if(p.pier&&mode==='whoosh') {
+    // Round-ended pier under a box girder that slopes in below the deck.
+    block(2.2,y-3.2,4.6,0,-(y-3.2)/2-3.2,0,0xb3babd);
+    block(2.9,1.3,6.6,0,-3.1,0,0xc3c9cb);
+    return;
   }
   if(p.pier) {
     block(1.5,y,1.65,0,-y/2-1,0,0x929da2);
@@ -48,6 +55,31 @@ function structure(parts,p,cutaway) {
     for(const u of [-len*.38,len*.38])block(1.1,.5,14,u,roof-.36,0,0x6a7681);
     if(y>5)for(const d of [-6,6])block(7,y+1,3.9,len*.29,-y/2,d,0x879ba5);
   }
+}
+
+// Cross-section of the high-speed viaduct: [across, up] from the rail bed.
+const section=[[-5.5,.82],[-5.7,.82],[-5.7,-.75],[-2.9,-1.2],[-2.4,-2.9],[2.4,-2.9],[2.9,-1.2],[5.7,-.75],[5.7,.82],[5.5,.82],[5.5,-.5],[-5.5,-.5],[-5.5,.82]];
+const barrier=new THREE.Color(0xc5cbcd),soffit=new THREE.Color(0xa9b1b4);
+function girder(rows,elevation) {
+  const position=[],color=[],index=[];
+  for(const {pts} of rows)for(let i=0;i<pts.length;i+=2) {
+    const a=Math.max(0,i-2),b=Math.min(pts.length-2,i+2);
+    const dx=pts[b]-pts[a],dn=pts[b+1]-pts[a+1],len=Math.hypot(dx,dn)||1;
+    const y=elevation(pts[i],pts[i+1]),first=position.length/3;
+    for(let k=0;k<section.length;k++) {
+      const [u,h]=section[k];
+      position.push(pts[i]-dn/len*u,y+h,-pts[i+1]-dx/len*u);
+      const c=h<-1?soffit:barrier;
+      color.push(c.r,c.g,c.b);
+      if(i&&k){const q=first+k;index.push(q-1,q,q-section.length,q-1,q-section.length,q-section.length-1);}
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
 }
 
 function stationMesh(items,cutaway) {
@@ -117,13 +149,13 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
           const x=points[i*2]-dx*(path.dist[i]-nextPier),n=points[i*2+1]-dn*(path.dist[i]-nextPier);
           const height=y(x,n);
           if(height>6 && nextPier>=start && nextPier<end && route.mode!=='kai' && path===route.paths[0])
-            structures.push({x,n,y:height,dx,dn,pier:true,routes:[route],elevated:route.deck && route});
-          nextPier+=36;
+            structures.push({x,n,y:height,dx,dn,pier:true,mode:route.mode,routes:[route],elevated:route.deck && route});
+          nextPier+=route.mode==='whoosh'?32:36;
         }
       }
       const bounds=row=>mapBounds(row.pts,18,36);
       const sectionsOfTrack=splitLines(physical);
-      if(route.mode==='krl'){
+      if(route.mode==='krl'||route.mode==='whoosh'){
         const stops=path.calls.map(([id])=>data.stops[id].anchor);
         stops.push(...(path.crossings??[]));
         view.batch(world,sectionsOfTrack,bounds,rows=>catenary(rows,y,stops),
@@ -141,6 +173,12 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
         }
         return g;
       },{level:v=>v.height<8500?(route.deck?v.scale:1):0});
+      // The girder and noise barriers of the high-speed viaduct.
+      if(route.mode==='whoosh')view.batch(world,sectionsOfTrack,bounds,rows=>{
+        const mesh=new THREE.Mesh(girder(rows,y),finishDouble);
+        mesh.castShadow=mesh.receiveShadow=true;
+        return mesh;
+      },{level:v=>v.height<5200?1:0});
       // Highlight is a map overlay. It also traces the underground MRT section.
       const sections=splitLines([{pts:points,w:6}]);
       view.batch(world,sections,bounds,(rows,mode)=>{

@@ -101,6 +101,7 @@ export function serviceName(run) {
     case 'tj': return 'TJ '+run.route.routeId;
     case 'krl': return 'KRL '+run.id.slice(4);
     case 'mrt': return 'MRT';
+    case 'whoosh': return 'Whoosh '+run.id;
     case 'lrt': return run.route.id==='lrt:jakarta'?'LRT Jakarta':'LRT Jabodebek';
   }
 }
