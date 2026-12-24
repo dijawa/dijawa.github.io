@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { footprints } from '../district-plans.js';
 import { sign } from '../bsd-landmarks.js';
-import { embankment, facet, hipped, pitched, round, row, wall } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, raised, round, row, wall } from '../kawasan/bogor.js';
 
 const group='Malang dan Kediri',pi=Math.PI,sides=[-1,1];
 const ivory=0xf4e8cb,trim=0xfff5e0,stone=0x817c70,shadow=0x48423c,wood=0x663c26,
@@ -467,6 +467,7 @@ function pasuruan(k){
   const {box,shape,beam,frame,detail}=k,pave=0xe3d9c8,cocoa=0x8d6b5b,white=0xf7f7f2,mint=0x0f7a5c,pole=detail?drum:post,dome=detail?cap:dish;
   const lawn=[[-51,-67],[50,-67],[50,-28],[48.5,4],[47.5,58],[44,60.5],[-53,60.5],[-55.5,57],[-55,-62]];
   facet(k,cocoa,lawn.map(([x,z])=>[x*1.02,.22,z*1.02]));
+  lawn.forEach(([x,z],i)=>{const [u,v]=lawn[(i+1)%lawn.length].map(e=>e*1.02),a=x*1.02,b=z*1.02;facet(k,cocoa,[[a,-.5,b],[u,-.5,v],[u,.22,v],[a,.22,b]],[a+u,0,b+v]);});
   facet(k,0x74994a,lawn.map(([x,z])=>[x*.985,.36,z*.985]));
   // Eight straight paths and the compass rose, as mapped.
   for(const [x,z] of [[49.2,-.2],[-1.7,60],[1.2,-65],[-54,-3.2],[-45.6,-50.3],[-46.3,40.5],[42.2,46.1],[43.8,-55.1]]){
@@ -494,7 +495,7 @@ function pasuruan(k){
     beam(0x6b4c38,[x,0,z],[x,r*.8,z],.4);shape(crown,r%2?0x3c7241:0x2f6236,x,r*1.05,z,2*r*.8,r*1.1,2*r*.8,x);}
   for(let i=0;i<(detail?26:12);i++){const t=i/(detail?26:12);for(const [x,z] of [[-49+95*t,-64],[46.5,-60+115*t]])if(Math.abs(x-1)>13&&Math.abs(z)>13)shape(detail?ball:crown,0x5b8a3d,x,1.1,z,3.4,1.8,1.6);}
   // Twelve folding umbrellas in front of the mosque.
-  box(0xd6d1c5,-70.6,.3,-19.6,24.8,.3,71);
+  box(0xd6d1c5,-70.6,0,-19.6,24.8,.9,71);
   const oct=(r,y,q=0)=>i=>{const a=(i+q)*pi/4,e=r/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return [e*Math.sin(a),y,e*Math.cos(a)];};
   for(let i=0;i<6;i++)for(const c of [-76.8,-64.4]){
     const z=-50+i*12.2,at=p=>[c+p[0],p[1],z+p[2]],put=(color,...p)=>facet(k,color,p.map(at));
@@ -507,7 +508,7 @@ function pasuruan(k){
     }
   }
   // Al-Anwar: arcades on two floors between taller wings, dome and minaret.
-  const hall=(x,z,w,d,h)=>{box(white,x,h/2,z,w,h,d);box(0xd7dbd9,x,h+.1,z,w+.8,.4,d+.8);box(0xa9b0b1,x,h+.35,z,w-1,.2,d-1);};
+  const hall=(x,z,w,d,h)=>{box(white,x,h/2-.4,z,w,h+.8,d);box(0xd7dbd9,x,h+.1,z,w+.8,.4,d+.8);box(0xa9b0b1,x,h+.35,z,w-1,.2,d-1);};
   hall(-124.5,-12,38,52,10.4);
   hipped(k,-126,-12,32,48,10.6,2.4,0x8f979b,{over:0,cut:.6,eave:white});
   hall(-94.5,-40,21,10.5,13);hall(-94.5,8.2,20.4,11,13);
@@ -572,11 +573,12 @@ function curtain(k){
       facet(k,q<2&&!main?0xdcebec:water,[p(h,-x),p(h,x),p(l,y),p(l,-y)],[-s,.05,-c]);}
   }
   // Floor of the bowl: gravel, braided streams and mist.
-  const gy=(x,z)=>k.ground(x,z)+.5;
-  const strip=(color,pts,w,up=.35)=>{
+  const gy=(x,z)=>k.ground(x,z)+.9;
+  const strip=(color,path,w,up=.35)=>{
+    const pts=path.flatMap(([x,z],i)=>i<path.length-1?[0,1/3,2/3].map(t=>[x+(path[i+1][0]-x)*t,z+(path[i+1][1]-z)*t]):[[x,z]]);
     const q=pts.map(([x,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),r=w*(i%2?1.06:.94);
-      return [-1,0,1].map(s=>{const u=x-s*(b[1]-a[1])/l*r,v=z+s*(b[0]-a[0])/l*r;return [u,gy(u,v)+up,v];});});
-    for(let i=1;i<q.length;i++)for(const j of [0,1])facet(k,color,[q[i-1][j],q[i-1][j+1],q[i][j+1],q[i][j]]);
+      return [-1,-.5,0,.5,1].map(s=>{const u=x-s*(b[1]-a[1])/l*r,v=z+s*(b[0]-a[0])/l*r;return [u,gy(u,v)+up,v];});});
+    for(let i=1;i<q.length;i++)for(const j of [0,1,2,3])facet(k,color,[q[i-1][j],q[i-1][j+1],q[i][j+1],q[i][j]]);
   };
   strip(0x6c675b,[[-4,-66],[0,-46],[6,-24],[14,-2],[22,20],[30,42],[36,60],[40,76]],25,.1);
   strip(0x8a7f6b,[[4,-46],[10,-22],[22,2],[28,28],[40,56],[44,76]],5);
@@ -606,6 +608,6 @@ export const rows=[
   {group,id:'jembatanLama',name:'Jembatan Lama Kediri',alias:['Brug Over den Brantas te Kediri','Jembatan Brantas Lama'],kind:'landmark',h:16,pad:1,extra:2,draw:ironBridge,view:{zoom:84,bearing:158,pitch:17,scaled:false}},
   {group,id:'candiJawi',name:'Candi Jawi',alias:['Candi Jajawa'],kind:'culture',h:27,pad:1,draw:jawi,view:{zoom:54,bearing:78,pitch:24,scaled:false}},
   {group,id:'safariPrigen',name:'Taman Safari Prigen',alias:['Taman Safari Indonesia II','Gerbang Gading Taman Safari Prigen'],kind:'park',h:18.5,pad:3,draw:tusks,view:{zoom:50,bearing:92,pitch:13,scaled:false}},
-  {group,id:'alunPasuruan',name:'Alun-Alun Kota Pasuruan',alias:["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar",'Payung Madinah Pasuruan'],kind:'culture',h:33,parts:['anwarPas','payungPas'],pad:3,draw:pasuruan,view:{zoom:150,bearing:62,pitch:30,scaled:false}},
+  {group,id:'alunPasuruan',name:'Alun-Alun Kota Pasuruan',alias:["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar",'Payung Madinah Pasuruan'],kind:'culture',h:34,parts:['anwarPas','payungPas'],pad:3,draw:k=>pasuruan(raised(k,.55)),view:{zoom:150,bearing:62,pitch:30,scaled:false}},
   {group,id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}}
 ];

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { embankment, facet, hipped, pitched, round, row, steps, wall } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, raised, round, row, steps, wall } from '../kawasan/bogor.js';
 
 // OSM footprints in metres. The station, park and promenade each have
 // separate parts so that nearby homes, streets and shops keep their space.
@@ -294,7 +294,7 @@ function joglo(k,x,z,w,d,y,rise,color){
 
 function mejayan(k){
   const {box,shape}=k,pave=0xb98d6f,lawn=0x7d9f4c;
-  box(lawn,-1,.12,0,122,.24,171);
+  box(lawn,-1,-.08,0,122,.64,171);
   for(const [x,z,w,d] of [[-41,-29,4,36],[41,-27,4,36],[0,-45,85,4],[0,-11,85,4],[0,-26,6,42],[0,8,4,36],[0,24,120,4]])box(pave,x,.3,z,w,.16+(w>d?.1:0),d);
   // Pendopo with two side pavilions, joined by pergolas.
   box(0x4b5358,0,.5,-56.3,23,1,20);
@@ -343,7 +343,9 @@ function mejayan(k){
 function nganjuk(k){
   const {box,shape}=k,stone=0xd9cdb4;
   const at=(r,a,y,z=-16)=>[2+r*Math.sin(a),y,z+r*Math.cos(a)],n=k.detail?24:12;
-  facet(k,0x6f9444,[[-51,.2,-53],[61.6,.2,-53],[51.8,.2,67.6],[-51,.2,61]]);
+  const lawn=[[-51,.2,-53],[61.6,.2,-53],[51.8,.2,67.6],[-51,.2,61]],low=([x,,z])=>[x,-.4,z];
+  facet(k,0x6f9444,lawn);
+  lawn.forEach((a,i)=>{const b=lawn[(i+1)%4];facet(k,0xb9ad99,[low(a),low(b),b,a],[a[0]+b[0],0,a[2]+b[2]]);});
   // Arched plaza that opens towards the south.
   for(let i=0;i<n;i++){
     const a=pi/2+i*pi/n,b=a+pi/n,m=(a+b)/2;
@@ -494,6 +496,8 @@ function klayar(k){
   crag(k,W([455300,226058],[455332,226054],[455378,226064],[455386,226098],[455382,226120],[455340,226121],[455300,226111]),-5,17,{lean:.83});
   crag(k,W([455236,226078],[455262,226067],[455300,226062],[455306,226076],[455270,226084],[455240,226088]),3,6.4,{lean:.9,cap:0xbfae88});
   // The sphinx with its flat head, and the pair of smaller pinnacles.
+  // Western cliff that closes the bay.
+  crag(k,W([454928,225766],[454946,225764],[454952,225800],[454944,225850],[454953,225905],[454948,225960],[454958,225992],[454946,225996],[454930,225982]),-5,14,{lean:.9});
   const tower=(x,z,r,y,h,head)=>{
     const o=(q,dx=0)=>Array.from({length:9},(_,i)=>[x-455190+dx+q*Math.cos(i*.698)*(1+.2*Math.sin(i*2.3)),z-225960+q*.8*Math.sin(i*.698)*(1+.2*Math.cos(i*3.1))]);
     crag(k,o(r),y,h,{lean:.52,cap:0xd2c29b});
@@ -522,8 +526,8 @@ export const rows=[
   {group,id:'agungPonorogo',name:'Masjid Agung Ponorogo',alias:['Masjid Agung R.M.A.A. Tjokronegoro'],kind:'culture',h:25,pad:6,draw:mosque,view:{zoom:65,bearing:104,pitch:16}},
   {group,id:'sarangan',base:1291.9,name:'Telaga Sarangan',kind:'park',h:10,pad:95,draw:lake,view:{zoom:620,bearing:42,pitch:33,scaled:false}},
   {group,id:'tuguDam',base:204,name:'Bendungan Tugu',kind:'landmark',h:64,pad:110,draw:dam,view:{zoom:327,bearing:111,pitch:27,scaled:false}},
-  {group,id:'alunMejayan',name:'Alun-Alun Mejayan',alias:['Alun-Alun Reksogati','Alun-Alun Caruban','Pendopo Ronggo Djoemeno'],kind:'park',h:21,pad:4,draw:mejayan,view:{zoom:125,bearing:14,pitch:30}},
-  {group,id:'alunNganjuk',name:'Alun-Alun Nganjuk',alias:['Monumen PETA Nganjuk','Patung Kapten Kasihin'],kind:'park',h:16,pad:3,draw:nganjuk,view:{zoom:112,bearing:12,pitch:38}},
+  {group,id:'alunMejayan',name:'Alun-Alun Mejayan',alias:['Alun-Alun Reksogati','Alun-Alun Caruban','Pendopo Ronggo Djoemeno'],kind:'park',h:22,pad:4,draw:k=>mejayan(raised(k,.5)),view:{zoom:125,bearing:14,pitch:30}},
+  {group,id:'alunNganjuk',name:'Alun-Alun Nganjuk',alias:['Monumen PETA Nganjuk','Patung Kapten Kasihin'],kind:'park',h:16,pad:3,draw:k=>nganjuk(raised(k,.5)),view:{zoom:112,bearing:12,pitch:38}},
   {group,id:'wonorejo',base:118,name:'Waduk Wonorejo',alias:['Bendungan Wonorejo'],kind:'landmark',h:85,parts:['pelimpahWnr'],pad:60,draw:wonorejoDam,view:{zoom:430,bearing:62,pitch:26,scaled:false}},
   {group,id:'klayar',base:0,name:'Pantai Klayar',alias:['Seruling Samudra Klayar','Seruling Laut'],kind:'park',h:24,pad:12,draw:klayar,view:{zoom:215,bearing:158,pitch:24,scaled:false,minY:-6}}
 ];
