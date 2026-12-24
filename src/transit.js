@@ -11,7 +11,7 @@ import { dataUrl } from './data-base.js';
 export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta'};
 
 export async function loadTransit() {
-  const response=await fetch(dataUrl('data/transit.bin.gz?v=4'));
+  const response=await fetch(dataUrl('data/transit.bin.gz?v=5'));
   if(!response.ok) throw Error('Gagal memuat jaringan transportasi');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
@@ -38,18 +38,40 @@ function alignBusway(path,sections) {
   for(const call of path.calls)call[1]+=change*THREE.MathUtils.clamp((call[1]-before)/old,0,1);
 }
 
+function readPoints(pts) {
+  for(let i=2;i<pts.length;i++)pts[i]+=pts[i-2];
+  for(let i=0;i<pts.length;i++)pts[i]/=10;
+  return pts;
+}
+
+export function joinTracks(tracks,order) {
+  const out=[];
+  for(const i of order){
+    const p=tracks[i<0?~i:i];
+    // Neighbours share their end point.
+    if(i>=0)for(let k=out.length?2:0;k<p.length;k++)out.push(p[k]);
+    else for(let k=p.length-(out.length?4:2);k>=0;k-=2)out.push(p[k],p[k+1]);
+  }
+  return out;
+}
+
 export function prepareNetwork(data,flyovers=[]) {
-  if(data.version!==3&&data.version!==4)throw Error('Versi jaringan transportasi tidak didukung');
+  if(![3,4,5].includes(data.version))throw Error('Versi jaringan transportasi tidak didukung');
+  // Routes on the same railway share its pieces, ~i runs piece i backwards.
+  const tracks=(data.tracks??[]).map(readPoints);
+  delete data.tracks;
   for(const [id,stop] of Object.entries(data.stops)) Object.assign(stop,{id,routes:[]});
   for(const route of data.routes) {
     route.runs=[];
     route.deck=flyovers.find(p=>p.corridor===route.id)?.sections;
     for(const path of route.paths) {
       if(path.deltas){
-        const pts=path.points=path.deltas;
-        for(let i=2;i<pts.length;i++)pts[i]+=pts[i-2];
-        for(let i=0;i<pts.length;i++)pts[i]/=10;
+        path.points=readPoints(path.deltas);
         delete path.deltas;
+      }
+      if(path.tracks){
+        path.points=joinTracks(tracks,path.tracks);
+        delete path.tracks;
       }
       if(route.deck)alignBusway(path,route.deck);
       if(route.mode!=='tj') {
@@ -118,7 +140,7 @@ export function elevation(route,x,n,scale=1) {
   if(route.mode==='whoosh')return 12.6-24.6*smooth(x,6150,7350)*(1-smooth(x,9450,10650));
   if(route.mode==='mrt')return 13-25*smooth(n,-6140,-5560);
   // Upper deck of Cirahong and the approaches curving away from the river.
-  if(route.id==='kai:banjar')return 1.53+8*(1-smooth(Math.hypot(x-164030.84,n+128085.49),101,246));
+  if(x>163700&&route.mode==='kai')return 1.53+8*(1-smooth(Math.hypot(x-164030.84,n+128085.49),101,246));
   // Central elevated line through Gambir. Other suburban tracks are at grade.
   if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id.startsWith('kai:gambir')||route.id==='kai:parahyangan') {
     return 1.53+10*smooth(n,-2980,-2570)*(1-smooth(n,3870,4260));

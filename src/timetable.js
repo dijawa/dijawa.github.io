@@ -38,7 +38,7 @@ function absoluteTimes(row) {
 
 export function compileTrips(route,path,stops) {
   const runs=[];
-  for(const [id,day,row,service,beyond] of path.trips) {
+  for(const [id,day,row,service,beyond,wait] of path.trips) {
     const times=path.relative?absoluteTimes(row):row;
     const calls=times.map(([index,a,d],i)=>{
       const [key,at]=path.calls[index];
@@ -55,10 +55,10 @@ export function compileTrips(route,path,stops) {
       const run={route,path,id,day,calls,dir,direction,shift,service,
         start:first.arrive+shift,end:last.depart+shift,from:first.name,to:last.name};
       if(beyond){
-        // The map ends between stations. Keep the published platform times
-        // and estimate just the remaining distance at 90 km/h with a ramp.
+        // The map ends between stations. The data has the seconds from the
+        // last platform to the edge. Without them assume 90 km/h with a ramp.
         const gap=path.length-(dir>0?last:first).at;
-        const duration=Math.round(gap/25)+10;
+        const duration=wait??Math.round(gap/25)+10;
         if(dir>0){run.end+=duration;run.to=beyond;}
         else {run.start-=duration;run.from=beyond;}
         run.edge={name:'Batas peta',scheduledArrival:run.end,at:path.length};

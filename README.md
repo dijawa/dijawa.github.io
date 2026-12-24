@@ -8,9 +8,9 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya, Cirebon Raya dan Priangan Timur dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Banjar dan Cirebon** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya, Cirebon Raya, Priangan Timur dan Jawa Tengah bagian barat dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Pekalongan dan Cilacap** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
 
-Pilih **Gunung Ciremai · dari Cirebon** untuk melihat puncaknya dari atas kota. Kelompok **Gunung** memuat 15 pilihan. Di **Priangan Timur**, pilih Jembatan Cirahong, Kampung Naga atau Pantai Barat Pangandaran. Di kelompok **Sukabumi**, pilih Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung, atau Masjid Agung Palabuhanratu. Ada juga pintasan ke Geopark Ciletuh dan Ujung Genteng.
+Pilih **Gunung Ciremai · dari Cirebon** untuk melihat puncaknya dari atas kota. Kelompok **Gunung** memuat 16 pilihan. Di **Jawa Tengah Barat**, pilih Menara Teratai Purwokerto, Gedung Birao Tegal atau Museum Batik Pekalongan. Di **Priangan Timur**, pilih Jembatan Cirahong, Kampung Naga atau Pantai Barat Pangandaran. Di kelompok **Sukabumi**, pilih Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung, atau Masjid Agung Palabuhanratu. Ada juga pintasan ke Geopark Ciletuh dan Ujung Genteng.
 
 [Rencana lengkap dan status Fase 0–14 peta Jawa dan Madura](docs/rencana-jawa.md)
 
@@ -220,7 +220,7 @@ Jalankan `python tools/build_transit.py` dengan Python 3.12, requests dan Shapel
 - [LRT Jakarta](https://www.lrtjakarta.co.id/schedule) menyediakan waktu tiba dan berangkat tiap stasiun untuk kedua arah Kelapa Gading–Manggarai. Pola ini diterapkan setiap hari. Cache disimpan di `raw/lj0.json` dan `raw/lj1.json`.
 - [GTFS TransJakarta](https://gtfs.transjakarta.co.id/files/file_gtfs.zip) menyediakan geometri, gerbang, waktu dan interval dalam `raw/tj.zip`. Periksa ID pola jika versi GTFS berubah. Geometri rel rinci dan stasiun berasal dari [OpenStreetMap](https://www.openstreetmap.org/copyright) melalui Overpass di `raw/rail-dki.json` dan `raw/rail-stations.json`. Jalur lanjutan memakai geometri GTFS.
 
-- [Gapeka 1 Desember 2026](docs/rencana-jawa.md#data-dan-batas-simulasi) menjadi acuan 133 perjalanan pilihan di `tools/gapeka_2026.json`. Jalankan `python tools/build_kereta.py` untuk memperbarui KA konvensional saja. Skrip memakai data rel OpenStreetMap dan garis daratan Cirebon dan Priangan Timur untuk menentukan ujung lintasan.
+- [Gapeka 1 Desember 2026](docs/rencana-jawa.md#data-dan-batas-simulasi) menjadi acuan 276 perjalanan pilihan di `tools/gapeka_2026.json`. Jalankan `python tools/build_kereta.py` untuk memperbarui KA konvensional saja. Skrip memakai data rel OpenStreetMap dan garis daratan Jawa Tengah Barat untuk menentukan ujung lintasan. Rel yang dipakai beberapa rute disimpan sekali. Pembuat jaringan, ikhtisar Jawa dan relief memadatkan berkasnya dengan Zopfli (`pip install zopfli`).
 
 JSON versi 3 menyimpan koordinat meter timur dan utara di `routes[].paths[].points`, dan `calls` berupa `[stopKey, jarakMeter, gateId]`. Kunci `osm:…` menunjuk node OSM. Entri `trips` berisi ID, jenis hari dan waktu. KA konvensional menambahkan nama layanan dan, bila perlu, terminus di luar peta. Waktu dihitung dalam detik sejak tengah malam hari layanan dan dapat melampaui 24 jam.
 

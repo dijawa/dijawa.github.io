@@ -8,6 +8,7 @@ from collections import defaultdict
 
 import shapely as sh
 from mapbox_vector_tile.decoder import TileData
+from squeeze import pack
 from walkways import core
 
 WIDTH = [22,20,16,12,9,6,4.5]
@@ -137,17 +138,28 @@ def power():
     return spans
 
 
+def metres(deltas):
+    pts=deltas.copy()
+    for j in range(2,len(pts)):
+        pts[j]+=pts[j-2]
+    return [v/10 for v in pts]
+
+
 def tracks():
     data=json.load(gzip.open('data/transit.bin.gz'))
+    pieces=[list(zip(p[::2],p[1::2])) for p in map(metres,data.get('tracks',[]))]
     for r in data['routes']:
         if r['mode'] not in ('kai','krl'):
             continue
         for i,path in enumerate(r['paths']):
-            if 'deltas' in path:
-                pts=path['deltas'].copy()
-                for j in range(2,len(pts)):
-                    pts[j]+=pts[j-2]
-                pts=[v/10 for v in pts]
+            if 'tracks' in path:
+                pts=[]
+                for t in path['tracks']:
+                    p=pieces[t if t>=0 else ~t]
+                    pts+=(p if t>=0 else p[::-1])[bool(pts):]
+                pts=[v for p in pts for v in p]
+            elif 'deltas' in path:
+                pts=metres(path['deltas'])
             else:
                 pts=path['points']
             yield r['id'],i,sh.LineString(zip(pts[::2],pts[1::2]))
@@ -361,6 +373,5 @@ def build(pois):
 if __name__=='__main__':
     result=build(features())
     print({k:len(rows) for k,rows in result.items()})
-    Path('data/infrastructure.bin.gz').write_bytes(gzip.compress(json.dumps(
-        result,separators=(',',':')).encode(),mtime=0))
+    Path('data/infrastructure.bin.gz').write_bytes(pack(json.dumps(result,separators=(',',':')).encode()))
 

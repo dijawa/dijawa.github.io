@@ -75,5 +75,13 @@
 {"group":"Priangan Timur","id":"nusawiru","name":"Bandara Nusawiru","kind":"transit","x":183034.35,"z":170097.83,"angle":0.3055,"w":765.5,"d":261.78332190008916,"h":28,"zoom":666,"bearing":179,"pitch":37},
 {"group":"Priangan Timur","id":"cangkuang","name":"Candi Cangkuang","kind":"culture","x":119944.5,"z":101877.2,"angle":1.57,"w":11.35,"d":12.85,"h":16,"zoom":22,"bearing":116,"pitch":19},
 {"group":"Priangan Timur","id":"naga","name":"Kampung Naga","kind":"culture","x":128051.6,"z":130375.4,"angle":0,"w":93,"d":92,"h":24,"zoom":159,"bearing":36,"pitch":34}
+]},
+{"id":"jatengbarat","file":"./assets/model/jatengbarat.js?v=decb98c81b","stops":{"ka:TG":"tegalKA","ka:PWT":"pwtKA","ka:CP":"cilacapKA"},"landmarks":[
+{"group":"Jawa Tengah Barat","id":"tegalKA","name":"Stasiun Tegal","kind":"transit","x":255366.47,"z":75852.54,"angle":-1.5645,"w":55.3690922305306,"d":37.136099122319976,"h":26,"zoom":92,"bearing":-68,"pitch":21},
+{"group":"Jawa Tengah Barat","id":"birao","name":"Gedung Birao Tegal","kind":"culture","x":255259.7,"z":75778.52,"angle":0.0213,"w":63.3,"d":23.7,"h":28,"alias":["Gedung SCS","Lawang Satus"],"zoom":118,"bearing":24,"pitch":22},
+{"group":"Jawa Tengah Barat","id":"museumBatik","name":"Museum Batik Pekalongan","kind":"culture","x":314357.83,"z":77097.83,"angle":-2.2109,"w":33.7,"d":28.6,"h":23.5,"zoom":66,"bearing":-105,"pitch":26},
+{"group":"Jawa Tengah Barat","id":"pwtKA","name":"Stasiun Purwokerto","kind":"transit","x":264157.99,"z":136844.48,"angle":1.7075,"w":146.0744979630417,"d":51.98626696432441,"h":20,"zoom":112,"bearing":78,"pitch":24},
+{"group":"Jawa Tengah Barat","id":"teratai","name":"Menara Teratai Purwokerto","kind":"landmark","x":265333.45,"z":138204.81,"angle":0,"w":35,"d":35,"h":126,"alias":["Menara Pandang Teratai Purwokerto","Menara Pandang Teratai"],"zoom":175,"bearing":28,"pitch":14},
+{"group":"Jawa Tengah Barat","id":"cilacapKA","name":"Stasiun Cilacap","kind":"transit","x":240373.03,"z":171879.24,"angle":1.5538,"w":46.2,"d":26.2,"h":31,"zoom":78,"bearing":70,"pitch":19}
 ]}
 ]

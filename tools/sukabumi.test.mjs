@@ -123,7 +123,7 @@ test('phone and desktop stream detailed tiles on both sides of the Bogor boundar
 
 test('all summit meshes close below ground around the entire perimeter',()=>{
   let offset=0;
-  assert.equal(mountains.length,15);
+  assert.equal(mountains.length,16);
   for(const m of mountains){
     assert.equal(m.offset,offset);
     assert.ok(m.base%50===0&&m.buildings<=150&&m.rise>0);

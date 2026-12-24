@@ -47,11 +47,11 @@ def xy(lon, lat):
     return round(x, 1), round(n, 1)
 
 
-def path_data(points, calls):
+def path_data(points, calls, ready=False):
     # Distances are relative to the simplified shape, in meters. Project each
     # platform in order, including loop routes and separate departure gates.
     line = LineString(points)
-    if calls[0][2] is None:
+    if calls[0][2] is None and not ready:
         # Smooth short lateral switches between parallel OSM ways without
         # cutting across long bends or moving the terminals.
         samples = [line.interpolate(i) for i in range(0, int(line.length), 10)] + [Point(points[-1])]
@@ -62,7 +62,8 @@ def path_data(points, calls):
             smooth.append((round(sum(q.x for q in window)/len(window), 1),
                            round(sum(q.y for q in window)/len(window), 1)))
         line = LineString(smooth)
-    line = line.simplify(.9)
+    if not ready:
+        line = line.simplify(.9)
     offsets = []
     last = -1
     for key, point, platform in calls:

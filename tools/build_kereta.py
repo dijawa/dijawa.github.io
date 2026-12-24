@@ -2,8 +2,10 @@
 
 gapeka_2026.json contains train number, service, and station calls in WIB.
 A single time is a departure (arrival at the terminus), a/b is arrival and
-departure, ? is an untimed halt. An optional fourth field names the terminus
-outside the map. OSM data is cached in raw/ by build_transit.
+departure, ? is an untimed halt. Optional fourth and fifth fields name the
+terminus outside the map and give the time at the edge of the land, from the
+timetable of the stations on both sides. OSM data is cached in raw/ by
+build_transit. Track shared by several routes is stored once.
 """
 import gzip
 import json
@@ -11,6 +13,7 @@ from pathlib import Path
 
 import shapely as sh
 from shapely.ops import substring
+from squeeze import pack
 from build_transit import BBOX, graph, osm, path_data, xy
 
 
@@ -20,15 +23,18 @@ BOUNDS = {
     'east': '(-6.91,107.11,-6.18,108.9)',
     'bandung': '(-7.02,107.47,-6.83,107.86)',
     'priangan': '(-7.45,107.78,-6.93,108.82)',
+    'tengah': '(-7.75,108.4,-6.75,109.95)',
 }
 WEST = 'RK JBU CT CKL WLT SG KRA TOJ CLG KEN MER'
 SOUTH = 'BOP BTT CS MSG CGB CCR PRK CBD KE CSA SI'
 LOCAL = 'PWK CA SUT PLD CD RH MSI SKT CLE PDL GK CMI CMD CIR BD CTH KAC GDB CMK RCK HRP CCL'
-EAST = ' JNG BKS CKR KW CKP PGB HGL JTB AWN '
+EAST = ' JNG BKS CKR KW CKP PGB HGL TIS JTB AWN '
+HILLS = 'PWK RH MSI SKT CLE PDL CMI BD KAC RCK NG LL KRAI CB WB BMW CPD CAW RJP IH TSM AW MNJ CI BJG KNP BJR'
+SOUTHEAST = ' LN MLW CPI SDR GDM KWG JRL MA KYA'
 FILE = Path('data/transit.bin.gz')
 
 
-def border(line, region='cirebon'):
+def border(line, region='jatengbarat'):
     # Stop the track exactly where it leaves the mapped land.
     raw = gzip.decompress(Path(f'data/metro-{region}.bin.gz').read_bytes())
     end = 4+int.from_bytes(raw[:4], 'little')
@@ -40,10 +46,13 @@ def border(line, region='cirebon'):
 
 
 def railways(data, stations):
-    def segment(name):
-        ways = osm('ka-'+name+'.json', 'way[railway=rail][!service]'+
+    def ways(name):
+        rows = osm('ka-'+name+'.json', 'way[railway=rail][!service]'+
                    ('[highspeed!=yes]' if name in ('east','bandung') else '')+BOUNDS[name]+';out geom;')
-        return graph([w for w in ways if 'Cepat' not in w['tags'].get('name','')], 'rail')
+        return [w for w in rows if 'Cepat' not in w['tags'].get('name','')]
+
+    def segment(*names):
+        return graph(list({w['id']:w for name in names for w in ways(name)}.values()), 'rail')
 
     def walk(find, codes):
         points = []
@@ -55,17 +64,21 @@ def railways(data, stations):
 
     yield 'merak', 'Commuter Line Merak', WEST, walk(segment('west'), 'RK MER')
     yield 'pangrango', 'Pangrango · Bogor Paledang – Sukabumi', SOUTH, walk(segment('south'), 'BOP SI')
-    east, city = segment('east'), segment('bandung')
+    east, city = segment('east','tengah'), segment('bandung')
     hills = walk(east, 'PWK PDL')
     local = hills + walk(city, 'PDL BD CCL')[1:]
     yield 'bandung', 'Commuter Line Bandung Raya', LOCAL, local
 
     priangan = segment('priangan')
+    tengah = segment('tengah')
     yield 'garut', 'Commuter Line Garut', LOCAL+' NG LL KRAI LO CB PJ WNR GRT', (
         local + walk(priangan, 'CCL GRT')[1:])
-    tail = border(sh.LineString(walk(priangan,'BJR MLW')), 'priangan')
-    yield 'banjar', 'Bandung – Tasikmalaya – Banjar', 'BD KAC RCK CCL LL KRAI CB WB CPD IH TSM MNJ CI BJG BJR', (
-        walk(city,'BD CCL') + walk(priangan,'CCL BJR')[1:] + tail[1:])
+    # Trains on both main lines leave the map east of Tambak.
+    leave = border(sh.LineString(walk(tengah,'KYA IJ')))[1:]
+    ridge = walk(city,'BD CCL') + walk(priangan,'CCL BJR')[1:]
+    south = walk(tengah,'BJR KYA')[1:]
+    yield 'banjar', 'Bandung – Banjar – Kroya', 'BD KAC RCK NG LL KRAI CB WB BMW CPD CAW RJP IH TSM AW MNJ CI BJG KNP BJR'+SOUTHEAST+' SPH', (
+        ridge + south + leave)
 
     # Follow the same alignment as the KRL between Jatinegara and Cikarang.
     krl = next(r for r in data['routes'] if r['id']=='krl:cikarang-s')['paths'][0]
@@ -77,31 +90,70 @@ def railways(data, stations):
     trunk = shared + walk(east, 'CKR CKP')
     gambir = walk(dki, 'GMR GDD CKI MRI MTR JNG')[:-1] + trunk
     senen = walk(dki, 'PSE GST KMT POK JNG')[:-1] + trunk
-    yield 'parahyangan', 'Parahyangan · Gambir – Bandung', 'GMR JNG BKS CKR KW CKP PWK PLD MSI SKT PDL CMI BD', (
-        gambir + walk(east,'CKP PWK')[1:] + hills[1:] + walk(city,'PDL BD')[1:])
+    west = walk(east,'CKP PWK')[1:] + hills[1:] + walk(city,'PDL BD')[1:]
+    yield 'parahyangan', 'Parahyangan · Gambir – Bandung', 'GMR JNG BKS CKR KW CKP PWK PLD MSI SKT PDL CMI BD', gambir + west
+    for start,name,code,track in [('gambir','Gambir','GMR',gambir),('senen','Pasar Senen','PSE',senen)]:
+        yield start+'-priangan', name+' – Bandung – Kroya', code+' JNG BKS CKR KW CKP '+HILLS+SOUTHEAST, (
+            track + west + ridge[1:] + south)
+
     coast = walk(east,'CKP CN')[1:]
-    # Aim just past each crossing of the Java Barat boundary, before any
-    # junctions outside the map can divert the shortest path.
-    for branch,name,goal in [('', 'Losari', (218990,-73740)), ('-selatan','Ciledug',(213300,-80350))]:
-        # Let the route choose the through track at Prujakan. The station
-        # node is on the southern platform, off the line towards Losari.
-        tail = border(sh.LineString(east(stations['CN'][1],goal)))
-        track = coast + tail[1:]
-        suffix = 'CLD' if branch else 'BBK LOS'
-        yield 'gambir'+branch, 'Gambir – Cirebon – '+name, 'GMR'+EAST+'CN '+suffix, gambir+track
-        yield 'senen'+branch, 'Pasar Senen – Cirebon Prujakan – '+name, 'PSE'+EAST+'CNP '+suffix, senen+track
+    # Let the route choose the through track at Prujakan. The station
+    # node is on the southern platform, off the line towards Losari.
+    north = walk(east,'CN TG')[1:] + border(sh.LineString(walk(tengah,'TG PK BTG')))[1:]
+    middle = walk(east,'CN PWT KYA')[1:] + leave
+    for start,name,code,track in [('gambir','Gambir','GMR',gambir),('senen','Pasar Senen','PSE',senen)]:
+        yield start, name+' – Cirebon – Tegal – Pekalongan', code+EAST+'CN CNP BBK LOS TGN BB TG PML CO PK', track+coast+north
+        yield start+'-selatan', name+' – Cirebon – Purwokerto – Kroya', (
+            code+EAST+'CN CNP CLD KGG PPK BMA PWT KBS KYA SPH'), track+coast+middle
+    yield 'tegal', 'Tegal – Slawi – Purwokerto – Kroya', 'TG SLW PPK BMA PWT KBS KYA SPH', (
+        walk(tengah,'TG SLW PWT KYA') + leave)
+    yield 'cilacap', 'Cilacap – Maos – Kroya', 'CP GM KH MA SKP KYA SPH', walk(tengah,'CP KYA') + leave
+
+
+def share(lines):
+    """Cut the routes where they join or part, then smooth and keep each piece
+    once. A route is a list of pieces, ~i for piece i in the other direction."""
+    lines = {rid:[tuple(p) for i,p in enumerate(line) if not i or tuple(p)!=tuple(line[i-1])] for rid,line in lines.items()}
+    users = {}
+    for rid,line in lines.items():
+        for a,b in zip(line,line[1:]):
+            users.setdefault(frozenset((a,b)),set()).add(rid)
+    pieces, index, routes = [], {}, {}
+    for rid,line in lines.items():
+        cuts = [0]+[i for i in range(1,len(line)-1)
+                    if users[frozenset(line[i-1:i+1])]!=users[frozenset(line[i:i+2])]]+[len(line)-1]
+        order = []
+        for a,b in zip(cuts,cuts[1:]):
+            part = tuple(line[a:b+1])
+            back = part[::-1]
+            if back in index:
+                order.append(~index[back])
+                continue
+            if part not in index:
+                index[part] = len(pieces)
+                pieces.append(smooth(part))
+            order.append(index[part])
+        routes[rid] = order
+    return pieces, routes
+
+
+def smooth(points):
+    path = path_data(list(points),[('a',points[0],None),('b',points[-1],None)])['points']
+    return list(zip(path[::2],path[1::2]))
 
 
 def route_id(service, codes):
-    if service=='CL Garut':
-        return 'garut'
-    if 'BJR' in codes:
-        return 'banjar'
-    local = {'CL Merak':'merak','CL Bandung Raya':'bandung','Pangrango':'pangrango','Parahyangan':'parahyangan'}
-    if service in local:
-        return local[service]
+    if service in ('CL Garut','CL Merak','CL Bandung Raya','Pangrango','Parahyangan'):
+        return service.lower().split()[-1 if service!='CL Bandung Raya' else 1]
+    codes = set(codes)
+    if codes & {'CP','GM'}:
+        return 'cilacap'
+    if codes & {'BJR','TSM'}:
+        return ('gambir-priangan' if 'GMR' in codes else 'senen-priangan') if codes & {'GMR','PSE'} else 'banjar'
+    if 'TG' in codes and codes & {'SLW','PPK','PWT'} or 'SLW' in codes:
+        return 'tegal'
     base = 'gambir' if 'GMR' in codes else 'senen'
-    return base+('-selatan' if 'CLD' in codes or service=='Taksaka' else '')
+    return base+('-selatan' if codes & {'CLD','KGG','PPK','BMA','PWT','KYA'} else '')
 
 
 def schedule(path, indices, row):
@@ -131,17 +183,20 @@ def schedule(path, indices, row):
     return calls
 
 
+def deltas(pts):
+    values = [round(x*10) for x in pts]
+    assert all(v/10==x for v,x in zip(values,pts))
+    return [v-(values[i-2] if i>=2 else 0) for i,v in enumerate(values)]
+
+
 def compact(data):
     # Repeated timetables compress better as seconds from the initial call.
     for route in data['routes']:
         for path in route['paths']:
             # The bus and conventional rail traces use decimetre precision.
-            if route['mode'] in ('kai','tj') and 'points' in path:
-                pts = path.pop('points')
-                values = [round(x*10) for x in pts]
-                assert all(v/10==x for v,x in zip(values,pts))
-                path['deltas'] = [v-(values[i-2] if i>=2 else 0) for i,v in enumerate(values)]
-            if route['mode'] not in ('krl','mrt','lrt') or path.get('relative'):
+            if route['mode']=='tj' and 'points' in path:
+                path['deltas'] = deltas(path.pop('points'))
+            if route['mode'] not in ('krl','mrt','lrt','kai') or path.get('relative'):
                 continue
             for trip in path['trips']:
                 first = trip[2][0][1]
@@ -158,6 +213,10 @@ def main(data=None):
     stations = {}
     nodes = osm('ka-stops.json','nwr[railway=station](-7.1,105.94,-5.85,108.9);out center;')
     nodes += osm('ka-priangan-stops.json','node[railway~"^(station|halt)$"](-7.5,107.78,-6.94,108.8);out;')
+    # The first station with a code wins, so list the later nodes of the older
+    # files first. They hold the platform that the routes use.
+    nodes.reverse()
+    nodes += osm('ka-tengah-stops.json','node[railway~"^(station|halt)$"](-7.78,108.4,-6.75,109.95);out;')
     for node in nodes:
         tag = node.get('tags',{})
         if tag.get('name')=='Pasirjengkol':
@@ -166,7 +225,7 @@ def main(data=None):
             pt = node.get('center',node)
             if tag['railway:ref']=='GMR':
                 codes['GMR'] = 'osm:'+str(node['id'])
-            stations[tag['railway:ref']] = tag['name'],xy(pt['lon'],pt['lat'])
+            stations.setdefault(tag['railway:ref'],(tag['name'],xy(pt['lon'],pt['lat'])))
     for key in list(stops):
         if key.startswith(('ka:','bdg:')):
             del stops[key]
@@ -175,7 +234,10 @@ def main(data=None):
         row = [pair.split() for pair in pattern.split(',')]
         rid = route_id(service,[k for k,_ in row])
         services.setdefault(rid,[]).append((number,service,row,beyond))
-    for rid,name,order,points in railways(data,stations):
+    routing = list(railways(data,stations))
+    pieces, tracks = share({rid:points for rid,_,_,points in routing})
+    data['tracks'] = [deltas([v for p in piece for v in p]) for piece in pieces]
+    for rid,name,order,_ in routing:
         calls = []
         indices = {k:i for i,k in enumerate(order.split())}
         for code in indices:
@@ -183,22 +245,31 @@ def main(data=None):
             key = codes.setdefault(code,'bdg:bandung' if code=='BD' else 'ka:'+code)
             stops.setdefault(key,dict(name=label,x=point[0],n=point[1],code=code))
             calls.append((key,point,None))
-        path = path_data(points,calls)
-        pts = path['points']
+        points = []
+        for i in tracks[rid]:
+            part = pieces[i] if i>=0 else pieces[~i][::-1]
+            points += part[bool(points):]
+        path = path_data(points,calls,ready=True)
+        pts = path.pop('points')
         assert sh.LineString(zip(pts[::2],pts[1::2])).is_simple, rid
-        path.update(direction=0,shapeId='kai:'+rid,trips=[])
+        path.update(direction=0,shapeId='kai:'+rid,trips=[],tracks=tracks[rid])
         for number,service,row,beyond in services.pop(rid):
             times = schedule(path,indices,row)
+            if len(beyond)>1:
+                h,m,s = map(int,beyond[1].split(':'))
+                edge = h*3600+m*60+s
+                # Whole seconds after the last call, or before the first one.
+                beyond[1] = (edge-times[-1][2])%86400 if times[-1][0]>times[0][0] else (times[0][1]-edge)%86400
             path['trips'].append([number,'daily',times,service,*beyond])
         print(rid,len(path['trips']),round(sh.LineString(points).length))
         color = {'merak':'#c24738','pangrango':'#308570','bandung':'#ffac38','parahyangan':'#386da9',
-                 'garut':'#9e447b','banjar':'#147a86'}.get(rid,'#e66b28')
+                 'garut':'#9e447b','banjar':'#147a86','tegal':'#6b7f1f','cilacap':'#7a5bb0'}.get(rid,'#e66b28')
         routes.insert(next(i for i,r in enumerate(routes) if r['mode']=='tj'),
                       dict(id='kai:'+rid,mode='kai',name=name,color=color,paths=[path]))
     assert not services
     compact(data)
-    data['version'] = 4
-    FILE.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
+    data['version'] = 5
+    FILE.write_bytes(pack(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode()))
 
 
 if __name__=='__main__':
