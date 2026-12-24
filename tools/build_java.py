@@ -27,7 +27,8 @@ def read(path):
     end = 4+struct.unpack_from('<I',raw)[0]
     meta = json.loads(raw[4:end])
     w, h = meta['grid'][:2]
-    return meta, np.frombuffer(raw,np.uint8,offset=end).reshape(h,w,2)
+    mask = np.frombuffer(raw,np.uint8,offset=end)
+    return meta, mask.reshape(2,h,w).transpose(1,2,0) if meta.get('planes') else mask.reshape(h,w,2)
 
 
 def main():

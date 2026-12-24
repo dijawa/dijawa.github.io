@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
-import { restoreOutlines, selectTiles, streamDistricts, streamOverviews } from '../src/metro.js';
+import { loadOverview, loadRegion, restoreOutlines, selectTiles, streamDistricts, streamOverviews } from '../src/metro.js';
 import { districtTrees } from '../src/dki.js';
 import { addShore } from '../src/models/ancol.js';
 import { Viewport } from '../src/viewport.js';
@@ -14,6 +14,18 @@ function unpack(file) {
   return [JSON.parse(buf.toString('utf8',4,end)),buf.length-end];
 }
 const [index,size]=unpack('data/metro.bin.gz');
+
+test('the startup and reloaded maps interleave the two packed channels identically',async t=>{
+  const bytes=readFileSync(new URL('../data/metro.bin.gz',import.meta.url));
+  const raw=gunzipSync(bytes),start=4+raw.readUInt32LE(),n=size/2;
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(new URL('../'+url,import.meta.url))));
+  const first=await loadRegion(),again=await loadOverview('metro');
+  assert.deepEqual(first.mask,again.mask);
+  for(let i=0;i<n;i+=997){
+    assert.equal(first.mask[2*i],raw[start+(index.planes?i:2*i)]);
+    assert.equal(first.mask[2*i+1],raw[start+(index.planes?n+i:2*i+1)]);
+  }
+});
 
 const contains=(r,x,n)=>{
   let inside=false;

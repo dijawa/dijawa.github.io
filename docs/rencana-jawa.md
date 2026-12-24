@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-**24 Desember 2026** · Fase 0–9 selesai dan sudah diuji. Fase 6–8 sudah masuk ke `main` lewat PR #54. Sebelum memulai [Fase 10](#fase-10-surabaya), pastikan branch `feat/madiun-pacitan` sudah digabung, lalu buat branch Surabaya dari `main` terbaru.
+Fase 0–9 sudah masuk ke `main`, terakhir lewat [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55). Fase 10 selesai diuji di `feat/surabaya`. Sebelum memulai [Fase 11](#fase-11-madura-dan-jembatan-suramadu), pastikan PR Surabaya sudah digabung, lalu buat branch Madura dari `main` terbaru.
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -16,7 +16,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
 - [x] [8. Muria dan Blora](#fase-8-muria-dan-blora) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
 - [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan) — [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55)
-- [ ] [10. Surabaya](#fase-10-surabaya)
+- [x] [10. Surabaya](#fase-10-surabaya) — diuji di `feat/surabaya`
 - [ ] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
 - [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
 - [ ] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
@@ -362,10 +362,35 @@ npm run build
 
 ## Fase 10. Surabaya
 
-- [ ] Isi wilayah Tuban, Bojonegoro, Lamongan, Gresik, Surabaya, Sidoarjo, Mojokerto, Jombang.
-- [ ] Buat model Tugu Pahlawan, Hotel Majapahit, Grahadi, Stasiun Gubeng dan Pasar Turi, Masjid Al-Akbar, Sunan Ampel, Jembatan Suroboyo, Tanjung Perak, Gelora Bung Tomo, Bandara Juanda, Museum Majapahit.
-- [ ] Sambungkan kereta Cepu–Pasar Turi, Kertosono–Surabaya, Sidoarjo–Tarik, dan Surabaya–Bangil. Tol Kertosono–Surabaya, Surabaya–Gempol, Surabaya–Gresik, Krian–Manyar, Waru–Juanda.
-- [ ] **Uji akhir** · Pastikan kereta Jakarta–Surabaya berjalan utuh lewat jalur utara. Jembatan Suramadu dibuat utuh di fase 11.
+- [x] Isi Kabupaten Tuban, Bojonegoro, Lamongan, Gresik, Sidoarjo, Mojokerto dan Jombang, serta Kota Surabaya dan Kota Mojokerto.
+- [x] Buat Tugu Pahlawan, Hotel Majapahit, Grahadi, Stasiun Gubeng dan Pasar Turi, Masjid Al-Akbar, Masjid Sunan Ampel, Jembatan Suroboyo, Tanjung Perak, Gelora Bung Tomo, Bandara Juanda dan Museum Majapahit.
+- [x] Sambungkan kereta Cepu–Pasar Turi, Kertosono–Surabaya, Sidoarjo–Tarik dan Surabaya–Bangil serta tol Kertosono–Surabaya, Surabaya–Gempol, Surabaya–Gresik, Krian–Manyar dan Waru–Juanda.
+- [x] Ikuti kereta Jakarta–Surabaya lewat jalur utara hingga Pasar Turi. Jembatan Suramadu tetap masuk Fase 11.
+
+### Hasil dan cara menguji
+
+Pilih **Merak sampai Surabaya** untuk melihat cakupan peta atau **Surabaya dan Sekitarnya** untuk membuka wilayah baru. Wilayah ini menambah sekitar 10.352 km², 2.711.391 bangunan dan 350.244 potongan jalan serta rel dalam 1.909 petak. Kisi rinci berukuran 3.384 × 2.432 sel dengan sisi 48 m. Batas bersama mencakup sedikitnya 523 segmen dengan Muria dan 394 dengan Madiun. Pemeriksaan poligon tidak menemukan celah. Tumpang tindih setelah pembulatan sekitar 640 m².
+
+Sebagian Kabupaten Pasuruan masuk lebih awal agar tol sampai Gempol dan rel sampai Bangil. Batasnya ada di `districtClips` pada entri Surabaya. Saat membangun Fase 12, masukkan seluruh Kabupaten Pasuruan dan biarkan pembuat wilayah mengurangi lahan yang sudah terisi. Perjalanan ke Kediri, Blitar dan Malang masih berhenti di batas peta dekat Kertosono.
+
+Atur jam ke 08.01 WIB dan pilih **Transit → Kereta api → Gambir – Semarang – Cepu – Surabaya Pasarturi**. Ikuti **Anggrek 2**, lalu majukan jam ke 14.29 WIB. Kereta melintasi batas dekat Cepu sekitar 14.29.06 dan tiba di Pasar Turi pukul 15.59. Di jalur selatan, **Argo Wilis 10** melanjutkan perjalanan dari Kertosono ke Gubeng. **Jenggala 496** melewati Tarik dan Sidoarjo, sedangkan **Jenggala 485** lewat Krian.
+
+Seluruh 451 uji lokal, build dan pemeriksaan model berhasil. Kedua profil Chrome, 390 × 844 dan 1.440 × 900, mempertahankan kamera pada Anggrek 2 saat melintasi batas hingga mendekati peron. Kedua belas landmark diperiksa di aplikasi. Kelancaran pada HP fisik belum diukur.
+
+Ukuran situs 389,3 MB, termasuk 33,6 MB untuk Surabaya. Chrome lokal dengan perintah gambar WebGL dinonaktifkan mengukur unduhan pertama Monas sebesar 7,03 MB di profil Pixel 7 dan 20,25 MB di komputer, turun dari 7,38 MB dan 20,61 MB. Surabaya belum diunduh saat itu. Perjalanan kamera langsung ke Pasar Turi mengunduh sekitar 14,3 MB lagi, termasuk ikhtisar wilayah di sepanjang lintasan. Pemisahan dua kanal kisi Jabodetabek sebelum pemadatan menghemat 400.540 byte. Setelah disusun kembali, seluruh nilai kisi sama dengan Fase 9.
+
+### Sumber dan batas simulasi
+
+- Denah mengikuti [OpenStreetMap](https://www.openstreetmap.org/copyright), termasuk [Grahadi](https://www.openstreetmap.org/way/185059885), [Stasiun Gubeng](https://www.openstreetmap.org/way/314689113) dan [terminal Juanda](https://www.openstreetmap.org/way/177630771). Acuan visual mencakup [Hotel Majapahit](https://commons.wikimedia.org/wiki/File:Gedung_Hotel_Majapahit_(tengah).jpg), [Pasar Turi](https://commons.wikimedia.org/wiki/File:Stasiun_Pasar_Turi.jpg), [Jembatan Suroboyo](https://commons.wikimedia.org/wiki/File:Jembatan_suroboyo_kenjeran.jpg) dan [Gelora Bung Tomo](https://commons.wikimedia.org/wiki/File:Stadion_Bung_Tomo_Surabaya.jpg). Tinggi, fasad, struktur atap dan detail peron merupakan perkiraan. Juanda menampilkan terminal, apron dan landasan. Tanjung Perak berfokus pada terminal penumpang Gapura Surya Nusantara.
+- Acuan jadwal mengikuti Gapeka 1 Desember 2026, termasuk [Anggrek 2](https://www.168railway.com/gapeka-2026/ka/2-anggrek), [Jenggala](https://www.168railway.com/gapeka-2026/krl/jenggala) dan [Supas](https://www.168railway.com/gapeka-2026/krl/supas). Dari 418 perjalanan sebelumnya, 68 berubah. Sebelas perjalanan Jenggala lewat Gubeng dan delapan Supas menambah jumlah menjadi 437 perjalanan pilihan. Cabang Jenggala ke Indro dan Babat belum disimulasikan. Waktu antara stasiun dan di batas daratan adalah perkiraan.
+
+Untuk membuat ulang data, jalankan perintah berikut. Jika data dasar Jabodetabek dibuat ulang, jalankan `python tools/squeeze.py` sesudah perubahan terakhir pada data dasar.
+
+```bash
+python -u tools/build_wilayah.py surabaya
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 11. Madura dan Jembatan Suramadu
 

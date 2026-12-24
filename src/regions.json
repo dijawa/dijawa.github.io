@@ -16,10 +16,10 @@
   },
   {
     "id": "java",
-    "name": "Merak sampai Kertosono dan Tulungagung",
-    "menu": "Merak sampai Kertosono dan Tulungagung",
-    "view": {"x": 201000, "z": 79000, "height": 374000, "width": 840000, "elevation": 80},
-    "map": {"width": 830000, "x": 201000, "z": 79000}
+    "name": "Merak sampai Surabaya",
+    "menu": "Merak sampai Surabaya",
+    "view": {"x": 240000, "z": 79000, "height": 390000, "width": 928000, "elevation": 80},
+    "map": {"width": 920000, "x": 240000, "z": 79000}
   },
   {
     "id": "metro",
@@ -693,5 +693,88 @@
     "view": {"x": 520000, "z": 180500, "height": 135000, "width": 162000, "elevation": 78},
     "map": {"width": 164000, "x": 520000, "z": 180500},
     "option": "madiunRaya"
+  },
+  {
+    "id": "surabaya",
+    "name": "Surabaya dan Sekitarnya",
+    "cell": 48,
+    "districts": {
+      "Tuban": "Kab. Tuban",
+      "Bojonegoro": "Kab. Bojonegoro",
+      "Lamongan": "Kab. Lamongan",
+      "Gresik": "Kab. Gresik",
+      "Sidoarjo": "Kab. Sidoarjo",
+      "Mojokerto": "Kab. Mojokerto",
+      "Jombang": "Kab. Jombang",
+      "Kota Surabaya": "Kota Surabaya",
+      "Kota Mojokerto": "Kota Mojokerto",
+      "Pasuruan": "Kab. Pasuruan"
+    },
+    "towns": [
+      [576213, -81605, 581613, -76205],
+      [554950, -110693, 562150, -103493],
+      [614949, -106366, 620349, -100966],
+      [640610, -111356, 647810, -104156],
+      [647472, -143413, 654672, -136213],
+      [593574, -154467, 600774, -147267],
+      [632878, -138533, 638278, -133133],
+      [654700, -159400, 659000, -155400]
+    ],
+    "groups": [
+      {
+        "title": "Surabaya dan Sekitarnya",
+        "options": [
+          ["surabayaRaya", "Surabaya dan Sekitarnya"],
+          ["tuban", "Tuban"],
+          ["bojonegoro", "Bojonegoro"],
+          ["lamongan", "Lamongan"],
+          ["gresik", "Gresik"],
+          ["surabaya", "Surabaya"],
+          ["sidoarjo", "Sidoarjo"],
+          ["mojokerto", "Mojokerto"],
+          ["jombang", "Jombang"],
+          ["krian", "Krian"],
+          ["bangil", "Bangil"]
+        ]
+      }
+    ],
+    "places": {
+      "tuban": ["Tuban", 112.066, -6.895, 2400],
+      "bojonegoro": ["Bojonegoro", 111.882, -7.15, 2300],
+      "lamongan": ["Lamongan", 112.416, -7.119, 2000],
+      "gresik": ["Gresik", 112.656, -7.156, 2500],
+      "surabaya": ["Surabaya", 112.741, -7.263, 3700],
+      "sidoarjo": ["Sidoarjo", 112.718, -7.446, 2500],
+      "mojokerto": ["Mojokerto", 112.433, -7.465, 2200],
+      "jombang": ["Jombang", 112.231, -7.546, 2200],
+      "krian": ["Krian", 112.578, -7.41, 1700],
+      "bangil": ["Bangil", 112.782, -7.6, 1800]
+    },
+    "area": [
+      [610000, -180000, 630000, -175000],
+      [595000, -175000, 640000, -170000],
+      [595000, -170000, 645000, -165000],
+      [590000, -165000, 645000, -160000],
+      [583740, -160000, 660000, -155000],
+      [580000, -155000, 670000, -150000],
+      [585000, -150000, 670000, -145000],
+      [540000, -145000, 665000, -140000],
+      [530000, -140000, 665000, -135000],
+      [513000, -135000, 665000, -130000],
+      [505000, -130000, 670000, -120000],
+      [510000, -120000, 665000, -115000],
+      [520000, -115000, 660000, -110000],
+      [527000, -110000, 650000, -105000],
+      [525000, -105000, 645000, -90000],
+      [520000, -90000, 645000, -80000],
+      [525000, -80000, 640000, -70000],
+      [530000, -70000, 575000, -65000],
+      [530000, -65000, 570000, -60000]
+    ],
+    "districtClips": {"Pasuruan": [[112.666, -7.51], [112.79, -7.51], [112.79, -7.61], [112.707, -7.61], [112.666, -7.566]]},
+    "overview": "metro-surabaya",
+    "view": {"x": 588500, "z": 119000, "height": 133000, "width": 185000, "elevation": 78},
+    "map": {"width": 177000, "x": 588500, "z": 119000},
+    "option": "surabayaRaya"
   }
 ]

@@ -33,6 +33,7 @@ export async function loadRegion() {
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks Jabodetabek salah');
   meta.mask=new Uint8Array(raw,offset);
+  if(meta.planes)meta.mask=pairs(meta.mask);
   return meta;
 }
 
@@ -59,7 +60,7 @@ export async function loadOverview(name,signal) {
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks '+name+' salah');
   meta.mask=new Uint8Array(raw,offset);
   // The island has its two layers one after the other, which packs smaller.
-  if(name==='java')meta.mask=pairs(meta.mask);
+  if(name==='java'||meta.planes)meta.mask=pairs(meta.mask);
   return meta;
 }
 
