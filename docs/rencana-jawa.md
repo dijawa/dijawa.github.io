@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-Fase 0–12 sudah masuk ke `main`, terakhir lewat [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58). Fase 13 selesai diuji. Setelah PR digabung, buat branch dari `main` terbaru untuk [Fase 14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang).
+Fase 0–12 sudah masuk ke `main`, terakhir lewat [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58). Fase 13 selesai diuji di [PR #59](https://github.com/dijawa/dijawa.github.io/pull/59). Setelah PR digabung, buat branch dari `main` terbaru untuk [Fase 14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang).
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -19,7 +19,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [10. Surabaya](#fase-10-surabaya) — [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56)
 - [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu) — [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57)
 - [x] [12. Malang dan Kediri](#fase-12-malang-dan-kediri) — [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58)
-- [x] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
+- [x] [13. Bromo dan Jember](#fase-13-bromo-dan-jember) — [PR #59](https://github.com/dijawa/dijawa.github.io/pull/59)
 - [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
 
 ## Cara mengerjakan satu fase
