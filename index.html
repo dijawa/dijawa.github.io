@@ -249,11 +249,12 @@
   body[data-ride] #heliWatch,body[data-start] #heliWatch{visibility:hidden}
   #exitTransit:not([hidden])+#releaseCamera{top:106px}
   .tag:hover:before{background:#143d38}
-  #modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
-  #modes [data-mode=""]{grid-column:1/-1;height:36px}
-  /* Logo asli tiap operator di atas nama modanya. Latarnya selalu putih supaya warnanya tepat. */
-  #modes [data-mode]:not([data-mode=""]){flex-direction:column;gap:6px;height:66px;padding:0 4px;background:#fff;color:var(--text);font-size:12px;white-space:nowrap}
-  #modes [data-mode]:not([data-mode=""]) svg{width:auto;height:26px;max-width:100%;stroke:none}
+  #modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px}
+  #modes [data-mode=""]{grid-column:1/-1;height:30px}
+  /* Logo asli tiap operator di kiri nama modanya. Latarnya selalu putih supaya warnanya tepat. */
+  #modes [data-mode]:not([data-mode=""]){justify-content:flex-start;gap:8px;height:30px;padding:0 10px;background:#fff;color:var(--text);font-size:12.5px;white-space:nowrap}
+  #modes [data-mode]:not([data-mode=""]) svg{width:24px;height:var(--logo,11px);stroke:none}
+  #modes [data-mode=krl]{--logo:9px}#modes [data-mode=mrt]{--logo:10px}#modes [data-mode=whoosh]{--logo:7.5px}#modes [data-mode=kai]{--logo:8.5px}
   #modes [data-mode]:not([data-mode=""]).on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
   #route{width:100%;height:46px;font:inherit;font-weight:600;color:inherit;background:var(--well);border:1px solid var(--edge);padding:0 10px;border-radius:12px}
   #routeSummary{display:flex;align-items:center;justify-content:space-between;min-height:42px;font-weight:600}
@@ -316,7 +317,9 @@
     #body{border-top:1px solid var(--rule);margin-top:9px;padding:6px 0 0;gap:0}
     #body:before{display:none}
     #body button{flex:1;min-width:0;padding:0 2px;height:48px}
-    .sheet{left:0;width:100%;max-height:calc(100*var(--dvh) - 240px)}
+    .sheet{left:0;width:100%;max-height:calc(100*var(--dvh) - 252px)}
+    /* Rute yang dipilih sudah tertulis di panel, jadi labelnya tidak perlu mengintip di belakangnya. */
+    body:has(#transitSheet:not([hidden])) #exitTransit{visibility:hidden}
     #ui.min #collapse{top:14px}
     #mapbox.expanded{bottom:calc(var(--bottom) + 145px);--diameter:min(285px,calc(100*var(--dvh)) - 272px)}
   }
