@@ -109,12 +109,12 @@ async function visit(name,options,more){
   }finally{await context.close();state.close();}
   return out.join('\n');
 }
-// Fly to Bandung and Cirebon.
+// Fly to Bandung and Cirebon, and back to Monas.
 async function travel({page,state,say}){
-  for(const id of ['bandung','cirebon']){
+  for(const [id,region] of [['bandung','bandung'],['cirebon','cirebon'],['monas','jabodetabek']]){
     await page.evaluate(id=>{const r=document.getElementById('region');r.value=id;r.onchange({target:r});},id);
     const from=performance.now();
-    while(!state.log.some(([path])=>/^assets\/metro/.test(path)&&regionOf(path,table)===id)&&performance.now()-from<40000)await wait(300);
+    while(!state.log.some(([path])=>/^assets\/metro/.test(path)&&regionOf(path,table)===region)&&performance.now()-from<40000)await wait(300);
     await settled(page,state);
     say(`Lalu ke ${id}: unduh ${downloads(state)}`);
     say('  memori: '+await memory(page));

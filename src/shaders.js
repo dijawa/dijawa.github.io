@@ -425,12 +425,11 @@ vec3 lawnCol(vec2 P, out float tuft){
 }
 `;
 // The same land with the grid of another region, without one more texture in the shader.
-export function landOf(material, grid, frame) {
+export function landOf(material, uniforms) {
   const usual = material.onBeforeCompile;
   material.onBeforeCompile = s => {
     usual(s);
-    s.uniforms.uMetro = {value:grid};
-    s.uniforms.uMetroXf = {value:frame};
+    Object.assign(s.uniforms,uniforms);
   };
   return material;
 }

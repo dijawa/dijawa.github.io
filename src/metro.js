@@ -36,14 +36,48 @@ export async function loadRegion() {
   return meta;
 }
 
-// Land beyond the first map: its own outline, tiles and grid. The bridges and
-// one-way streets are inside, so nothing of it is needed at the start.
-export async function loadExtension(name) {
-  const {meta,raw,offset}=await unpack(dataUrl('data/metro-'+name+'.bin.gz'));
+// An overview with its grid: 'java' for the whole island, 'metro' or
+// 'metro-<name>' for a region in detail.
+export async function loadOverview(name,signal) {
+  const {meta,raw,offset}=await unpack(dataUrl('data/'+name+'.bin.gz'),signal);
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks '+name+' salah');
   meta.mask=new Uint8Array(raw,offset);
   return meta;
+}
+
+// How far a region [west, south, east, north] is from a point of view.
+const gap=([x0,n0,x1,n1],{x,z})=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(n0+z,0,-z-n1));
+
+// Fine overviews come when the camera gets near a region and go when it is far
+// away. Until then the coarse one of the whole island shows there. `open` puts
+// the loaded data to use and returns what undoes it.
+export function streamOverviews(regions,load=loadOverview) {
+  const slots=regions.map(region=>({...region}));
+  // `ahead` is where a flight ends, so its region can come early.
+  function update(target,size,ahead,now=performance.now()) {
+    const near=25000+size*.75;
+    for(const slot of slots) {
+      const distance=Math.min(gap(slot.bounds,target),ahead?gap(slot.bounds,ahead):Infinity);
+      if(distance>near*1.6) {
+        slot.request?.abort();
+        slot.request=null;
+        slot.close?.();
+        slot.close=null;
+      } else if(distance<near && !slot.close && !slot.request && !(slot.retry>now)) {
+        const request=slot.request=new AbortController();
+        load(slot.file,request.signal).then(data=>{
+          if(!request.signal.aborted)slot.close=slot.open(data);
+        }).catch(error=>{
+          if(request.signal.aborted)return;
+          console.warn('Wilayah belum tersedia',slot.file,error);
+          slot.retry=performance.now()+15000;
+        }).finally(()=>{if(slot.request===request)slot.request=null;});
+      }
+    }
+  }
+  update.busy=()=>slots.some(slot=>slot.request);
+  return update;
 }
 
 async function loadTile(entry,signal) {
@@ -137,6 +171,11 @@ export function streamDistricts(tiles,mount,load=loadTile) {
     return dirty;
   }
   update.add=tiles=>{entries.push(...tiles.map(place));grown=true;};
+  update.drop=tiles=>{
+    const gone=new Set(tiles.map(t=>t.id));
+    entries.splice(0,entries.length,...entries.filter(e=>!gone.has(e.id)));
+    grown=true;
+  };
   update.busy=()=>wanted.some(({entry})=>{
     const slot=active.get(entry.id);
     return slot&&(slot.layers?slot.layers.waiting:!(slot.retry>performance.now()));

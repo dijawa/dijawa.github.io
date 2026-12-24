@@ -17,7 +17,7 @@ import { venueViews } from './models/venues.js';
 import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './models/sites.js';
 import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces, fuelPlaces } from './infrastructure.js';
-import { loadExtension, loadRegion } from './metro.js';
+import { loadOverview, loadRegion, streamOverviews } from './metro.js';
 import { createHills } from './hills.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
@@ -539,7 +539,7 @@ const surfaces={
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
 let gameData, modelled=[];
-let D, region, districts, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
+let D, region, districts, overviews, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
@@ -615,7 +615,21 @@ function gridTexture({mask,grid:[width,height]}) {
   grid.needsUpdate=true;
   return uploadOnce(grid);
 }
+let firstGrid;
 const gridFrame=({grid:[width,height,west,south,step]})=>new THREE.Vector4(west,south,width*step,height*step);
+
+// West, south, east and north of these outlines.
+function limits(rings) {
+  const box=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const r of rings)for(let i=0;i<r.length;i+=2){
+    box[0]=Math.min(box[0],r[i]);box[1]=Math.min(box[1],r[i+1]);
+    box[2]=Math.max(box[2],r[i]);box[3]=Math.max(box[3],r[i+1]);
+  }
+  return box;
+}
+
+// Is part of the map in view still on its way?
+const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy();
 
 function landBase(rings,material) {
   viewport.batch(world,rings,ring=>{
@@ -643,17 +657,45 @@ function landBase(rings,material) {
   },{},4000);
 }
 
-// The land around Cirebon comes after the first picture, so the start stays as
-// quick as without it.
+// Show the fine grid of a region on its land until the function it returns puts
+// the coarse one back.
+function fineGrid(uniforms,data,coarse) {
+  const grid=gridTexture(data);
+  data.mask=null;
+  uniforms.uMetro.value=grid;
+  uniforms.uMetroXf.value=gridFrame(data);
+  lastShadow=null;
+  return ()=>{
+    uniforms.uMetro.value=coarse.uMetro;
+    uniforms.uMetroXf.value=coarse.uMetroXf;
+    grid.dispose();
+  };
+}
+
+// The land beyond the first map comes after the first picture, so the start
+// stays as quick as without it. Its fine grid and tiles wait for the camera.
 async function extendMap() {
-  const more=await loadExtension('cirebon');
-  landBase(more.land,cutGround(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),gridTexture(more),gridFrame(more))));
-  region.land.push(...more.land);
-  for(const tile of more.tiles)region.tiles.push(tile);
-  districts.add(more.tiles);
-  B_COUNT+=more.tiles.reduce((n,t)=>n+t.count,0);
-  updateMap.extend(more);
-  more.mask=null;
+  const java=await loadOverview('java');
+  const coarse={uMetro:gridTexture(java),uMetroXf:gridFrame(java)};
+  // The start has brought the first map in detail.
+  const regions=[{file:'metro',bounds:limits(region.land),open:data=>fineGrid(SURF,data,coarse),
+    close:()=>{SURF.uMetro.value=coarse.uMetro;SURF.uMetroXf.value=coarse.uMetroXf;firstGrid.dispose();firstGrid=null;}}];
+  for(const part of java.regions) {
+    const uniforms={uMetro:{value:coarse.uMetro},uMetroXf:{value:coarse.uMetroXf}};
+    landBase(part.land,cutGround(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),uniforms)));
+    region.land.push(...part.land);
+    B_COUNT+=part.count;
+    moreRoads+=part.roads;
+    regions.push({file:'metro-'+part.id,bounds:limits(part.land),open:data=>{
+      updateMap.detail(data);
+      const back=fineGrid(uniforms,data,coarse);
+      districts.add(data.tiles);
+      return ()=>{districts.drop(data.tiles);back();};
+    }});
+  }
+  updateMap.extend(java);
+  java.mask=null;
+  overviews=streamOverviews(regions);
   lastShadow=null;
   // A camera that stands still looks again too.
   viewport.scale=null;
@@ -665,8 +707,8 @@ async function buildLand(texture) {
   // Daratan dan pulau memakai proyeksi meter yang sama.
   const grid=gridTexture(region);
   SURF.uMetro.value.dispose();
-  SURF.uMetro.value=grid;
-  SURF.uMetroXf.value.copy(gridFrame(region));
+  SURF.uMetro.value=firstGrid=grid;
+  SURF.uMetroXf.value=gridFrame(region);
   if(groundTex)mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
   mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
   landBase(region.land,mats.land);
@@ -1269,7 +1311,7 @@ function ui() {
       const from=performance.now();
       for(let calm=0;calm<4&&performance.now()-from<15000;){
         await new Promise(done=>setTimeout(done,250));
-        calm=performance.now()-from<1500||viewport.waiting||districts.busy()||updateDetails.busy()?0:calm+1;
+        calm=performance.now()-from<1500||viewport.waiting||loading()?0:calm+1;
       }
       fly=null;
       drawScene(performance.now(),lastView.active,lastView.height);
@@ -1571,7 +1613,7 @@ function stepClock(clip) {
 }
 // True when this frame is complete. Give up on a slow tile after four seconds.
 function stepDone() {
-  const waiting = districts.busy() || updateDetails.busy(), time = performance.now();
+  const waiting = loading(), time = performance.now();
   if (!waiting) steps.late = false;
   else if (!steps.late && time - steps.since > 4000) steps.late = true;
   steps.hold = waiting && !steps.late;
@@ -1648,6 +1690,7 @@ function loop(now, first=false) {
   transit.state.dirty=false;
   const traveling=fly && fly.t<.85;
   const defer=phone && eco && (interacting || traveling || glide.moving);
+  overviews?.(controls.target,height*Math.max(1,camera.aspect),fly?.t1);
   const tilesChanged=districts(viewport,controls.target,changed,traveling || defer,due);
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);
@@ -1687,7 +1730,7 @@ function loop(now, first=false) {
 }
 
 function countCity() {
-  const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
+  const roadCount = D.roads.length+moreRoads+region.tiles.reduce((n,t)=>n+t.roads,0);
   $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">${$('vehicleCount')?.textContent??0}</span>kendaraan terlihat</div>`;
 }
 
@@ -1696,6 +1739,6 @@ export const ready = build().finally(() => { building=false; }).then(async () =>
   countCity();
   last=performance.now();
   loop(await raf(), true);
-  extendMap().catch(error=>console.warn('Wilayah Cirebon belum tersedia',error));
+  extendMap().catch(error=>console.warn('Wilayah di luar peta pertama belum tersedia',error));
 });
 createInstall($('install'),ready);

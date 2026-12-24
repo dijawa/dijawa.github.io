@@ -5,6 +5,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const first=[
+  // The coarse overview of the whole island changes with every region.
+  ['data/java.','java'],
   ['assets/metro/metro-bd','bandung'],
   ['assets/metro/metro-cb','cirebon'],['data/metro-cirebon.','cirebon'],
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']

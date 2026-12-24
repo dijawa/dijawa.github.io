@@ -55,6 +55,8 @@ Batas GitHub Pages adalah 1 GB. Rilis memberi peringatan mulai 700 MB dan gagal 
 
 Salinan offline disimpan per wilayah: `sw.js` memuat satu versi untuk tiap wilayah, jadi rilis hanya menghapus salinan wilayah yang berubah. Alamat dasar data ada di `src/data-base.js`. Ubah satu nilai itu lalu jalankan `npm run build` untuk memindahkan `data/` dan petak ke tempat lain; `sw.js` dan pramuat di `index.html` ikut berubah. Tempat baru harus mengirim header `Access-Control-Allow-Origin`.
 
+Peta punya dua tingkat ikhtisar. `data/java.bin.gz` (0,2 MB, sel 512 m, 2.088 × 736) mencakup seluruh Jawa dan memuat garis daratan tiap wilayah di luar peta pertama, jadi daratan selalu utuh. Wilayah yang belum dibuat masih kosong. Kisi rinci (`data/metro.bin.gz` untuk Jakarta sampai Bandung, `data/metro-<nama>.bin.gz` untuk yang lain) dimuat dalam jarak sekitar 25 km, lebih jauh bila kamera tinggi, dan dilepas pada 1,6 kali jarak itu.
+
 GitHub Pages memberi ETag baru untuk semua berkas pada setiap rilis, juga yang isinya tidak berubah. Karena itu peramban mengunduh ulang berkas yang dipakainya setelah tiap rilis. Skrip ukur meniru perilaku ini.
 
 ## Pencarian dan pemasangan
@@ -268,11 +270,12 @@ python3 tools/build_whoosh.py
 - Kelompok **Cirebon** berisi delapan landmark di `src/models/kawasan/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
 - Gunung Ciremai belum ada dan belum ada kereta jarak jauh ke Cirebon.
 
-Garis pantai, daftar petak, jembatan, dan kisi kepadatan wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat setelah gambar pertama tampil, jadi waktu buka aplikasi tidak bertambah. Kisi peta utama juga sudah hampir selebar batas tekstur HP (4096 piksel). Wilayah berikutnya sebaiknya mengikuti cara yang sama: satu berkas `data/metro-<nama>.bin.gz` untuk tiap wilayah.
+Daftar petak, jembatan, dan kisi rinci wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat saat kamera mendekat dan dilepas saat menjauh.
 
 ```bash
 python3 tools/build_cirebon.py
 python3 -u tools/build_clusters.py cirebon
+python3 tools/build_java.py
 ```
 
 BSD City, Alam Sutera, Gading Serpong, dan kampung di antaranya memakai cara yang sama (`python3 tools/build_clusters.py serpong`). Tinggi bangunan yang tidak tercatat di peta diperkirakan dari jenisnya: rumah kampung satu lantai, rumah klaster dua lantai, ruko empat lantai.
