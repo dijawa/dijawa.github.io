@@ -1467,6 +1467,7 @@ function drawMap(now) {
   drawing.now = false;
   drawing.from = performance.now(); drawing.due = false; drawing.open = true;
   drawScene(now,active,height);
+  delete document.documentElement.dataset.blank;
 }
 
 const heliScreen=new THREE.Vector3();
