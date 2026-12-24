@@ -5,7 +5,7 @@ import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { regions, regionView, mountainView, mountains } from './regions.js';
-import { cutRing, drawNearby, home, originMoved, place, settle } from './origin.js';
+import { drawNearby, home, originMoved, place, settle } from './origin.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
@@ -58,6 +58,7 @@ import { encodeView, decodeView, shareLink, toast } from './share.js';
 import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
+import { CELL, WIDE, clearance, drape, drawRelief, isFine, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, landOf, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 import { dataUrl } from './data-base.js';
 
@@ -503,7 +504,7 @@ function surfaceMesh(geo,mat,cast=false){
 const surfaces={
   flat(rows,y,mat,scope=viewport){
     scope.batch(world,rows,r=>mapBounds(r[0],y),
-      chunk=>surfaceMesh(flatGeometry(chunk,y),mat),{},1100);
+      chunk=>surfaceMesh(drape(flatGeometry(chunk,y)),mat),{},1100);
   },
   lines(rows,y,mat,cast=false,scope=viewport,options={}){
     const kind=mat===mats.major?'major':mat===mats.minor?'minor':mat===mats.river?'river':'rail';
@@ -512,13 +513,13 @@ const surfaces={
     const parts=splitLines(rows);
     if(kind==='major') streetLights(parts,scope);
     scope.batch(world,parts,r=>mapBounds(r.pts,typeof y==='function'?12:y,r.w),
-      chunk=>surfaceMesh(ribbonGeometry(chunk,y,kind),mat,cast),options,1100);
+      chunk=>surfaceMesh(drape(ribbonGeometry(chunk,y,kind)),mat,cast),options,1100);
   }
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
 let gameData, modelled=[];
-let D, region, districts, overviews, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
+let D, region, districts, overviews, updateRelief, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain, sea;
@@ -608,35 +609,38 @@ function limits(rings) {
 }
 
 // Is part of the map in view still on its way?
-const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy();
+const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy()||!!updateRelief?.busy();
 const updateLogo=logoLoading(document.querySelector('header h1'));
 
+// The ground in squares of 16 km that follow its slopes, and larger ones for the
+// view of the whole island.
+const LAND=16384, FAR_LAND=131072;
 function landBase(rings,material) {
-  viewport.batch(world,rings.flatMap(cutRing),ring=>{
-    const box=mapBounds(ring,0);
-    box.min.y=-SLAB;
-    return box;
-  },rings=>{
-    const x=home(rings[0][0]),z=home(-rings[0][1]);
-    const shapes=rings.map(ring=>{
-      const points=[];
-      for(let i=0;i<ring.length;i+=2)points.push(new THREE.Vector2(ring[i]-x,ring[i+1]+z));
-      return new THREE.Shape(points);
+  const shades=['#7a5a3c','#3b2a1d'].map(c=>hex(c).toArray().map(v=>v*255));
+  const layer=(size,mode)=>{
+    const squares=new Map();
+    squaresOf(rings,size,(ring,x,n)=>{
+      const key=x+','+n;
+      if(!squares.has(key))squares.set(key,{x,n,rings:[]});
+      squares.get(key).rings.push(ring);
     });
-    const slab=new THREE.ExtrudeGeometry(shapes,{depth:SLAB,bevelEnabled:false,curveSegments:1});
-    slab.rotateX(-Math.PI/2);
-    slab.translate(0,-SLAB,0);
-    slab.deleteAttribute('uv');
-    slab.userData.home={x,z};
-    const pos=slab.attributes.position,colors=new Uint8Array(pos.count*3);
-    const top=hex('#7a5a3c'),bottom=hex('#3b2a1d');
-    for(let i=0;i<pos.count;i++){
-      const c=pos.getY(i)<0?bottom:top;
-      colors[i*3]=c.r*255; colors[i*3+1]=c.g*255; colors[i*3+2]=c.b*255;
+    for(const {x,n,rings:parts} of squares.values()){
+      const box=mapBounds(parts.flat(),0);
+      box.min.y=-9;
+      const centre={x:home(x+size/2),z:home(-n-size/2)};
+      viewport.add(world,box,step=>{
+        const {ground,shore}=landGeometry(parts,x,n,size,step,centre,SLAB,shades),mesh=surfaceMesh(ground,material);
+        if(shore){
+          const cliff=new THREE.Mesh(shore,mats.soil);
+          cliff.receiveShadow=true;
+          mesh.add(cliff);
+        }
+        return mesh;
+      },{level:view=>mode(view,x,n)});
     }
-    slab.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
-    return surfaceMesh(slab,[material,mats.soil]);
-  },{},4000);
+  };
+  layer(LAND,(view,x,n)=>view.height>FAR_LAND?0:isFine(x,n,LAND)?CELL:WIDE);
+  layer(FAR_LAND,view=>view.height>FAR_LAND?WIDE:0);
 }
 
 // Show the fine grid of a region on its land until the function it returns puts
@@ -684,6 +688,7 @@ async function extendMap() {
     return ground[2]??=slopeOf(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),ground[1]));
   });
   updateMap.extend(java);
+  updateRelief=streamRelief(()=>{lastShadow=null;viewport.scale=null;});
   java.mask=null;
   overviews=streamOverviews(regions);
   lastShadow=null;
@@ -700,7 +705,8 @@ async function buildLand(texture) {
   SURF.uMetro.value=firstGrid=grid;
   SURF.uMetroXf.value=gridFrame(region);
   if(groundTex)mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
-  mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
+  mats.soil=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  mats.soil.defines={RELIEF_SKIRT:''};
   landBase(region.land,mats.land);
   slopes=slopeOf(texGroundMaterial(groundTex,'#8f8a80','land'));
   createHills(world,viewport,region.hills,slopes);
@@ -716,6 +722,7 @@ async function buildLand(texture) {
     if (Math.abs(v) > 3.1e5) corner['set'+axis](i, Math.sign(v)*1.5e7);
   }
   sea = new THREE.Mesh(water, waterMaterial(0, '#0e2830', .45));
+  sea.material.defines = {...sea.material.defines, RELIEF_SEA:''};
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
   await show();
@@ -1505,10 +1512,24 @@ function shadowCam(now,riding) {
   c.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
+// The camera turns about its target on level ground. Where a slope would hide
+// the target the picture is taken by this one, further up.
+const above=new THREE.PerspectiveCamera(),raised={by:0,at:0};
+function overSlopes(now) {
+  const want=clearance(camera.position,controls.target),pace=1-Math.exp(-Math.min(200,now-raised.at)/120);
+  raised.at=now;
+  raised.by=want>raised.by*1.6+40 ? want : raised.by+(want-raised.by)*pace;
+  if(raised.by<.05)return camera;
+  above.copy(camera,false);
+  above.position.y+=raised.by;
+  above.lookAt(controls.target);
+  return above;
+}
 const flashFog = new THREE.Color('#b9c6ea'), lerp = THREE.MathUtils.lerp;
 const lastView = {active:camera, height:1};
 function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
   if(!lens)controls.update();
+  lookFrom(lens?.position ?? controls.target);
   const dist = camera.position.distanceTo(controls.target);
   camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
   scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
@@ -1528,12 +1549,12 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
   // The sea follows the view in the steps of its origin, so waves stay put. The
   // depth buffer needs more than 5 m between land and sea from very high up.
   const centre=lens?.position ?? controls.target;
-  sea?.position.set(home(centre.x),-5-Math.max(0,dist-2e6)*4e-5,home(centre.z));
-  sky.position.copy((lens??camera).position); sky.scale.setScalar((lens??camera).far * .9);
+  sea?.position.set(home(centre.x),-5-clamp((dist-60000)*1e-4,0,120)-Math.max(0,dist-2e6)*4e-5,home(centre.z));
+  const active = lens ?? (state.ortho ? ortho : overSlopes(now));
+  sky.position.copy((state.ortho&&!lens?camera:active).position); sky.scale.setScalar((lens??camera).far * .9);
   if(lens){scene.fog.near=reading?.fog?45:lens.far*.36;scene.fog.far=reading?.fog?280:lens.far*.98;
     if(haze){scene.fog.near=lerp(scene.fog.near,30,haze);scene.fog.far=lerp(scene.fog.far,Math.max(620,lens.position.y*5),haze);}}
   const height = lens ? Math.max(35,lens.position.y*1.8) : dist * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const active = lens ?? (state.ortho ? ortho : camera);
   if (!lens && state.ortho) {
     ortho.position.copy(camera.position);
     ortho.quaternion.copy(camera.quaternion);
@@ -1555,7 +1576,7 @@ function drawScene(now,active,height,lens) {
   shadowCam(now,!!lens);
   const focus = photo?.point ? active.getWorldDirection(focusAxis).dot(focusOffset.copy(photo.point).sub(active.position)) :
     camera.position.distanceTo(controls.target);
-  drawNearby(scene,active,at,()=>paintScene(active,height,lens,focus));
+  drawNearby(scene,active,at,()=>{drawRelief();paintScene(active,height,lens,focus);});
 }
 function paintScene(active,height,lens,focus) {
   const night = G.uNight.value;
@@ -1611,7 +1632,7 @@ function helicopterLabel(active,height,lens){
     if(!heliButton.hidden)heliButton.hidden=true;
     return;
   }
-  heliScreen.copy(helicopter.position).project(active);
+  projectOn(heliScreen.copy(helicopter.position),active);
   const x=following?size.w/2:(1+heliScreen.x)*size.w/2;
   const y=following?98:(1-heliScreen.y)*size.h/2-19-4*size.h/height;
   const hidden=!following&&(Math.abs(heliScreen.z)>1||x<70||x>size.w-70||y<76||y>size.h-150);
@@ -1716,6 +1737,7 @@ function loop(now, first=false) {
   const traveling=fly && fly.t<.85;
   const defer=phone && eco && (interacting || traveling || glide.moving);
   overviews?.(controls.target,height*Math.max(1,camera.aspect),fly?.t1);
+  updateRelief?.(controls.target,height*Math.max(1,camera.aspect));
   const tilesChanged=districts(viewport,controls.target,changed,traveling || defer,due);
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);

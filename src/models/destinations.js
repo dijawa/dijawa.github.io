@@ -1,3 +1,4 @@
+import { drapeObject } from '../relief.js';
 import * as THREE from 'three';
 import { builder, signPanel } from './venues.js';
 
@@ -195,6 +196,6 @@ export function destination(site,detail){
   const g=m.finish();
   g.name=site.name;
   g.rotation.y=site.angle;
-  return g;
+  return drapeObject(g);
 }
 export {leisure,campus,hotel,kit};

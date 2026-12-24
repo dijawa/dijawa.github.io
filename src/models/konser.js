@@ -1,3 +1,4 @@
+import { groundShader } from '../relief.js';
 import * as THREE from 'three';
 import { builder } from './venues.js';
 import {
@@ -838,7 +839,7 @@ export function live(site,group,people){
     uFlame:num(99),uPick:num(),uFar:num(),uSpark:num(),uPuff:num(99),uConfetti:num(99),
     uSpot:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,6,0))},uSpotColor:{value:Array.from({length:10},()=>new THREE.Color())}};
   const add=(object,name,order=0)=>{object.name=name;object.frustumCulled=false;object.renderOrder=order;root.add(object);return object;};
-  const shader=(vertexShader,fragmentShader,options={})=>new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms:U,...options});
+  const shader=(vertexShader,fragmentShader,options={})=>groundShader({vertexShader,fragmentShader,uniforms:U,...options});
   const light={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
 
   // The crowd, and a lamp in the hand of most people.

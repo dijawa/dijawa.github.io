@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { cutRing, drawNearby, home, inSceneMetres, originMoved, roaming, settle, shift } from '../src/origin.js';
+import { drawNearby, home, inSceneMetres, originMoved, roaming, settle, shift } from '../src/origin.js';
 import { ribbonGeometry } from '../src/ribbons.js';
 
 const area=r=>{let s=0;for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;s+=r[i]*r[j+1]-r[j]*r[i+1];}return s/2;};
@@ -33,18 +33,6 @@ test('moving instances are written from the origin of the first one',()=>{
     assert.ok(Math.abs(m.elements[12]+mesh.position.x-x-3)<.005);
     assert.ok(Math.abs(m.elements[14]+mesh.position.z-240001)<.005);
   }
-});
-
-test('an outline is cut where the origin changes and loses no land',()=>{
-  const ring=[100000,-100000,900000,-100000,900000,-280000,500000,-200000,100000,-280000],parts=cutRing(ring);
-  assert.ok(parts.length>6);
-  assert.ok(Math.abs(parts.reduce((s,p)=>s+area(p),0)-area(ring))<1);
-  for(const p of parts)for(const axis of [0,1]){
-    const v=p.filter((_,i)=>i%2===axis),mid=(Math.min(...v)+Math.max(...v))/2;
-    assert.ok(v.every(c=>Math.abs(c-home(mid))<=131072||!home(mid)));
-  }
-  const near=[0,0,200000,0,200000,-90000];
-  assert.deepEqual(cutRing(near),[near]);
 });
 
 test('the picture is drawn near its origin and everything else stays in scene metres',()=>{

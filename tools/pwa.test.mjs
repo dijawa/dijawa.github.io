@@ -139,7 +139,7 @@ test('one value moves the map files to another host, offline copies included',as
   // Nothing in the app names the folders without dataUrl.
   for(const file of readdirSync(new URL('src',root),{recursive:true}).filter(f=>f.endsWith('.js')))
     for(const line of read('src/'+file).split('\n'))
-      if(/['"`](\.\/)?(data|assets\/(metro|landmarks|terrain))\//.test(line))assert.match(line,/dataUrl\(/,file+': '+line);
+      if(/['"`](\.\/)?(data|assets\/(metro|landmarks|terrain|relief))\//.test(line))assert.match(line,/dataUrl\(/,file+': '+line);
   assert.deepEqual(loadedFiles([{name:site+'a'},{name:base+'data/b'},{name:'https://lain.example/c'}],site,base),[site+'a',base+'data/b']);
   let online=true;
   const sw=worker(url=>{

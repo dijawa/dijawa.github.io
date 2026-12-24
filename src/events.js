@@ -1,4 +1,5 @@
-﻿import * as THREE from 'three';
+﻿import { projectOn } from './relief.js';
+import * as THREE from 'three';
 import { view as size } from './view-size.js';
 import { label } from './icons.js';
 import { eventScene } from './models/event-scenes.js';
@@ -195,7 +196,7 @@ export function setupEvents(scene, focusSite) {
         marker.hidden = !labels;
         if (!labels) continue;
         const close=view.height<45;
-        screen.copy(point).setY(point.y+Math.min(13,view.height*.36)).project(camera);
+        projectOn(screen.copy(point).setY(point.y+Math.min(13,view.height*.36)),camera);
         marker.hidden = Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) > 1;
         if (marker.hidden) continue;
         const x = (1 + screen.x) * size.w / 2;

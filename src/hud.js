@@ -1,3 +1,4 @@
+import { levelRay } from './relief.js';
 import { view as size } from './view-size.js';
 import * as THREE from 'three';
 import { setupRegionPicker } from './region-picker.js';
@@ -290,8 +291,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     go(new THREE.Vector3(((e.clientX - r.left) / r.width - .5) * W / scale + cx, 0,
       ((e.clientY - r.top) / r.height - .5) * H / scale + cz));
   };
-  const cursor = new THREE.Vector2(), ray = new THREE.Raycaster(), hit = new THREE.Vector3();
-  const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+  const cursor = new THREE.Vector2(), ray = new THREE.Raycaster();
   $('c').addEventListener('pointermove', e => cursor.set(2 * e.clientX * size.zoom / size.w - 1, 1 - 2 * e.clientY * size.zoom / size.h));
   let last = '';
   const update=(camera, height) => {
@@ -330,7 +330,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     $('bar').style.width = meters * size.h / height + 'px';
     $('metres').textContent = meters >= 1000 ? meters/1000+' km' : meters+' m';
     ray.setFromCamera(cursor, camera);
-    const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
+    const p = state.pointer && levelRay(ray.ray) || controls.target;
     $('coords').textContent = coordinates(p);
     const district=areas.find(([,polys])=>polys.some(poly=>data.inPoly(poly,x,-z)))?.[0];
     // Close by the district says more than the name of the region.

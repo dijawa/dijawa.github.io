@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { liftAt, relief, spanOf } from './relief.js';
 
 // Sumbu peta adalah timur dan utara. Pada scene, utara mengarah ke -Z.
 export function mapBounds(points, height, margin = 0) {
@@ -27,11 +28,16 @@ export function release(object) {
 // The same test as in Three.js without its function call per plane. Thousands
 // of boxes are checked every time the camera moves.
 export class QuickFrustum extends THREE.Frustum {
+  // How much taller than in metres things are in this frustum.
+  stretch=1;
   intersectsBox(box) {
     const {min,max}=box;
+    // Boxes count from level ground. Raise them as the shaders raise what is in them.
+    let low=min.y,high=max.y;
+    if(relief.ready){const s=spanOf(box);low+=(s.low-relief.base)/this.stretch;high+=(s.high-relief.base)/this.stretch;}
     for(let i=0;i<6;i++){
       const {normal:n,constant}=this.planes[i];
-      if(n.x*(n.x>0?max.x:min.x)+n.y*(n.y>0?max.y:min.y)+n.z*(n.z>0?max.z:min.z)+constant<0)return false;
+      if(n.x*(n.x>0?max.x:min.x)+n.y*(n.y>0?high:low)+n.z*(n.z>0?max.z:min.z)+constant<0)return false;
     }
     return true;
   }
@@ -57,12 +63,13 @@ export class Viewport {
   sync(camera, scale, height, eco, lights, riding=false) {
     camera.updateMatrixWorld();
     this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    if (this.previous.equals(this.matrix) && this.scale===scale && this.height===height &&
+    if (this.previous.equals(this.matrix) && this.base===relief.base && this.scale===scale && this.height===height &&
         this.eco===eco && this.lights===lights && !!this.eye===riding) return false;
     this.previous.copy(this.matrix);
+    this.base=relief.base;
     if (riding) {
       const a=this.anchor,{position,quaternion,fov,aspect,far}=camera;
-      const kept=this.eye && this.scale===scale && this.eco===eco && this.lights===lights &&
+      const kept=this.eye && this.version===relief.version && this.scale===scale && this.eco===eco && this.lights===lights &&
         a.far===far && a.aspect===aspect && Math.abs(a.fov-fov)<1 && Math.abs(height-a.height)<a.height*.06 &&
         a.position.distanceToSquared(position)<64 && a.turn.angleTo(quaternion)<.03;
       this.eye=(this.eye??new THREE.Vector3()).copy(position);
@@ -70,6 +77,7 @@ export class Viewport {
       if(kept)return false;
       a.position.copy(position);a.turn.copy(quaternion);
       Object.assign(a,{fov,aspect,far,height});
+      this.version=relief.version;
       this.wide.copy(camera.projectionMatrix);
       this.wide.elements[0]*=.91;this.wide.elements[5]*=.91;
       this.matrix.multiplyMatrices(this.wide,camera.matrixWorldInverse);
@@ -77,15 +85,18 @@ export class Viewport {
     this.world.setFromProjectionMatrix(this.matrix);
     this.matrix.scale(this.stretch.set(1,scale,1));
     this.tall.setFromProjectionMatrix(this.matrix);
+    this.tall.stretch=scale;
     if(riding)for(const f of [this.world,this.tall])for(const plane of f.planes)plane.constant+=9;
     Object.assign(this,{scale,height,eco,lights});
     return true;
   }
 
   contains(box) {
+    let low=box.min.y,high=box.max.y;
+    if(relief.ready){const s=spanOf(box);low+=(s.low-relief.base)/this.scale;high+=(s.high-relief.base)/this.scale;}
     for(const p of this.tall.planes){
       const n=p.normal;
-      if(n.x*(n.x>0?box.min.x:box.max.x)+n.y*(n.y>0?box.min.y:box.max.y)+
+      if(n.x*(n.x>0?box.min.x:box.max.x)+n.y*(n.y>0?low:high)+
          n.z*(n.z>0?box.min.z:box.max.z)+p.constant<0)return false;
     }
     return true;
@@ -99,7 +110,7 @@ export class Viewport {
   }
 
   visible(x,y,z,radius,scaled=true) {
-    this.sphere.center.set(x,y,z);
+    this.sphere.center.set(x,y+liftAt(x,z)/(scaled?this.scale:1),z);
     this.sphere.radius=radius;
     return (scaled ? this.tall : this.world).intersectsSphere(this.sphere);
   }
