@@ -17,7 +17,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [8. Muria dan Blora](#fase-8-muria-dan-blora) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
 - [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan) — [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55)
 - [x] [10. Surabaya](#fase-10-surabaya) — [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56)
-- [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
+- [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu) — [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57)
 - [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
 - [ ] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
 - [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
@@ -404,6 +404,8 @@ npm run build
 ### Hasil dan pengujian
 
 Peta mencakup 4.564 km², 895 petak dan 856.685 bangunan. Kisi 3.520 × 1.064 memakai sel 48 meter. Empat kotak pusat kota memuat denah Overture mulai 14 m² dan daerah lainnya mulai 80 m². Pembuat wilayah mempertahankan selat di Kalianget dengan melewati langkah penyatuan batas darat untuk Madura. Enam daratan tetap terpisah.
+
+Build, pemeriksaan model, seluruh 456 uji Node dan `git diff --check` lolos. Uji feri memeriksa 14 perjalanan, posisi tiap detik di kedua arah dan waktu sandar malam. Pengujian Chrome mencakup tombol Putar 30× dan Ikuti feri, termasuk saat jam diorama digeser.
 
 [Uji Madura](../tools/madura.test.mjs) membaca petak asli, memeriksa isi pulau dan desa, lalu menguji perpindahan kendaraan di kedua ujung setiap lajur. Di Chrome lokal, kamera mengikuti kendaraan di sisi Surabaya, tengah jembatan dan sisi Bangkalan pada layar 900 × 550 dan 393 × 852. Jalan, marka dan kendaraan menggunakan profil ketinggian yang sama. Dua lajur mobil dan satu lajur motor per arah memakai simpul masing-masing.
 
