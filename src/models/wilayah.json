@@ -1,5 +1,5 @@
 [
-{"id":"bandung","file":"./assets/model/bandung.js?v=d8d331d6c9","stops":{"whoosh:halim":"whooshHalim","whoosh:karawang":"whooshKarawang","whoosh:padalarang":"whooshPadalarang","whoosh:tegalluar":"whooshTegalluar","bdg:bandung":"stasiunBdg"},"landmarks":[
+{"id":"bandung","file":"./assets/model/bandung.js?v=c0e3bde937","stops":{"whoosh:halim":"whooshHalim","whoosh:karawang":"whooshKarawang","whoosh:padalarang":"whooshPadalarang","whoosh:tegalluar":"whooshTegalluar","bdg:bandung":"stasiunBdg","ka:CMI":"stasiunCimahi"},"landmarks":[
 {"group":"Bandung","id":"gedungSate","name":"Gedung Sate","kind":"culture","x":86727,"z":79751,"angle":0,"w":150,"d":131,"h":54,"zoom":180,"bearing":200,"pitch":28},
 {"group":"Bandung","id":"rayaBdg","name":"Masjid Raya Bandung · Alun-alun","kind":"culture","x":85336.3,"z":81851.7,"angle":1.1958,"w":134,"d":132.2,"h":90,"zoom":235,"bearing":62,"pitch":32},
 {"group":"Bandung","id":"merdeka","name":"Gedung Merdeka · Museum Konferensi Asia-Afrika","kind":"culture","x":85706.7,"z":81789.3,"angle":1.2465,"w":65.4792087176357,"d":81.29027028097025,"h":31,"zoom":120,"bearing":22,"pitch":30},
@@ -39,9 +39,13 @@
 {"group":"Kereta cepat Whoosh","id":"whooshHalim","name":"Stasiun Whoosh Halim","kind":"transit","x":5462.7,"z":7132.2,"angle":0.2349,"w":234,"d":104.81682210205892,"h":40,"zoom":310,"bearing":25,"pitch":30},
 {"group":"Kereta cepat Whoosh","id":"whooshKarawang","name":"Stasiun Whoosh Karawang","kind":"transit","x":42481.1,"z":20283.4,"angle":-0.7468,"w":199,"d":82.04151585874823,"h":34,"zoom":270,"bearing":150,"pitch":32},
 {"group":"Kereta cepat Whoosh","id":"whooshPadalarang","name":"Stasiun Whoosh Padalarang","kind":"transit","x":73251.1,"z":73063.3,"angle":-0.7332,"w":179,"d":80.06559299926695,"h":36,"zoom":260,"bearing":-62,"pitch":32},
-{"group":"Kereta cepat Whoosh","id":"whooshTegalluar","name":"Stasiun Whoosh Tegalluar Summarecon","kind":"transit","x":97342.5,"z":86511.3,"angle":0.505,"w":249,"d":103.054379432776,"h":36,"zoom":310,"bearing":55,"pitch":32}
+{"group":"Kereta cepat Whoosh","id":"whooshTegalluar","name":"Stasiun Whoosh Tegalluar Summarecon","kind":"transit","x":97342.5,"z":86511.3,"angle":0.505,"w":249,"d":103.054379432776,"h":36,"zoom":310,"bearing":55,"pitch":32},
+{"group":"Bandung","id":"stasiunCimahi","name":"Stasiun Cimahi","kind":"transit","x":77580,"z":77880,"angle":2.2955,"w":130.5038130782418,"d":53.999232936572554,"h":23,"zoom":105,"bearing":108,"pitch":24},
+{"group":"Cianjur, Purwakarta dan Subang","id":"istanaCipanas","name":"Istana Cipanas","kind":"culture","x":22790,"z":61057,"angle":1.7884,"w":21.4,"d":52.212038888121846,"h":24,"alias":["Istana Kepresidenan Cipanas"],"zoom":78,"bearing":104,"pitch":20},
+{"group":"Cianjur, Purwakarta dan Subang","id":"gunungPadang","name":"Situs Gunung Padang","kind":"culture","x":24472.4,"z":89853.9,"angle":-2.897,"w":35,"d":87,"h":40,"alias":["Situs Megalitikum Gunung Padang"],"zoom":130,"bearing":214,"pitch":32},
+{"group":"Cianjur, Purwakarta dan Subang","id":"jatiluhur","name":"Bendungan Jatiluhur","kind":"landmark","x":61330,"z":37830,"angle":2.8677,"w":626,"d":241,"h":110,"alias":["Waduk Jatiluhur","Waduk Ir. H. Djuanda"],"zoom":420,"bearing":28,"pitch":30}
 ]},
-{"id":"cirebon","file":"./assets/model/cirebon.js?v=105a47ee99","stops":{"ka:CN":"stasiunCrb"},"landmarks":[
+{"id":"cirebon","file":"./assets/model/cirebon.js?v=4d18ba4ae3","stops":{"ka:CN":"stasiunCrb"},"landmarks":[
 {"group":"Cirebon","id":"balaiCrb","name":"Balai Kota Cirebon","kind":"culture","x":190647.1,"z":58132,"angle":1.862,"w":48.9,"d":31.8,"h":28,"zoom":110,"bearing":78,"pitch":28},
 {"group":"Cirebon","id":"stasiunCrb","name":"Stasiun Cirebon · Kejaksan","kind":"transit","x":190393.8,"z":57908.7,"angle":1.855,"w":290.08643452003463,"d":56.08255032800226,"h":33,"zoom":130,"bearing":92,"pitch":26},
 {"group":"Cirebon","id":"kasepuhan","name":"Keraton Kasepuhan","kind":"culture","x":192090,"z":60237,"angle":0.05,"w":57.819235929127956,"d":248.14571959975697,"h":23,"zoom":120,"bearing":160,"pitch":36},
@@ -49,15 +53,25 @@
 {"group":"Cirebon","id":"sunyaragi","name":"Gua Sunyaragi","kind":"culture","x":189062,"z":61345,"angle":-0.04,"w":52,"d":29,"h":20.5,"zoom":110,"bearing":14,"pitch":30},
 {"group":"Cirebon","id":"batCrb","name":"Gedung BAT Cirebon","kind":"culture","x":192006.5,"z":59474.9,"angle":-1.137,"w":59.6,"d":76.6,"h":28,"zoom":175,"bearing":48,"pitch":32},
 {"group":"Cirebon","id":"ciptaRasa","name":"Masjid Agung Sang Cipta Rasa","kind":"culture","x":192002,"z":60174.1,"angle":-0.288,"w":38.4,"d":33.2,"h":26,"zoom":105,"bearing":62,"pitch":34},
-{"group":"Cirebon","id":"kertajati","name":"Bandara Kertajati · BIJB","kind":"transit","x":146403.9,"z":52055.1,"angle":0.68,"w":1053.1865278237688,"d":1655.5207119092993,"h":46,"zoom":520,"bearing":62,"pitch":34}
+{"group":"Cirebon","id":"kertajati","name":"Bandara Kertajati · BIJB","kind":"transit","x":146403.9,"z":52055.1,"angle":0.68,"w":1053.1865278237688,"d":1655.5207119092993,"h":46,"zoom":520,"bearing":62,"pitch":34},
+{"group":"Cianjur, Purwakarta dan Subang","id":"pelabuhanPatimban","name":"Pelabuhan Patimban","kind":"transit","x":118942.4,"z":5039.1,"angle":-0.4157,"w":645.5,"d":1946.4790241711544,"h":45,"minY":-9,"zoom":900,"bearing":200,"pitch":34,"scaled":false},
+{"group":"Cirebon","id":"jatigede","name":"Bendungan Jatigede","kind":"landmark","x":139328.5,"z":74565,"angle":3.14159,"w":803.5,"d":295,"h":36,"minY":-120,"alias":["Waduk Jatigede"],"zoom":620,"bearing":158,"pitch":28,"scaled":false},
+{"group":"Cirebon","id":"alunSumedang","name":"Alun-Alun Sumedang · Monumen Lingga","kind":"culture","x":120147,"z":75003,"angle":0,"w":143,"d":60,"h":34,"alias":["Masjid Agung Sumedang","Monumen Lingga"],"zoom":150,"bearing":58,"pitch":34},
+{"group":"Cirebon","id":"geusanUlun","name":"Museum Prabu Geusan Ulun","kind":"culture","x":120167.5,"z":75159,"angle":-1.5708,"w":83.99998530662639,"d":92.0002865093909,"h":20.5,"alias":["Gedung Srimanganti"],"zoom":72,"bearing":-122,"pitch":24},
+{"group":"Cirebon","id":"astanaGunungJati","name":"Makam Sunan Gunung Jati","kind":"culture","x":188694.2,"z":54195.6,"angle":0.326,"w":52,"d":85,"h":35,"alias":["Astana Gunung Sembung"],"zoom":150,"bearing":22,"pitch":30},
+{"group":"Cirebon","id":"kilangBalongan","name":"Kilang Balongan","kind":"landmark","x":172502.7,"z":21748.1,"angle":0.5603,"w":770.4,"d":969.4,"h":100,"alias":["Pertamina RU VI Balongan"],"zoom":680,"bearing":28,"pitch":30,"scaled":false},
+{"group":"Cirebon","id":"linggarjati","name":"Gedung Perundingan Linggarjati","kind":"culture","x":181473.5,"z":77387.2,"angle":1.4994,"w":27.344056768353727,"d":34,"h":19,"alias":["Museum Linggarjati"],"zoom":52,"bearing":62,"pitch":24}
 ]},
-{"id":"banten","file":"./assets/model/banten.js?v=8b6cbca477","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
+{"id":"banten","file":"./assets/model/banten.js?v=fc9b565575","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
 {"group":"Banten","id":"pelabuhanMerak","name":"Pelabuhan Merak · Terminal Sosoro","kind":"transit","x":-92455.3,"z":-27144.3,"angle":1.0786,"w":588.8,"d":509.3,"h":31,"minY":-9,"alias":["Dermaga Eksekutif Merak","Feri Merak"],"scaled":false,"zoom":325,"bearing":268,"pitch":42},
 {"group":"Banten","id":"stasiunMerak","name":"Stasiun Merak","kind":"transit","x":-92777.5,"z":-27750,"angle":-0.4032,"w":37.5,"d":21.3,"h":29,"zoom":61,"bearing":160,"pitch":24},
 {"group":"Banten","id":"masjidBanten","name":"Masjid Agung Banten","kind":"culture","x":-75373.2,"z":-16051.3,"angle":-0.1523,"w":53.12282047846324,"d":26.3,"h":33,"alias":["Menara Masjid Agung Banten"],"zoom":113,"bearing":64,"pitch":24},
 {"group":"Banten","id":"surosowan","name":"Keraton Surosowan","kind":"culture","x":-75194.9,"z":-15814.1,"angle":-0.2077,"w":163.1,"d":78,"h":19,"alias":["Benteng Diamant"],"zoom":388,"bearing":172,"pitch":52},
 {"group":"Banten","id":"speelwijk","name":"Benteng Speelwijk","kind":"culture","x":-75759.5,"z":-16578.2,"angle":-0.4196,"w":86.3,"d":78.9,"h":21,"zoom":215,"bearing":42,"pitch":42},
-{"group":"Banten","id":"karian","name":"Bendungan Karian","kind":"landmark","x":-60938.9,"z":25755.7,"angle":-0.5168,"w":327,"d":193.8,"h":55,"alias":["Waduk Karian"],"zoom":620,"bearing":203,"pitch":35}
+{"group":"Banten","id":"karian","name":"Bendungan Karian","kind":"landmark","x":-60938.9,"z":25755.7,"angle":-0.5168,"w":327,"d":193.8,"h":55,"alias":["Waduk Karian"],"zoom":620,"bearing":203,"pitch":35},
+{"group":"Banten","id":"mercusuarAnyer","name":"Mercusuar Cikoneng · Anyer","kind":"landmark","x":-105127,"z":-12216.5,"angle":-2.62,"w":20.03684216954323,"d":64.78605478827252,"h":68,"alias":["Mercusuar Anyer","Titik Nol Jalan Raya Pos"],"zoom":88,"bearing":-128,"pitch":14},
+{"group":"Banten","id":"masjidPandeglang","name":"Masjid Agung Ar-Rahman Pandeglang","kind":"culture","x":-80879,"z":14112,"angle":1.1605,"w":27.2,"d":23.5,"h":40,"zoom":78,"bearing":52,"pitch":17},
+{"group":"Banten","id":"alunPandeglang","name":"Alun-Alun Pandeglang","kind":"park","x":-80620,"z":14210,"angle":-0.3016,"w":99,"d":102,"h":23,"alias":["Tugu Jam Pandeglang","Patung Badak Bercula Satu"],"zoom":205,"bearing":18,"pitch":48}
 ]},
 {"id":"sukabumi","file":"./assets/model/sukabumi.js?v=76cf3a8fc7","stops":{"ka:SI":"stasiunSmi"},"landmarks":[
 {"group":"Sukabumi","id":"stasiunSmi","name":"Stasiun Sukabumi","kind":"transit","x":10455.38,"z":82216.57,"angle":-0.2568,"w":57.3,"d":30.8,"h":18,"zoom":79,"bearing":178,"pitch":23},
@@ -65,7 +79,7 @@
 {"group":"Sukabumi","id":"agungRatu","name":"Masjid Agung Palabuhanratu","kind":"culture","x":-31516.73,"z":89213.75,"angle":-0.8964,"w":37.6,"d":36.8,"h":46,"alias":["Masjid Agung Pelabuhan Ratu"],"zoom":103,"bearing":45,"pitch":24},
 {"group":"Sukabumi","id":"situGunung","name":"Jembatan Gantung Situ Gunung","kind":"park","x":10516.21,"z":71696.27,"angle":0.6335,"w":274.8,"d":54,"h":56,"alias":["Situ Gunung Suspension Bridge"],"zoom":283,"bearing":55,"pitch":22,"scaled":false}
 ]},
-{"id":"priangan","file":"./assets/model/priangan.js?v=8d87e9c0de","stops":{"ka:GRT":"garutKA","ka:CB":"cibatuKA","ka:TSM":"tasikKA"},"landmarks":[
+{"id":"priangan","file":"./assets/model/priangan.js?v=1efef9b808","stops":{"ka:GRT":"garutKA","ka:CB":"cibatuKA","ka:TSM":"tasikKA","ka:BJR":"banjarKA"},"landmarks":[
 {"group":"Priangan Timur","id":"agungGarut","name":"Masjid Agung Garut","kind":"culture","x":117935.41,"z":114404.41,"angle":1.1395,"w":39.8,"d":39.1,"h":45,"zoom":90,"bearing":75,"pitch":22},
 {"group":"Priangan Timur","id":"garutKA","name":"Stasiun Garut","kind":"transit","x":118236.66,"z":114116.57,"angle":-0.0266,"w":63.4,"d":25.8,"h":22,"zoom":85,"bearing":12,"pitch":21},
 {"group":"Priangan Timur","id":"cibatuKA","name":"Stasiun Cibatu","kind":"transit","x":126646.23,"z":101586.28,"angle":0.3155,"w":59.3,"d":33.7,"h":17,"zoom":64,"bearing":34,"pitch":20},
@@ -74,7 +88,9 @@
 {"group":"Priangan Timur","id":"pantaiPgd","name":"Pantai Barat Pangandaran","kind":"park","x":201427,"z":167758,"angle":-1.18,"w":222,"d":87.8,"h":21,"minY":-6,"alias":["Pantai Pangandaran"],"scaled":false,"zoom":213,"bearing":-47,"pitch":28},
 {"group":"Priangan Timur","id":"nusawiru","name":"Bandara Nusawiru","kind":"transit","x":183034.35,"z":170097.83,"angle":0.3055,"w":765.5,"d":261.78332190008916,"h":28,"zoom":666,"bearing":179,"pitch":37},
 {"group":"Priangan Timur","id":"cangkuang","name":"Candi Cangkuang","kind":"culture","x":119944.5,"z":101877.2,"angle":1.57,"w":11.35,"d":12.85,"h":16,"zoom":22,"bearing":116,"pitch":19},
-{"group":"Priangan Timur","id":"naga","name":"Kampung Naga","kind":"culture","x":128051.6,"z":130375.4,"angle":0,"w":93,"d":92,"h":24,"zoom":159,"bearing":36,"pitch":34}
+{"group":"Priangan Timur","id":"naga","name":"Kampung Naga","kind":"culture","x":128051.6,"z":130375.4,"angle":0,"w":93,"d":92,"h":24,"zoom":159,"bearing":36,"pitch":34},
+{"group":"Priangan Timur","id":"alunCiamis","name":"Alun-Alun Ciamis · Masjid Agung","kind":"culture","x":168006.5,"z":126622.5,"angle":0,"w":264.5,"d":52.5,"h":45,"alias":["Masjid Agung Ciamis","Taman Raflesia Ciamis"],"zoom":235,"bearing":112,"pitch":30},
+{"group":"Priangan Timur","id":"banjarKA","name":"Stasiun Banjar","kind":"transit","x":188941.4,"z":132123.91,"angle":-0.0323,"w":51.508666926609266,"d":18.859752327870584,"h":19,"zoom":68,"bearing":-28,"pitch":22}
 ]},
 {"id":"jatengbarat","file":"./assets/model/jatengbarat.js?v=decb98c81b","stops":{"ka:TG":"tegalKA","ka:PWT":"pwtKA","ka:CP":"cilacapKA"},"landmarks":[
 {"group":"Jawa Tengah Barat","id":"tegalKA","name":"Stasiun Tegal","kind":"transit","x":255366.47,"z":75852.54,"angle":-1.5645,"w":55.3690922305306,"d":37.136099122319976,"h":26,"zoom":92,"bearing":-68,"pitch":21},
