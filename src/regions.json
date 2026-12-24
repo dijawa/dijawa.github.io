@@ -208,5 +208,34 @@
     "view": {"x": -113200, "z": 25500, "height": 154000, "width": 181000, "elevation": 78},
     "map": {"width": 174000, "x": -113200, "z": 25500},
     "option": "bantenRaya"
+  },
+  {
+    "id": "sukabumi",
+    "name": "Sukabumi",
+    "cell": 48,
+    "districts": {"Kota Sukabumi": "Kota Sukabumi", "Sukabumi": "Kab. Sukabumi"},
+    "groups": [
+      {
+        "title": "Sukabumi",
+        "options": [
+          ["sukabumiRaya", "Sukabumi"],
+          ["kotaSukabumi", "Kota Sukabumi"],
+          ["palabuhanratu", "Palabuhanratu"],
+          ["ciletuh", "Geopark Ciletuh"],
+          ["ujungGenteng", "Ujung Genteng"]
+        ]
+      }
+    ],
+    "places": {
+      "kotaSukabumi": ["Kota Sukabumi", 106.927, -6.922, 2000],
+      "palabuhanratu": ["Palabuhanratu", 106.55, -6.985, 2200],
+      "ciletuh": ["Geopark Ciletuh", 106.47, -7.18, 5000],
+      "ujungGenteng": ["Ujung Genteng", 106.4, -7.36, 2500]
+    },
+    "overview": "metro-sukabumi",
+    "area": [[-33000, -68000, 16000, -59000], [-49000, -94000, 26000, -68000], [-52000, -140000, 17000, -94000]],
+    "view": {"x": -13000, "z": 99000, "height": 92000, "width": 88000, "elevation": 78},
+    "map": {"width": 104000, "x": -13000, "z": 99000},
+    "option": "sukabumiRaya"
   }
 ]

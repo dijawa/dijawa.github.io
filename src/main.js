@@ -4,7 +4,7 @@
 import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
-import { regions, regionView } from './regions.js';
+import { regions, regionView, mountainView, mountains } from './regions.js';
 import { cutRing, drawNearby, home, originMoved, place, settle } from './origin.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
@@ -1370,7 +1370,7 @@ function ui() {
   $('region').onchange = e => {
     const id = e.target.value;
     if (!id) return;
-    const preset=destinations.jumps.get(id);
+    const preset=destinations.jumps.get(id),summit=mountainView(id);
     if(preset?.event){
       if(state.mode||state.route)$('exitTransit').click();
       state.events.open(preset.event);
@@ -1415,6 +1415,7 @@ function ui() {
       fly.strip=preset.strip;
       fly.elapsed=0;
     }
+    else if (summit) move(vista(...summit));
     else if (regionView(id)) {
       // A tall screen shows a long region from end to end when it lies on its side.
       const {x,z,height,width,bearing=0,elevation}=regionView(id,camera.aspect<1);
@@ -1450,6 +1451,7 @@ function ui() {
   controls.addEventListener('start', () => { fly = null; glide.stop(); interacting = true; });
   controls.addEventListener('end', () => { interacting = false; });
   const areasForHud = labels.slice();
+  for(const m of mountains)areasForHud.push(['Gunung '+m.name,new THREE.Vector3(m.x,m.rise,-m.n)]);
   areasForHud.push(['Jakarta Utara · Ancol',new THREE.Vector3(540,0,-6400)]);
   areasForHud.push(['Jakarta Utara · Ancol',new THREE.Vector3(210,0,-6280)]);
   for (const option of $('region').options) {

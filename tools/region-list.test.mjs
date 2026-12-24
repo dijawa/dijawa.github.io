@@ -41,10 +41,10 @@ test('the small map follows the camera as before, and the whole island beyond it
   const before=(x,z,height)=>z < -12000 && x<10000 && height<120000?'all':height>135000?'java':
     x>112000?'cirebon':x>46000&&z>4000||x>10000&&z>58000?'bandung':height>40000||Math.hypot(x+640,z-4900)>20000?'metro':'city';
   // Check the old map outside the new district boxes.
-  const west=regions.find(r=>r.id==='banten');
+  const added=regions.filter(r=>r.area&&!['bandung','cirebon'].includes(r.id)).reverse();
   for(let x=-90500;x<227000;x+=7000)for(let z=-59500;z<150000;z+=7000)for(const h of [300,39000,60000,130000,300000]){
-    const banten=h<=135000&&west.area.some(([w,s,e,n])=>x>w&&x<=e&&-z>=s&&-z<n);
-    assert.equal(mapOf(x,z,h),banten?'banten':before(x,z,h),[x,z,h].join());
+    const local=added.find(r=>h<=135000&&r.area.some(([w,s,e,n])=>x>w&&x<=e&&-z>=s&&-z<n));
+    assert.equal(mapOf(x,z,h),local?.id??before(x,z,h),[x,z,h].join());
   }
   for(const h of [100,50000,300000])assert.equal(mapOf(1000000,240000,h),'jawa');
   assert.equal(mapOf(0,0,700000),'jawa');

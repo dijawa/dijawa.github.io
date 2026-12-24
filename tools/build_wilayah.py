@@ -86,7 +86,10 @@ def region(entry, before):
         coast = json.loads(Path('tools/banten.json').read_text())
         patch = sh.union_all([sh.Polygon(list(zip(r[::2],r[1::2]))) for r in coast['land']])
         land = land.difference(sh.box(*coast['extent'])).union(patch)
-    return adm, land
+    # Simplifying a shared edge twice leaves narrow strips of sea. Restore
+    # the older map's vertices after simplification and before metre rounding.
+    border = sh.snap(land.simplify(6),old,10)
+    return adm, land, metro.rings(border)
 
 
 class Palette:
@@ -131,12 +134,38 @@ def tile(job):
     return metro.pack(f'{region_id}{t.x}-{t.y}',item,data)
 
 
-def flows(jobs, made):
+def bocimi(jobs, made):
+    """Only the opened carriageway and exit. OSM way id, bridge, ramp, points
+    in scene metres. The December vector tiles still mark section 3 as works.
+    """
+    from region_tiles import parts, points
+    ways = [(sh.LineString(zip(p[::2],p[1::2])),level,ramp)
+            for _,level,ramp,p in json.loads(Path('tools/bocimi.json').read_text())]
+    extra = {}
+    for (_,clip),entry in zip(jobs,made):
+        lines = [(points(line.coords),level,ramp) for way,level,ramp in ways if clip.intersects(way)
+                 for line in parts(way.intersection(clip),'LineString') if line.length>=1]
+        if not lines:
+            continue
+        name = entry['id']
+        raw = gzip.decompress((metro.OUT/f'metro-{name}.bin.gz').read_bytes())
+        end = 4+int.from_bytes(raw[:4],'little')
+        tile = json.loads(raw[4:end])
+        extra[name] = {}
+        for line,level,ramp in lines:
+            extra[name][len(tile['roads'])] = (level,1,ramp,False)
+            tile['roads'].append([0,line])
+        entry.update(metro.pack(name,tile,raw[end:]))
+    return extra
+
+
+def flows(jobs, made, extra):
     """Bridges and one-way streets go into the list of tiles."""
     tags = {}
     for (t,clip),entry in zip(jobs,made):
         lookup = {(c,tuple(p)):a for c,p,a in grades.attributes(t,clip)}
         tags[entry['id']] = {i:a for i,(c,p) in enumerate(grades.roads(entry['id'])) if (a:=lookup.pop((c,tuple(p)),None))}
+        tags[entry['id']].update(extra.get(entry['id'],{}))
     slopes = grades.build(tags)
     for (t,_),entry in zip(jobs,made):
         if entry['id'] in slopes:
@@ -146,6 +175,8 @@ def flows(jobs, made):
             row = ['.']*(rows[-1][0]+1)
             for (i,_),tag in zip(rows,traffic.match([r for _,r in rows],list(traffic.source(t)))):
                 row[i] = tag
+            for i,(_,_,ramp,_) in extra.get(entry['id'],{}).items():
+                row[i] = '>' if ramp else '+'
             if text:=''.join(row).rstrip('.'):
                 entry['flow'] = text
 
@@ -183,7 +214,7 @@ def main(name):
     if entry.get('tiles'):
         sys.exit(f'Petak {name} ada di assets/metro dan punya skrip sendiri')
     before = list(dict.fromkeys(r['overview'] for r in regions[:at] if r.get('overview')))
-    adm, land = region(entry,before)
+    adm, land, border = region(entry,before)
     grid = grid_of(land,entry['cell'])
     jobs = list(metro.tile_list(land))
     print('luas km2',round(land.area/1e6),'bagian',len(sh.get_parts(land)),'petak',len(jobs),'kisi',grid,flush=True)
@@ -199,8 +230,8 @@ def main(name):
     with ProcessPoolExecutor(4) as pool:
         tasks = ((name,t,clip,blocks.get((t.x,t.y))) for t,clip in jobs)
         made = list(pool.map(tile,tasks,chunksize=3))
-    flows(jobs,made)
-    index = dict(land=metro.rings(land.simplify(6)),tiles=made,
+    flows(jobs,made,bocimi(jobs,made) if name=='sukabumi' else {})
+    index = dict(land=border,tiles=made,
                  areas={label:metro.rings(adm[k].intersection(land.buffer(30)).simplify(40)) for k,label in entry['districts'].items()})
     metro.overview(index,grid,'metro-'+name)
     complete(entry,land)

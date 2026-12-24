@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { mapBounds } from './viewport.js';
+import { mountains } from './regions.js';
+import { dataUrl } from './data-base.js';
 
-// The map is flat. Hills stand only where the high-speed line runs through a
-// tunnel, plus Tangkuban Parahu north of Bandung. Metres, x east and n north.
+// Tunnel hills and Tangkuban Parahu are procedural. The other peaks use
+// surveyed upper contours. Metres, x east and n north.
 export const volcano={x:85700,n:-63700,a:3500,b:2050,h:640};
 // Smooth random relief from -1 to 1, without a visible pattern.
 const dice=(i,j)=>{const h=Math.sin(i*127.1+j*311.7)*43758.5453;return h-Math.floor(h);};
@@ -77,6 +79,67 @@ function along(line) {
   }};
 }
 
+// Copernicus GLO-30 sampled every 90 m. A zero border ends just below the
+// existing ground. Omit empty cells, especially between separate ridges.
+export function mountainGeometry(m,bytes){
+  const {width:w,height:h,west,south,offset}=m;
+  const read=(i,j)=>8*bytes[offset+i+j*w];
+  const pos=[],colors=[],indices=[];
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const a=j*w+i,y=read(i,j),x=west+i*90,n=south+j*90;
+    pos.push(x,y||-.6,-n);
+    meadow(x,n);
+    if(y){
+      const slope=Math.hypot(read(i+1,j)-read(i-1,j),read(i,j+1)-read(i,j-1))/180;
+      const bare=Math.max(smooth(slope,.54,1.05),smooth(y+m.base,2510,2990));
+      tint.lerp(rock,bare).lerp(ash,bare*smooth(slope,.6,1.5)*.55);
+    }
+    colors.push(tint.r,tint.g,tint.b);
+    if(i&&j&&(y||read(i-1,j)||read(i,j-1)||read(i-1,j-1))){
+      const b=a-w-1;
+      if(Math.abs(read(i-1,j-1)-y)<Math.abs(read(i-1,j)-read(i,j-1)))
+        indices.push(b,b+1,a,b,a,a-1);
+      else indices.push(b,b+1,a-1,b+1,a,a-1);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
+async function elevations(){
+  const r=await fetch(dataUrl('data/mountains.bin.gz'));
+  if(!r.ok)throw Error('Data gunung belum tersedia');
+  const bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const last=mountains.at(-1);
+  if(bytes.byteLength!==last.offset+last.width*last.height)throw Error('Ukuran data gunung salah');
+  return new Uint8Array(bytes);
+}
+
+export function createMountains(world,viewport,material,load=elevations){
+  let bytes,pending,retry=0;
+  for(const m of mountains){
+    const bounds=mapBounds([m.west,m.south,m.west+90*(m.width-1),m.south+90*(m.height-1)],m.rise,1);
+    viewport.add(world,bounds,()=>{
+      const mesh=new THREE.Mesh(mountainGeometry(m,bytes),material);
+      mesh.castShadow=mesh.receiveShadow=true;
+      return mesh;
+    },{level:v=>{
+      if(v.height>150000)return 0;
+      if(bytes)return 1;
+      if(!pending&&performance.now()>=retry){
+        pending=load().then(data=>{bytes=data;viewport.waiting=true;}).catch(error=>{
+          pending=null;retry=performance.now()+15000;console.warn(error);
+        });
+      }
+      return 0;
+    }});
+  }
+}
+
 export function createHills(world,viewport,hills) {
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   const stone=new THREE.MeshLambertMaterial({color:0xb9bfbf}),dark=new THREE.MeshBasicMaterial({color:0x14181a});
@@ -86,6 +149,7 @@ export function createHills(world,viewport,hills) {
     const r=3.4+2.4*Math.abs(Math.sin(i*12.9898));
     trees.push({x,n,h,r,shade:i%4});
   };
+  createMountains(world,viewport,material);
   const items=hills.map(([half,height,line])=>{
     const path=along(line),reach=half+5;
     let count=0;
