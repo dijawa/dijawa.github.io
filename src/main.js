@@ -1276,6 +1276,11 @@ function ui() {
     save:t=>explore.add(t.name,placeView(t)),
     share:t=>shareLink(viewLink(placeView(t)),t.name+' · Diorama Jawa')
   });
+  // Places near the middle of the map join the collection.
+  if(window.self===window.top)setInterval(()=>{
+    if(document.hidden||explore.mode||photo.active)return;
+    games.look({x:controls.target.x,z:controls.target.z,height:lastView?.height??1e9,time:performance.now(),night:G.uNight.value>.6,rain:!!rain?.visible,aspect:camera.aspect});
+  },500);
   $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jawa');
   guide=createGuide();
   createAbout({onOpen:()=>{explore.close();guide.end();},guide:guide.open,go(v){explore.exit();move(vista(...v));}});

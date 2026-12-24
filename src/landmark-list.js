@@ -52,6 +52,8 @@ export const extras=[
   ['aeonBsd','tangsel','AEON Mall BSD'],['breeze','tangsel','The Breeze BSD'],['dreamland','tangsel','Paradise Dreamland'],['monash','tangsel','Monash University Indonesia'],
   ['wibawa','bekasi','Stadion Wibawa Mukti'],['goWet','bekasi','Go! Wet Waterpark'],['president','bekasi','President University'],['smb','bekasi','Summarecon Mall Bekasi'],
   ['gbla','bandung','Stadion GBLA'],['bosscha','bandung','Observatorium Bosscha'],['isola','bandung','Villa Isola'],
+  ['sabuga','bandung','Sabuga ITB'],['ciwalk','bandung','Cihampelas Walk'],['katedralBdg','bandung','Katedral Santo Petrus Bandung'],
+  ['siliwangi','bandung','Stadion Siliwangi'],['gasibu','bandung','Lapangan Gasibu'],['tult','bandung','Telkom University Landmark Tower'],
   ['pasupati','bandung','Jembatan Pasupati'],['rayaBdg','bandung','Masjid Raya Bandung'],['whooshTegalluar','bandung','Stasiun Whoosh Tegalluar']
 ];
 

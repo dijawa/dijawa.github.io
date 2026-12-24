@@ -98,7 +98,7 @@ const words={
   'Selesai':'check','Mengerti':'check','Tutup':'close','Batal':'close','Belum':'close','Nanti saja':'clock','Kembali':'prev','Berikutnya':'next','Lanjut':'next',
   'Mulai jelajah':'explore','Lihat hasil':'trophy','Lihat jawaban':'eye','Lihat tempatnya':'eye','Lihat stempel':'star','Stempel':'star','Lewati':'skip',
   'Petunjuk':'bulb','Antar mendekat':'pin','Perbarui arah':'redo','Tebak di sini':'pin','Lihat seluruh peta':'map',
-  'Putar':'redo','Kecil':'smaller','Besar':'bigger','Hapus':'trash','Hapus semua':'trash','Hapus stempel':'trash','Tutup video':'exit',
+  'Putar':'redo','Kecil':'smaller','Besar':'bigger','Hapus':'trash','Hapus semua':'trash','Hapus stempel':'trash','Hapus koleksi':'trash','Tutup video':'exit',
   'Pohon':'build','Gerobak bakso':'cart','Balon udara':'balloon','Papan nama':'tag',
   'Cerah dan lancar':'sun','Jam sibuk':'jam','Hujan deras':'rain','Santai':'smile','Menantang':'flame',
   'Lambat':'play','Sedang':'speed','Cepat':'faster','Layar':'screen','16:9':'wide','1:1':'square','9:16':'tall','30 fps':'film','60 fps':'film',

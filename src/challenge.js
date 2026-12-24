@@ -1,6 +1,6 @@
 // A game in a link: which one, the score to beat and everything that makes the
 // round the same for a friend. Nothing is stored anywhere else.
-export const playable=['ojol','masinis','whoosh','angkot','heli','rute','harian'];
+export const playable=['ojol','masinis','whoosh','angkot','heli','rute','harian','quiz'];
 // These games begin where the map is.
 export const placed=['ojol','heli'];
 export const site='https://dijawa.github.io/';
