@@ -144,7 +144,7 @@ const chop=({ctx,bus,noise},near)=>{
   source.connect(filter).connect(gain).connect(bus);source.start(t,Math.random()*3);source.stop(t+.13);
 };
 
-export function createHeli({stage,graph,world,glow,buildings,towers,water,places,start,sound,voice=()=>{},scale,aspect}){
+export function createHeli({stage,graph,world,glow,buildings,towers,water,places,start,sound,voice=()=>{},scale,aspect,dice=Math.random}){
   const {list,roof}=roofIndex(buildings,towers);
   const free=(x,n)=>[[0,0],[14,0],[-14,0],[0,14],[0,-14]].every(([a,b])=>roof(x+a,n+b)<7);
   const wet=waterIndex(water.polys,water.lines,free);
@@ -171,7 +171,7 @@ export function createHeli({stage,graph,world,glow,buildings,towers,water,places
     const live=()=>fires.filter(f=>f.heat>0);
     function ignite(near,far,heat){
       const rows=homes.filter(b=>{const d=Math.hypot(b.x-fill.x,b.n-fill.n);return d>near&&d<far&&!fires.some(f=>Math.hypot(f.x-b.x,f.n-b.n)<130);});
-      const b=rows[Math.floor(Math.random()*rows.length)];
+      const b=rows[Math.floor(dice()*rows.length)];
       if(!b)return null;
       // The flames follow the long side of the house.
       let ux=1,un=0,best=0;

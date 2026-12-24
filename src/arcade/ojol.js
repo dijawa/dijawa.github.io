@@ -58,7 +58,7 @@ export function beside(point,shops,graph){
   return best;
 }
 
-export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect}){
+export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect,dice}){
   const shops=doorsteps(dining,graph),homes=doorsteps(places.filter(p=>flatNames.includes(p.kind)),graph);
   let sky='lancar';
   function play(finish){
@@ -74,7 +74,7 @@ export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect
       signs.target(goal.x,-goal.n,1.35,6,next==='ambil'?46:62,next==='ambil'?0xffb02e:0xd6ef57);
     }
     function fresh(){
-      const trip=pickTrip(v,shops,graph,70,380)??pickTrip(v,shops,graph,60,1400);
+      const trip=pickTrip(v,shops,graph,70,380,dice)??pickTrip(v,shops,graph,60,1400,dice);
       if(!trip)return false;
       order={id:++serial,shop:trip.place,who:people[serial%people.length],bumps:0,limit:0,used:0};
       head('ambil',trip);
@@ -82,7 +82,7 @@ export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect
     }
     function reached(){
       if(phase==='ambil'){
-        const trip=pickTrip(v,homes,graph,220,600)??pickTrip(v,homes,graph,100,2600);
+        const trip=pickTrip(v,homes,graph,220,600,dice)??pickTrip(v,homes,graph,100,2600,dice);
         if(!trip)return fresh();
         Object.assign(order,{length:trip.line.length,limit:allowance(trip.line.length),used:0,bumps:0});
         head('antar',trip);

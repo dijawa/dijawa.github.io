@@ -8,11 +8,12 @@ export const cityViews={
   bekasi:[17841,5035,112,26,28,12],
 };
 
-export function createAbout({onOpen,go}){
+export function createAbout({onOpen,go,guide}){
   const box=document.getElementById('about');
   const open=()=>{onOpen();box.showModal();box.scrollTop=0;};
   for(const id of ['aboutOpen','aboutLink'])document.getElementById(id).onclick=open;
   document.getElementById('aboutClose').onclick=()=>box.close();
+  document.getElementById('guideOpen').onclick=()=>{box.close();guide();};
   // Shortcuts must not reach the map behind it.
   box.addEventListener('keydown',e=>e.stopPropagation());
   box.addEventListener('click',e=>{

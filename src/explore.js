@@ -1,4 +1,5 @@
 import { view } from './view-size.js';
+import { label } from './icons.js';
 import * as THREE from 'three';
 import {samplePath,elevation} from './transit.js';
 
@@ -50,7 +51,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     $('favorites').replaceChildren();
     items.forEach((item,i)=>{
       const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button');
-      go.textContent=item.name;remove.textContent='×';remove.setAttribute('aria-label','Hapus '+item.name);
+      label(go,item.name,'pin');label(remove,'','close');remove.setAttribute('aria-label','Hapus '+item.name);
       go.onclick=()=>{open(false);move({pos:new THREE.Vector3(...item.pos),tgt:new THREE.Vector3(...item.tgt)});};
       remove.onclick=()=>{items.splice(i,1);save();};
       row.append(go,remove);$('favorites').append(row);
@@ -72,7 +73,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     if(note)open(true,note);
     const ended=reel?.end;
     reel=null;
-    $('stopRide').textContent='Keluar';
+    label($('stopRide'),'Keluar');
     ended?.();
   }
   // Hand the camera to a tour. step() moves it and returns the title, or nothing
@@ -84,7 +85,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     document.body.dataset.ride=mode;
     controls.enabled=false;
     $('ride').hidden=false;
-    $('stopRide').textContent=next.stop;
+    label($('stopRide'),next.stop);
   }
   // A game moves the camera itself. step() returns the pose, or nothing at the end.
   function arcade(next){

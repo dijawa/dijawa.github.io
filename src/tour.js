@@ -1,5 +1,5 @@
 import { store } from './games.js';
-import { icon } from './hud.js';
+import { icon, label } from './icons.js';
 import { ask } from './dialog.js';
 import { toast } from './share.js';
 import { view as size } from './view-size.js';
@@ -19,16 +19,17 @@ function element(tag,className,...children){
   return el;
 }
 // Buttons of which one is always on.
-function choice(label,options,current,pick){
+function choice(title,options,current,pick){
   const group=element('div','choice',...Object.entries(options).map(([value,name])=>{
-    const b=element('button',value===current?'on':'',name);
+    const b=element('button',value===current?'on':'');
+    label(b,name);
     b.setAttribute('aria-pressed',value===current);
     b.onclick=()=>pick(value);
     return b;
   }));
   group.setAttribute('role','group');
-  group.setAttribute('aria-label',label);
-  const row=element('div','setting',element('span','',label),group);
+  group.setAttribute('aria-label',title);
+  const row=element('div','setting',element('span','',title),group);
   return row;
 }
 // Centre of the map, small enough to keep twenty of them in the browser.
@@ -141,6 +142,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
     const set=change=>v=>{change(v);save();draw();};
     const card=(value,title,note,able)=>{
       const b=element('button','way'+(way===value?' on':''),element('b','',title),element('small','',able?note:'Belum didukung browser ini'));
+      icon(b,value==='render'?'spark':'film');
       b.disabled=!able;
       b.setAttribute('aria-pressed',way===value);
       b.onclick=()=>set(v=>{way=v;})(value);
@@ -169,7 +171,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
     if(share)actions.push(button('share','Bagikan',()=>navigator.share({files:[file]}).catch(e=>{
       if(e.name!=='AbortError')toast('Video belum bisa dibagikan. Simpan dulu.');
     })));
-    actions.push(button('save','Simpan video',()=>{
+    actions.push(button('install','Simpan video',()=>{
       const a=document.createElement('a');
       a.href=url;a.download=file.name;
       a.click();

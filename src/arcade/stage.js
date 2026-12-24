@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { icon } from '../hud.js';
+import { icon } from '../icons.js';
 import { at } from './roads.js';
 
 // What every game with a moving camera shares: input from keys and touch, the

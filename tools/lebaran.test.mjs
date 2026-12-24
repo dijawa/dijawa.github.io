@@ -33,7 +33,7 @@ test('seasonal events switch themselves on and leave manual choices alone',t=>{
   const element=()=>{
     const classes=new Set();
     return {children:[],style:{setProperty(){}},offsetWidth:150,classList:{toggle(k){return classes.delete(k)?false:!!classes.add(k);}},
-      append(...n){this.children.push(...n);},setAttribute(){},remove(){}};
+      append(...n){this.children.push(...n);},querySelector(){return null;},insertAdjacentHTML(){},setAttribute(){},remove(){}};
   };
   const parts={demoSites:element(),otherSites:element(),layers:{click(){}}},now=Date.now;
   globalThis.document={body:element(),getElementById:id=>parts[id],createElement:element};

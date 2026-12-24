@@ -16,6 +16,7 @@ function element() {
       else classes.delete(key);
       return value;
     } },
+    querySelector() { return null; }, insertAdjacentHTML() {},
     append(...nodes) { this.children.push(...nodes); },
     setAttribute() {},
     remove() { document.body.children = document.body.children.filter(node => node !== this); }

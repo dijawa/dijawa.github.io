@@ -2,18 +2,13 @@ import * as THREE from 'three';
 import { cities } from '../landmark-list.js';
 import { direction, raised, shuffled } from '../games.js';
 import { shareText } from '../share.js';
+import { site, seeded, encodeChallenge } from '../challenge.js';
 
 // Tantangan Harian: one hidden place a day, the same one for everybody.
-export const tries=5, site='https://dijawa.github.io/';
+export const tries=5;
 const first=Date.UTC(2026,11,23)/864e5;
 // The day changes at midnight in Jakarta, wherever the player is.
 export const today=(now=Date.now())=>Math.floor((now+7*36e5)/864e5)-first+1;
-const seeded=k=>()=>{
-  k=k+0x6D2B79F5|0;
-  let t=Math.imul(k^k>>>15,1|k);
-  t=t+Math.imul(t^t>>>7,61|t)^t;
-  return ((t^t>>>14)>>>0)/4294967296;
-};
 // Every place comes up once before any place returns.
 export function placeOf(day,places){
   const list=[...places].sort((a,b)=>a.id<b.id?-1:1),n=list.length,round=Math.floor((day-1)/n);
@@ -25,7 +20,7 @@ const arrows=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','�
 export const arrow=(from,to)=>arrows[Math.round((Math.atan2(to.x-from.x,from.z-to.z)*4/Math.PI+8)%8)%8];
 export function summary(day,guesses,won){
   return 'Diorama Jawa · Tantangan #'+day+' '+(won?guesses.length:'X')+'/'+tries+'\n'+
-    guesses.map(g=>mark(g.d,g.hit)+(g.hit?' Ketemu!':' '+(g.d<950?Math.max(50,Math.round(g.d/50)*50)+' m':(g.d/1000).toFixed(g.d<9500?1:0).replace('.',',')+' km')+' '+g.way)).join('\n')+'\n'+site;
+    guesses.map(g=>mark(g.d,g.hit)+(g.hit?' Ketemu!':' '+(g.d<950?Math.max(50,Math.round(g.d/50)*50)+' m':(g.d/1000).toFixed(g.d<9500?1:0).replace('.',',')+' km')+' '+g.way)).join('\n')+'\n'+site+encodeChallenge({id:'harian'});
 }
 
 export function createHarian({world,landmarks,store,move,vista,picture,overview,sound,aspect}){

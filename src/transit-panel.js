@@ -1,4 +1,5 @@
 import { view } from './view-size.js';
+import { label } from './icons.js';
 import { modes } from './transit.js';
 import { clockText, serviceName } from './timetable.js';
 
@@ -84,7 +85,7 @@ export function setupTransitPanel(transit,move,vista) {
       $('stopCount').textContent=count+' rute · '+total+' pemberhentian';
       return;
     }
-    find.textContent=route.mode==='tj'?'Ikuti bus':'Ikuti kereta';
+    label(find,route.mode==='tj'?'Ikuti bus':'Ikuti kereta');
     list.style.setProperty('--route',route.color);
     const path=route.paths[direction] || route.paths[0];
     const calls=direction && route.paths.length===1 ? [...path.calls].reverse() : path.calls;

@@ -169,7 +169,7 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect}){
     how:[['gas','Geser tuas ke atas untuk gas, ke bawah untuk rem'],['pin','Berhenti tepat di tanda kuning peron'],['smile','Rem halus dan patuhi batas kecepatan']],
     goal:'240 poin untuk 3 bintang',pick:'Lintas',
     format:n=>n+' poin',
-    options:()=>Object.entries(lines).map(([id,l])=>({id,name:l.name,note:l.stops[0]+' ke '+l.stops.at(-1).replace('Jakarta International Stadium','JIS'),on:id===line})),
+    options:()=>Object.entries(lines).map(([id,l])=>({id,name:l.name,icon:'train',note:l.stops[0]+' ke '+l.stops.at(-1).replace('Jakarta International Stadium','JIS'),on:id===line})),
     choose(id){line=id;},
     play
   };

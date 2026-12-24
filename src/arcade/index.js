@@ -1,10 +1,11 @@
 import { roadGraph } from './roads.js';
 import { createStage, rupiah } from './stage.js';
-import { drawn } from '../hud.js';
+import { drawn, icon } from '../icons.js';
 import { shareText } from '../share.js';
 import { createOjol } from './ojol.js';
 import { createAngkot } from './angkot.js';
-import { createHarian, site, today, tries } from './harian.js';
+import { encodeChallenge, seeded, site, versus } from '../challenge.js';
+import { createHarian, today, tries } from './harian.js';
 import { createHeli } from './heli.js';
 import { createMasinis } from './masinis.js';
 import { createRute } from './rute.js';
@@ -25,19 +26,26 @@ export const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 export function createArcade(world){
   const {roads,covered,dining,places,store}=world;
   let graph,stage,panel=null,current=null,undo=null;
+  // The round being played, and the one from a friend's link to beat.
+  let round=null,invite=null,roll=Math.random;
   const made=new Map();
   const center=r=>({name:r[0],x:r[1],n:-r[2],kind:r[3]});
   function game(id){
     graph??=roadGraph(roads,covered);
     stage??=createStage(world);
-    if(!made.has(id))made.set(id,makers[id]({...world,stage,graph,places:places.map(center),
+    if(!made.has(id))made.set(id,makers[id]({...world,stage,graph,dice:()=>roll(),start:()=>round.from,places:places.map(center),
       dining:dining.map(r=>({x:r[0],n:r[1],name:r[5]}))}));
     return made.get(id);
   }
   function restore(){undo?.();undo=null;}
   const record=id=>store('jabodetabek.'+id+'.v1',0);
+  function free(){invite=null;intro();}
   function intro(){
     const {paint,button,close,id}=panel,best=record(id).value,middle=[];
+    if(invite){
+      const rival=make('div','rival',make('span','','Skor temanmu'),make('b','',invite.score?current.format(invite.score):'Belum ada'));
+      middle.push(rival);
+    }
     middle.push(make('ol','how',...current.how.map(([image,text])=>{
       const row=make('li','',make('span','',text));
       row.insertAdjacentHTML('afterbegin',drawn(image));
@@ -45,16 +53,23 @@ export function createArcade(world){
     })));
     const options=(current.options?.()??[]).map(o=>{
       const b=button(o.name,()=>{current.choose(o.id);intro();},o.on?'on':'');
+      if(o.icon)icon(b,o.icon);
       b.append(Object.assign(document.createElement('small'),{textContent:o.note}));
       b.setAttribute('aria-pressed',o.on);
       return b;
     });
-    if(options.length)middle.push(make('span','pick',current.pick),...options);
-    middle.push(make('p','aim',make('span','','Target: '+current.goal),...(best?[make('b','','Rekor '+current.format(best))]:[])));
+    // A challenge is only fair with the same choice.
+    if(options.length&&!invite)middle.push(make('span','pick',current.pick),...options);
+    const same=invite&&current.options?.().find(o=>o.on);
+    middle.push(make('p','aim',make('span','',same?(current.pick??'Pilihan')+': '+same.name:'Target: '+current.goal),...(best?[make('b','','Rekor '+current.format(best))]:[])));
+    if(invite)return paint('Tantangan '+current.title,'Mainkan soal yang sama dan kalahkan skornya.',[button('Terima tantangan',begin,'main'),button('Main bebas',free),button('Nanti saja',close)],middle);
     paint(current.title,current.text,[button('Mulai',begin,'main')],middle);
   }
   function begin(){
     restore();
+    const at=world.start(),{seed=Math.floor(Math.random()*2**32),from={x:Math.round(at.x),n:Math.round(at.n)}}=invite??{};
+    round={seed,from,option:current.options?.().find(o=>o.on)?.id};
+    roll=seeded(seed);
     undo=world.conditions(current.scene?.()??{});
     if(!current.play(result,panel)){
       restore();
@@ -84,10 +99,13 @@ export function createArcade(world){
     const total=make('b','total'),shine=make('span','stars',...[1,2,3].map(n=>make('i',n<=stars?'on':'','★')));
     shine.setAttribute('role','img');shine.setAttribute('aria-label',stars+' dari 3 bintang');
     const top=make('div','final',shine,total,...(fresh?[make('span','new','Rekor baru!')]:old?[make('span','old','Rekor '+current.format(old))]:[]));
+    const goal=invite?.score;
+    if(goal)top.append(make('span',score>goal?'versus won':'versus',versus(score,goal,current.format)));
+    const link=site+encodeChallenge({...round,id:panel.id,score});
     const list=rows.map(([a,b])=>make('div','score',make('span','',a),make('b','',b)));
     paint(current.title,lines.filter(Boolean).join(' · '),[
-      button('Main lagi',begin,'main'),...(current.options?[button('Ganti pilihan',intro)]:[]),
-      button('Bagikan',()=>shareText('Aku dapat '+current.format(score)+' '+starText(stars)+' di '+current.title+' · Diorama Jawa\n'+site)),button('Selesai',close)
+      button('Main lagi',begin,'main'),...(invite?[button('Main bebas',free)]:current.options?[button('Ganti pilihan',intro)]:[]),
+      button(goal&&score>goal?'Balas tantangan':'Tantang teman',()=>shareText('Aku dapat '+current.format(score)+' '+starText(stars)+' di '+current.title+' · Diorama Jawa.'+(score>0?' Bisa kalahkan?':'')+'\n'+link)),button('Selesai',close)
     ],[top,...list]);
     count(total,score);
   }
@@ -103,15 +121,18 @@ export function createArcade(world){
       const best=record(id).value;
       return best?'Rekor '+(money.includes(id)?rupiah(best):best+' poin'):'';
     },
-    open(id,tools){
+    open(id,tools,challenge=null){
       panel={id,...tools};
       current=game(id);
+      invite=challenge&&!current.open?challenge:null;
+      // Links can name a choice that does not exist.
+      if(invite?.option&&current.options?.().some(o=>o.id===invite.option))current.choose(invite.option);
       if(current.open)current.open(panel);
       else intro();
     },
     // Only some games are played by tapping the map.
     tap(p){return !!(panel&&current?.tap?.(p));},
-    close(){panel=null;current?.close?.();stage?.stop();restore();},
+    close(){panel=null;invite=null;current?.close?.();stage?.stop();restore();},
     get playing(){return !!stage?.playing;}
   };
 }

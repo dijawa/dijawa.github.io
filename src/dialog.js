@@ -1,3 +1,5 @@
+import { label } from './icons.js';
+
 // One dialog for questions and for links that cannot be copied automatically.
 // <dialog> keeps the focus inside and puts it back afterwards.
 let box;
@@ -20,8 +22,8 @@ function open({title,text,yes,no='Batal',danger=false,value,copy}){
   body.textContent=text;
   input.hidden=value===undefined;
   input.value=value??'';
-  cancel.textContent=no;
-  ok.textContent=yes;
+  label(cancel,no);
+  label(ok,yes);
   ok.className=danger?'danger':'';
   box.returnValue='';
   cancel.onclick=()=>box.close('');

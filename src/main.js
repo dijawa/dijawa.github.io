@@ -49,7 +49,9 @@ import { createAbout } from './about.js';
 import { createInstall } from './pwa.js';
 import { createGlide, glideButton } from './glide.js';
 import { createPhoto } from './photo.js';
-import { encodeView, decodeView, shareLink } from './share.js';
+import { encodeView, decodeView, shareLink, toast } from './share.js';
+import { decodeChallenge } from './challenge.js';
+import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 
@@ -450,7 +452,8 @@ const pedestrianViews = {
   plaza: [-1413,1448,111,31,36,5],
   borobudur: [48,-1054,113,-143,38,7]
 };
-const shared = decodeView(location.hash);
+const shared = decodeView(location.hash), invited = decodeChallenge(location.hash);
+if (invited) toast(invited.score ? 'Ada tantangan dari temanmu. Menyiapkan kota…' : 'Menyiapkan permainan…', 120000);
 const sharedView = v => vista(v.x,v.z,v.height,v.bearing,v.elevation,v.y,false);
 const HOME = shared ? sharedView(shared) : homeView();
 camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
@@ -1105,7 +1108,7 @@ function viewLink(view) {
 }
 
 // ------------------------------------------------------------------ UI
-let cityAudio, updateMap;
+let cityAudio, updateMap, guide;
 function ui() {
   function syncTilt(){
     $('tilt').classList.toggle('on',tiltOn);
@@ -1264,13 +1267,24 @@ function ui() {
     share:t=>shareLink(viewLink(placeView(t)),t.name+' · Diorama Jawa')
   });
   $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jawa');
-  createAbout({onOpen:()=>explore.close(),go(v){explore.exit();move(vista(...v));}});
+  guide=createGuide();
+  createAbout({onOpen:()=>{explore.close();guide.end();},guide:guide.open,go(v){explore.exit();move(vista(...v));}});
+  function accept(challenge){
+    guide.end();
+    games.invite(challenge);
+    // A reload later on should not bring the challenge back.
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  if(invited)ready.then(()=>{toast('Tantangan siap',1200);accept(invited);});
+  else ready.then(()=>setTimeout(guide.greet,2200));
   function openShared(v){
     if(v.minutes!==undefined)minutes=v.minutes;
     if(v.weather)document.querySelector('#weather [data-mode="'+v.weather+'"]').click();
   }
   if(shared)openShared(shared);
   addEventListener('hashchange',()=>{
+    const challenge=decodeChallenge(location.hash);
+    if(challenge){explore.exit();accept(challenge);return;}
     const v=decodeView(location.hash);
     if(!v)return;
     explore.exit();

@@ -56,11 +56,13 @@ export function start(window){
   window.addEventListener('appinstalled',()=>track('app_installed'));
 
   const button=document.getElementById('statsToggle');
+  // Its picture stays, only the words change.
+  const words=button?.querySelector?.('span')??button;
   const show=()=>{
     const refused=off();
-    button.textContent=refused?'Statistik mati. Nyalakan':'Matikan statistik di perangkat ini';
+    words.textContent=refused?'Statistik mati. Nyalakan':'Matikan statistik di perangkat ini';
     button.disabled=!!navigator.globalPrivacyControl;
-    if(button.disabled)button.textContent='Statistik dimatikan oleh browser Anda';
+    if(button.disabled)words.textContent='Statistik dimatikan oleh browser Anda';
   };
   if(button){
     button.hidden=false;
