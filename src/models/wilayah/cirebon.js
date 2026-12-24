@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mass, rect, vec, walls } from '../bumn/kit.js';
-import { at, glaze, shrub, sign, trees } from '../bsd-landmarks.js';
+import { at, glaze, local, shrub, sign, trees } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, slab, spot, steps, wall } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, raised, round, row, slab, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Cirebon and the airport of Kertajati after photos and satellite
 // imagery. Outlines are from OpenStreetMap; most heights are estimates.
@@ -20,7 +20,17 @@ export const plans={
   ciptaRasa:[192002.0,60174.1,-0.2880,52.7,42.3,5,[[17.4,21.2,17.7,13.3,25.5,13.5,26.4,-12.9,18.6,-13.2,18.8,-20.2,-15.4,-21.2,-15.6,-16.0,-25.2,-16.3,-26.4,19.9]]],
   kertajati:[146403.9,52055.1,0.6800,268.1,270.5,5,[[98,-132,134,-135,134,-112,112,-112,112,-87,96,-87,98,35,64,35,65,133,-77,135,-79,38,-113,38,-116,-84,-133,-83,-134,-128]]],
   // The runway, 3000 m, and its long taxiway in the axes of the terminal.
-  kertajatiRunway:[147243,51535,-0.8706,3040,62,1,[[-1520,31,1520,31,1520,-31,-1520,-31]]]
+  kertajatiRunway:[147243,51535,-0.8706,3040,62,1,[[-1520,31,1520,31,1520,-31,-1520,-31]]],
+  // The port is an island that the map does not have.
+  pelabuhanPatimban:[118942.4,5039.1,-.4157,1231.1,1517.4,36,[[-587.8,93.2,-608.5,291.5,-611.8,388,-615.5,755.9,170.5,758.7,615.3,755.8,615.5,134.9,249.1,129.4,246,86,-63.3,86,-74.9,108.4,-73.2,-320.8,-68.3,-758,-567,-758.7,-579,-154.4]]],
+  jatigede:[139328.5,74565,3.14159,1567,550,30,[[780.5,-265,398.5,-170,128.5,-90,28.5,-80,-231.5,-90,-241.5,-125,-321.5,-125,-326.5,-100,-571.5,-200,-761.5,-275,-783.5,-235,-571.5,-140,-391.5,-45,-331.5,-25,-326.5,275,-261.5,275,-246.5,65,-71.5,85,58.5,45,278.5,-75,428.5,-125,783.5,-225]]],
+  alunSumedang:[120147,75003,0,128,114,14,[[-64,-57,57,-52,64,-46,62,30,58,41,46,52,33,56,-56,57,-61,53]]],
+  masjidSmd:[120031.5,75000,0,49,52,28,[[-24.5,-26,24.5,-26,24.5,26,-24.5,26]]],
+  geusanUlun:[120167.5,75159,-1.5708,32,45,12,[[-16,-22.5,16,-22.5,16,22.5,-16,22.5]]],
+  bumiKaler:[120213,75151.5,0,24,25,9,[[-12,-12.5,12,-12.5,12,12.5,-12,12.5]]],
+  astanaGunungJati:[188694.2,54195.6,.326,97.9,164,28,[[-6.3,-82,49,-58,30.6,14.9,42,25.1,29.1,82,-15.8,64.7,-45.1,39,-49,-12,-22.5,-55.8]]],
+  linggarjati:[181473.5,77387.2,1.4994,25.6,25,12,[[-12.8,-12.5,12.8,-12.5,12.8,31,-12.8,31]]],
+  kilangBalongan:[172502.7,21748.1,.5603,1530.8,1928.8,95,[[337.6,-921.5,294.2,-927.5,-58.1,-964.4,-462.8,-960.9,-673.7,-963.4,-765.4,-666.8,-758.4,197,-717.3,366.8,-461.3,775.3,-254.1,964.4,-153.9,673.1,4,665.9,160,586.7,690,250,690,175,765.4,-634.3,583,-847.9,583.3,-906.7,358,-918.2]]]
 };
 Object.assign(footprints,plans);
 
@@ -249,6 +259,322 @@ function kertajati(k,p){
   if(k.detail){for(let i=0;i<10;i++)for(const s of [-1,1])k.tree(hall[0]+s*(92+i%3*9),hall[1]+60+i*9,6+i%3);}
 }
 
+// Patimban: quays, the yards for new cars and containers and the offices with
+// green roofs. World places come from satellite imagery.
+const paintwork=[0xeef0ef,0xc7cdd1,0x25292d,0xb3322c,0xeef0ef,0x6d767c],boxes=[0xb5452f,0x2e5f8f,0xd8a23a,0x3f7d5a,0xc9ccc8,0x7a3b3a];
+const flat=(k,c,y,...points)=>facet(k,c,points.map(([u,v])=>[u,y,v]));
+function patimban(k,p){
+  const {box,beam,detail}=k,ring=vec([[-588,93],[-609,291],[-612,388],[-615.5,756],[170,758],[615,755.8],[615.5,135],[249,129],[-75,127],[-73,-321],[-68,-758],[-567,-758],[-579,-154]]);
+  mass(k,ring,-7,2.4,{style:'plain',wall:0x8c8a82,roof:0xb9b0a0,parapet:0});
+  const yard=0x777b7d,line=0xdfe0dc;
+  flat(k,yard,2.6,[-483,-147],[-338,-147],[-394,724],[-600,724],[-594,300],[-575,112]);
+  flat(k,yard,2.6,[-380,132],[212,132],[212,520],[-380,628]);
+  flat(k,0xc9c5ba,2.6,[-420,-352],[-100,-352],[-100,108],[-390,108]);
+  flat(k,0x8f9290,2.6,[-560,-352],[-440,-352],[-440,-180],[-560,-180]);
+  flat(k,0xcdc9bf,2.6,[222,148],[600,148],[600,740],[222,740]);
+  flat(k,0xa59a86,2.6,[-550,-740],[-110,-740],[-110,-372],[-550,-372]);
+  // Quay edges with bollards, and lanes between the yards.
+  for(const [x,z,w,d] of [[270,137,690,9],[-71,-325,9,860],[606,445,9,610]])box(0xd9d5ca,x,2.75,z,w,.6,d);
+  if(detail)for(let i=-6;i<=20;i++){box(0xe0b23a,i*30-20,3.4,134,2.2,1,1.2);if(i>=0&&i<15)box(0xe0b23a,-68.5,3.4,-740+i*52,1.2,1,2.2);}
+  if(detail)for(const v of [230,330,430])box(line,-84,2.72,v,586,.1,1.2);
+  for(const u of [-310,-160,-10,130])box(line,u,2.72,380,1.2,.1,480);
+  // Cars ready for export.
+  for(const [u,v,n,m,odd] of [[-233,178,13,9,0],[-233,282,13,9,1],[-85,180,13,9,3],[62,180,11,9,5],[-335,280,4,18,2],[-85,282,13,9,4],[62,380,11,9,1]]){
+    if(!detail){for(let j=0;j<m;j+=3)box(paintwork[(j+odd)%2],u,3.2,v+(j-(m-1)/2)*8.6,n*9,1.5,9);continue;}
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++)box(paintwork[(j*7+odd+(i*i*3+j)%5)%6],u+(i-(n-1)/2)*9.4,3.4,v+(j-(m-1)/2)*8.6,7.6,1.6,3.2);
+  }
+  // Container stacks in ten long rows.
+  for(let i=0;i<10;i++)for(let j=0;j<(detail?9:3);j++){
+    const n=detail?9:3,h=2.6*(1+(i*5+j*3)%4);
+    box(boxes[(i*2+j*3+i*j)%6],-374+i*27,2.6+h/2,-110+(j-(n-1)/2)*171/n+15,12,h,171/n-1.4);
+    if(detail&&h>5)box(boxes[(i+j*5+1)%6],-374+i*27,3.9,-110+(j-4)*19+15,12.2,2.5,17.8);
+  }
+  // Offices, customs and the halls beside them.
+  const block=(u,v,w,d,h,roof)=>{box(0xf1efe7,u,2.4+h/2,v,w,h,d);hipped(k,u,v,w,d,2.4+h,Math.min(4,d*.22),roof,{over:1.4,cut:.7});for(const s of [-1,1])row(k,wall(u,v+s*d/2,s>0?0:pi,w),Math.round(w/8),4.4,5,h*.45,{color:pane});};
+  for(const [u,v] of [[-330,650],[-241,651],[-150,650],[-238,693]])block(u,v,82,14,8,0x6fae9c);
+  block(-8,686,56,46,11,0xe9ebe7);block(100,622,36,16,8,0xc9a35a);block(100,590,34,14,7,0x6fae9c);block(-10,590,40,18,7,0xdfe1dc);
+  sign(k,wall(-241,658,0,82),'PELABUHAN PATIMBAN',9.2,2.3,'#1c4d7a',.4);
+  trees(k,wall(-240,672,0,250),detail?16:6,detail?16:44,0,8);
+  // Lamp masts.
+  for(const [u,v] of [[-390,-20],[-250,-20],[-110,-20],[-390,-210],[-250,-210],[-380,200],[-160,230],[130,230],[-160,430],[130,430],[-500,150],[-500,420],[300,300],[480,300],[300,560],[480,560]])if(detail||u>0){beam(0xb9c0c2,[u,2.4,v],[u,32,v],.5);box(0xdfe5e6,u,32.6,v,5,1.2,5);}
+  // Car carrier with its stern ramp down on the quay.
+  const hull=vec([[-52,122],[-54,120],[-54,93],[-52,91],[112,91],[134,100],[140,106.5],[134,113],[112,122]]);
+  mass(k,hull,-3,3,{style:'plain',wall:0x7a2f2b,roof:0x7a2f2b,parapet:0});mass(k,hull,3,11,{style:'plain',wall:0x24476b,roof:0x24476b,parapet:0});
+  mass(k,hull,11,27,{style:'plain',wall:0xf3f3ee,roof:0xdfe3e1,parapet:1});
+  for(const s of [-1,1])row(k,wall(28,106.5+s*15.5,s>0?0:pi,156),detail?26:9,20,2.2,1.3,{color:0x55707f});
+  box(0xf6f6f2,100,29,106.5,16,5,27);row(k,wall(108,106.5,pi/2,27),7,29.2,2.6,1.6,{color:glassy});
+  box(0x24476b,-34,30.5,106.5,9,8,7);box(0xf3f3ee,-34,31.5,106.5,9.2,1.6,7.2);
+  facet(k,0x8b9499,[[-50,11,122.6],[-34,11,122.6],[-34,3.2,140],[-50,3.2,140]]);box(0x2f3a42,-42,7.2,122.4,16,7,.5);
+}
+const glassy=0x3f5f6d;
+
+// Jatigede: a rock-fill crest of 1.7 km that bends twice, with the four gates
+// of the spillway in it. Zero is 250 m above the sea and the lake is at ten.
+const crest=[[140099,74816],[139918,74745],[139720,74662],[139637,74635],[139554,74628],[139308,74615],[139254,74615],[139203,74627],[139071,74672],[138934,74712],[138548,74818]];
+function jatigede(k,p){
+  const {detail}=k,line=crest.map(c=>local(p,...c)),run=[0];
+  for(let i=1;i<line.length;i++)run.push(run[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
+  const on=s=>{let i=1;while(i<line.length-1&&run[i]<s)i++;const t=(s-run[i-1])/(run[i]-run[i-1]);return line[i].map((v,j)=>line[i-1][j]+(v-line[i-1][j])*t);};
+  // Along and across the bent crest instead of straight on.
+  const warp=(s,v)=>{const [a,b]=[on(Math.max(0,s-45)),on(Math.min(run.at(-1),s+45))],l=Math.hypot(b[0]-a[0],b[1]-a[1]),c=on(s);return [c[0]-(b[1]-a[1])/l*v,c[1]+(b[0]-a[0])/l*v];};
+  const bent={...k,ground:(s,v)=>k.ground(...warp(s,v)),m:Object.create(k.m,{vertex:{value:(s,y,v,...r)=>{const [a,b]=warp(s,v);k.m.vertex(a,y,b,...r);}}})};
+  const rock=[0x7f796d,0x8b8478,0x787268],o=spot(p,139612,74632,pi-.03),mid=run.at(-1)-0;
+  let gate=0,best=1e9;for(let s=0;s<mid;s+=4){const [a,b]=on(s),e=Math.hypot(a-o.x,b-o.z);if(e<best){best=e;gate=s;}}
+  for(const [from,to] of [[0,gate-34],[gate+34,mid]]){
+    embankment(bent,{from,to,top:15,width:12,up:{run:2.1,drop:6,colors:rock},down:{run:1.9,drop:9,colors:rock},road:0x6f7579});
+    const n=Math.round((to-from)/(detail?24:80));
+    for(let i=0;i<n;i++)for(const v of [-5.6,5.6]){
+      const a=warp(from+(to-from)*i/n,v),b=warp(from+(to-from)*(i+1)/n,v);
+      k.beam(0xe3e1d8,[a[0],15.8,a[1]],[b[0],15.8,b[1]],.3);
+      if(detail&&i%2&&v>0){k.beam(0xaab0b0,[a[0],15,a[1]],[a[0],22,a[1]],.12);}
+    }
+  }
+  // Concrete spillway: piers, radial gates and the chute down to the basin.
+  const g=k.frame(o.x,o.z,o.yaw),q=(u,y,v)=>{const [a,b]=at(o,u,v);return [a,y,b];},grey=0xb9b5a8,pale=0xcfcbbd;
+  g(grey,0,-18,-4,68,50,17);g(0x6f7579,0,14.4,-3,70,1.2,11);
+  for(let i=0;i<5;i++){const u=(i-2)*16;g(pale,u,-4,8,3.4,38,30);g(pale,u,1,-17,3.4,28,12);}
+  for(let i=0;i<4;i++){
+    const u=(i-1.5)*16;
+    for(let j=0;j<3;j++)facet(k,0x55646c,[q(u-6.3,-2+j*4,8-j*j*.9),q(u+6.3,-2+j*4,8-j*j*.9),q(u+6.3,2+j*4,8-(j+1)**2*.9),q(u-6.3,2+j*4,8-(j+1)**2*.9)],[0,.4,1]);
+    if(detail)for(const s of [-1,1])k.beam(0xc23b30,q(u+s*6,3,8),q(u+s*6.4,5,19),.4);
+  }
+  const floor=[[8,-2,33],[24,-9,33],[60,-34,32],[104,-56,30],[190,-60,27],[268,-68,25],[304,-84,25],[330,-86,25]];
+  for(let i=1;i<floor.length;i++){
+    const [a,y,w]=floor[i-1],[b,h,x]=floor[i],foam=i===3||i===7;
+    facet(k,i<3?0xa9a596:foam?0xeef3f0:0x4f6a63,[q(-w,y,a),q(w,y,a),q(x,h,b),q(-x,h,b)]);
+    for(const s of [-1,1]){
+      const t=i<4?11:14,b0=i<6?-12:-3,e=[[w,x,b0,b0],[w,x,t,t],[w+3,x+3,t,t],[w+3,x+3,b0,b0]].map(([m,n,c,d])=>[q(s*m,y+c,a),q(s*n,h+d,b)]);
+      for(let j=1;j<4;j++)facet(k,j===2?pale:grey,[e[j-1][0],e[j-1][1],e[j][1],e[j][0]],j===2?[0,1,0]:[j===1?-s*Math.cos(o.yaw):s*Math.cos(o.yaw),0,0]);
+    }
+  }
+  g(pale,0,-62,267,54,3,3);
+  // Yellow gate house with maroon roofs on the piers, and its neighbours.
+  const house=(u,v,w,d,y,h,roof=0x7a2430)=>{g(0xe0a93a,u,y+h/2,v,w,h,d);g(0x55302a,u,y+.6,v,w+.3,1.2,d+.3);const [a,b]=at(o,u,v);hipped(k,a,b,w,d,y+h,3.6,roof,{yaw:o.yaw,over:1.5,eave:0x5a1d25});for(const s of [-1,1]){const [m,n]=at(o,u,v+s*d/2);row(k,wall(m,n,o.yaw+(s>0?0:pi),w),Math.round(w/3.6),y+2,1.9,2.2,{color:pane,trim:0xf1ead8});}};
+  house(0,15,66,9,15,5.4);
+  g(pale,0,14.4,15,70,1.2,12);
+  house(-28,-21,26,15,15,6);g(pale,-28,3,-21,28,24,17);
+  g(0x2d62a6,-6,20,-13,1.2,10,1.2);g(0x2d62a6,4,20,-13,1.2,10,1.2);g(0x2d62a6,-1,25.4,-13,13,2.6,5);
+  // Intake tower in the lake.
+  const t=spot(p,139588,74686,pi-.03),f=k.frame(t.x,t.z,t.yaw);
+  for(const a of [-1,1])for(const b of [-1,1])f(pale,a*4,-14,b*4,1.6,66,1.6);
+  for(const y of [12,16.6])f(pale,0,y,0,11,.8,11);f(0xe0a93a,0,21,0,10,5,10);hipped(k,t.x,t.z,10,10,23.5,3,0x7a2430,{yaw:t.yaw,over:1.2});f(grey,0,15.4,26,2.4,.6,44);
+}
+
+const roundtree=(k,x,z,h,y=0)=>(y?raised(k,y):k).tree(x,z,h);
+// A cube whose top is rounded on all four sides.
+const cushion=new THREE.LatheGeometry([[1,0],[1,.45],[.95,.64],[.82,.82],[.6,.95],[.42,1],[0,1]].map(([r,y])=>new THREE.Vector2(r*Math.SQRT1_2,y)),4).rotateY(pi/4);
+// Alun-alun of Sumedang: the Lingga monument of 1922 between old trees, and the
+// great mosque with its green roofs in three tiers on the west side.
+function alunSmd(k,p){
+  const {box,shape,detail}=k,stone=0xc2ab7f,rubble=0x6d6a61,lawn=0x6f974f,green=0x1f6b4a;
+  mass(k,p.path,-.3,.22,{style:'plain',wall:0xcabda4,roof:0xcdbfa6,parapet:0});
+  for(const [u,v,w,d] of [[-42,-36,34,38],[-46,22,24,18],[-44,42,28,22],[-2,-6,0,0],[52,-22,14,46],[43,36,22,22],[14,-46,56,9]])if(w)shape(drum,lawn,u,.3,v,w,.3,d);
+  shape(drum,lawn,-4,.32,-2,48,.3,44);shape(drum,0xcdbfa6,-4,.42,0,25,.3,25);
+  // Curved terraces in the north-east, a paved stage and flags in the south.
+  for(let i=0;i<4;i++)shape(drum,i%2?0xb8a98d:0xdfd4bd,31+i*2,.35+i*.3,-24+i*1.4,30-i*7,.4+i*.35,26-i*6);
+  box(0x8d8a83,-6,.5,42,26,.6,12);box(0xb8a98d,-6,.8,46,18,.6,5);
+  if(detail)for(const u of [-25,-21,-17,14,18,22])k.beam(0xd8dcdb,[u,0,53],[u,9,53],.12);
+  // Lingga: a round terrace, four stairs and a copper dome.
+  const x=-4,z=0;
+  shape(drum,0x4e7a3a,x,.75,z,20,1,20);shape(drum,rubble,x,1.5,z,14.6,2.4,14.6);shape(drum,stone,x,2.8,z,15,.35,15);
+  const n=detail?32:0;
+  for(let i=0;i<n;i++){const a=i*2*pi/n;if(Math.abs(Math.sin(2*a))<.36)continue;box(stone,x+7.1*Math.cos(a),3.5,z+7.1*Math.sin(a),.42,1.1,.42);}
+  if(detail)for(let i=0;i<4;i++)for(let j=0;j<4;j++){const a=i*pi/2+.24+j*.27,q=t=>[x+7.1*Math.cos(t),4.15,z+7.1*Math.sin(t)];k.beam(stone,q(a),q(a+.27),.26);}
+  for(let i=0;i<4;i++){
+    const a=i*pi/2,f=wall(x+7*Math.sin(a),z+7*Math.cos(a),a,4),g=k.frame(f.x,f.z,a);
+    steps(k,f,3.6,detail?7:3,2.9,-.4,.6);
+    for(const s of [-1,1])k.beam(stone,[...at(f,s*2.1,.2)].flatMap((v,j)=>j?[3.1,v]:[v]),[...at(f,s*2.1,4)].flatMap((v,j)=>j?[.3,v]:[v]),.34);
+    if(detail){g(0xf1f0ea,0,6.2,-3.72,2.3,1.3,.14);g(0x8a7b5c,0,4.3,-3.8,5.8,.12,.1);}
+  }
+  shape(cushion,stone,x,2.9,z,6.4,5,6.4);box(stone,x,8,z,3.6,.9,3.6);shape(ball,0xa86f5c,x,8.4,z,2.7,2.7,2.7);
+  // Great mosque: it faces east, towards the square.
+  const m=spot(p,120028.5,75000.5,pi/2),g=k.frame(m.x,m.z,m.yaw),h=(w,d,y,r,c)=>hipped(k,m.x,m.z,w,d,y,r,green,{yaw:m.yaw,over:1.3,cut:c,eave:0xe9efe6});
+  g(0xd9d4c8,0,.5,3,50,1,44);
+  g(white,0,3.6,0,31,5.4,31);h(31,31,6.4,6.6,.6);
+  g(white,0,13.4,0,12.4,1.5,12.4);h(12.4,12.4,14.1,4,.62);g(white,0,18.5,0,5.6,1.3,5.6);h(5.2,5.2,19,4,1);
+  const [a,b]=[m.x,m.z];shape(ball,0xd8a83a,a,23.4,b,1,1,1);k.beam(0xd8a83a,[a,23,b],[a,25.2,b],.14);
+  if(detail)for(const w of [12.5,5.7])for(let i=0;i<4;i++)row(k,wall(a+w/2*Math.sin(i*pi/2),b+w/2*Math.cos(i*pi/2),i*pi/2,w),w>9?6:3,w>9?12.9:18.2,w/9,.8,{color:pane});
+  // Wide porch with white arches on brown columns.
+  g(white,0,6.6,15.5,46,2,15);g(0xe6e1d4,0,7.7,15.5,46.6,.4,15.6);g(0x3a3b36,0,3.3,9.6,44,4.6,.6);
+  const [c,e]=at(m,0,22.8);
+  row(k,wall(c,e,m.yaw,46),11,1.1,3.5,4.7,{geo:round,color:0x4a3a30,step:4.1});
+  for(let i=0;i<12;i++){const u=(i-5.5)*4.1;g(0x6b3324,u,2.4,23.2,.7,2.8,.7);if(detail)g(white,u,4.3,23.2,1.1,1,.9);}
+  sign(k,wall(c,e,m.yaw,46),'MASJID AGUNG SUMEDANG',6.8,1.05,'#a8783a',.4);
+  for(const s of [-1,1]){const [u,v]=at(m,s*19,15.5);hipped(k,u,v,7,7,8,3.4,green,{over:.5,eave:0xe9efe6});shape(ball,0xd8a83a,u,11.6,v,.5,.8,.5);}
+  // Old trees.
+  for(const [u,v,t] of [[-52,-45,13],[-38,-48,14],[-28,-38,13],[-50,-28,12],[-36,-24,12],[-20,-50,10],[-24,-14,11],[-20,8,12],[-8,-20,13],[8,-18,13],[16,-4,12],[12,14,12],[-6,20,12],[-54,24,11],[-42,28,12],[-50,44,13],[-36,46,12],[50,-42,11],[36,-48,11],[20,-48,11],[4,-50,11],[53,-28,11],[52,-12,11],[53,4,10],[48,30,12],[38,42,11],[52,20,10]])if(detail||t>12)roundtree(k,u,v,t);
+}
+
+// Srimanganti of 1706 with its arcade under a low metal roof, and the wooden
+// Bumi Kaler behind it.
+function geusan(k,p){
+  const {box,detail}=k,metal=0x6f8f84,dadoes=0x3a3d3c;
+  // The front, +z, looks west to the drive.
+  box(white,0,2.7,3,30,5,32);box(dadoes,0,.6,3,30.3,1.2,32.3);box(white,0,2.7,-13,24,5,16);box(dadoes,0,.6,-13,24.3,1.2,16.3);
+  hipped(k,0,7,29,17,5.2,6.2,clay,{over:.8});hipped(k,0,-9,24,27,5.2,5.6,0xb5532f,{over:.8});
+  // Arcade: broad arches between stout round columns.
+  const f=wall(0,19,0,30);
+  row(k,f,8,1,2.7,3,{geo:round,color:dark,trim:white,step:3.6});
+  facet(k,metal,[[-16.4,5.5,14],[16.4,5.5,14],[16.4,3.9,21.8],[-16.4,3.9,21.8]]);facet(k,0x55706a,[[-16.4,5.3,14],[16.4,5.3,14],[16.4,3.7,21.8],[-16.4,3.7,21.8]],[0,-1,0]);
+  box(0x8d5a3a,0,3.75,21.7,32.8,.25,.16);
+  if(detail)for(let i=-4;i<=4;i++){k.shape(drum,white,i*3.6,1.9,19.5,.9,3.8,.9);k.shape(drum,dadoes,i*3.6,.5,19.5,1.3,1,1.3);}
+  // Windows with green sun roofs along both sides.
+  for(const s of [-1,1]){
+    const w=wall(s*15,3,s*pi/2,30),g=k.frame(w.x,w.z,w.yaw);
+    row(k,w,5,1.5,1.7,2.6,{color:0x3f5a4c,trim:0xffffff,step:5.6});
+    for(let i=-2;i<=2;i++){const q=(u,o,y)=>{const [a,b]=at(w,u,o);return [a,y,b];};facet(k,metal,[q(i*5.6-1.6,.1,4.7),q(i*5.6+1.6,.1,4.7),q(i*5.6+1.6,1.6,3.8),q(i*5.6-1.6,1.6,3.8)]);}
+    g(0x6b6f6a,0,.25,.9,31,.5,1.6);
+  }
+  // Red and white sign at the corner of the ramp.
+  k.frame(16.8,20.6,.5)(0xc8332b,0,2.6,0,1.9,4.6,.3);k.frame(16.8,20.6,.5)(0xf1efe8,-.25,2.2,.2,1.2,3.6,.2);box(0x9b9a94,13,.45,22.6,8,.5,1.8);
+  sign(k,wall(0,21.8,0,32),'MUSEUM PRABU GEUSAN ULUN',4.65,.8,'#f7f3e4',.2);
+  // Bumi Kaler, a teak house on short posts.
+  const o=spot(p,120213,75150.5,0),g=k.frame(o.x,o.z,0);
+  g(0xa9a79c,0,.35,0,22,.7,20);g(0xd9c39a,0,2.9,-1,18,4,15);g(0x7b4a2f,0,1.2,-1,18.3,.6,15.3);
+  hipped(k,o.x,o.z,20,18,4.9,4.6,clay,{over:.9,eave:0x6b4630});
+  for(let i=0;i<(detail?7:4);i++)g(0x7b4a2f,(i/(detail?6:3)-.5)*19,2.8,8.8,.35,4.2,.35);
+  row(k,wall(o.x,o.z+6.5,0,18),5,1.3,1.6,2.7,{color:0x4c6b57,trim:0x7b4a2f});row(k,wall(o.x,o.z-8.5,pi,18),5,1.3,1.6,2.7,{color:0x4c6b57,trim:0x7b4a2f});
+}
+
+// Astana Gunung Sembung: white split gates, the porch below the hill where
+// plates from China cover the wall, and terraces up to the tomb.
+function astana(k,p){
+  const {box,shape,detail}=k,lime=0xf3f1ea,old=0xd9d6ca,to=(x,z,yaw)=>spot(p,x,z,yaw);
+  const hill=to(188687,54165),court=0xb9ab95;
+  mass(k,p.path,-.3,.15,{style:'plain',wall:0x8a8d62,roof:0x73834c,parapet:0});
+  // Paving in front of the porch and up to the gate.
+  facet(k,court,[[-30,.3,42],[32,.3,42],[32,.3,54],[-30,.3,49]]);facet(k,court,[[20,.32,54],[32,.32,54],[31,.32,76],[22,.32,74]]);
+  // The wooded hill in three steps with white walls.
+  for(const [w,d,y,h] of [[70,74,0,4.6],[52,54,4.6,4.4],[33,33,9,3.4]]){
+    shape(slope,0x5d7a3e,hill.x,y+h/2,hill.z,w,h,d);
+    const n=detail?28:8,a=w*.43,b=d*.43;
+    for(let i=0;i<n;i++){const q=t=>[hill.x+a*Math.cos(t),y+h+.4,hill.z+b*Math.sin(t)],t=i*2*pi/n;if(Math.abs(Math.atan2(Math.cos(t),Math.sin(t)))>.16)k.beam(lime,q(t),q(t+2*pi/n),.5);}
+  }
+  // Stairs from the porch to the tomb.
+  for(let i=0;i<(detail?24:8);i++){const n=detail?24:8,t=(i+.5)/n;box(old,hill.x,(1-t)*12.4+.2,hill.z+12+t*26,4,.7,27/n+.3);}
+  // The tomb below a grey roof in two tiers.
+  const top=raised(k,12.4),j=k.frame(hill.x,hill.z,0);
+  top.box(lime,hill.x,.4,hill.z,16,.8,16);top.box(lime,hill.x,2.6,hill.z-1,9.4,4,9.4);
+  for(const a of [-1,0,1])for(const b of [-1,1]){j(teak,a*5.8,14.8,b*5.8,.35,4.4,.35);}
+  hipped(k,hill.x,hill.z,13,13,17,2.6,0x77736c,{over:1,cut:.5,eave:teak});hipped(k,hill.x,hill.z,7,7,19.6,3.6,0x77736c,{over:.4,eave:teak});shape(ball,0xd8b04a,hill.x,23.6,hill.z,.7,1.2,.7);
+  const house=to(188673,54177);top.box(lime,house.x,0,house.z,7,5,6);
+  // Porch: open halls on teak posts below long tiled roofs.
+  const hall=(x,z,w,d,y,r,turn=0)=>{
+    const o=to(x,z),a=o.x,b=o.z;hipped(k,a,b,turn?d:w,turn?w:d,y,r,turn?0xa04a30:clay,{over:1,eave:teak,yaw:turn?pi/2:0});
+    const n=Math.max(1,Math.round(w/(detail?4:12)));for(let i=0;i<=n;i++)for(const s of [-1,1])box(teak,a+(i/n-.5)*(w-1),y/2,b+s*(d/2-.5),.36,y,.36);
+    box(0xcbbfa8,a,.4,b,w,.5,d);
+  };
+  hall(188721,54222.5,20.6,15,4.6,4.4);hall(188736.6,54219,10.3,18.6,5,3.8,1);hall(188707.4,54227,7.8,15,4.4,2.8,1);hall(188692,54230.5,12,8,4,2.4);hall(188677.5,54236,18,8,4,3);
+  // White wall with the gate Pasujudan; saucers and plates in rows.
+  const w=to(188718,54221.5),face=(u,y,s,c,out=.4)=>k.shape(dish,c,w.x+u,y,w.z+out,s,s,.24);
+  box(lime,w.x+4,2.6,w.z,46,4.6,.7);box(lime,w.x,5,w.z,14,1.2,.8);box(lime,w.x,2.9,w.z+.2,5.4,5.4,.8);
+  box(0x4a2d22,w.x,2.4,w.z+.7,2.7,4.2,.24);for(const [s,h] of [[1.9,.5],[1.1,1]])box(0x4a2d22,w.x,4.5+h/2,w.z+.7,s,h,.24);
+  if(detail)for(let i=0;i<52;i++){const u=-18.4+(i%26)*1.72,y=i<26?3.7:2.5;if(Math.abs(u)>3)face(u,y+.3*Math.sin(i*2.4),.7+.3*(i%3),[0x2f5f98,0x4f86a8,0x6b8f55,0xb58a3a,0x355d86][i%5]);}
+  for(const s of [-1,1]){box(old,w.x+s*11,1.1,w.z+.8,16,.5,1);shape(ball,0x54504a,w.x+s*3.6,1.2,w.z+1.4,1.3,1.7,1.3);}
+  // Split gate at the head of the street, white with blue-grey balls.
+  const e=to(188741.5,54259,0),g=k.frame(e.x,e.z,e.yaw);
+  const knob=(u,y,r)=>{if(!detail)return;const [a,b]=at(e,u,0);shape(ball,0x8ba0ab,a,y,b,r,r,r);};
+  for(const s of [-1,1]){
+    for(const [i,[y,h,a,b]] of [[0,1.3,2.6,2.6],[1.3,1.6,2,2],[2.9,.4,2.8,2.6],[3.3,1.5,1.7,1.7],[4.8,.4,2.5,2.3],[5.2,.9,1.4,1.5],[6.1,.35,1.8,1.8],[6.45,.7,.9,1]].entries())g(i%2&&i>1?lime:i?old:lime,s*(1.4+a/2),y+h/2+.15,0,a,h,b);
+    knob(s*1.95,7.7,.8);
+    // Lower side pillars with round ears, and the wall to them.
+    for(const [y,h,a] of [[0,1.6,1.9],[1.6,1.2,1.4],[2.8,.35,2],[3.15,.6,1.1]])g(lime,s*6.2,y+h/2+.15,0,a,h,a);
+    knob(s*6.2,4.5,.6);{const [a,b]=at(e,s*4.9,.1);shape(ring,old,a,2.7,b,1.7,1.7,1.7,e.yaw);}
+    g(lime,s*4.6,1.2,0,2.6,2,.7);
+  }
+  // White graves and the frangipani of the lower yard.
+  if(detail)for(let i=0;i<34;i++){const u=-26+(i%9)*5+(i%2),v=45+Math.floor(i/9)*4.4;if(u<16&&v<49+(u+30)*.32)box(i%3?lime:0xa6a294,u,.6,v,.8,.9,1.9);}
+  const n=detail?46:11;
+  for(let i=0;i<n;i++){
+    const a=i*2.4,r=.5+.5*((i*7)%n)/n,u=hill.x+Math.cos(a)*r*35,v=hill.z+Math.sin(a)*r*37;
+    if(Math.abs(u-hill.x)<4.6&&v>hill.z||r<.56&&Math.sin(a)>.2)continue;
+    roundtree(k,u,v,7.5+i%4,r>.86?3.2:r>.66?6.8:9.2);
+  }
+  for(const [u,v,h] of [[-22,47,9],[-10,53,9],[4,52,10],[12,61,9]])roundtree(k,u,v,h);
+}
+const slope=new THREE.CylinderGeometry(.41,.5,1,28),dish=new THREE.CylinderGeometry(.5,.36,1,12).rotateX(pi/2),ring=new THREE.LatheGeometry([0,1,2,3,4,5,6].map(i=>new THREE.Vector2(.36+.14*Math.cos(i*pi/3),.14*Math.sin(i*pi/3))),14).rotateX(pi/2);
+
+// Linggarjati: the white house of November 1946 on its stone plinth, with
+// green shutters, tiled hips and the pond in front of the steps.
+function linggar(k,p){
+  const {box,detail}=k,stone=0x8d9088,shutter=0x4aa278,roof=0x8a4a35;
+  const part=(x,z,w,d,h,r,y=1)=>{
+    box(stone,x,.7,z,w+.3,1.4,d+.3);box(white,x,y+h/2,z,w,h,d);hipped(k,x,z,w,d,y+h,r,roof,{over:1.1,eave:0xe9e4d6});
+  };
+  part(.5,-1,18,20,4.8,4.6);part(-5,5.5,11,13,4.5,3.6);part(7.2,-5,11,10,4.5,3.4);part(-8,2,9,11,4.3,2.8);
+  part(5,6,8,9,4.3,2.8);
+  const open=(f,n,w)=>row(k,f,n,2.5,w,1.9,{color:shutter,trim:0xffffff});
+  open(wall(-5,12,0,11),3,1.9);open(wall(5,10.5,0,8),2,2);open(wall(12.7,-5,pi/2,10),2,2);open(wall(9,6,pi/2,9),2,1.8);open(wall(-12.5,2,-pi/2,11),3,1.8);open(wall(-10.5,8,-pi/2,6),1,1.8);open(wall(.5,-11,pi,18),5,1.7);
+  // Veranda and yellow steps in the corner between the wings.
+  box(stone,.8,.65,14,25,1.3,4.6);box(0xcfcabd,.8,1.35,14,25,.12,4.6);
+  if(detail)for(let i=0;i<=20;i++)if(i<7||i>9)box(0xdcd8cb,-11.6+i*1.24,1.8,16.1,.3,.8,.3);
+  for(const [u,w] of [[-7.8,7.2],[6.4,13]])box(0xdcd8cb,u,2.25,16.1,w,.18,.45);
+  row(k,wall(.5,9.2,0,3),1,1.4,2.2,3,{color:shutter,trim:0xffffff});
+  steps(k,wall(-1.6,16.3,0,3),2.8,5,1.3,0,.5);box(0xd9a83a,-3.4,.9,17.4,.4,1.3,2.6);box(0xd9a83a,.2,.9,17.4,.4,1.3,2.6);
+  // Oval pond, the path and the palms of the garden.
+  k.shape(drum,0x7b9b55,0,.1,24,25,.16,13);k.shape(drum,stone,-5.5,.4,24.5,12,.6,7.6);k.m.shape(drum,0x3f7f80,-5.5,.62,24.5,10.6,.3,6.2,0,true);k.shape(drum,0x5d8a43,-5.5,.9,24.5,3,.5,2);
+  box(0xc9bfa8,2.6,.24,24.4,2.2,.14,12.6);
+  const palm=(u,v,h)=>{k.beam(0x6f5a45,[u,0,v],[u,h,v],.42);const n=detail?14:6;for(let i=0;i<n;i++){const a=i*2*pi/n,q=(r,y)=>[u+Math.cos(a)*r,h+y,v+Math.sin(a)*r];k.beam(0x4f7f3b,q(0,0),q(2,1),.22);k.beam(0x5c8c43,q(2,1),q(3.8,-.5),.2);}};
+  palm(-1.4,20.6,6.2);k.tree(10.4,26,7);k.tree(-11.4,29,6);
+  for(const [u,v] of [[-11,18.6],[6,19.4],[9.6,19.4],[5.4,28.6],[-9,29.4]])shrub(k,u,0,v,1.7);
+}
+
+// Balongan: tanks after the map, spheres for gas, process units between their
+// roads and the flares by the sea. Heights are estimates.
+const tanks='124,-327,44 -148,-529,41,1 -155,-665,41,1 131,-202,41 252,-208,41 -134,-329,40,1 -127,-175,40,1 219,-601,35 -310,625,34 228,-496,34 -392,628,34 236,-366,32,1 213,-702,31,1 -58,-670,29,1 -608,-332,29,1 -613,-408,29,1 -49,-535,28,1 -450,-600,27 -629,-639,27,1 -452,-685,27 -388,-687,27 -381,-607,27,1 -702,-634,27,1 -703,-706,27 -633,-710,27 -370,-372,25,1 -417,-86,25 -421,-184,25 -349,-90,25 -356,-189,25 -636,-106,22 -574,-110,22 -621,-511,21 -681,-509,21 -242,613,19 -674,-26,18 -568,-35,18 -620,-33,18 -624,-565,15 -686,-560,15 -575,-209,12 -670,-390,12 -704,-388,12 -606,-205,12 -700,-343,12 -665,-345,12 -608,-237,12 -576,-239,12 -69,-918,10,2 -160,-876,10,2 -69,-884,10,2 -184,-875,10,2 -36,-919,10,2 -186,-837,10,2 -213,-840,10,2 -128,-841,10,2 -158,-840,10,2 -67,-850,10,2 -36,-885,10,2 0,-887,10,2 2,-854,10,2 -216,-872,10,2 -124,-879,10,2 -34,-852,10,2 -380,-554,9 -347,-242,8 -290,58,8 -287,38,8 -260,54,6';
+const units=[[-618,102,23,119],[-541,105,19,110],[-475,148,40,49],[-476,319,21,103],[-366,120,60,130],[-270,130,46,120],[-107,60,40,110],[-30,80,38,120],[-150,362,70,24],[-307,444,75,29],[-117,460,40,64],[-174,456,30,56],[-582,360,40,48],[-245,320,60,60],[60,470,50,60]];
+function kilang(k,p){
+  const {box,beam,shape,detail}=k,steel=0x9aa3a6,silver=0xc6cccd,rust=0x9d8877;
+  const parts=tanks.split(' ').map(t=>t.split(',').map(Number));
+  for(const [u,v,r,kind] of parts){
+    if(kind===2){
+      if(!detail){shape(crown8,0xe3e7e6,u,r,v,2*r,2*r,2*r);continue;}
+      for(let i=0;i<4;i++){const a=(i+.5)*pi/2;box(silver,u+Math.cos(a)*r*.8,r*.6,v+Math.sin(a)*r*.8,.7,r*1.2,.7);}
+      shape(sphere,0xe3e7e6,u,r+2,v,2*r,2*r,2*r);continue;
+    }
+    const h=r>16?14:r>10?12:9;
+    if(detail&&r>12)box(0x8f7d62,u,.2,v,2*r+9,.4,2*r+9);shape(detail?kerb:tube,kind?(detail?0xd8d2c6:0xb99a82):0xeff0ec,u,h/2,v,2*r,h,2*r);
+    if(detail)shape(kerb,kind?0xa86f4e:0xf7f7f3,u,h+.1,v,2*r-1,kind?.5:1,2*r-1);
+    if(detail&&r>16){const q=(t,y)=>[u+Math.cos(t+u)*(r+.7),y,v+Math.sin(t+u)*(r+.7)];beam(steel,q(0,0),q(.4,h/2),.4);beam(steel,q(.4,h/2),q(.8,h),.4);}
+  }
+  const vessel=(u,v,r,h,c=silver)=>{if(!detail)return box(c,u,h/2+r/2,v,1.8*r,h+r,1.8*r);shape(tube,c,u,h/2,v,2*r,h,2*r);shape(sphere,c,u,h,v,2*r,2*r,2*r);if(detail)for(const y of r>1.5?[.5,.85]:[])shape(tube,steel,u,y*h,v,2*r+2.4,.4,2*r+2.4);box(steel,u+r+.6,h/2,v,.6,h,.6);};
+  const frame=(u,v,w,d,h)=>{if(!detail)return box(0xa79a8e,u,h/2,v,w,h,d);const n=Math.round(h/7);for(const a of [-1,1])for(const b of [-1,0,1])box(rust,u+a*w/2,h/2,v+b*d/2,.8,h,.8);for(let i=1;i<=n;i++)box(i%2?steel:rust,u,i*h/n,v,w+1,.7,d+1);if(detail)for(let i=0;i<n;i++)shape(lying,silver,u,Math.max(w*.27,(i+.45)*h/n),v,w*.6,w*.5,d*.7);};
+  units.forEach(([u,v,w,d],j)=>{
+    box(0xaeaba3,u,.2,v,w+6,.4,d+6);
+    const n=Math.max(2,Math.round(d/26)),wide=w>d;
+    const m=wide?Math.max(2,Math.round(w/26)):n;
+    for(let i=0;i<m;i++){
+      const s=((i+.5)/m-.5)*(wide?w:d),a=u+(wide?s:-w*.18),b=v+(wide?-d*.18:s),e=(i*5+j*3)%4,x=u+(wide?s:w*.3),z=v+(wide?d*.3:s);
+      if(e<2)frame(a,b,8,13,14+(i*7+j*5)%3*7);else shape(lying,silver,a,5,b,6,6,15);
+      vessel(x,z,2.1+(i+j)%3*.8,26+(i*11+j*7)%5*6.5,(i+j)%3?silver:0xe3e5e1);
+      if(detail)vessel(x+4,z+5,1.1,15+(i*3+j)%4*4);
+    }
+    // Furnace with its own stack.
+    if(j%3===0){box(0x8b8178,u,7,v+(wide?0:d/2-6),10,9,8);vessel(u,v+(wide?0:d/2-6),1.2,34,0xb7b0a4);}
+  });
+  // Catalytic cracker: the reactor beside the wide regenerator.
+  frame(-134,328,18,20,42);vessel(-122,316,6,46,0xd5d8d5);vessel(-146,314,3.6,58,0xe3e5e1);beam(silver,[-146,56,314],[-122,50,316],1.5);beam(silver,[-122,34,316],[-108,14,330],1.3);
+  // Pipe racks along the roads.
+  for(const [a,b,c,d] of [[-232,-900,-215,-330],[-502,-760,-470,205],[-640,222,150,190],[-227,178,-196,408],[-62,175,-22,405]]){
+    const l=Math.hypot(c-a,d-b),yaw=Math.atan2(-(d-b),c-a),f=k.frame((a+c)/2,(b+d)/2,yaw),n=Math.round(l/36);
+    if(!detail){f(silver,0,5.6,0,l,1,8);continue;}
+    for(let i=0;i<5;i++)f([silver,0xe0b23a,steel,silver,0xb9643f][i],0,5.2+i%2*1.3,(i-2)*1.7,l,.8,.9);
+    for(let i=0;i<=n;i++)f(rust,(i/n-.5)*l,2.5,0,.7,5,9);
+  }
+  for(const [a,b,c,d] of [[158,150,359,349],[158,140,521,330],[158,130,671,206]])for(const o of [0,2.4])beam(silver,[a,2.4,b+o],[c,2.4,d+o],.7);
+  // Halls, offices and boilers.
+  for(const [u,v,w,d,h] of [[-13,-44,60,60,11],[-134,-37,46,64,11],[-192,-36,40,62,10],[-88,-38,36,62,10],[-285,486,116,20,12],[-239,762,88,24,8],[-588,-820,30,34,9]]){box(0xe6e7e2,u,h/2,v,w,h,d);pitched(k,u,v,w+1,d+1,h,3,0xd3d9da);}
+  // Striped chimneys of the power house and the heaters.
+  for(const [u,v,h] of [[-346,535,52],[-308,538,52],[-262,535,52],[-227,527,52],[-129,383,46],[-171,383,46],[13,520,38],[21,518,38],[38,517,38],[55,517,38]])if(!detail)box(h>40?0xd07a66:0xc4c8c6,u,h/2,v,4,h,4);else for(let i=0;i<5;i++)shape(tube,i%2?0xf2f1ec:h>40?0xc4432f:0xb9bfbf,u,(i+.5)*h/5,v,5.4-i*.6,h/5,5.4-i*.6);
+  // Flares: slim stacks held by guys, with the flame on top.
+  for(const [u,v,h] of [[359,349,64],[521,337,76],[671,206,76]]){
+    for(let i=0;i<6;i++)shape(tube,i%2?0xf2f1ec:0xc4432f,u,(i+.5)*h/6,v,2.6,h/6,2.6);
+    for(let i=0;i<3;i++){const a=i*2*pi/3+.4;beam(steel,[u,h*.8,v],[u+Math.cos(a)*16,0,v+Math.sin(a)*16],.22);}
+    k.m.shape(ball,0xf59a2c,u,h+5,v,4.6,11,4.6,0,false,true);k.m.shape(ball,0xffd36a,u+1,h+3.6,v,3,6,3,0,false,true);
+  }
+}
+const crown8=new THREE.IcosahedronGeometry(.5,0),kerb=new THREE.CylinderGeometry(.5,.5,1,16),sphere=new THREE.SphereGeometry(.5,8,6),tube=new THREE.CylinderGeometry(.5,.5,1,8),lying=new THREE.CylinderGeometry(.5,.5,1,8).rotateX(pi/2);
+
 const crb='Cirebon';
 export const rows=[
   {id:'balaiCrb',group:crb,name:'Balai Kota Cirebon',kind:'culture',h:20,pad:10,draw:balai,view:{zoom:110,bearing:78,pitch:28}},
@@ -258,6 +584,13 @@ export const rows=[
   {id:'sunyaragi',group:crb,name:'Gua Sunyaragi',kind:'culture',h:12.5,pad:6,draw:sunyaragi,view:{zoom:110,bearing:14,pitch:30}},
   {id:'batCrb',plan:'bat',group:crb,name:'Gedung BAT Cirebon',kind:'culture',h:20,pad:8,draw:bat,view:{zoom:175,bearing:48,pitch:32}},
   {id:'ciptaRasa',group:crb,name:'Masjid Agung Sang Cipta Rasa',kind:'culture',h:18,pad:12,keep:(u,v)=>Math.abs(u)<37&&Math.abs(v)<31,draw:ciptaRasa,view:{zoom:105,bearing:62,pitch:34}},
-  {id:'kertajati',group:crb,name:'Bandara Kertajati · BIJB',kind:'transit',h:38,pad:12,parts:['kertajatiRunway'],draw:kertajati,view:{zoom:520,bearing:62,pitch:34}}
+  {id:'kertajati',group:crb,name:'Bandara Kertajati · BIJB',kind:'transit',h:38,pad:12,parts:['kertajatiRunway'],draw:kertajati,view:{zoom:520,bearing:62,pitch:34}},
+  {id:'pelabuhanPatimban',group:'Cianjur dan Subang',name:'Pelabuhan Patimban',kind:'transit',h:37,pad:30,minY:-9,draw:patimban,view:{zoom:900,bearing:200,pitch:34,scaled:false}},
+  {id:'jatigede',base:250,group:crb,name:'Bendungan Jatigede',alias:['Waduk Jatigede'],kind:'landmark',h:36,pad:20,minY:-120,draw:jatigede,view:{zoom:620,bearing:158,pitch:28,scaled:false}},
+  {id:'alunSumedang',group:crb,name:'Alun-Alun Sumedang · Monumen Lingga',alias:['Masjid Agung Sumedang','Monumen Lingga'],kind:'culture',h:26,pad:3,parts:['masjidSmd'],draw:alunSmd,view:{zoom:150,bearing:58,pitch:34}},
+  {id:'geusanUlun',group:crb,name:'Museum Prabu Geusan Ulun',alias:['Gedung Srimanganti'],kind:'culture',h:12.5,pad:2,parts:['bumiKaler'],draw:geusan,view:{zoom:62,bearing:-122,pitch:24}},
+  {id:'astanaGunungJati',group:crb,name:'Makam Sunan Gunung Jati',alias:['Astana Gunung Sembung'],kind:'culture',h:27,pad:3,draw:astana,view:{zoom:150,bearing:22,pitch:30}},
+  {id:'kilangBalongan',group:crb,name:'Kilang Balongan',alias:['Pertamina RU VI Balongan'],kind:'landmark',h:92,pad:5,draw:kilang,view:{zoom:680,bearing:28,pitch:30,scaled:false}},
+  {id:'linggarjati',group:crb,name:'Gedung Perundingan Linggarjati',alias:['Museum Linggarjati'],kind:'culture',h:11,pad:3,draw:linggar,view:{zoom:52,bearing:62,pitch:24}}
 ];
 export const stationSites={'ka:CN':'stasiunCrb'};
