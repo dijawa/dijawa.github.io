@@ -89,6 +89,8 @@ Aturannya:
 - Landmark wilayah ditulis di `src/models/wilayah/<id>.js` dengan susunan yang sama seperti `src/models/kawasan/`: `plans` dan `rows`. `npm run build` membuatnya menjadi berkas sendiri di `assets/model/`, yang dimuat saat kamera melihat landmark itu atau petaknya. Nama dan letaknya masuk ke `app.js` lewat `src/models/wilayah.json`, jadi menu dan pencarian tetap lengkap sejak awal. Jangan ubah berkas hasil build itu dengan tangan.
 - Geometri yang jauh dari Monas digambar dari titik asal terdekat (`src/origin.js`), supaya koordinatnya tetap teliti sampai Banyuwangi. Model baru cukup memakai koordinat adegan biasa.
 
+Ujung timur Jawa bisa dicoba sebelum petanya ada. `node tools/fake-region.mjs FOLDER` menaruh wilayah tiruan kecil di x = 860.000, yaitu pusat Kota Cirebon yang digeser, ke salinan situs di `FOLDER`. Skrip menolak menulis ke repo, dan `tools/fake-region.test.mjs` memastikan wilayah itu tidak ikut terbit.
+
 ## Pencarian dan pemasangan
 
 - `robots.txt` menunjuk ke `sitemap.xml`. Jika alamat situs berubah, perbarui keduanya bersama tag `canonical`, `og:`, dan data JSON-LD.

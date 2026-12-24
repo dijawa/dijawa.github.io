@@ -64,7 +64,7 @@ def outline(name):
 
 def region(entry, before):
     """Outline of each district, and the land that `before` leaves over."""
-    rows = json.loads(Path('raw/adm2.json').read_bytes())['features']
+    rows = json.loads(metro.fetch(metro.ADM2,Path('raw/adm2.json')).read_bytes())['features']
     adm = {f['properties']['shapeName']:meters(sh.make_valid(sh.geometry.shape(f['geometry']))).buffer(0)
            for f in rows if f['properties']['shapeName'] in entry['districts']}
     if missing := entry['districts'].keys()-adm.keys():
