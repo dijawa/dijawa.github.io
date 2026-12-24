@@ -196,7 +196,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   }
   // Width in metres and centre (x, z) of each map.
   const frames={islands:[117000,-22300,-59400],city:[45000,-640,4900],suburb:[145000,-7200,19000],
-    bandung:[150000,72000,73000],cirebon:[142000,161000,57000],all:[300000,77000,50000]};
+    bandung:[150000,72000,73000],cirebon:[142000,161000,57000],all:[300000,77000,50000],jawa:[1140000,345000,110000]};
   function place(name) {
     shown=name;
     islands=name==='islands';
@@ -229,14 +229,14 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     return light;
   }
-  const lights=Object.fromEntries(['city','suburb','bandung','all'].map(name=>[name,density(name,data)]));
+  const lights=Object.fromEntries(['city','suburb','bandung','all','jawa'].map(name=>[name,density(name,data)]));
   lights.cirebon=new Float32Array(W*H);
   data.mask=null;
   shown=null;
   // More land later on, first with the coarse grid of the whole island.
   function extend(java) {
     for(const {land} of java.regions)
-      for(const name of ['bandung','all'])density(name,java,lights[name],land);
+      for(const name of ['bandung','all','jawa'])density(name,java,lights[name],land);
     density('cirebon',java,lights.cirebon);
     shown=null;last='';
   }
@@ -301,7 +301,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     last = key;
     const width = height * size.w / size.h, depth = height / Math.max(.1, Math.cos(polar));
     const north=z < -12000 && x<10000 && height<120000;
-    const name=north?'islands':height>135000?'all':x>112000?'cirebon':x>46000&&z>4000||x>10000&&z>58000?'bandung':
+    const name=north?'islands':height>400000||x>330000?'jawa':height>135000?'all':x>112000?'cirebon':x>46000&&z>4000||x>10000&&z>58000?'bandung':
       height>40000||Math.hypot(x+640,z-4900)>20000?'suburb':'city';
     if (shown!==name) redraw(name);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
@@ -328,14 +328,14 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     $('needle').style.transform = 'rotate('+angle+'rad)';
     const unit = height * 105 / size.h;
-    const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000].find(n => n >= unit * .66) || 10000;
+    const meters = [5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000].find(n => n >= unit * .66) || 200000;
     $('bar').style.width = meters * size.h / height + 'px';
     $('metres').textContent = meters >= 1000 ? meters/1000+' km' : meters+' m';
     ray.setFromCamera(cursor, camera);
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
     $('coords').textContent = coordinates(p);
     const district=areas.find(([,polys])=>polys.some(poly=>data.inPoly(poly,x,-z)))?.[0];
-    const region=islands?'Kepulauan Seribu':shown==='all'?'Jakarta sampai Cirebon':
+    const region=islands?'Kepulauan Seribu':shown==='jawa'?'Jawa dan Madura':shown==='all'?'Jakarta sampai Cirebon':
       height>40000?({bandung:'Bandung Raya',cirebon:'Cirebon Raya'}[shown]??'Jabodetabek'):
       district || {suburb:'Jabodetabek',city:'DKI Jakarta',bandung:'Bandung Raya',cirebon:'Cirebon Raya'}[shown];
     let place=region, best=1500;

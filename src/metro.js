@@ -56,7 +56,8 @@ export function streamOverviews(regions,load=loadOverview) {
   const slots=regions.map(region=>({...region}));
   // `ahead` is where a flight ends, so its region can come early.
   function update(target,size,ahead,now=performance.now()) {
-    const near=25000+size*.75;
+    // From higher up one pixel is wider than a cell of the coarse grid.
+    const near=size>360000 ? 0 : 25000+size*.75;
     for(const slot of slots) {
       const distance=Math.min(gap(slot.bounds,target),ahead?gap(slot.bounds,ahead):Infinity);
       if(distance>near*1.6) {

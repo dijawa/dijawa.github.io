@@ -396,8 +396,10 @@ function syncZoom() {
   reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   camera.position.sub(controls.target).multiplyScalar(reach / prev).add(controls.target);
   controls.minDistance = 22 * reach;
-  controls.maxDistance = 540000 * reach;
+  controls.maxDistance = FARTHEST * reach;
 }
+// Far enough to see Java and Madura from end to end, 1160 km high.
+const FARTHEST = 1840000;
 const viewDistance = () => camera.position.distanceTo(controls.target) / reach;
 const controls = new MapControls(camera, canvas);
 // The pointer moves in real pixels, while the canvas is measured at 100% zoom.
@@ -407,7 +409,7 @@ controls.enableDamping = true;
 controls.dampingFactor = .08;
 controls.maxPolarAngle = 1.38;
 controls.minDistance = 22 * reach;
-controls.maxDistance = 540000 * reach;
+controls.maxDistance = FARTHEST * reach;
 controls.zoomToCursor = true;
 function vista(x, z, height, bearing, elevation, y = 0, fitWidth = true) {
   const tgt = new THREE.Vector3(x, y, z);
@@ -544,7 +546,7 @@ let gameData, modelled=[];
 let D, region, districts, overviews, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
-let rain;
+let rain, sea;
 
 async function buildStreets() {
   $('stage').textContent = 'Memuat jalan dan sungai…';
@@ -723,7 +725,13 @@ async function buildLand(texture) {
   meadow=null;
 
   // laut di sekeliling diorama
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6e5,6e5,40,40), waterMaterial(0, '#0e2830', .45));
+  // Cells of 15 km near the camera, and one row that reaches the horizon.
+  const water = new THREE.PlaneGeometry(6.3e5,6.3e5,42,42), corner = water.attributes.position;
+  for (let i = 0; i < corner.count; i++) for (const axis of ['X','Y']) {
+    const v = corner['get'+axis](i);
+    if (Math.abs(v) > 3.1e5) corner['set'+axis](i, Math.sign(v)*1.5e7);
+  }
+  sea = new THREE.Mesh(water, waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
   await show();
@@ -1437,6 +1445,9 @@ function ui() {
     else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
     else if (id === 'java') move(vista(77000,46000,Math.max(232000,312000/camera.aspect),0,80,0,false));
+    // A tall screen shows the island from end to end when it lies on its side.
+    else if (id === 'jawa') move(camera.aspect < 1 ? vista(345000,110000,Math.max(1130000,360000/camera.aspect),90,86,0,false) :
+      vista(345000,110000,Math.max(360000,1130000/camera.aspect),0,80,0,false));
     else if (id === 'bandungRaya') move(vista(86000,79500,Math.max(30000,34000/camera.aspect),0,68,0,false));
     else if (id === 'cirebonRaya') move(vista(161000,56500,Math.max(126000,134000/camera.aspect),0,78,0,false));
     else if (id === 'tangkuban') move(vista(85900,63500,Math.max(3900,5900/camera.aspect),18,24,260,false));
@@ -1520,6 +1531,10 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
   scene.fog.color.copy(G.uHorizon.value).lerp(flashFog,.35*flash);
 
   G.uTime.value = now / 1000;
+  // The sea follows the view in the steps of its origin, so waves stay put. The
+  // depth buffer needs more than 5 m between land and sea from very high up.
+  const centre=lens?.position ?? controls.target;
+  sea?.position.set(home(centre.x),-5-Math.max(0,dist-2e6)*4e-5,home(centre.z));
   sky.position.copy((lens??camera).position); sky.scale.setScalar((lens??camera).far * .9);
   if(lens){scene.fog.near=reading?.fog?45:lens.far*.36;scene.fog.far=reading?.fog?280:lens.far*.98;
     if(haze){scene.fog.near=lerp(scene.fog.near,30,haze);scene.fog.far=lerp(scene.fog.far,Math.max(620,lens.position.y*5),haze);}}
@@ -1540,11 +1555,12 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
 const focusAxis = new THREE.Vector3(), focusOffset = new THREE.Vector3();
 function drawScene(now,active,height,lens) {
   // The shadow map belongs to the origin it was drawn from.
-  if (originMoved(active)) renderer.shadowMap.needsUpdate = true;
+  const at = lens?.position ?? controls.target;
+  if (originMoved(at)) renderer.shadowMap.needsUpdate = true;
   shadowCam(now,!!lens);
   const focus = photo?.point ? active.getWorldDirection(focusAxis).dot(focusOffset.copy(photo.point).sub(active.position)) :
     camera.position.distanceTo(controls.target);
-  drawNearby(scene,active,()=>paintScene(active,height,lens,focus));
+  drawNearby(scene,active,at,()=>paintScene(active,height,lens,focus));
 }
 function paintScene(active,height,lens,focus) {
   const night = G.uNight.value;

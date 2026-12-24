@@ -7,6 +7,13 @@ import { boxRing, inRing, extent, footprintIndex, blockAt, outlineGeometry } fro
 import { pickMover, reaction } from '../src/interact.js';
 import { createBirds } from '../src/models/birds.js';
 
+test('a link can hold every view from Banten to Banyuwangi and Madura',()=>{
+  for(const [x,z,height] of [[190645,58130,2000],[860000,240000,120],[345000,110000,1130000],[-170000,70000,500]]){
+    const back=decodeView(encodeView({x,y:0,z,height,bearing:0,elevation:40,minutes:500}));
+    assert.ok(back&&Math.abs(back.x-x)<1&&Math.abs(back.z-z)<1&&back.height===height,x+','+z);
+  }
+});
+
 test('a shared link restores the camera, clock and weather',()=>{
   const view={x:-884.2,y:12.5,z:-640.8,height:340,bearing:-48.3,elevation:35,minutes:461.7,weather:'rain'};
   const back=decodeView(encodeView(view));

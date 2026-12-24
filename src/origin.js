@@ -62,12 +62,13 @@ export function roaming(mesh) {
   return mesh;
 }
 
-// Draw with the scene and the camera moved to the origin nearby. Outside of
+// Draw with the scene and the camera moved to the origin near `at`, what the
+// picture shows. Outside of
 // `draw` every position is in scene metres from Monas again.
 let drawn=null;
-export const originMoved=camera=>shift.value.x!==home(camera.position.x)||shift.value.y!==home(camera.position.z);
-export function drawNearby(scene,camera,draw) {
-  const {position}=camera,x=home(position.x),z=home(position.z);
+export const originMoved=at=>shift.value.x!==home(at.x)||shift.value.y!==home(at.z);
+export function drawNearby(scene,camera,at,draw) {
+  const {position}=camera,x=home(at.x),z=home(at.z);
   shift.value.set(x,z);
   if(!x&&!z)return draw();
   const was=position.clone();

@@ -51,9 +51,9 @@ test('the picture is drawn near its origin and everything else stays in scene me
   const scene=new THREE.Scene(),mesh=new THREE.Mesh(),camera=new THREE.PerspectiveCamera();
   scene.add(mesh);
   mesh.position.set(860010,0,240000);camera.position.set(860000,5,240000);
-  assert.ok(originMoved(camera));
+  assert.ok(originMoved(camera.position));
   let relative;
-  drawNearby(scene,camera,()=>{
+  drawNearby(scene,camera,camera.position,()=>{
     scene.updateMatrixWorld();camera.updateMatrixWorld();
     relative=[mesh.matrixWorld.elements[12],camera.matrixWorld.elements[12]];
   });
@@ -65,6 +65,6 @@ test('the picture is drawn near its origin and everything else stays in scene me
   assert.equal(mesh.matrixWorld.elements[12],860010);
   assert.equal(shift.value.x,home(860000));
   camera.position.set(100,5,100);
-  drawNearby(scene,camera,()=>{});
+  drawNearby(scene,camera,camera.position,()=>{});
   assert.equal(shift.value.x,0);
 });
