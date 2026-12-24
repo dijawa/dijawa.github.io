@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=9c6fbfb8fc">
+<link rel="modulepreload" href="./app.js?v=6df399feb2">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -802,7 +802,7 @@
     <!-- wilayah: utama -->
     <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
     <option value="jawa">Jawa dan Madura</option>
-    <option value="java">Jakarta sampai Bandung dan Cirebon</option>
+    <option value="java">Merak sampai Bandung dan Cirebon</option>
     <option value="metro">Jabodetabek · Daratan</option>
     <!-- /wilayah -->
     <optgroup label="Jakarta">
@@ -867,6 +867,15 @@
       <option value="kuningan">Kuningan</option>
       <option value="majalengka">Majalengka</option>
       <option value="sumedang">Sumedang</option>
+    </optgroup>
+    <optgroup label="Banten">
+      <option value="bantenRaya">Banten</option>
+      <option value="cilegon">Kota Cilegon</option>
+      <option value="serang">Kota Serang</option>
+      <option value="bantenLama">Banten Lama</option>
+      <option value="pandeglang">Pandeglang</option>
+      <option value="lebak">Lebak · Rangkasbitung</option>
+      <option value="panaitan">Pulau Panaitan</option>
     </optgroup>
     <!-- /wilayah -->
     <optgroup label="Koridor KRL">
@@ -1161,6 +1170,7 @@
     <h3>Sumber data</h3>
     <ul>
       <li>Peta: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></li>
+      <li>Denah bangunan melalui <a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener">Overture Maps Foundation</a>, termasuk Microsoft Global ML Building Footprints (ODbL) dan Google Open Buildings (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), disederhanakan menjadi model 3D.</li>
       <li>Batas wilayah: <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> (CC BY 3.0 IGO)</li>
       <li>Jadwal: <a href="https://github.com/kangfarih/sobat-krl-master-data" target="_blank" rel="noopener">Sobat KRL</a>, <a href="https://gtfs.transjakarta.co.id/files/file_gtfs.zip" target="_blank" rel="noopener">GTFS TransJakarta</a>, <a href="https://www.lrtjakarta.co.id/schedule" target="_blank" rel="noopener">LRT Jakarta</a></li>
       <li>Cuaca: <a href="https://www.bmkg.go.id" target="_blank" rel="noopener">BMKG</a> dan <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
@@ -1187,7 +1197,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=9c6fbfb8fc');
+    const app = await import('./app.js?v=6df399feb2');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

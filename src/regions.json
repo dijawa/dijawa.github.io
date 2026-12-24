@@ -16,10 +16,10 @@
   },
   {
     "id": "java",
-    "name": "Jakarta sampai Cirebon",
-    "menu": "Jakarta sampai Bandung dan Cirebon",
-    "view": {"x": 77000, "z": 46000, "height": 232000, "width": 312000, "elevation": 80},
-    "map": {"width": 300000, "x": 77000, "z": 50000}
+    "name": "Merak sampai Cirebon",
+    "menu": "Merak sampai Bandung dan Cirebon",
+    "view": {"x": 12500, "z": 42000, "height": 246000, "width": 450000, "elevation": 80},
+    "map": {"width": 440000, "x": 12500, "z": 40000}
   },
   {
     "id": "metro",
@@ -169,5 +169,44 @@
       "kuningan": ["Kab. Kuningan", 108.4824, -6.977, 1700],
       "indramayu": ["Kab. Indramayu", 108.326, -6.327, 1700]
     }
+  },
+  {
+    "id": "banten",
+    "name": "Banten",
+    "cell": 48,
+    "districts": {
+      "Kota Cilegon": "Kota Cilegon",
+      "Kota Serang": "Kota Serang",
+      "Serang": "Kab. Serang",
+      "Pandeglang": "Kab. Pandeglang",
+      "Lebak": "Kab. Lebak"
+    },
+    "overview": "metro-banten",
+    "area": [[-193000, -94000, -49400, 43000], [-49400, -94000, -34000, -24000]],
+    "groups": [
+      {
+        "title": "Banten",
+        "options": [
+          ["bantenRaya", "Banten"],
+          ["cilegon", "Kota Cilegon"],
+          ["serang", "Kota Serang"],
+          ["bantenLama", "Banten Lama"],
+          ["pandeglang", "Pandeglang"],
+          ["lebak", "Lebak · Rangkasbitung"],
+          ["panaitan", "Pulau Panaitan"]
+        ]
+      }
+    ],
+    "places": {
+      "cilegon": ["Kota Cilegon", 106.052, -6.012, 2000],
+      "serang": ["Kota Serang", 106.15, -6.118, 2050],
+      "bantenLama": ["Banten Lama", 106.155, -6.035, 1300],
+      "pandeglang": ["Kab. Pandeglang", 106.106, -6.309, 1900],
+      "lebak": ["Kab. Lebak", 106.248, -6.359, 1700],
+      "panaitan": ["Pulau Panaitan", 105.204, -6.59, 18000]
+    },
+    "view": {"x": -113200, "z": 25500, "height": 154000, "width": 181000, "elevation": 78},
+    "map": {"width": 174000, "x": -113200, "z": 25500},
+    "option": "bantenRaya"
   }
 ]

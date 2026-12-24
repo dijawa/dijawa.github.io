@@ -80,5 +80,5 @@ test('an embedded page stays transparent until the first picture',()=>{
   // Grass without a picture to download, and nothing at all inside another page.
   assert.match(html,/body\[data-start\]\{background:url\("data:image\/svg\+xml,[^"]*feTurbulence/);
   assert.match(html,/html\[data-blank\],html\[data-blank\] body\{background:none\}/);
-  assert.match(read('src/main.js'),/drawScene\(now,active,height\);\n  delete document\.documentElement\.dataset\.blank;/);
+  assert.match(read('src/main.js'),/drawScene\(now,active,height\);\r?\n  delete document\.documentElement\.dataset\.blank;/);
 });

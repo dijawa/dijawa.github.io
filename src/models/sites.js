@@ -133,6 +133,7 @@ export function siteCatalog(network){
     s.fixed=!scaled;
     s.alias=alias;
     s.area=area;
+    if(district.minY!==undefined)s.bounds.min.y=district.minY;
     s.upgrade=!overlay;
     s.crown=overlay&&region==='Jakarta';
     if(overlay)s.contains=()=>false;

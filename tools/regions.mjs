@@ -3,19 +3,20 @@
 // assets/metro-<name>/ and data/metro-<name>.bin.gz.
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { regions } from '../src/regions.js';
 
+export const root=fileURLToPath(new URL('../',import.meta.url));
 const first=[
   // The coarse overview of the whole island changes with every region.
   ['data/java.','java'],
   ...regions.filter(r=>r.tiles).flatMap(r=>[['assets/metro/metro-'+r.tiles,r.id],
     ...r.overview==='metro' ? [] : [['data/'+r.overview+'.',r.id]]]),
   // Landmark models, see build-models.mjs.
-  ...regions.map(r=>['assets/model/'+r.id+'.',r.id]).filter(([path])=>existsSync(join(new URL('../',import.meta.url).pathname,path+'js'))),
+  ...regions.map(r=>['assets/model/'+r.id+'.',r.id]).filter(([path])=>existsSync(join(root,path+'js'))),
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']
 ];
-export const root=new URL('../',import.meta.url).pathname;
 
 export function prefixes(at=root){
   const later=readdirSync(join(at,'assets')).filter(name=>/^metro-[a-z0-9-]+$/.test(name)).sort();

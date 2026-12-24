@@ -29,7 +29,7 @@ def points(coords):
 routes = dict(motorway=0, trunk=1, primary=2, secondary=3, tertiary=4, minor=5, service=6, rail=7, transit=7)
 
 
-def scenery(tile, clip, raw, island=False):
+def scenery(tile, clip, raw, island=False, buildings=True):
     data = bytearray()
     sh.prepare(clip)
     ox, oy = [round(v) for v in clip.centroid.coords[0]]
@@ -42,7 +42,7 @@ def scenery(tile, clip, raw, island=False):
             props = f["properties"]
             k = props.get("class")
             if key == "building":
-                if props.get("render_min_height", 0) > 0:
+                if not buildings or props.get("render_min_height", 0) > 0:
                     continue
                 geo = f["geometry"]
                 rings = geo["coordinates"]

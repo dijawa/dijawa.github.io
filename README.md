@@ -8,7 +8,9 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi, Kepulauan Seribu, Bandung Raya dan Cirebon Raya dalam diorama 3D. Klik nama kawasan di kiri atas, lalu pilih **Jabodetabek · Daratan** untuk melihat kawasan metropolitan atau **Jabodetabek & Kepulauan Seribu** untuk menyertakan pulau-pulau. **Jakarta sampai Bandung** menampilkan semuanya, tersambung lewat Karawang dan Purwakarta. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Bandung Raya dan Cirebon Raya dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Bandung dan Cirebon** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+
+[Checklist perluasan peta Jawa dan Madura](docs/rencana-jawa.md)
 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
@@ -83,7 +85,7 @@ Aturannya:
 
 - Wilayah yang lebih dulu di daftar menyimpan tanahnya. Wilayah berikutnya mengisi sisanya, jadi buat sesuai urutan daftar.
 - Pulau seluas 1 km² ke atas ikut jika jaraknya paling jauh 25 km dari daratan. Isian `islands` mengubah jarak itu, dalam km.
-- Kota (nama yang diawali “Kota”, dan kotak di `towns`) memakai semua denah Overture seluas 14 m² ke atas. Di luar kota hanya bangunan 80 m² ke atas. Warna atap kota dipilih dari palet tetap menurut ukuran bangunannya, bukan dari citra satelit.
+- Kota (nama yang diawali “Kota”, dan kotak di `towns`) memakai denah Overture seluas 14 m² ke atas. Di luar kota hanya bangunan 80 m² ke atas. Skrip memakai PyArrow untuk membaca data per kelompok, menyimpan salinan di `raw/<id>/release/`, lalu memilih warna atap dari palet tetap menurut ukuran bangunan.
 - Jalan yang masih dibangun atau direncanakan tidak ikut.
 - Satu wilayah memuat paling banyak 3.000 petak dan kisi 4.096 × 4.096. Skrip berhenti jika lebih; pecah menjadi dua nama atau perbesar `cell`. `assets/metro` sudah melewati angka petak itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah.
 - Landmark wilayah ditulis di `src/models/wilayah/<id>.js` dengan susunan yang sama seperti `src/models/kawasan/`: `plans` dan `rows`. `npm run build` membuatnya menjadi berkas sendiri di `assets/model/`, yang dimuat saat kamera melihat landmark itu atau petaknya. Nama dan letaknya masuk ke `app.js` lewat `src/models/wilayah.json`, jadi menu dan pencarian tetap lengkap sejak awal. Jangan ubah berkas hasil build itu dengan tangan.

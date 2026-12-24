@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -19,8 +20,8 @@ test('the files of the models are up to date and named after their content',asyn
   assert.deepEqual(index.map(r=>r.id+'.js').sort(),regionFiles);
   assert.deepEqual(readdirSync(new URL('assets/model/',root)).sort(),regionFiles);
   for(const {id,file} of index){
-    const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8');
-    assert.equal(code,await bundle(new URL('src/models/wilayah/'+id+'.js',root).pathname),'jalankan npm run build');
+    const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8').replaceAll('\r\n','\n');
+    assert.equal(code,await bundle(fileURLToPath(new URL('src/models/wilayah/'+id+'.js',root))),'jalankan npm run build');
     assert.equal(file.split('?v=')[1],createHash('sha256').update(code).digest('hex').slice(0,10));
     assert.equal(regionOf('assets/model/'+id+'.js',prefixes()),id);
   }
