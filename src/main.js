@@ -525,8 +525,18 @@ const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
 
+// The first map (peta-awal.js) stays in front until everything in the first view is
+// there, so nothing pops up in sight. A slow network must not hold it for ever.
+async function complete(limit=15000){
+  const start=performance.now();
+  for(let calm=0;calm<4&&performance.now()-start<limit;){
+    await raf();
+    calm=viewport.waiting||districts.busy()||updateDetails.busy()?0:calm+1;
+  }
+}
+
 async function buildStreets() {
-  $('stage').textContent = 'Memuat jalan dan sungai…';
+  $('stage').textContent='Memuat jalan dan sungai…';
   D = await loadData('data/jakpus.bin.gz');
   mats.water = waterMaterial(2,'#123444',.40,1);
   mats.river = waterMaterial(2,'#284239',.35,0);
@@ -546,7 +556,7 @@ async function buildStreets() {
   surfaces.lines(major,1.1,mats.major);
   surfaces.lines(minor,.9,mats.minor);
 
-  $('stage').textContent = 'Membentuk daratan dan taman…';
+  $('stage').textContent='Membentuk daratan dan taman…';
   await raf();
 }
 
@@ -607,12 +617,7 @@ async function buildTerrain() {
       : texGroundMaterial(groundTex,GREENC[k],'green',1);
     surfaces.flat(byCls[k],.3+k*.05,mat);
   }
-  // The picture in #baseMap shows this same moment, so the live map takes over
-  // without a jump. See tools/capture-loading.mjs.
-  drawMap(await raf());
-  if (!building) return;
-  document.body.dataset.start = 'map';
-  $('stage').textContent = 'Menyusun gedung dan jembatan…';
+  $('stage').textContent='Menyusun gedung dan jembatan…';
   await raf();
 }
 
@@ -652,13 +657,13 @@ async function buildMap() {
   B_COUNT += region.tiles.reduce((n,t)=>n+t.count,0);
   await raf();
 
-  $('stage').textContent = 'Menanam pepohonan…';
+  $('stage').textContent='Menanam pepohonan…';
   await raf();
   const onDeck=deckIndex(flyovers);
   plantTrees((x,n)=>onDeck(x,n)||inLot(x,n,4,4)||coreSite(x,-n));
   D.trees=null;
   await raf();
-  $('stage').textContent = 'Menyiapkan lalu lintas…';
+  $('stage').textContent='Menyiapkan lalu lintas…';
   return {flyovers,props,inLot,onDeck};
 }
 
@@ -1417,19 +1422,6 @@ function drawScene(now,active,height,lens) {
   }
 }
 
-// Peta dasar sudah dapat digeser sebelum simulasi dan panel siap.
-let building = true, drawnLayers = 0;
-function drawMap(now) {
-  if (!building) return;
-  const {active,height,changed}=prepareView(now);
-  const refresh = changed || drawnLayers !== viewport.layers.length;
-  drawnLayers = viewport.layers.length;
-  if (refresh && viewport.update()) lastShadow=null;
-  updateDetails?.(controls.target,viewport,refresh);
-  if (refresh || lastShadow === null) drawScene(now,active,height);
-  requestAnimationFrame(drawMap);
-}
-
 const heliScreen=new THREE.Vector3();
 const heliButton=$('heliWatch'),heliTitle=heliButton.querySelector('span'),heliAction=heliButton.querySelector('strong');
 function helicopterLabel(active,height,lens){
@@ -1577,11 +1569,13 @@ function loop(now, first=false) {
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
 }
 
-export const ready = build().finally(() => { building=false; }).then(async () => {
+export const ready = build().then(async () => {
   ui();
   const roadCount = D.roads.length+region.tiles.reduce((n,t)=>n+t.roads,0);
   $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">0</span>kendaraan terlihat</div>`;
   last=performance.now();
+  $('stage').textContent='Merapikan pemandangan…';
   loop(await raf(), true);
+  await complete();
 });
 createInstall($('install'),ready);
