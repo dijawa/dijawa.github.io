@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { siteFiles, summary, prefixes, regionOf } from './regions.mjs';
+import { spawnSync } from 'node:child_process';
+import { PRIVATE, siteFiles, summary, prefixes, regionOf } from './regions.mjs';
 import { verdict } from './site-size.mjs';
 
 const script=new URL('site-size.mjs',import.meta.url).pathname;
@@ -44,4 +44,14 @@ test('every map file belongs to a region',()=>{
   assert.equal(regionOf('assets/metro/metro-bd1-2.bin.gz',table),'bandung');
   assert.equal(regionOf('assets/metro/metro-jk0.bin.gz',table),'jabodetabek');
   assert.equal(regionOf('data/metro.bin.gz',table),'umum');
+});
+
+test('files for the build scripts stay in the repository and out of the site',()=>{
+  const flow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8'),listed=siteFiles().map(([path])=>path);
+  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  for(const path of PRIVATE){
+    assert.ok(existsSync(new URL('../'+path,import.meta.url)),path);
+    assert.ok(flow.indexOf('rm _site/'+path)>flow.indexOf('cp -R assets data'),path);
+    assert.ok(!listed.includes(path)&&!app.includes(path),path);
+  }
 });

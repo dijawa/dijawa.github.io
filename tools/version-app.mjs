@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { PRIVATE } from './regions.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=name=>readFileSync(new URL(name,root));
@@ -20,7 +21,8 @@ export function stamps(){
   const files=['data','assets'].flatMap(dir=>readdirSync(new URL(dir+'/',root),{recursive:true,withFileTypes:true})
     .filter(f=>f.isFile()&&/\.(gz|webp|json)$/.test(f.name))
     .map(f=>(f.parentPath??f.path).replaceAll('\\','/').replace(/\/$/,'')+'/'+f.name)
-    .map(f=>f.slice(fileURLToPath(root).replaceAll('\\','/').length))).sort();
+    .map(f=>f.slice(fileURLToPath(root).replaceAll('\\','/').length)))
+    .filter(f=>!PRIVATE.includes(f)).sort();
   const data=digest(files.flatMap(f=>[f,read(f)]));
   const version=digest([html,read('assets/icons/site.webmanifest'),read('assets/icons/favicon.svg'),read('assets/icons/icon-192.png'),blank(read('sw.js').toString())]);
   return {app,html,line:`const VERSION='${version}',DATA='${data}',APP='${app}';`};

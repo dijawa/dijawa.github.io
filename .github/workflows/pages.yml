@@ -31,6 +31,8 @@ jobs:
           mkdir _site
           cp index.html 404.html kunjungan.js app.js sw.js robots.txt sitemap.xml v1-canvas.html THIRD_PARTY_NOTICES.txt _site/
           cp -R assets data _site/
+          # Only the build scripts read this one.
+          rm _site/data/dki.bin.gz
       - name: Check the size of the site
         run: node tools/site-size.mjs _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

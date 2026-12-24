@@ -25,9 +25,12 @@ const walk=(at,dir)=>readdirSync(join(at,dir),{withFileTypes:true}).flatMap(f=>{
   return f.isDirectory()?walk(at,path):[path];
 }).sort();
 
+// Stays in the repository for the build scripts; the workflow leaves it out.
+export const PRIVATE=['data/dki.bin.gz'];
+
 // What the published site holds, as [path, bytes]. A prepared site has no src.
 export function siteFiles(at=root){
-  const files=existsSync(join(at,'src'))?[...pages,...walk(at,'assets'),...walk(at,'data')]:walk(at,'');
+  const files=existsSync(join(at,'src'))?[...pages,...walk(at,'assets'),...walk(at,'data')].filter(path=>!PRIVATE.includes(path)):walk(at,'');
   return files.map(path=>[path,statSync(join(at,path)).size]);
 }
 
