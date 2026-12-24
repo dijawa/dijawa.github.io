@@ -4,6 +4,7 @@
 import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
+import { regions, regionView } from './regions.js';
 import { cutRing, drawNearby, home, originMoved, place, settle } from './origin.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
@@ -423,35 +424,7 @@ function homeView() {
 }
 const thamrin = () => vista(-1370, 1480, 765, 45, 32, 72);
 const overview = () => vista(-630, 4900, 34800, 0, 64);
-const regionalAreas = {
-  bogor:['Kota Bogor',106.7985,-6.598,2150],
-  cibinong:['Cibinong',106.839,-6.479,1850],
-  parung:['Parung Panjang',106.569846,-6.3442,1300],
-  depok:['Depok',106.824,-6.39,1700],
-  ui:['Universitas Indonesia',106.8279,-6.362,1650],
-  harjamukti:['Harjamukti',106.89567,-6.373893,1250],
-  tangerang:['Kota Tangerang',106.632011,-6.17694,1750],
-  cisauk:['Cisauk',106.641626,-6.3244,1250],
-  bsd:['BSD City',106.6504,-6.302,1800],
-  serpong:['Serpong',106.665584,-6.320153,1400],
-  sudimara:['Sudimara',106.712647,-6.296844,1250],
-  bekasi:['Kota Bekasi',106.998743,-6.236214,1750],
-  cikarang:['Cikarang',107.145129,-6.255314,1650],
-  jatimulya:['Jati Mulya',107.021665,-6.264126,1300],
-  bandung:['Kota Bandung',107.60710,-6.92160,1500],
-  cimahi:['Kota Cimahi',107.54220,-6.87220,1700],
-  lembang:['Lembang',107.61760,-6.81170,1500],
-  cipanas:['Cipanas · Puncak',107.04100,-6.73330,1700],
-  cianjur:['Kab. Cianjur',107.13960,-6.82060,1700],
-  ciater:['Ciater',107.65480,-6.74060,1500],
-  subang:['Kab. Subang',107.76050,-6.57060,1700],
-  sumedang:['Kab. Sumedang',107.92270,-6.85780,1700],
-  majalengka:['Kab. Majalengka',108.22780,-6.83640,1700],
-  cirebon:['Kota Cirebon',108.56200,-6.71400,2000],
-  kuningan:['Kab. Kuningan',108.48240,-6.97700,1700],
-  indramayu:['Kab. Indramayu',108.32600,-6.32700,1700],
-  rangkas:['Rangkasbitung',106.251525,-6.3527,1100]
-};
+const regionalAreas = Object.assign({},...regions.map(r => r.places));
 const areas = {
   gbk:[106.8026,-6.2185,865], scbd:[106.8092,-6.22585,950],
   dukuh:[106.8228,-6.201,850], grogol:[106.79,-6.167,1120],
@@ -1442,14 +1415,11 @@ function ui() {
       fly.strip=preset.strip;
       fly.elapsed=0;
     }
-    else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
-    else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
-    else if (id === 'java') move(vista(77000,46000,Math.max(232000,312000/camera.aspect),0,80,0,false));
-    // A tall screen shows the island from end to end when it lies on its side.
-    else if (id === 'jawa') move(camera.aspect < 1 ? vista(345000,110000,Math.max(1130000,360000/camera.aspect),90,86,0,false) :
-      vista(345000,110000,Math.max(360000,1130000/camera.aspect),0,80,0,false));
-    else if (id === 'bandungRaya') move(vista(86000,79500,Math.max(30000,34000/camera.aspect),0,68,0,false));
-    else if (id === 'cirebonRaya') move(vista(161000,56500,Math.max(126000,134000/camera.aspect),0,78,0,false));
+    else if (regionView(id)) {
+      // A tall screen shows a long region from end to end when it lies on its side.
+      const {x,z,height,width,bearing=0,elevation}=regionView(id,camera.aspect<1);
+      move(vista(x,z,Math.max(height,width/camera.aspect),bearing,elevation,0,false));
+    }
     else if (id === 'tangkuban') move(vista(85900,63500,Math.max(3900,5900/camera.aspect),18,24,260,false));
     else if (id === 'cikalong') move(vista(66900,67050,900,-24,30,20));
     else if (id === 'main') move(overview());

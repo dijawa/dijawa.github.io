@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DATA_BASE } from '../src/data-base.js';
+import { writeMenu } from '../src/regions.js';
 import { prefixes, regionOf, siteFiles } from './regions.mjs';
 
 const root=new URL('../',import.meta.url);
@@ -19,7 +20,7 @@ const stamped=/^const VERSION=.*\n.*\n.*$/m;
 
 export function stamps({read=fromDisk,base=DATA_BASE}={}){
   const app='./app.js?v='+digest([read('app.js')]);
-  const html=read('index.html').toString().replace(/\.\/app\.js(\?v=\w+)?(?=["'])/g,app)
+  const html=writeMenu(read('index.html').toString()).replace(/\.\/app\.js(\?v=\w+)?(?=["'])/g,app)
     .replace(/(<link rel="preload" href=")[^"]*(?=data\/)/g,(_,tag)=>tag+base);
   const table=prefixes(),parts={umum:[]};
   for(const [path] of siteFiles())if(/^(data|assets)\/.*\.(gz|webp|json)$/.test(path))(parts[regionOf(path,table)]??=[]).push(path,read(path));
