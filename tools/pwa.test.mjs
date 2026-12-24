@@ -42,7 +42,7 @@ test('search engines find the page and its description',()=>{
 test('the published site holds every root file, and sw.js belongs to this build',()=>{
   const copied=read('.github/workflows/pages.yml').match(/cp (.*) _site\//)[1].split(' ');
   for(const file of ['index.html','404.html','kunjungan.js','app.js','sw.js','robots.txt','sitemap.xml'])assert.ok(copied.includes(file),file);
-  assert.ok(read('sw.js').includes(stamps().line));
+  assert.ok(read('sw.js').includes(stamps().lines));
 });
 
 test('only iPhones and iPads get the written instructions',()=>{
@@ -54,8 +54,8 @@ test('only iPhones and iPads get the written instructions',()=>{
 });
 
 // The worker runs here with small stand-ins for the browser.
-function worker(fetch){
-  const stores=new Map(),listeners={},waited=[],key=r=>typeof r==='string'?new URL(r,site).href:r.url;
+function worker(fetch,{stores=new Map(),source=read('sw.js')}={}){
+  const listeners={},waited=[],key=r=>typeof r==='string'?new URL(r,site).href:r.url;
   const open=async name=>{
     if(!stores.has(name))stores.set(name,new Map());
     const map=stores.get(name);
@@ -65,7 +65,7 @@ function worker(fetch){
   const caches={open,keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name),
     match:async r=>{for(const map of stores.values())if(map.has(key(r)))return map.get(key(r)).clone();}};
   const self={location:site+'sw.js',addEventListener:(type,f)=>{listeners[type]=f;},skipWaiting(){},clients:{claim(){}}};
-  vm.runInNewContext(read('sw.js'),{self,caches,fetch:async r=>fetch(key(r)),URL,Error,Promise,Array,clearTimeout,setTimeout:(f,ms)=>{waited.push(ms);return setTimeout(f,20);},Date,Math});
+  vm.runInNewContext(source,{self,caches,fetch:async r=>fetch(key(r)),URL,Error,Promise,Array,clearTimeout,setTimeout:(f,ms)=>{waited.push(ms);return setTimeout(f,20);},Date,Math});
   const run=async(type,event={})=>{
     const waits=[];let answer;
     listeners[type]({...event,waitUntil:p=>waits.push(p),respondWith:p=>{answer=p;}});
@@ -105,9 +105,40 @@ test('the worker prefers the network and falls back to its copies',async()=>{
   for(let i=0;i<610;i++)await sw.get('assets/metro/metro-'+i+'.bin.gz');
   net='offline';
   assert.ok(await sw.get('data/c.bin.gz'));
-  const tiles=[...sw.stores].find(([name])=>name.includes('tiles'))[1];
-  assert.equal(tiles.size,600);
+  const tiles=[...sw.stores].filter(([name])=>name.startsWith('dijawa-peta-'));
+  assert.equal(tiles.reduce((n,[,map])=>n+map.size,0),600);
   assert.ok(![...sw.stores.values()].some(map=>map.has('https://example.com/x')));
+});
+
+// sw.js as the build writes it when these files are different.
+const release=changed=>{
+  const {lines}=stamps({read:path=>changed[path]??readFileSync(new URL(path,root))});
+  return read('sw.js').replace(/^const VERSION=.*\n.*$/m,()=>lines);
+};
+
+test('one other tile of Cirebon keeps the copies of Jakarta and Bandung',async()=>{
+  const tile='assets/metro/metro-cb13134-8501.bin.gz',others=['data/metro.bin.gz','assets/metro/metro-jk0.bin.gz','assets/landmarks/tiles.json','assets/metro/metro-bd13077-8516.bin.gz'];
+  const page=url=>new Response(url===site?'<script src="'+stamps().app+'">':'isi '+url);
+  const old=worker(page),kept=()=>[...old.stores.values()].flatMap(map=>[...map.keys()]);
+  await old.run('install');await old.run('activate');
+  for(const path of [tile,...others])await old.get(path);
+  const next=async changed=>{const sw=worker(page,{stores:old.stores,source:release(changed)});await sw.run('install');await sw.run('activate');};
+  await next({});
+  for(const path of [tile,...others])assert.ok(kept().includes(site+path),path);
+  await next({[tile]:Buffer.from('baru')});
+  assert.ok(!kept().includes(site+tile));
+  for(const path of others)assert.ok(kept().includes(site+path),path);
+  await next({'assets/metro/metro-bd13077-8516.bin.gz':Buffer.from('baru')});
+  assert.ok(!kept().includes(site+others[3])&&kept().includes(site+others[1]));
+});
+
+test('the largest region gives up its oldest copies first',async()=>{
+  const sw=worker(url=>new Response(url)),keys=region=>[...[...sw.stores].find(([name])=>name.includes('-'+region+'-'))[1].keys()];
+  await sw.get('assets/metro/metro-jk0.bin.gz');
+  for(let i=0;i<605;i++)await sw.get('assets/metro/metro-cb'+i+'.bin.gz');
+  assert.equal(keys('jabodetabek').length,1);
+  assert.equal(keys('cirebon').length,599);
+  assert.ok(!keys('cirebon').includes(site+'assets/metro/metro-cb0.bin.gz'));
 });
 
 test('a half published release is not installed',async()=>{
