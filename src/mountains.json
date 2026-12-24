@@ -208,5 +208,19 @@
     "rise": 864,
     "offset": 156145,
     "buildings": 83
+  },
+  {
+    "id": "slamet",
+    "name": "Slamet",
+    "x": 262644,
+    "n": -117318,
+    "base": 1850,
+    "west": 254094,
+    "south": -122538,
+    "width": 150,
+    "height": 110,
+    "rise": 1568,
+    "offset": 172770,
+    "buildings": 43
   }
 ]

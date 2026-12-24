@@ -15,6 +15,7 @@ import struct
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
+from squeeze import pack
 
 CELL = 512
 # Width, height, west, south and cell, from Ujung Kulon to Banyuwangi.
@@ -68,7 +69,7 @@ def main():
     transport[strong] = np.clip(128+np.sign(delta[strong])*8*levels,0,255)
     meta = json.dumps(dict(grid=GRID,regions=regions),separators=(',',':')).encode()
     blob = struct.pack('<I',len(meta))+meta+out.tobytes()
-    Path('data/java.bin.gz').write_bytes(gzip.compress(blob,compresslevel=9,mtime=0))
+    Path('data/java.bin.gz').write_bytes(pack(blob))
     print('kisi',GRID,'wilayah',[r['id'] for r in regions],'sel terisi',int(known.sum()))
 
 

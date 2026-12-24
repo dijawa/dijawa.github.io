@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-**24 Desember 2026** · Fase 0–4 selesai dan sudah diuji. Sebelum memulai [Fase 5](#fase-5-jawa-tengah-barat), pastikan [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52) sudah digabung ke `main`, lalu buat branch Jawa Tengah barat dari `main` terbaru.
+**24 Desember 2026** · Fase 0–5 selesai dan sudah diuji. Sebelum memulai [Fase 6](#fase-6-semarang-dan-kedu), pastikan branch `feat/jawa-tengah-barat` sudah digabung ke `main`, lalu buat branch Semarang dan Kedu dari `main` terbaru.
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -11,7 +11,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [2. Gunung dan Sukabumi](#fase-2-gunung-dan-sukabumi) — [PR #50](https://github.com/dijawa/dijawa.github.io/pull/50)
 - [x] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51)
 - [x] [4. Priangan timur](#fase-4-priangan-timur) — [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52)
-- [ ] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat)
+- [x] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat)
 - [ ] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
 - [ ] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
 - [ ] [8. Muria dan Blora](#fase-8-muria-dan-blora)
@@ -27,7 +27,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 Urutan bergerak dari barat ke timur supaya daratan, jalan dan rel selalu tersambung. Madura menyusul Surabaya agar kedua ujung Suramadu punya daratan. Fase 0 dan 3 tidak menambah wilayah.
 
 1. Periksa status Git, PR sebelumnya dan perubahan lokal. Gunakan **satu branch dan satu PR per fase**. Jangan masukkan perubahan lain ke PR.
-2. Untuk wilayah baru, ikuti [panduan menambah wilayah](../README.md#menambah-wilayah). Tambahkan entri di akhir [daftar wilayah](../src/regions.json). Cocokkan nama kota dan kabupaten dengan `raw/adm2.json`. Wilayah lama mempertahankan lahannya. Wilayah baru mengisi sisanya.
+2. Untuk wilayah baru, ikuti [panduan menambah wilayah](../README.md#menambah-wilayah). Tambahkan entri di akhir [daftar wilayah](../src/regions.json). Cocokkan nama kota dan kabupaten dengan `raw/adm2.json`. Wilayah lama mempertahankan lahannya. Wilayah baru mengisi sisanya. Pusat kota yang namanya tidak diawali “Kota”, misalnya Purwokerto, Cilacap, Kudus dan Jember, perlu kotak `towns` agar semua denah mulai 14 m² ikut.
 3. Buat petak dengan `python -u tools/build_wilayah.py <id>`. Periksa batas daratan, pulau, pilihan kamera, pencarian, label, peta kecil, jalan satu arah, jembatan dan sambungan rel. Simpan model di `src/models/wilayah/<id>.js`. Cocokkan denah dan bentuk dengan peta serta foto, lalu periksa hasil render dari dekat dan jauh.
 4. Tambahkan relief dan perjalanan sesuai rincian fase. Perpanjang jalur lintas batas sampai tepi daratan yang baru. Jalankan ulang pembuat data yang berubah sebelum membuat aplikasi. Di Windows, gunakan Python lingkungan proyek `raw/venv/Scripts/python.exe` bila tersedia.
 5. Jalankan pemeriksaan di bawah. Catat ukuran aktual, jumlah petak, jumlah bangunan, hasil uji, rujukan, perkiraan, dan bagian yang terlewat di bagian fase terkait.
@@ -172,18 +172,59 @@ npm run build
 
 ## Fase 5. Jawa Tengah barat
 
-- [ ] Isi wilayah Brebes, Tegal, Pemalang, Pekalongan, Purbalingga, Banyumas, Cilacap, dan Nusakambangan.
-- [ ] Buat model Stasiun Tegal, Gedung Birao, Museum Batik Pekalongan, Stasiun Purwokerto, Menara Pandang Teratai, Stasiun Cilacap.
-- [ ] Bentuk relief Slamet.
-- [ ] Sambungkan kereta pantura sampai Pekalongan, Cirebon–Purwokerto–Kroya, Banjar–Kroya, dan Tegal–Prupuk. Tol Kanci–Pejagan–Pemalang–Batang.
-- [ ] **Uji akhir** · Pastikan lintas utara dan selatan sama-sama sampai di tepi timur wilayah.
+- [x] Isi wilayah Brebes, Tegal, Pemalang, Pekalongan, Purbalingga, Banyumas, Cilacap, dan Nusakambangan.
+- [x] Buat model Stasiun Tegal, Gedung Birao, Museum Batik Pekalongan, Stasiun Purwokerto, Menara Pandang Teratai, Stasiun Cilacap.
+- [x] Bentuk relief Slamet.
+- [x] Sambungkan kereta pantura sampai Pekalongan, Cirebon–Purwokerto–Kroya, Banjar–Kroya, Tegal–Prupuk dan Cilacap–Kroya. Tol Kanci–Pejagan–Pemalang–Batang sampai tepi timur Kabupaten Pekalongan. Kabupaten Batang masuk Fase 6, jadi sisa ruasnya menyusul di sana.
+- [x] **Uji akhir** · Lintas utara dan selatan sama-sama sampai di tepi timur wilayah.
+
+### Hasil dan cara menguji
+
+Wilayah tambahan sekitar 9.429 km² memuat 2.211.126 bangunan dan 236.942 ruas jalan dalam 1.747 petak. Kisi rinci berukuran 2.888 × 2.400 sel dengan sisi 48 m. Data dan model Jawa Tengah Barat berukuran 27,5 MB, seluruh situs 229,3 MB. Pemeriksaan batas menemukan 313 segmen yang sama dengan Cirebon dan 381 dengan Priangan Timur. Tol, jalan nasional dan rel bertemu di kedua batas. Pembulatan ke meter dan penyederhanaan garis menyisakan celah atau selisih 1–5 m pada ujung beberapa ruas, terlihat dari dekat pada rel di jembatan Citanduy dekat Banjar.
+
+Seluruh 426 uji lokal dan pemeriksaan model lolos. Unduhan awal Monas turun dari 7,727 menjadi **7,719 MB** di profil Pixel 7 dan dari 20,954 menjadi **20,946 MB** di komputer. Ikhtisar Jawa bertambah 19 KB, lalu ditutup dengan dua cara tanpa mengubah isi data: jaringan versi 5 menyimpan rel yang dipakai beberapa rute sekali saja, dan [squeeze.py](../tools/squeeze.py) memadatkan berkas awal dengan Zopfli. Petak, model dan relief baru tidak ikut diunduh di Monas. Pengukuran unduhan melewati perintah gambar WebGL. Pemeriksaan kamera memakai WebGL pada layar simulasi 390 × 844 dan 1440 × 900. HP fisik belum diuji.
+
+Totalnya kini 276 perjalanan pilihan per hari, bertambah 143:
+
+| Lintas | Perjalanan per hari |
+| --- | ---: |
+| Gambir dan Pasar Senen lewat Tegal ke Pekalongan dan timur | 84 |
+| Gambir dan Pasar Senen lewat Purwokerto ke Kroya dan timur | 72 |
+| Bandung–Banjar–Kroya | 22 |
+| Gambir dan Pasar Senen lewat Bandung ke Sidareja dan Kroya | 6 |
+| Tegal–Slawi–Purwokerto–Kroya | 8 |
+| Cilacap–Maos–Kroya | 8 |
+| Lintas lain dari fase sebelumnya | 76 |
+
+Dua baris pertama juga memuat perjalanan yang hanya sampai atau berangkat dari Cirebon, Tegal, Brebes dan Purwokerto.
+
+- **Utara** · Atur waktu ke **11.57 WIB** dan ikuti Anggrek 2 di timur Stasiun Pekalongan. Kereta mencapai tepi peta pukul 11.58.01. Sambungan di Losari dilewati sekitar 10.55. Jadwal mencatat Losari pukul 10.56.
+- **Selatan** · Atur waktu ke **12.22 WIB** dan ikuti Argo Wilis 10 di timur Tambak. Kereta mencapai tepi peta sekitar 12.23. Sambungan di timur Banjar dilewati sekitar 11.16.
+
+### Data dan acuan bentuk
+
+- Jadwal memakai [KA penumpang Gapeka 2026 dari 168Railway](https://www.168railway.com/gapeka-2026/ka). Kereta yang berganti nomor saat berbalik arah, misalnya di Kroya dan Tegal, tampil sebagai dua perjalanan. Kereta fakultatif tidak ikut. Waktu di tepi peta dihitung dari jam lewat Pekalongan dan Batang atau Tambak dan Ijo. Di luar itu, laju antarstasiun berhenti dibuat merata.
+- Denah dan arah bangunan mengikuti OpenStreetMap. Foto [Stasiun Tegal](https://www.goodnewsfromindonesia.id/2024/12/27/wajah-baru-stasiun-tegal-taman-indah-dan-trotoar-berwarna-warni-sambut-pengunjung), [Gedung Birao](https://mojok.co/terminal/gedung-birao-tegal-kembaran-lawang-sewu-yang-bernasib-sial/), [Museum Batik Pekalongan](https://www.indonesia.travel/gb/en/destination/java/central-java/uptd-museum-batik-pekalongan), stasiun [Purwokerto](https://en.wikipedia.org/wiki/Purwokerto_railway_station) dan [Cilacap](https://en.wikipedia.org/wiki/Cilacap_railway_station), serta [Menara Teratai](https://www.goodnewsfromindonesia.id/2022/11/01/berkunjung-ke-menara-pandang-teratai-purwokerto-ikon-baru-kota-satria-yang-lagi-hits) menjadi acuan bentuk. Tinggi dan detail fasad merupakan perkiraan.
+- Menara Teratai belum punya denah di OpenStreetMap. Letaknya memakai titik peta, ukuran dasarnya diperkirakan dari foto, dan tingginya 117 m. [Sumber provinsi](https://visitjawatengah.jatengprov.go.id/en/destinations/menara-teratai-lotus-tower) menyebut 114 m, sumber lain sekitar 117 m.
+- Hall Timur dan jembatan penyeberangan Stasiun Purwokerto belum dibuat.
+- Purwokerto, Cilacap, Brebes, Slawi, Pemalang dan Purbalingga bukan “Kota …”, jadi memakai kotak `towns` agar denah mulai 14 m² ikut.
+- Relief Slamet mulai dari kontur 1.850 m dan naik 1.568 m, dengan metode dan data Copernicus di Fase 2.
+
+Pembuat kereta memerlukan batas daratan Jawa Tengah Barat. Untuk membuat ulang, jalankan perintah berikut dari akar repositori.
+
+```bash
+python -u tools/build_wilayah.py jatengbarat
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 6. Semarang dan Kedu
 
 - [ ] Isi wilayah Batang, Kendal, Semarang, Salatiga, Temanggung, Wonosobo, Banjarnegara, Kebumen, Purworejo, Magelang.
 - [ ] Buat model Lawang Sewu, Tugu Muda, Gereja Blenduk, Stasiun Tawang, Sam Poo Kong, Masjid Agung Jawa Tengah, Tanjung Emas, Bandara Ahmad Yani, Borobudur, Mendut, Pawon, Candi Arjuna Dieng.
 - [ ] Bentuk relief Sindoro, Sumbing, Ungaran, Telomoyo, Prau. Dataran tinggi Dieng tetap datar.
-- [ ] Sambungkan kereta Pekalongan–Semarang dan Kroya–Kutoarjo. Tol Batang–Semarang, Semarang–Solo, dan bagian Yogyakarta–Bawen yang sudah dibuka.
+- [ ] Sambungkan kereta Pekalongan–Semarang dan Kroya–Kutoarjo. Ujung sementara ada di antara Pekalongan dan Batang serta Tambak dan Ijo. Lanjutkan tol dari tepi timur Kabupaten Pekalongan lewat Batang, lalu Tol Batang–Semarang, Semarang–Solo, dan bagian Yogyakarta–Bawen yang sudah dibuka.
 - [ ] **Uji akhir** · Pastikan Kota Semarang memakai semua denah bangunannya.
 
 ## Fase 7. Yogyakarta dan Solo
@@ -222,7 +263,7 @@ npm run build
 - [ ] Isi wilayah Bangkalan, Sampang, Pamekasan, dan Sumenep, dengan Pulau Poteran, Giligenting, Giliraja, Gili Iyang, dan Mandangin.
 - [ ] Buat model Jembatan Suramadu, Pelabuhan Kamal, Masjid Agung Bangkalan, Universitas Trunojoyo Madura, Alun-Alun Sampang dan Pamekasan, Stadion Gelora Ratu Pamelingan, Keraton Sumenep, Masjid Agung Sumenep, Pelabuhan Kalianget.
 - [ ] Sambungkan jalan Suramadu utuh dari Surabaya ke Bangkalan. Tidak ada kereta, sesuai cakupan rencana awal.
-- [ ] Kecualikan Sapudi, Raas, Kangean dan Masalembu dari fase ini. Jaraknya 20 sampai 150 km dari pulau utama.
+- [ ] Kecualikan Sapudi, Raas, Kangean dan Masalembu dari fase ini. Jaraknya 20 sampai 150 km dari pulau utama. Isi `islands` sekitar 10 (km), karena jarak bawaan 25 km bisa ikut membawa Sapudi.
 - [ ] **Uji akhir** · Pastikan kendaraan menyeberangi Suramadu tanpa celah di kedua ujungnya, dan desa tampak terisi. Di sini OSM baru memuat 14 persen dari bangunan yang ada di Overture.
 
 ## Fase 12. Malang dan Kediri

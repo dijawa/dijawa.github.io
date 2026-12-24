@@ -16,10 +16,10 @@
   },
   {
     "id": "java",
-    "name": "Merak sampai Banjar dan Cirebon",
-    "menu": "Merak sampai Banjar dan Cirebon",
-    "view": {"x": 12500, "z": 54000, "height": 268000, "width": 450000, "elevation": 80},
-    "map": {"width": 440000, "x": 12500, "z": 54000}
+    "name": "Merak sampai Pekalongan dan Cilacap",
+    "menu": "Merak sampai Pekalongan dan Cilacap",
+    "view": {"x": 68000, "z": 54000, "height": 268000, "width": 550000, "elevation": 80},
+    "map": {"width": 540000, "x": 68000, "z": 54000}
   },
   {
     "id": "metro",
@@ -284,5 +284,65 @@
     "view": {"x": 141200, "z": 133100, "height": 111000, "width": 176000, "elevation": 78},
     "map": {"width": 168000, "x": 141200, "z": 133100},
     "option": "prianganRaya"
+  },
+  {
+    "id": "jatengbarat",
+    "name": "Jawa Tengah Barat",
+    "cell": 48,
+    "districts": {
+      "Kota Tegal": "Kota Tegal",
+      "Kota Pekalongan": "Kota Pekalongan",
+      "Brebes": "Kab. Brebes",
+      "Tegal": "Kab. Tegal",
+      "Pemalang": "Kab. Pemalang",
+      "Pekalongan": "Kab. Pekalongan",
+      "Purbalingga": "Kab. Purbalingga",
+      "Banyumas": "Kab. Banyumas",
+      "Cilacap": "Kab. Cilacap"
+    },
+    "towns": [
+      [260652, -142544, 271652, -133544],
+      [236919, -173745, 244919, -164245],
+      [241321, -78863, 247821, -73863],
+      [251531, -92133, 257531, -85133],
+      [278367, -81434, 285367, -75934],
+      [276736, -137094, 283236, -130594]
+    ],
+    "groups": [
+      {
+        "title": "Jawa Tengah Barat",
+        "options": [
+          ["jatengBarat", "Jawa Tengah Barat"],
+          ["tegal", "Tegal"],
+          ["pekalongan", "Pekalongan"],
+          ["purwokerto", "Purwokerto"],
+          ["cilacap", "Cilacap"],
+          ["purbalingga", "Purbalingga"],
+          ["pemalang", "Pemalang"]
+        ]
+      }
+    ],
+    "places": {
+      "tegal": ["Tegal", 109.14, -6.866, 2300],
+      "pekalongan": ["Pekalongan", 109.675, -6.889, 2300],
+      "purwokerto": ["Purwokerto", 109.236, -7.424, 2300],
+      "cilacap": ["Cilacap", 109.012, -7.727, 2300],
+      "purbalingga": ["Purbalingga", 109.363, -7.388, 1700],
+      "pemalang": ["Pemalang", 109.382, -6.891, 1800]
+    },
+    "option": "jatengBarat",
+    "area": [
+      [226000, -178000, 246000, -173000],
+      [215000, -173000, 284000, -163000],
+      [204000, -163000, 301000, -133000],
+      [190000, -133000, 308000, -113000],
+      [190000, -113000, 328000, -103000],
+      [211000, -103000, 324000, -73000],
+      [219000, -73000, 309000, -68000],
+      [220000, -68000, 299000, -63000]
+    ],
+    "overview": "metro-jatengbarat",
+    "view": {"x": 259300, "z": 120300, "height": 131000, "width": 158000, "elevation": 78},
+    "map": {"width": 151000, "x": 259300, "z": 120300}
   }
 ]

@@ -11,6 +11,7 @@ import numpy as np
 import rasterio
 from scipy import ndimage
 from build_metro import fetch
+from squeeze import pack
 
 # Seed inside the summit contour, and minimum base to separate adjacent ranges.
 PEAKS = [
@@ -30,6 +31,7 @@ PEAKS = [
     ('guntur','Guntur',107.8416,-7.1424,1300),
     ('galunggung','Galunggung–Telagabodas',108.0687,-7.2341,1200),
     ('sawal','Sawal',108.2716,-7.1892,800),
+    ('slamet','Slamet',109.2083,-7.2425,1400),
 ]
 X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
 CELL, R = 90, 120
@@ -104,7 +106,7 @@ def build():
         print(ident,base,int(data.max())*8,count,data.shape)
         blob.extend(data.tobytes())
     Path('src/mountains.json').write_text(json.dumps(index,ensure_ascii=False,indent=2)+'\n','utf8')
-    Path('data/mountains.bin.gz').write_bytes(gzip.compress(blob,mtime=0))
+    Path('data/mountains.bin.gz').write_bytes(pack(blob))
 
 
 if __name__=='__main__':

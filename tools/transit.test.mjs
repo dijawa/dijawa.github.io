@@ -87,7 +87,7 @@ test('following a TJ bus keeps its departure across a stop even when other buses
 test('routes use stable station IDs and ordered calls close to the service path',()=>{
   assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
   for(const route of routes) for(const path of route.paths) {
-    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:255000}[route.mode]||40000),route.id);
+    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:420000}[route.mode]||40000),route.id);
     assert(path.calls.length>=2);
     let prev=-1;
     for(const [key,at] of path.calls) {
@@ -133,14 +133,14 @@ test('rail patterns distinguish commuter stops from passing trains and MRT tunne
 test('Gapeka services replace the repeating trains and share existing platforms',()=>{
   const trains=routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs);
   const source=JSON.parse(readFileSync(new URL('./gapeka_2026.json',import.meta.url)));
-  assert.equal(trains.length,133);
+  assert.equal(trains.length,276);
   assert.deepEqual(trains.map(r=>r.id).sort(),source.map(r=>r[0]).sort());
   assert.ok(routes.every(r=>r.runs.length));
   for(const [id,count,number,from,to,first,last] of [
     ['merak',14,'358','Rangkasbitung','Merak','05:40','07:30'],
     ['pangrango',8,'266','Bogor Paledang','Sukabumi','07:50','09:32'],
     ['parahyangan',10,'132','Gambir','Bandung','06:30','09:38'],
-    ['gambir',26,'120','Gambir','Cirebon','22:25','01:38']
+    ['gambir',36,'120','Gambir','Cirebon','22:25','01:38']
   ]){
     const route=get('kai:'+id),run=route.runs.find(r=>r.id===number);
     assert.equal(route.runs.length,count);
@@ -193,9 +193,9 @@ test('Garut services share the Cibatu junction, including both short turns',()=>
 
 test('Argo Wilis runs continuously from Bandung over Cirahong to Banjar',()=>{
   const route=get('kai:banjar'),run=route.runs.find(r=>r.id==='10');
-  assert.equal(route.runs.length,12);
-  assert.deepEqual(run.calls.map(c=>c.name),['Bandung','Cipeundeuy','Tasikmalaya','Ciamis','Banjar']);
-  const arrival=run.calls.at(-1).arrive;
+  assert.equal(route.runs.length,22);
+  assert.deepEqual(run.calls.map(c=>c.name),['Bandung','Cipeundeuy','Tasikmalaya','Ciamis','Banjar','Kroya']);
+  const arrival=run.calls.at(-2).arrive;
   assert.equal(clockText(arrival),'11:02');
   let previous=0;
   for(let t=run.start;t<=arrival;t++){
@@ -203,7 +203,7 @@ test('Argo Wilis runs continuously from Bandung over Cirahong to Banjar',()=>{
     assert.ok(distance>=previous&&distance-previous<40);
     previous=distance;
   }
-  assert.equal(previous,run.calls.at(-1).at);
+  assert.equal(previous,run.calls.at(-2).at);
   for(const [time,east,north,y] of [[31232,117480,-96510,1.53],[38057,164030.84,-128085.49,9.53]]){
     const {x,n}=samplePath(run.path,tripPosition(run,time).distance,{});
     assert.ok(Math.hypot(x-east,n-north)<12);
@@ -215,7 +215,8 @@ test('through trains enter and leave at the correct border without a fictitious 
   for(const route of routes)for(const run of route.runs)if(run.edge){
     const time=run.dir>0?run.end:run.start;
     const p=tripPosition(run,time),point=samplePath(run.path,p.distance,{});
-    const [x,n]=route.id==='kai:banjar'?[204419,-131720]:route.id.endsWith('-selatan')?[212925,-80246]:[218730,-73765];
+    // Between Pekalongan and Batang, or between Tambak and Ijo.
+    const [x,n]=['kai:gambir','kai:senen'].includes(route.id)?[317673,-79642]:[288728,-158564];
     assert.ok(Math.hypot(point.x-x,point.n-n)<3,run.id);
     assert.ok(p.speed>0&&!p.stopped);
     assert.ok(!run.calls.includes(run.edge));

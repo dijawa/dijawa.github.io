@@ -6,12 +6,12 @@ TransJakarta trunk corridor shapes, directions and stop identifiers from the sta
 Pertamina Gas Negara sign on the PGN headquarters: shapes drawn in src/models/pgn-sign.js after https://pgn.co.id/images/header/pertamina.svg, no image file. All brand rights belong to their respective owners.
 KRL Jabodetabek, MRT Jakarta and LRT Jabodebek timetables and regional geometry compiled by Sobat KRL, https://github.com/kangfarih/sobat-krl-master-data/tree/e53415e53097986ffa151246c84f689583e3c15b/data/gtfs
 LRT Jakarta station timetable from https://www.lrtjakarta.co.id/schedule
-Selected passenger train schedules from Gapeka 1 December 2026 via 168Railway, https://www.168railway.com/gapeka-2026/ka, https://www.168railway.com/gapeka-2026/krl/merak, https://www.168railway.com/gapeka-2026/krl/bandung-raya and https://www.168railway.com/gapeka-2026/krl/garut. Untimed calls and travel to the map boundary are estimated.
+Selected passenger train schedules from Gapeka 1 December 2026 via 168Railway, https://www.168railway.com/gapeka-2026/ka, https://www.168railway.com/gapeka-2026/krl/merak, https://www.168railway.com/gapeka-2026/krl/bandung-raya and https://www.168railway.com/gapeka-2026/krl/garut. Untimed calls are estimated. The time at the map boundary is interpolated between the timetable of the stations on both sides.
 Bus frequencies and stop times from the static TransJakarta GTFS feed. Positions and speeds are simulated from schedules.
 Jabodetabek buildings, transport, waterways and places adapted from © OpenStreetMap contributors (ODbL), via OpenFreeMap and OpenMapTiles. https://www.openstreetmap.org/copyright https://openfreemap.org/ https://openmaptiles.org/
 Regional boundaries adapted and simplified from geoBoundaries gbOpen IDN ADM2 (2020), BPS - Statistics Indonesia, World Food Programme and OCHA ROAP. https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/ CC BY 3.0 IGO https://creativecommons.org/licenses/by/3.0/igo/
 Java outline of the app icon from Natural Earth 1:10m (public domain), https://www.naturalearthdata.com/
-Relief gunung di Jawa bagian barat, diolah dan disampel ulang pada kisi 90 m.
+Relief gunung di Jawa bagian barat dan tengah, diolah dan disampel ulang pada kisi 90 m.
 produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 Organisasi yang bertanggung jawab atas program Copernicus berdasarkan hukum atau pelimpahan wewenang tidak menanggung tanggung jawab atas penggunaan Copernicus WorldDEM-30.
 Penggunaan dan distribusi ulang data ini tunduk pada ketentuan lisensi Copernicus WorldDEM-30, termasuk Pasal 6. https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
