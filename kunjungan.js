@@ -18,7 +18,8 @@ export function meaning(target){
   if(data.view&&b.closest('#modesCamera'))return ['cara_melihat',data.view];
   if(data.mode&&b.closest('#weather'))return ['cuaca',data.mode];
   if(data.city)return ['kota',data.city];
-  const games={playHunt:'berburu_ikon',playQuiz:'tebak_tempat',playTour:'tur_sendiri',playBuild:'taruh_benda'};
+  const games={playHunt:'berburu_ikon',playQuiz:'tebak_tempat',playTour:'tur_sendiri',playBuild:'taruh_benda',
+    playOjol:'ojol_ngebut',playMasinis:'masinis_krl',playAngkot:'sopir_angkot',playHeli:'heli_pemadam',playRute:'susun_rute',playHarian:'tantangan_harian'};
   if(games[b.id])return ['permainan',games[b.id]];
   return {photoSave:['foto','simpan'],photoShare:['foto','bagikan'],shareView:['bagikan','tampilan'],placeShare:['bagikan','tempat'],install:['pasang','tombol']}[b.id]??null;
 }

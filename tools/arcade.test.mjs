@@ -1,0 +1,316 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import * as THREE from 'three';
+import { decodeJakpus } from '../src/jakpus.js';
+import { deckIndex } from '../src/flyovers.js';
+import { roadGraph, finish, at, along, nextTurn } from '../src/arcade/roads.js';
+import { motor, van, vehicle, step, wrap, contact, body } from '../src/arcade/drive.js';
+import { rating, fare, allowance, createOjol, shift } from '../src/arcade/ojol.js';
+import { createAngkot, routes as trayek, ticket, people, target as setoran } from '../src/arcade/angkot.js';
+import { createHeli, waterIndex, roofIndex, fly, aim } from '../src/arcade/heli.js';
+import { createMasinis, lines, legTime, stationScore, step as roll, effort } from '../src/arcade/masinis.js';
+import { buildNetwork, plan, pick, exits, reached, boardable, points } from '../src/arcade/rute.js';
+import { placeOf, today, summary, arrow, mark } from '../src/arcade/harian.js';
+import { hunt, extras } from '../src/landmark-list.js';
+import { prepareNetwork } from '../src/transit.js';
+import { leftLane } from '../src/arcade/stage.js';
+
+export const data=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
+export const json=name=>JSON.parse(data(name));
+const D=decodeJakpus(new Uint8Array(data('jakpus'))),flow=json('traffic').core;
+D.roads.forEach((r,i)=>{r.flow=flow[i];});
+const graph=roadGraph(D.roads,deckIndex(json('flyovers')));
+const places=json('places')[0].map(r=>({name:r[0],x:r[1],n:-r[2],kind:r[3]}));
+const dining=json('dining').map(r=>({x:r[0],n:r[1],name:r[5]}));
+
+let seed=5;
+const random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+const somewhere=()=>{const s=graph.segments[Math.floor(random()*graph.segments.length)];return {x:s.x,n:s.n};};
+
+// The panels and the camera replaced by plain values.
+function fakeStage(){
+  const said=[],stage={time:0,playing:false,said,signs:{target(){},path(){},clear(){}},notch(n){stage.lever=n;},
+    hud:{goal(a,b){stage.goal=a+' · '+b;},meter(){},speed(v,limit){stage.speed=v;stage.limit=limit;},dock(){},stats(rows){stage.chips=rows.map(r=>r.slice(0,2).join(' '));},say(text){said.push(text);}},
+    show(game){stage.game=game;stage.playing=true;},stop(){if(stage.playing){stage.playing=false;stage.game.end();}}};
+  const view={eye:new THREE.Vector3(),forward:new THREE.Vector3(),far:0,fov:0};
+  stage.run=(seconds,pilot,until)=>{
+    for(let t=0;t<seconds&&stage.playing;t+=1/30){
+      const input={steer:0,thrust:0,rise:0,gas:false,brake:false,action:false,notch:stage.lever??0};
+      pilot(input,stage.game.map(),1/30);
+      stage.time+=1/30;
+      if(stage.game.step(1/30,input,view)===false){stage.stop();return;}
+      assert.ok([...view.eye.toArray(),...view.forward.toArray(),view.fov].every(Number.isFinite),'camera');
+      if(until?.())return;
+    }
+  };
+  return stage;
+}
+// Follows the route in the left lane and stops at the marker.
+function rider(input,m){
+  const {s}=along(m.line,m.x,m.n),q=at(m.line,s+11),t=Math.atan2(q.dn,q.dx),road=graph.nearest(q.x,q.n,30);
+  const lane=road?leftLane(road.s):0,e=wrap(Math.atan2(q.n+Math.cos(t)*lane-m.n,q.x-Math.sin(t)*lane-m.x)-m.heading);
+  const d=Math.hypot(m.dots[0].x-m.x,m.dots[0].n-m.n);
+  input.steer=Math.max(-1,Math.min(1,-e*2.2));
+  // Slows down for the marker and for bends, like a person would.
+  const speed=Math.hypot(m.x-(rider.x??m.x),m.n-(rider.n??m.n))*30;
+  Object.assign(rider,{x:m.x,n:m.n});
+  let limit=17;
+  for(let k=10;k<=40;k+=10){
+    const f=at(m.line,s+k),bend=Math.abs(wrap(Math.atan2(f.dn,f.dx)-m.heading));
+    if(bend>.5)limit=Math.min(limit,5+k*.25);
+  }
+  if(d<9&&!m.keep)limit=0;else if(d<35)limit=Math.min(limit,6);
+  input.brake=speed>limit+1.5||limit===0;
+  input.gas=!input.brake&&speed<limit;
+}
+
+test('every pair of streets in the centre has a route along real streets',()=>{
+  assert.ok(graph.segments.length>20000);
+  let against=0;
+  for(let i=0;i<120;i++){
+    const a=somewhere(),b=somewhere(),line=graph.route(a,b);
+    assert.ok(line,'no route');
+    assert.ok(line.length+.5>=Math.hypot(a.x-b.x,a.n-b.n));
+    assert.ok(Math.hypot(line.p[0]-a.x,line.p[1]-a.n)<1&&Math.hypot(line.p.at(-2)-b.x,line.p.at(-1)-b.n)<1);
+    for(let s=5;s<line.length;s+=60){
+      const p=at(line,s,{}),road=graph.nearest(p.x,p.n,20);
+      assert.ok(road&&road.edge<=0,'route leaves the street');
+      const {oneWay,dx,dn}=road.s,dot=(dx*p.dx+dn*p.dn)*oneWay;
+      if(dot<-.95&&Math.hypot(road.x-p.x,road.n-p.n)<.05)against+=60;
+    }
+  }
+  assert.ok(against<2500,'against one-way traffic: '+against+' m');
+});
+
+test('turns are announced as left or right',()=>{
+  const line=finish([0,0,100,0,100,80]);
+  assert.deepEqual(nextTurn(line,0),{distance:100,side:'kiri',back:false});
+  assert.equal(nextTurn(finish([0,0,100,0,100,-80]),40).side,'kanan');
+  assert.equal(nextTurn(finish([0,0,100,0,200,8]),0),null);
+});
+
+test('steering right turns right and the vehicle never leaves the street',()=>{
+  const v=vehicle(motor,0,0,0),free={nearest:()=>null};
+  for(let i=0;i<30;i++)step(v,{steer:0,gas:true},1/30,free);
+  assert.ok(v.x>1&&Math.abs(v.n)<1e-9);
+  for(let i=0;i<20;i++)step(v,{steer:1,gas:true},1/30,free);
+  assert.ok(v.heading<-.2&&v.n<0,'south of the start when it faces east');
+  for(const spec of [motor,van])for(let k=0;k<25;k++){
+    const p=somewhere(),w=vehicle(spec,p.x,p.n,random()*6.28);
+    for(let i=0;i<400;i++){
+      step(w,{steer:random()*2-1,gas:random()<.9,brake:random()<.1},1/30,graph);
+      const near=graph.nearest(w.x,w.n,60);
+      assert.ok(near.edge<spec.margin+1.5,'left the street by '+near.edge);
+      assert.ok(Math.abs(w.speed)<=spec.top+.01);
+    }
+  }
+});
+
+test('only running into something ahead counts as a crash',()=>{
+  const v=vehicle(motor,0,0,0);v.speed=14;
+  const b=body(v);
+  assert.ok(contact(v,b,{x:2,n:.1,w:1.1,speed:0},{x:-.5,n:0},1/30)>10);
+  assert.equal(v.x,-.5);
+  v.speed=14;v.x=0;
+  assert.equal(contact(v,b,{x:1,n:1.5,w:1.1,speed:0},{x:-.5,n:0},1/30),0);
+  assert.ok(v.speed>12&&v.n<0,'pushed away from it');
+  assert.equal(contact(v,b,{x:-3,n:0,w:1.1,speed:9},{x:0,n:0},1/30),0);
+});
+
+test('stars fall with bumps and delay, and pay follows the stars',()=>{
+  assert.equal(rating(0,-5),5);
+  assert.equal(rating(1,0),4.5);
+  assert.equal(rating(0,9),4);
+  assert.equal(rating(9,500),1);
+  assert.ok(fare(900,5)>fare(900,3)&&fare(900,5,1.5)>fare(900,5)&&fare(1500,5)>fare(900,5));
+  assert.ok(allowance(1000)>1000/17+20);
+});
+
+test('a rider can finish several orders in one shift',()=>{
+  const stage=fakeStage();
+  let result;
+  const traffic={player:null,touching:()=>null};
+  const game=createOjol({stage,graph,places,dining,traffic,sound(){},aspect:()=>1.6,start:()=>({x:-1370,n:-1480})});
+  assert.equal(game.play(r=>{result=r;}),true);
+  assert.ok(traffic.player.body&&traffic.player.draw);
+  stage.run(shift+5,rider);
+  assert.ok(result.rows.length>=2,'orders '+result.rows.length+' '+stage.goal);
+  assert.ok(result.score>=15000);
+  assert.equal(result.rows.length+' pesanan selesai',result.lines[0]);
+});
+
+const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({width:40,addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true;}});
+globalThis.document??={getElementById:()=>({hidden:true,textContent:''}),createElement:()=>({width:1,height:1,style:{},getContext:()=>pen})};
+const network=prepareNetwork(json('transit'),json('flyovers'));
+for(const route of network.routes)for(const run of route.runs)if(route.mode!=='tj')Object.assign(run,{cars:Array(8),spacing:20.5});
+
+test('a train speeds up and stops within the distance its brakes allow',()=>{
+  const t={speed:0,accel:0};let d=0,s=0;
+  while(t.speed<20&&s<90){roll(t,4,1/30);d+=t.moved;s+=1/30;}
+  assert.ok(s>25&&s<60,'to 72 km/h in '+s);
+  d=0;while(t.speed>0){roll(t,-3,1/30);d+=t.moved;}
+  assert.ok(d>240&&d<300,'brakes in '+d);
+  assert.equal(t.accel,0);
+  assert.ok(effort(-5,10)<effort(-4,10));
+});
+
+test('a perfect stop gives a hundred points and every fault costs some',()=>{
+  assert.equal(stationScore(.3,-10,100).total,100);
+  assert.ok(stationScore(6,0,100).total<80);
+  assert.ok(stationScore(0,20,100).total<85);
+  assert.equal(stationScore(12,60,0).total,0);
+});
+
+test('every line can be driven to its last station',()=>{
+  for(const id of Object.keys(lines)){
+    const stage=fakeStage(),transit={data:network};let result;
+    const game=createMasinis({stage,graph,transit,sound(){},scale:()=>1,aspect:()=>1.6});
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true,id);
+    const run=transit.guest;
+    assert.equal(run.clears({cars:Array(8),route:run.route,path:run.path,distance:run.distance+400,dir:1}),true);
+    assert.equal(run.clears({cars:Array(8),route:run.route,path:run.path,distance:run.distance+400,dir:-1}),false);
+    // Brakes at 0.62 m/s² towards the mark, which the panel shows.
+    stage.run(700,(input,m)=>{
+      const text=stage.goal?.match(/Sisa ([\d,]+) (m|km)/);
+      if(!text)return;
+      const left=+text[1].replace(',','.')*(text[2]==='km'?1000:1),v=run.speed/3.6;
+      const zone=stage.limit===45||left<420?12:20,want=Math.min(zone,Math.sqrt(2*.5*Math.max(0,left-.3)));
+      stage.lever=left<.35?-2:v>want+.6?-4:v>want+.15?-2:v>want-.4?0:left<8?1:4;
+    });
+    assert.ok(result,id);
+    assert.equal(result.rows.length,lines[id].stops.length-1);
+    assert.ok(result.score>=150,id+' '+result.score+' '+JSON.stringify(result.rows));
+    assert.equal(transit.guest,null);
+  }
+  assert.ok(legTime(1900)>110&&legTime(1900)<160);
+});
+
+test('the crowd of an angkot always rides a while and leaves before the end',()=>{
+  const rows=people(2700,random);
+  assert.ok(rows.length>=12);
+  for(const p of rows)assert.ok(p.leave>=p.s+270&&p.leave<=2670);
+  assert.ok(ticket(900)>ticket(400)&&ticket(900,true)<ticket(900));
+  assert.equal(ticket(733)%500,0);
+});
+
+test('a careful angkot driver earns a deposit, a waiting one loses the riders',()=>{
+  let best=0;
+  for(const id of Object.keys(trayek)){
+    const stage=fakeStage(),traffic={player:null,touching:()=>null};let result;
+    const game=createAngkot({stage,graph,traffic,sound(){},aspect:()=>1.6});
+    game.choose(id);
+    assert.equal(game.play(r=>{result=r;}),true,id);
+    stage.run(320,(input,m)=>{
+      const stop=/Berhenti di sini/.test(stage.goal??''),d=/· (\d+) m/.exec(stage.goal??'');
+      rider(input,{...m,keep:true,dots:[{x:m.x+99,n:m.n}]});
+      const v=Math.hypot(m.x-(stage.x??m.x),m.n-(stage.n??m.n))*30;
+      Object.assign(stage,{x:m.x,n:m.n});
+      if(stop||d&&+d[1]<40&&v>5){input.gas=false;input.brake=v>.3;}
+    });
+    assert.ok(result,id);
+    best=Math.max(best,result.score);
+    assert.ok(result.score>20000,id+' '+result.score+' '+result.lines);
+  }
+  assert.ok(best<setoran*3);
+  const stage=fakeStage(),traffic={player:null,touching:()=>null};
+  createAngkot({stage,graph,traffic,sound(){},aspect:()=>1.6}).play(()=>{});
+  let on=0;
+  stage.run(290,(input,m)=>{
+    on=+/Kursi (\d+)/.exec(stage.chips?.[2])?.[1]||0;
+    if(on||stage.said.some(t=>/ngetem/.test(t)))return;
+    rider(input,{...m,keep:true,dots:[{x:m.x+99,n:m.n}]});
+    if(/Berhenti di sini/.test(stage.goal??''))Object.assign(input,{gas:false,brake:true});
+  });
+  assert.ok(stage.said.some(t=>/pindah angkot/.test(t)),stage.said.join('|'));
+});
+
+const {roof}=roofIndex(D.buildings);
+const wet=waterIndex(D.waterPolys,D.waterLines,(x,n)=>[[0,0],[14,0],[-14,0],[0,14],[0,-14]].every(([a,b])=>roof(x+a,n+b)<7));
+const seeded=k=>()=>{k=k+0x6D2B79F5|0;let t=Math.imul(k^k>>>15,1|k);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const heli=(stage,at)=>createHeli({stage,graph,world:new THREE.Group(),glow:null,buildings:D.buildings,water:{polys:D.waterPolys,lines:D.waterLines},
+  places,start:()=>at,sound(){},scale:()=>1,aspect:()=>1.6});
+
+test('a helicopter finds water, climbs over roofs and aims better when low and near',()=>{
+  const s=wet.nearest(0,0);
+  assert.equal(wet.below(s.x,s.n),true);
+  const c={x:0,n:0,y:20,heading:0,vx:0,vn:0,turn:0,climb:0,pitch:0,bank:0};
+  for(let i=0;i<300;i++)fly(c,{steer:0,thrust:1,rise:-1},1/30,60);
+  assert.ok(c.y>55&&c.x>300);
+  assert.equal(aim(4,15),1);
+  assert.equal(aim(40,15),0);
+  assert.equal(aim(4,90),0);
+});
+
+test('a pilot puts out several fires and an idle one loses buildings',()=>{
+  const chance=Math.random;
+  // Fixed starts of the random numbers, so that a failure can be repeated.
+  try{for(const seed of [2,3,8,9,12]){
+    Math.random=seeded(seed);
+    const stage=fakeStage();let result;
+    assert.equal(heli(stage,{x:-500,n:-600}).play(r=>{result=r;}),true);
+    stage.run(260,(input,m)=>{
+      const tank=+/Air (\d+)%/.exec(stage.chips?.join(' ')??'')?.[1]||0,air=/air/i.test(stage.goal??'');
+      const list=air?[wet.nearest(m.x,m.n)]:m.dots,g=list.slice().sort((a,b)=>Math.hypot(a.x-m.x,a.n-m.n)-Math.hypot(b.x-m.x,b.n-m.n))[0];
+      if(!g)return;
+      const d=Math.hypot(g.x-m.x,g.n-m.n),e=wrap(Math.atan2(g.n-m.n,g.x-m.x)-m.heading);
+      input.steer=d>8?Math.max(-1,Math.min(1,-e*2)):0;
+      input.thrust=Math.abs(e)>1&&d>8?0:Math.min(1,d/70);
+      input.rise=d<140?-1:.3;
+      input.action=!air&&d<17&&tank>0;
+    });
+    assert.ok(+result?.rows[0][1]>=3,seed+' '+JSON.stringify(result));
+  }}finally{Math.random=chance;}
+  const idle=fakeStage();let lost;
+  heli(idle,{x:-500,n:-600}).play(r=>{lost=r;});
+  idle.run(260,()=>{});
+  assert.ok(+lost.rows[1][1]>=2&&lost.score===0,JSON.stringify(lost));
+});
+
+test('the shortest route uses the fewest rides and can be made with the buttons',()=>{
+  const net=buildNetwork(network),find=name=>net.stations.find(s=>s.label===name),random=seeded(4);
+  assert.ok(net.stations.length>300&&net.lines.length===25);
+  assert.equal(plan(find('Stasiun KRL Jakarta Kota'),find('Stasiun KRL Bogor')).legs.length,1);
+  assert.equal(plan(find('Stasiun KRL Tangerang'),find('Stasiun KRL Bogor')).legs.length,3);
+  for(const rides of [2,3])for(let i=0;i<20;i++){
+    const {from,to,best}=pick(net.stations,rides,random);
+    assert.equal(best.legs.length,rides);
+    let at=from;
+    for(const leg of best.legs){
+      const b=boardable(at).find(b=>b.line===leg.line);
+      assert.equal(b?.from,leg.from);
+      assert.ok(exits(leg.line,leg.from,to).some(e=>e.s===leg.to),from.label+' - '+to.label+' at '+leg.to.label);
+      at=leg.to;
+    }
+    assert.ok(reached(at,to));
+    // No single ride less would do.
+    let near=new Set([from]);
+    for(let k=1;k<rides;k++){
+      const next=new Set(near);
+      for(const s of near)for(const b of boardable(s))for(const t of b.line.stops)next.add(t);
+      near=next;
+    }
+    assert.ok(![...near].some(s=>reached(s,to)));
+  }
+  assert.deepEqual([points(2,2),points(3,2),points(9,2)],[100,65,20]);
+});
+
+test('the daily place is the same for everyone and changes at midnight in Jakarta',()=>{
+  const list=[...hunt,...extras].map(([id])=>({id}));
+  assert.equal(today(Date.UTC(2026,11,23,16,59)),1);
+  assert.equal(today(Date.UTC(2026,11,23,17,0)),2);
+  const cycle=list.map((_,i)=>placeOf(i+1,list).id);
+  assert.equal(new Set(cycle).size,list.length);
+  assert.equal(placeOf(9,list).id,placeOf(9,[...list].reverse()).id);
+  assert.notDeepEqual(cycle,list.map((_,i)=>placeOf(i+1+list.length,list).id));
+});
+
+test('a shared result shows the way but not the name of the place',()=>{
+  assert.equal(arrow({x:0,z:0},{x:0,z:-9}),'⬆️');
+  assert.equal(arrow({x:0,z:0},{x:9,z:9}),'↘️');
+  assert.equal(mark(700,false),'🟨');
+  const text=summary(3,[{d:6200,hit:false,way:'↗️',text:''},{d:40,hit:true,way:'⬆️',text:''}],true);
+  assert.equal(text,'Diorama Jawa · Tantangan #3 2/5\n🟥 6,2 km ↗️\n🟩 Ketemu!\nhttps://dijawa.github.io/');
+});

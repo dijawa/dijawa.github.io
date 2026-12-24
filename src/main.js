@@ -39,7 +39,8 @@ import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
 import { createTour } from './tour.js';
-import { createGames } from './games.js';
+import { createGames, store } from './games.js';
+import { createArcade } from './arcade/index.js';
 import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
 import { onGrid } from './outage.js';
@@ -518,6 +519,7 @@ const surfaces={
 };
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
+let gameData, modelled=[];
 let D, region, districts, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
@@ -593,7 +595,7 @@ async function buildTerrain() {
   landBase(region.land);
 
   // laut di sekeliling diorama
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000), waterMaterial(0, '#0e2830', .45));
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6e5,6e5,40,40), waterMaterial(0, '#0e2830', .45));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
   const GREENC = ['#c4d0a8', '#d2dcb4', '#c8d8a8', '#b8bca4', '#9aa888', '#d8d2c2'];
@@ -624,6 +626,7 @@ async function buildMap() {
   const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel)]);
   Object.assign(clearings,{lots:fuelLots(props.fuel),old:props.cleared});
   for(const i of props.razed)D.buildings[i].razed=true;
+  const mapped=D.buildings.filter(b=>b.h>14);
   D.buildings=clearCore(D.buildings).filter(b=>{
     if(b.razed)return false;
     if(b.h>12)return true;
@@ -632,6 +635,8 @@ async function buildMap() {
     for(let i=0;i<p.length;i+=2){x+=p[i];n+=p[i+1];}
     return !inLot(x*2/p.length,n*2/p.length);
   });
+  const kept=new Set(D.buildings);
+  modelled=mapped.filter(b=>!kept.has(b));
   B_COUNT=D.buildings.length;
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
@@ -673,6 +678,7 @@ async function build() {
   landmarks();
   const [places, routes] = locations;
   prepareNetwork(network,flyovers);
+  gameData={onDeck,dining:props.dining,places:places.slice()};
   destinations=siteCatalog(network);
   for(const key of ['life','lots'])props[key]=uncovered(props[key],destinations.sites);
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
@@ -1177,7 +1183,45 @@ function ui() {
       camera.position.copy(pos);controls.target.copy(tgt);
     },
     film:explore.film,sound:cityAudio.record});
-  games=createGames({tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
+  // A game sets its own traffic and weather and gives the old ones back.
+  function conditions({weather,density:cars,time}){
+    const old=[state.weather,density,minutes,state.clock],pick=mode=>document.querySelector('#weather [data-mode="'+mode+'"]').click();
+    if(weather)pick(weather);
+    if(cars!==undefined)density=cars;
+    if(time!==undefined){minutes=time;state.clock='paused';}
+    return ()=>{if(weather)pick(old[0]);density=old[1];if(time!==undefined){minutes=old[2];state.clock=old[3];}};
+  }
+  // A picture of another place, taken behind a cover once its models are there.
+  async function picture(view){
+    const cover=$('cover'),back=[camera.position.clone(),controls.target.clone()],undo=conditions({weather:'sun',time:9.5*60});
+    cover.hidden=false;
+    const {pos,tgt}=vista(...view);
+    fly=null;camera.position.copy(pos);controls.target.copy(tgt);
+    try{
+      const from=performance.now();
+      for(let calm=0;calm<4&&performance.now()-from<15000;){
+        await new Promise(done=>setTimeout(done,250));
+        calm=performance.now()-from<1500||viewport.waiting||districts.busy()||updateDetails.busy()?0:calm+1;
+      }
+      fly=null;
+      drawScene(performance.now(),lastView.active,lastView.height);
+      const shot=document.createElement('canvas');
+      shot.width=720;shot.height=480;
+      const k=Math.min(canvas.width/3,canvas.height/2);
+      shot.getContext('2d').drawImage(canvas,(canvas.width-3*k)/2,(canvas.height-2*k)/2,3*k,2*k,0,0,720,480);
+      return shot;
+    }finally{
+      undo();
+      camera.position.copy(back[0]);controls.target.copy(back[1]);
+      cover.hidden=true;
+    }
+  }
+  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
+    dining:gameData.dining,places:gameData.places,
+    move,vista,overview,picture,landmarks:()=>known([...hunt,...extras]),
+    explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
+    start:()=>({x:controls.target.x,n:-controls.target.z})});
+  games=createGames({arcade,tour,icons:known(hunt),places:known([...hunt,...extras]),props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,
     onMode(mode){
       explore.close();

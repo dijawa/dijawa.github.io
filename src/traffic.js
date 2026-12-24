@@ -195,7 +195,12 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     if(changed)dirty=true;
     since+=dt;
     const people=()=>activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview,!!api.follow);
+    const player=api.player;
     const finish=()=>{
+      if(player&&activity){
+        player.draw(fleet,activity.actors,time);
+        if(sound&&player.engine)sound[player.engine]+=.5+player.body.speed*.16;
+      }
       transit.update(dt,fleet,activity?.actors,view.height<650?activity?.shut:undefined);
       activity?.end();
       fleet.commit();water.end();
@@ -267,6 +272,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     space.entries.clear();
     if(simulate)for(const car of space.previous)space.reserve(car,remaining(car.owner,car.s));
     space.begin();
+    // The vehicle of a game takes its place before the others move.
+    if(player?.body)space.insert(player.body);
     if(level>0 && view.height<5500 && transit.running){
       for(const run of transit.running)if(!run.cars && transit.active(run.route)){
         const bus=transit.locate(run);
@@ -430,6 +437,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
             sound.pan+=weight*(x*m[0]+y*m[4]+z*m[8]+m[12])/clipW;
           }
         }
+        // A truck right behind the player would fill the whole screen.
+        if(player?.eye && Math.hypot(x-player.eye.x,z-player.eye.z)<vehicle.l+3.4)continue;
         if(view.height<1250)seen.push(vehicle);
         // A tapped vehicle hops twice while it sounds its horn.
         const hop=vehicle.poke>0?Math.abs(Math.sin(vehicle.poke*7.85))*.55:0;
@@ -478,7 +487,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     if(v)v.poke=.79;
     return v;
   }
-  const api={head,update,addRoads,poke,names:new Set([...fleet.names,'mobil','motor','bus','busCoach','busSingle','busDouble']),
+  const touching=body=>space.previous.find(v=>overlaps(body,v));
+  const api={head,update,touching,player:null,addRoads,poke,names:new Set([...fleet.names,'mobil','motor','bus','busCoach','busSingle','busDouble']),
     greet:(x,z)=>activity?.actors.greet(x,z),follow:null};
   return api;
 }

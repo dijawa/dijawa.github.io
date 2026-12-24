@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, dan Bekasi dalam peta 3D interaktif bergaya miniatur. Gratis di browser, lengkap dengan KRL, MRT, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=1cd9b8f146">
+<link rel="modulepreload" href="./app.js?v=3f55c00b54">
 <link rel="preload" href="data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/metro.bin.gz" as="fetch" crossorigin>
 <style>
@@ -392,12 +392,12 @@
   #modesCamera{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   #modesCamera button{height:70px;flex-direction:column;gap:7px;border-radius:12px;background:var(--raised);font-size:12px}
   #modesCamera svg{width:22px;height:22px;color:var(--accent)}
-  #games{display:grid;background:var(--well);border-radius:14px}
-  #games button{min-height:56px;padding:8px 14px 8px 12px;gap:13px;justify-content:flex-start;text-align:left;border-radius:14px;font-size:14px}
-  #games button+button{box-shadow:inset 0 1px var(--rule)}
-  #games svg{width:23px;height:23px;flex:none;color:#b8620b}
-  #games small{display:block;margin-top:1px;font-size:12px;font-weight:500;color:var(--muted);white-space:normal}
-  #games button:after{content:"";width:7px;height:7px;margin-left:auto;flex:none;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
+  .games{display:grid;background:var(--well);border-radius:14px}
+  .games button{min-height:56px;padding:8px 14px 8px 12px;gap:13px;justify-content:flex-start;text-align:left;border-radius:14px;font-size:14px}
+  .games button+button{box-shadow:inset 0 1px var(--rule)}
+  .games svg{width:23px;height:23px;flex:none;color:#b8620b}
+  .games small{display:block;margin-top:1px;font-size:12px;font-weight:500;color:var(--muted);white-space:normal}
+  .games button:after{content:"";width:7px;height:7px;margin-left:auto;flex:none;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
   #saveView button,#favorites button{min-height:42px;border-radius:11px;background:var(--raised);padding:7px 14px}
   #stopRide{background:var(--lime);color:var(--deep)}
   #saveView,#favorites>div{display:flex;gap:6px;margin-top:6px}
@@ -508,6 +508,144 @@
   @media(max-height:530px){body[data-game] :is(#mapbox,#cameraTools){visibility:hidden}#gameBar{max-height:calc(100*var(--dvh) - 90px)}}
   body[data-game=quiz] :is(#mapbox,#cameraTools,#labels-layer,header div,#cgkPanel,#cgkPanel *,#heliWatch,.demo-pin,#releaseCamera){visibility:hidden}
   body:is([data-ride],[data-photo]) #gameBar{visibility:hidden}
+  body[data-ride=arcade] :is(#heliWatch,#cgkPanel,#cgkPanel *,#exitTransit,#releaseCamera,#toast){visibility:hidden}
+  #gameExtra>button:has(small){flex-direction:column;gap:0}
+  #gameExtra>button small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
+  #gameExtra>button.on small{color:inherit}
+  #cover{position:fixed;inset:0;z-index:3;background:var(--well)}
+  #gameExtra .net{grid-column:1/-1;width:100%;height:calc(24*var(--dvh));max-height:230px;border-radius:14px;background:var(--well);display:block}
+  .net .letter{font:700 11px Inter,sans-serif;fill:#fff}
+  .net .where{font:650 12.5px Inter,sans-serif;fill:#14312a;stroke:#fff;stroke-width:3.5px;paint-order:stroke}
+  body[data-game=harian] #gameExtra{grid-template-columns:1.25fr 1fr;gap:12px;align-items:center}
+  #gameExtra .mystery{width:100%;border-radius:12px;display:block;cursor:zoom-in}
+  #gameExtra .mystery.large{grid-column:1/-1;cursor:zoom-out}
+  #gameExtra .score{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;font-size:13px;border-top:1px solid var(--rule)}
+  #gameExtra .score span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gameExtra .score b{flex:none;font-weight:650}
+  /* Panel mulai, pilihan, dan hasil untuk semua permainan. */
+  body[data-arcade] #gameBar{display:flex;flex-direction:column;overflow:hidden;padding:18px}
+  body[data-arcade] #gameTitle{font-size:20px;font-weight:750;line-height:1.25;letter-spacing:-.02em;color:var(--text)}
+  body[data-arcade] #gameText{margin-top:3px;font-size:14px;font-weight:500;color:var(--muted)}
+  body[data-arcade] #gameExtra{grid-auto-rows:max-content;align-content:start;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin-top:14px}
+  body:is([data-game=ojol],[data-game=angkot]) #gameExtra{grid-template-columns:repeat(3,1fr)}
+  body[data-arcade] #gameButtons{flex:none;flex-wrap:wrap;gap:8px;margin-top:14px}
+  body[data-arcade] #gameButtons button{min-height:46px;border-radius:13px;font-size:14px}
+  body[data-arcade] #gameButtons .main{flex:1 0 100%;min-height:50px;font-size:16px;font-weight:700}
+  body[data-arcade] #gameButtons>.main:first-child:nth-last-child(2){flex:2 0 0}
+  .how{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  .how li{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;line-height:1.35}
+  .how svg{flex:none;box-sizing:border-box;width:38px;height:38px;padding:9px;border-radius:12px;background:var(--well);color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .pick{grid-column:1/-1;margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
+  .aim{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-size:13px;color:var(--muted)}.aim b{color:var(--text)}
+  #gameExtra>:is(.score,.final){grid-column:1/-1}
+  .final{display:grid;justify-items:center;gap:2px;padding:4px 0 14px}
+  .stars{display:flex;gap:6px;font-size:46px;line-height:1;color:var(--track)}
+  .stars i{font-style:normal}.stars i:nth-child(2){font-size:58px;margin-top:-8px}
+  .stars .on{color:#f0a818;animation:pop .45s backwards cubic-bezier(.3,1.6,.6,1)}.stars .on:nth-child(2){animation-delay:.18s}.stars .on:nth-child(3){animation-delay:.36s}
+  .total{margin-top:6px;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .final .new{padding:4px 12px;border-radius:12px;background:var(--lime);color:var(--deep);font-weight:700}.final .old{color:var(--muted)}
+  @keyframes pop{from{transform:scale(0)}}
+  @keyframes rise{from{opacity:0;translate:0 10px}}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cards button{position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;grid-template-rows:auto 1fr auto;justify-items:start;align-items:start;gap:9px;padding:12px;min-height:126px;border-radius:16px;background:var(--well);text-align:left;white-space:normal;font-size:14px;font-weight:700;line-height:1.25}
+  .cards svg{box-sizing:border-box;width:40px;height:40px;padding:9px;border-radius:13px;background:var(--hue);color:#fff;stroke-width:2}
+  .cards small{display:block;margin-top:2px;font-size:12px;font-weight:500;line-height:1.35;color:var(--muted)}
+  .cards em{font-style:normal;font-size:12px;font-weight:650;color:var(--accent)}
+  /* Susun Rute. */
+  .dots{grid-column:1/-1;display:flex;gap:5px}.dots i{flex:1;height:5px;border-radius:3px;background:var(--raised)}
+  .dots .now{background:var(--text)}.dots .full{background:#3f9a3c}.dots .part{background:#e59a17}.dots .none{background:#d98a78}
+  .trail{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin:5px 0;font-size:13px;font-weight:600}
+  .trail .end{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#14312a;color:#fff;font-size:12px}.trail .goal{background:#d1391a}.trail .gap{color:var(--muted);font-style:normal}
+  .sign{flex:none;min-width:22px;height:22px;box-sizing:border-box;padding:0 7px;border-radius:6px;font-size:12px;font-weight:750;line-height:22px;text-align:center}.sign.bus{padding:0 5px;border-radius:11px}
+  body[data-game=rute] #gameExtra .route{grid-column:1/-1;justify-content:flex-start;gap:11px;min-height:52px;padding:7px 12px;border-radius:13px;text-align:left;background:var(--well);flex-direction:row}
+  .route>.sign{min-width:44px;height:28px;line-height:28px;font-size:13px;border-radius:8px}.route>.sign.bus{min-width:28px;margin:0 8px;border-radius:14px}
+  .route .words{min-width:0;flex:1}.route strong{display:block;font-size:14px}.route small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+  .route .signs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:45%}
+  .route.last{box-shadow:inset 0 0 0 2px #d1391a}
+  body[data-game=harian] #gameExtra .aim{margin:0}
+  .tries{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:13px;font-weight:600}
+  .tries li{display:flex;align-items:center;gap:8px;min-height:22px}
+  .tries b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--raised);color:var(--muted);display:grid;place-items:center;font-size:12px}
+  .tries .cold b{background:#c23a1c;color:#fff}.tries .mild b{background:#d9711a;color:#fff}.tries .warm b{background:#c79a00;color:#fff}.tries .hit b{background:#3f8f3a;color:#fff}
+  .mystery.large+.tries{grid-column:1/-1;grid-template-columns:1fr 1fr}
+  @media(min-width:900px){
+    body:is([data-game=rute],[data-game=harian]) #gameBar{left:18px;transform:none;width:392px;max-height:calc(100*var(--dvh) - 128px)}
+    body:is([data-game=rute],[data-game=harian]) #mapbox{visibility:hidden}
+    body[data-game=harian] #gameExtra .mystery{grid-column:1/-1;max-height:calc(27*var(--dvh));object-fit:cover}body[data-game=harian] #gameExtra .mystery.large{max-height:none}body[data-game=harian] .tries{grid-column:1/-1;grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:680px){
+    body[data-arcade] #gameBar{max-height:calc(100*var(--dvh) - 150px);padding:16px}
+    body[data-game][data-arcade] #cameraTools{visibility:hidden}
+    #gameExtra .net{height:calc(20*var(--dvh))}
+  }
+  /* Panel selama permainan yang mengemudikan kamera. */
+  #arcade{position:fixed;inset:0;z-index:6;pointer-events:none;font:500 13px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--text);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #arcade :is(button,#arcStick){pointer-events:auto;touch-action:none}
+  #arcGoal{position:absolute;left:18px;top:max(16px,env(safe-area-inset-top));box-sizing:border-box;width:min(400px,calc(100*var(--vw) - 24px));padding:13px 14px;border-radius:18px;
+    background:var(--panel);border:1px solid var(--edge);box-shadow:var(--panel-shadow);display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center}
+  #arcArrow{width:46px;height:46px;border-radius:13px;background:var(--text);color:var(--lime);display:grid;place-items:center}
+  #arcArrow svg{width:26px;height:26px;fill:currentColor}
+  #arcHead{grid-column:2;min-width:0}#arcArrow[hidden]+#arcHead{grid-column:1/3}
+  #arcTitle{display:block;font-size:15px;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #arcNote{display:block;margin-top:2px;color:var(--muted);font-variant-numeric:tabular-nums}
+  #arcStop{width:44px;height:44px;border-radius:13px;background:var(--well);grid-column:3;grid-row:1}#arcStop svg{width:17px;height:17px;stroke-width:1.2}
+  #arcMeter{grid-column:1/-1;height:8px;margin-top:11px;border-radius:5px;background:var(--well);overflow:hidden}
+  #arcMeter b{display:block;height:100%;border-radius:5px;background:#3f9a3c}
+  #arcMeter[data-tone=water] b{background:#2f93bf}#arcMeter[data-tone=warn] b{background:#e59a17}#arcMeter[data-tone=bad]{background:#f3b6a6}#arcMeter[data-tone=bad] b{background:#c23a1c}
+  #arcStats{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:11px}
+  #arcStats span{padding:5px 9px 6px;border-radius:11px;background:var(--well);min-width:0}
+  #arcStats small{display:block;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #arcStats b{display:block;font-size:15px;font-weight:750;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  #arcStats [data-tone=good]{background:#d8efdc}#arcStats [data-tone=warn]{background:#fbe6bd}#arcStats [data-tone=bad]{background:#f9d3c8}#arcStats [data-tone=bad] b{color:#9c2a0e}
+  #arcSpeed{position:absolute;left:24px;bottom:calc(22px + env(safe-area-inset-bottom));min-width:92px;box-sizing:border-box;padding:9px 15px 10px;border-radius:20px;background:#0d2523d9;color:#fff;text-align:center}
+  #arcSpeed b{display:block;font-size:34px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#arcSpeed small{font-size:12px;opacity:.8}
+  #arcSpeed span{display:block;margin-top:5px;padding-top:5px;border-top:1px solid #fff3;font-size:12px;font-weight:650}#arcSpeed span:empty{display:none}
+  #arcSpeed.over{background:#b0341a}
+  #arcDock{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100*var(--vw) - 40px));height:26px;border-radius:13px;background:#0d2523d9;overflow:hidden}
+  #arcDock:before{content:"";position:absolute;inset:0 16.7% 0 57.1%;background:#e59a1766}
+  #arcDock i{position:absolute;left:70.2%;width:2.6%;top:0;bottom:0;background:#8fe07a}
+  #arcDock b{position:absolute;left:var(--at);top:4px;bottom:4px;width:6px;margin-left:-3px;border-radius:3px;background:#fff}#arcDock.right b{background:var(--lime);box-shadow:0 0 0 3px #d6ef5766}
+  #arcCount{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:min(150px,calc(30*var(--dvh)));font-weight:850;line-height:1;color:#fff;text-shadow:0 4px 24px #0009;animation:beat .5s cubic-bezier(.3,1.5,.6,1)}
+  @keyframes beat{from{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
+  #arcade:before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #d1391a;opacity:0;pointer-events:none}#arcade.bad:before{animation:hurt .7s}
+  @keyframes hurt{20%{opacity:.75}}
+  #arcade.paused>:not(#arcMenu){visibility:hidden}
+  #arcMenu{position:absolute;inset:0;display:grid;place-items:center;background:#0d252399;pointer-events:auto}
+  #arcMenu>div{width:min(340px,calc(100*var(--vw) - 40px));box-sizing:border-box;padding:20px;border-radius:22px;background:var(--panel);box-shadow:var(--panel-shadow);display:grid;gap:9px;animation:rise .2s}
+  #arcMenu strong{font-size:21px;font-weight:750;letter-spacing:-.02em}
+  #arcMenu button{min-height:48px;border-radius:13px;background:var(--raised);font-size:14px;font-weight:650}#arcMenu #arcResume{background:var(--lime);color:var(--deep);font-size:16px;font-weight:700}
+  #arcMenu :focus-visible{outline:3px solid #098c88;outline-offset:2px}
+  #arcHelp{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-bottom:6px;font-size:13px;color:var(--muted)}#arcHelp span{display:flex;align-items:center;gap:8px}
+  #arcade kbd{flex:none;min-width:16px;padding:2px 7px;border-radius:7px;background:#fff;border:1px solid var(--edge);border-bottom-width:2px;color:var(--text);font:650 12px/1.4 "Segoe UI",system-ui,sans-serif;text-align:center;white-space:nowrap}
+  #arcMap{position:absolute;right:18px;top:max(16px,env(safe-area-inset-top));width:190px;height:190px;border-radius:50%;border:4px solid var(--panel);box-shadow:var(--panel-shadow);background:#e8eee6}
+  #arcSay{position:absolute;left:50%;top:26%;transform:translateX(-50%);margin:0;padding:11px 18px;border-radius:14px;max-width:min(430px,calc(100*var(--vw) - 40px));box-sizing:border-box;text-align:center;
+    background:var(--deep);color:#fff;font-size:16px;font-weight:650;box-shadow:var(--panel-shadow);width:max-content;animation:rise .22s}
+  #arcSay[data-tone=good]{background:var(--lime);color:var(--deep)}#arcSay[data-tone=bad]{background:#b0341a}
+  #arcStick{position:absolute;left:22px;bottom:calc(20px + env(safe-area-inset-bottom));width:176px;height:92px;border-radius:26px;background:#fbfcf7d9;border:1px solid var(--edge);box-shadow:var(--panel-shadow);display:grid;place-items:center}
+  #arcStick:before,#arcStick:after{content:"";position:absolute;top:50%;width:11px;height:11px;margin-top:-6px;border:solid var(--muted);border-width:3px 0 0 3px}
+  #arcStick:before{left:17px;transform:rotate(-45deg)}#arcStick:after{right:17px;transform:rotate(135deg)}
+  #arcStick b{width:62px;height:62px;border-radius:50%;background:var(--text);box-shadow:0 2px 8px #0005;display:grid;place-items:center;color:var(--lime);font-size:14px;font-weight:700;pointer-events:none}
+  #arcade[data-kind=fly] #arcStick{width:148px;height:148px;border-radius:50%}
+  #arcade[data-kind=lever] #arcStick{width:84px;height:270px;border-radius:24px;place-items:start center;background:linear-gradient(#cfe9c9 0 38%,#eef0e6 38% 50%,#f4c9bb 50%);opacity:.96}
+  #arcade[data-kind=lever] #arcStick:before,#arcade[data-kind=lever] #arcStick:after{all:unset;position:absolute;left:0;width:100%;text-align:center;font-size:12px;font-weight:700;color:var(--text);opacity:.75}
+  #arcade[data-kind=lever] #arcStick:before{content:"GAS";top:-23px;color:#fff;opacity:1;text-shadow:0 1px 4px #000c}#arcade[data-kind=lever] #arcStick:after{content:"REM";bottom:-21px;color:#fff;opacity:1;text-shadow:0 1px 4px #000c}
+  #arcade[data-kind=lever] #arcStick{bottom:calc(44px + env(safe-area-inset-bottom))!important}#arcade[data-kind=lever] #arcSpeed{left:122px;bottom:calc(44px + env(safe-area-inset-bottom))}
+  body[data-ride=arcade] #cabDash{display:none}
+  #arcade[data-kind=lever] #arcStick b{position:absolute;width:70px;height:40px;border-radius:13px;left:7px;margin-top:-20px;transition:top .08s}
+  #arcPads{position:absolute;right:22px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px}
+  #arcPads button{min-width:84px;height:84px;padding:0 12px;border-radius:26px;background:#fbfcf7e6;border:1px solid var(--edge);box-shadow:var(--panel-shadow);font-size:13px;font-weight:700;flex-direction:column;gap:4px}#arcPads svg{width:24px;height:24px;stroke-width:2.2}
+  #arcPads button:active{background:var(--text);color:var(--lime)}
+  #arcPads [data-pad=up],#arcPads [data-pad=action]{height:108px;min-width:92px;background:var(--lime);color:var(--deep)}
+  #arcade[data-kind=fly] #arcPads{display:grid;grid-template-columns:auto auto}#arcade[data-kind=fly] #arcPads button{height:66px}
+  #arcade[data-kind=fly] #arcPads [data-pad=action]{grid-area:1/2/3/3;height:144px}
+  #arcKeys{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:13px;background:#0d2523d9;color:#fff;font-size:13px;white-space:nowrap;display:flex;gap:15px;animation:rise .3s}#arcKeys span{display:flex;align-items:center;gap:7px}
+  @media(pointer:fine){#arcade:not([data-kind=lever]) :is(#arcStick,#arcPads){display:none}}
+  @media(pointer:coarse){#arcKeys,#arcHelp{display:none}}
+  @media(max-width:680px){#arcGoal{left:12px;padding:11px 12px}#arcMap{width:112px;height:112px;right:12px;top:auto;bottom:calc(150px + env(safe-area-inset-bottom))}#arcSay{top:31%}#arcArrow{width:42px;height:42px}
+    #arcStick{left:14px;width:158px}#arcPads{right:14px;gap:8px}#arcPads button{min-width:74px}#arcade[data-kind=lever] #arcMap{bottom:calc(150px + env(safe-area-inset-bottom))}#arcade[data-kind=fly] #arcMap{bottom:calc(176px + env(safe-area-inset-bottom))}}
+  @media(pointer:coarse){#arcade[data-kind=steer] #arcSpeed{left:210px}}
+  @media(max-width:680px){#arcade[data-kind=lever] #arcDock{bottom:auto;top:calc(31% + 60px)}#arcade[data-kind=lever] #arcSpeed{left:112px;bottom:calc(150px + env(safe-area-inset-bottom))}#arcStats b{font-size:14px}#arcStats span{padding:4px 8px 5px}#arcMeter{margin-top:9px}#arcStats{margin-top:9px;gap:5px}#arcade[data-kind=steer] #arcSpeed{left:14px;transform:none;bottom:calc(122px + env(safe-area-inset-bottom));min-width:84px;padding:7px 12px 8px}}
+  @media(prefers-reduced-motion:reduce){#arcade *,#gameBar *,#arcade:before{animation:none!important}}
+  @media(max-height:530px){#arcMap{width:124px;height:124px}#arcSay{top:42%}#arcade[data-kind=lever] #arcStick{height:210px}#arcGoal{width:min(340px,calc(56*var(--vw)))}#arcStick{left:max(18px,env(safe-area-inset-left))}#arcPads{right:max(18px,env(safe-area-inset-right))}}
   :is(#gameBar,#explorePanel,#regionMenu,#cgkPanel) :focus-visible{outline:3px solid #098c88;outline-offset:2px}
   #dialog{box-sizing:border-box;width:min(370px,calc(100*var(--vw) - 32px));margin:auto;padding:22px;border:1px solid var(--edge);border-radius:22px;
     background:var(--panel);color:var(--text);box-shadow:0 14px 50px #0009;font:500 14px/1.5 "Segoe UI",system-ui,sans-serif}
@@ -748,10 +886,19 @@
     <button data-view="car" data-icon="car">Ikuti mobil</button><button data-view="moto" data-icon="moto">Ikuti motor</button>
     <button data-view="cab" data-icon="train">Kabin kereta</button><button data-view="tour" data-icon="tour">Tur landmark</button>
   </div>
-  <h3>Bermain dan membuat</h3>
-  <div id="games" role="group" aria-label="Bermain dan membuat">
-    <button id="playHunt" data-icon="hunt"><span>Berburu ikon<small>Pecahkan teka-teki, raih stempel</small></span></button>
-    <button id="playQuiz" data-icon="quiz"><span>Tebak tempat<small>Delapan lokasi, tanpa label</small></span></button>
+  <h3>Bermain</h3>
+  <div id="games" class="cards" role="group" aria-label="Bermain">
+    <button id="playHarian" data-icon="harian" style="--hue:#b57600"><span>Tantangan Harian<small>Satu misteri tiap hari</small></span></button>
+    <button id="playOjol" data-icon="moto" style="--hue:#0f8a40"><span>Ojol Ngebut<small>Antar sebelum telat</small></span></button>
+    <button id="playMasinis" data-icon="train" style="--hue:#c5361f"><span>Masinis KRL<small>Berhenti pas di peron</small></span></button>
+    <button id="playAngkot" data-icon="angkot" style="--hue:#2379b5"><span>Sopir Angkot<small>Cari penumpang, kejar setoran</small></span></button>
+    <button id="playHeli" data-icon="heli" style="--hue:#d0600f"><span>Heli Pemadam<small>Padamkan kebakaran kota</small></span></button>
+    <button id="playRute" data-icon="rute" style="--hue:#6a4fb3"><span>Susun Rute<small>A ke B, sedikit pindah</small></span></button>
+    <button id="playHunt" data-icon="hunt" style="--hue:#1a6a58"><span>Berburu Ikon<small>Teka-teki dan stempel</small></span></button>
+    <button id="playQuiz" data-icon="quiz" style="--hue:#b53a73"><span>Tebak Tempat<small>Delapan lokasi tanpa label</small></span></button>
+  </div>
+  <h3>Membuat</h3>
+  <div class="games" role="group" aria-label="Membuat">
     <button id="playTour" data-icon="film"><span>Tur sendiri<small>Tandai lokasi, putar, jadikan video</small></span></button>
     <button id="playBuild" data-icon="build"><span>Taruh benda<small>Pohon, gerobak, balon, papan nama</small></span></button>
   </div>
@@ -768,6 +915,7 @@
   <div id="placeActions"><button id="placeGo" data-icon="go">Lihat dekat</button><button id="placeSave" data-icon="save">Simpan</button><button id="placeShare" data-icon="share">Bagikan</button></div>
 </section>
 <div id="bubble" hidden></div>
+<div id="cover" hidden></div>
 <section id="gameBar" hidden aria-label="Permainan dan tur">
   <strong id="gameTitle"></strong><button id="gameClose" data-icon="close" title="Tutup panel"></button>
   <p id="gameText" role="status"></p><div id="gameExtra" hidden></div><div id="gameButtons"></div>
@@ -782,6 +930,18 @@
   </div>
   <span id="photoHint">Ketuk objek untuk mengatur fokus</span>
   <div id="photoActions"><button id="photoDone">Selesai</button><button id="photoShare" hidden>Bagikan</button><button id="photoSave">Simpan foto</button></div>
+</section>
+<section id="arcade" hidden aria-label="Permainan">
+  <div id="arcGoal"><span id="arcArrow" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 20.5 21 12 16.5 3.5 21z"/></svg></span>
+    <div id="arcHead"><strong id="arcTitle"></strong><span id="arcNote"></span></div><button id="arcStop" title="Jeda"></button>
+    <div id="arcMeter" hidden><b></b></div><div id="arcStats"></div></div>
+  <canvas id="arcMap" width="380" height="380" aria-hidden="true"></canvas>
+  <p id="arcSay" role="status" hidden></p><b id="arcCount" hidden></b>
+  <div id="arcDock" hidden aria-hidden="true"><i></i><b></b></div>
+  <div id="arcSpeed" hidden><b>0</b><small>km/jam</small><span></span></div>
+  <div id="arcStick" aria-hidden="true"><b></b></div><div id="arcPads"></div><p id="arcKeys"></p>
+  <div id="arcMenu" role="dialog" aria-label="Jeda" hidden><div><strong>Jeda</strong><div id="arcHelp"></div>
+    <button id="arcResume">Lanjut</button><button id="arcAgain">Ulangi dari awal</button><button id="arcQuit">Selesai dan lihat hasil</button></div></div>
 </section>
 <div id="ride" hidden><span id="rideName"></span><button id="stopRide">Keluar</button></div>
 <div id="pilot" hidden>
@@ -988,7 +1148,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=1cd9b8f146');
+    const app = await import('./app.js?v=3f55c00b54');
     await app.ready;
     document.body.removeAttribute('data-start');
     for (const control of controls) control.inert = false;

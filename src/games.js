@@ -50,7 +50,7 @@ export function raised([x,z,height,bearing,pitch,y=0],aspect){
   return [x+Math.sin(b)*d,z+Math.cos(b)*d,height,bearing,pitch,y];
 }
 
-export function createGames({icons,places,move,vista,target,props,sound,onMode,tour}){
+export function createGames({icons,places,move,vista,target,props,sound,onMode,tour,arcade}){
   const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
   if(!Array.isArray(found.value))found.set([]);
   const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
@@ -64,14 +64,17 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   function paint(title,body,actions,middle=[]){
     $('gameTitle').textContent=title;
     text.textContent=body;
-    extra.replaceChildren(...middle);
+    extra.replaceChildren(...middle);extra.scrollTop=0;
     extra.hidden=!middle.length;
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
+  const starts={ojol:'playOjol',masinis:'playMasinis',angkot:'playAngkot',heli:'playHeli',rute:'playRute',harian:'playHarian'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
+    if(starts[mode]&&next!==mode)arcade.close();
     mode=next;
+    document.body.toggleAttribute('data-arcade',!!starts[mode]);
     if(mode)document.body.dataset.game=mode;
     else delete document.body.dataset.game;
     bar.hidden=!mode;
@@ -126,6 +129,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   }
   // Any icon counts, even when another clue is showing.
   function spot(p){
+    if(starts[mode])return arcade.tap(p);
     if(mode!=='hunt')return false;
     const hit=icons.filter(i=>!done(i.id)&&Math.hypot(i.x-p.x,i.z-p.z)<i.reach)
       .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
@@ -220,6 +224,19 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   $('playQuiz').onclick=()=>{set('quiz');quiz();};
   $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
   $('playBuild').onclick=()=>{set('build');build();};
+  for(const [id,name] of Object.entries(starts))$(name).onclick=()=>{set(id);arcade.open(id,{paint,button,close:()=>set('')});};
+  // Records on the cards, read again whenever the menu opens.
+  function badges(){
+    const rows=Object.entries(starts).map(([id,name])=>[name,arcade.badge(id)]);
+    rows.push(['playHunt',found.value.length?found.value.length+' dari '+icons.length+' stempel':''],['playQuiz',best.value?'Rekor '+best.value+' dari '+rounds:'']);
+    for(const [name,text] of rows){
+      const card=$(name);
+      let el=card.querySelector('em');
+      if(!el){el=document.createElement('em');card.append(el);}
+      el.textContent=text;el.hidden=!text;
+    }
+  }
+  $('explore').addEventListener('click',badges);
   addEventListener('keydown',e=>{
     if(e.key!=='Escape'||!mode||e.defaultPrevented||document.body.dataset.ride||'photo' in document.body.dataset)return;
     // The same key press would close the question again.

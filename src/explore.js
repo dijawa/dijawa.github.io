@@ -85,6 +85,14 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     $('ride').hidden=false;
     $('stopRide').textContent=next.stop;
   }
+  // A game moves the camera itself. step() returns the pose, or nothing at the end.
+  function arcade(next){
+    exit();
+    transit.track(null);cancel();open(false);
+    reel=next;mode='arcade';
+    document.body.dataset.ride=mode;
+    controls.enabled=false;
+  }
   $('stopRide').onclick=()=>exit();
   function visit(){
     const [name,...values]=tour[index];
@@ -128,10 +136,12 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
   for(const button of $('modesCamera').children)button.onclick=()=>start(button);
   addEventListener('keydown',e=>{
     if(e.code==='Escape'){
+      // A game pauses first. Leaving is a choice in its own menu.
+      if(mode==='arcade'&&reel.escape){e.preventDefault();reel.escape();return;}
       // Leave the panel behind a tour open.
-      if(mode==='film')e.preventDefault();
+      if(mode==='film'||mode==='arcade')e.preventDefault();
       exit();open(false);return;}
-    if(!mode||e.ctrlKey||e.metaKey||e.altKey||!/^Key[WASDQE]$/.test(e.code))return;
+    if(!mode||mode==='arcade'||e.ctrlKey||e.metaKey||e.altKey||!/^Key[WASDQE]$/.test(e.code))return;
     keys.add(e.code);e.preventDefault();
   });
   addEventListener('keyup',e=>keys.delete(e.code));
@@ -165,7 +175,12 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
       else if(elapsed>1.65)camera.position.sub(controls.target).applyAxisAngle(camera.up,dt*.14).add(controls.target);
       return;
     }
-    if(mode==='cab'){
+    let far=0;
+    if(mode==='arcade'){
+      const pose=reel.step(dt,lens);
+      if(!pose)return exit();
+      eye.copy(pose.eye);forward.copy(pose.forward);far=pose.far;
+    }else if(mode==='cab'){
       if(!transit.running.includes(run))return exit('Perjalanan kereta selesai.');
       const p=cabPosition(run,scale());
       if(p.y<3)return exit('Kereta memasuki jalur bawah tanah.');
@@ -199,7 +214,8 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     }
     lens.position.copy(eye);
     lens.lookAt(delta.copy(eye).add(forward));
-    lens.far=mode==='drone'?Math.max(1100,eye.y*3):740;
+    if(!far)lens.fov=70;
+    lens.far=far||(mode==='drone'?Math.max(1100,eye.y*3):740);
     lens.aspect=camera.aspect;lens.updateProjectionMatrix();
     delta.set(eye.x,0,eye.z).sub(controls.target);
     camera.position.add(delta);controls.target.add(delta);
@@ -209,5 +225,5 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     items.push({name:name.slice(0,60),pos:pos.toArray(),tgt:tgt.toArray()});
     save();
   }
-  return {update,exit,add,film,close:()=>open(false),get mode(){return mode;}};
+  return {update,exit,add,film,arcade,close:()=>open(false),get mode(){return mode;}};
 }
