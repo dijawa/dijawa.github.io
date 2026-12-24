@@ -21,7 +21,7 @@ test('an edited link cannot bring in anything else',()=>{
   assert.equal(decodeChallenge('#main=__proto__'),null);
   assert.equal(decodeChallenge('#lihat=1,2,3'),null);
   assert.deepEqual(decodeChallenge('#main=heli&skor=-5&undi=zzzzzzz&pilih=<b>&dari=1e9,2'),{id:'heli'});
-  assert.deepEqual(decodeChallenge('#main=heli&skor=1e5&dari=99999,99999'),{id:'heli'});
+  assert.deepEqual(decodeChallenge('#main=heli&skor=1e5&dari=149999,99999'),{id:'heli'});
 });
 
 test('the same seed gives the same round',()=>{

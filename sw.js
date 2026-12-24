@@ -1,7 +1,7 @@
 // Offline support. The network always comes first, so a new release shows at
 // once; the copies here are used when it is gone or slower than five seconds.
 // tools/version-app.mjs fills in the two versions on every build.
-const VERSION='8d79c4f663',DATA='2a69fc944d',APP='./app.js?v=1227a8b297';
+const VERSION='abd4c6db6d',DATA='37a0c17c88',APP='./app.js?v=37457e71c7';
 const SHELL='dijawa-shell-'+VERSION,FILES='dijawa-files-'+DATA,TILES='dijawa-tiles-'+DATA;
 const PATIENCE=5000,MOST_TILES=600;
 // After one slow answer the copies come first for a while, not five seconds later each.

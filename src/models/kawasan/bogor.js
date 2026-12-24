@@ -40,23 +40,23 @@ const dome=new THREE.SphereGeometry(.5,24,8,0,2*pi,0,pi/2),onion=new THREE.Lathe
 const cone=new THREE.ConeGeometry(.5,1,16),spire=new THREE.ConeGeometry(Math.SQRT1_2,1,4).rotateY(pi/4),ball=new THREE.SphereGeometry(.5,10,7),hat=new THREE.ConeGeometry(.5,1,8).rotateY(pi/8),taper=new THREE.CylinderGeometry(.28,.5,1,8).rotateY(pi/8),mound=new THREE.CylinderGeometry(.46,.5,1,40),blob=new THREE.IcosahedronGeometry(.5,1);
 // Openings one unit wide and high, standing on the origin.
 const opening=points=>new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{depth:1,bevelEnabled:false});
-const round=opening([[-.5,0],[.5,0],[.5,.66],...[1,2,3,4,5,6,7].map(i=>[.5*Math.cos(i*pi/8),.66+.34*Math.sin(i*pi/8)]),[-.5,.66]]);
+export const round=opening([[-.5,0],[.5,0],[.5,.66],...[1,2,3,4,5,6,7].map(i=>[.5*Math.cos(i*pi/8),.66+.34*Math.sin(i*pi/8)]),[-.5,.66]]);
 const lancet=opening([[-.5,0],[.5,0],[.5,.55],[.36,.8],[0,1],[-.36,.8],[-.5,.55]]);
 const white=0xf6f4ee,tile=0xa8472f,brown=0x74483a,slate=0x59616a,pane=0x3d5663,dark=0x2f3a42;
-const circle=(x,z,w,d,n=32)=>vec(Array.from({length:n},(_,i)=>[x+w/2*Math.cos(i/n*2*pi),z+d/2*Math.sin(i/n*2*pi)]));
+export const circle=(x,z,w,d,n=32)=>vec(Array.from({length:n},(_,i)=>[x+w/2*Math.cos(i/n*2*pi),z+d/2*Math.sin(i/n*2*pi)]));
 // Place a part by its scene position and turn, as measured on the imagery.
-function spot(p,x,z,turn=p.angle){const [u,v]=local(p,x,z);return {x:u,z:v,yaw:turn-p.angle};}
-const slab=(s,w,d)=>[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]].map(([u,v])=>new THREE.Vector2(...at(s,u,v)));
+export function spot(p,x,z,turn=p.angle){const [u,v]=local(p,x,z);return {x:u,z:v,yaw:turn-p.angle};}
+export const slab=(s,w,d)=>[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]].map(([u,v])=>new THREE.Vector2(...at(s,u,v)));
 
 // A flat face that looks along `out`, whichever way its corners run.
-function facet(k,color,points,out=[0,1,0]){
+export function facet(k,color,points,out=[0,1,0]){
   const [a,b,c]=points,m=k.m,n=m.next;
   const u=b.map((v,i)=>v-a[i]),v=c.map((q,i)=>q-a[i]),dot=(u[1]*v[2]-u[2]*v[1])*out[0]+(u[2]*v[0]-u[0]*v[2])*out[1]+(u[0]*v[1]-u[1]*v[0])*out[2];
   m.c.setHex(color);for(const p of points)m.vertex(...p);
   for(let i=2;i<points.length;i++)dot>0?m.indices.push(n,n+i-1,n+i):m.indices.push(n,n+i,n+i-1);
 }
 // Hipped roof with a ridge along the longer side. `cut` below one leaves a flat top.
-function hipped(k,x,z,w,d,y,rise,color,{yaw=0,over=1,cut=1,eave=white}={}){
+export function hipped(k,x,z,w,d,y,rise,color,{yaw=0,over=1,cut=1,eave=white}={}){
   const a=w/2+over,b=d/2+over,r=Math.min(a,b)*cut,c=a-r,e=b-r,p=(u,v,h)=>{const [s,t]=at({x,z,yaw},u,v);return [s,h,t];};
   for(const s of [-1,1]){
     facet(k,color,[p(-a,s*b,y),p(a,s*b,y),p(c,s*e,y+rise),p(-c,s*e,y+rise)]);
@@ -66,7 +66,7 @@ function hipped(k,x,z,w,d,y,rise,color,{yaw=0,over=1,cut=1,eave=white}={}){
   k.frame(x,z,yaw)(eave,0,y-.2,0,2*a-.1,.36,2*b-.1);
 }
 // Open pitched roof, ridge along local X, so the wall behind each end stays in view.
-function pitched(k,x,z,len,span,y,rise,color,yaw=0){
+export function pitched(k,x,z,len,span,y,rise,color,yaw=0){
   const p=(u,v,h)=>{const [s,t]=at({x,z,yaw},u,v);return [s,h,t];},a=len/2,b=span/2;
   for(const s of [-1,1]){
     const q=h=>[p(-a,s*b,y+h),p(a,s*b,y+h),p(a,0,y+rise+h),p(-a,0,y+rise+h)];
@@ -91,10 +91,10 @@ function swept(k,x,z,w,d,y,rise,color,{yaw=0,ridge=0xd9b24a,lift=1}={}){
     if(k.detail)for(const e of [-1,1]){k.beam(ridge,q(s,0,y+rise+lift),q(s,e*d*.22,y+rise*.45+lift*.8),.17);k.beam(ridge,q(s,e*d*.22,y+rise*.45+lift*.8),q(s*1.02,e*d*.53,y+lift*1.1),.17);}
   }
 }
-const wall=(x,z,yaw,len)=>({x,z,yaw,len});
+export const wall=(x,z,yaw,len)=>({x,z,yaw,len});
 // Dark glass by day, a warm room after dusk.
 const cube=new THREE.BoxGeometry(),turned=new THREE.Matrix4(),corner=new THREE.Vector3();
-function pour(k,geo,x,y,z,w,h,d,yaw){
+export function pour(k,geo,x,y,z,w,h,d,yaw){
   const m=k.m,n=m.next,q=geo.attributes.position;turned.makeRotationY(yaw).scale(corner.set(w,h,d)).setPosition(x,y,z);
   for(let i=0;i<q.count;i++){corner.fromBufferAttribute(q,i).applyMatrix4(turned);m.vertex(corner.x,corner.y,corner.z,.5,.5,2);}
   for(let i=0,j=geo.index?.array;i<(j?.length??q.count);i++)m.indices.push(n+(j?j[i]:i));
@@ -104,7 +104,7 @@ const glow=(k,f)=>(u,y,out,w,h,d)=>{const [x,z]=at(f,u,out);pour(k,cube,x,y,z,w,
 const glassy=c=>(c&255)>=(c>>16)&&(c>>8&255)<0xa0;
 const occupied=(x,y,z)=>{const h=Math.sin(x*12.9+y*37.7+z*78.2)*43758.5;return h-Math.floor(h)<.46;};
 // A row of openings on a wall; arches fall back to boxes from far away.
-function row(k,f,n,y,w,h,{color=pane,trim,step,geo,out=.1,u=0,depth=.16}={}){
+export function row(k,f,n,y,w,h,{color=pane,trim,step,geo,out=.1,u=0,depth=.16}={}){
   const g=k.frame(f.x,f.z,f.yaw),gap=step??f.len/n;
   for(let i=0;i<n;i++){
     const a=u+(i-(n-1)/2)*gap,on=glassy(color)&&occupied(...at(f,a,y),y);
@@ -118,7 +118,7 @@ function row(k,f,n,y,w,h,{color=pane,trim,step,geo,out=.1,u=0,depth=.16}={}){
     }
   }
 }
-function columns(k,f,n,step,y,h,r,{color=white,out=0,u=0}={}){
+export function columns(k,f,n,step,y,h,r,{color=white,out=0,u=0}={}){
   for(let i=0;i<n;i++){
     const [x,z]=at(f,u+(i-(n-1)/2)*step,out);
     k.shape(post,color,x,y+h/2,z,2*r,h,2*r);
@@ -126,13 +126,13 @@ function columns(k,f,n,step,y,h,r,{color=white,out=0,u=0}={}){
   }
 }
 // Triangular gable front over a portico.
-function pediment(k,f,y,w,rise,depth,out,{color=white,roof,field}={}){
+export function pediment(k,f,y,w,rise,depth,out,{color=white,roof,field}={}){
   const c=at(f,0,out-depth/2);
   k.shape(gable,color,c[0],y,c[1],depth,rise,w,f.yaw+pi/2);
   if(roof){const b=at(f,0,out-depth/2-.3);pitched(k,b[0],b[1],depth+.6,w+1.2,y+.05,rise+.15,roof,f.yaw+pi/2);}
   if(field&&k.detail){const g=at(f,0,out+.02);k.shape(gable,field,g[0],y+.5,g[1],.2,rise*.72,w*.74,f.yaw+pi/2);}
 }
-function steps(k,f,w,n,y,out,run=.7){const g=k.frame(f.x,f.z,f.yaw);for(let i=0;i<n;i++)g(0xcfcabd,0,y*(i+.5)/n,out+(n-i)*run/2,w+(n-i)*.3,y/n+.02,(n-i)*run);}
+export function steps(k,f,w,n,y,out,run=.7){const g=k.frame(f.x,f.z,f.yaw);for(let i=0;i<n;i++)g(0xcfcabd,0,y*(i+.5)/n,out+(n-i)*run/2,w+(n-i)*.3,y/n+.02,(n-i)*run);}
 function crest(k,f,y,out,s=1){const g=k.frame(f.x,f.z,f.yaw);g(0xd6a63a,0,y,out,.7*s,1*s,.2);for(const e of [-1,1]){g(0xd6a63a,e*.75*s,y+.25*s,out,.9*s,.75*s,.16);g(0xd6a63a,e*.45*s,y-.4*s,out,.5*s,.4*s,.16);}}
 
 // Bogor Palace, drawn from regional-icons.js: x runs east, z south.

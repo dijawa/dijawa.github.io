@@ -143,8 +143,9 @@ def overview(index):
     # density, the second distinguishes transport from water around neutral 128.
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
-    width, height, cell = 3072, 2560, 40
-    x0, y0 = -68000, -70000
+    # Reaches Bandung. Phones allow textures of at most 4096 pixels.
+    width, height, cell = 3952, 3328, 48
+    x0, y0 = -68000, -127000
     density = np.zeros((height,width), dtype=np.uint16)
     roads = Image.new("L",(width,height))
     lines = Image.new("L",(width,height),128)

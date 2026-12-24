@@ -846,6 +846,57 @@ export function buildTrains() {
     return B.build();
   };
 
+  /* =====================================================================
+     12. WHOOSH (KCIC400AF): silver body, red belt that climbs over the long
+     pointed nose, dark ribbon of windows. 25 m cars, 208 m in all.
+     ===================================================================== */
+  const HSR_SLV = [0.84, 0.86, 0.88], HSR_RED = [0.80, 0.07, 0.10], HSR_GRY = [0.42, 0.44, 0.48];
+  const SEC_HSR = makeSection(1.55, [0.62, 0.92, 1.30, 1.62, 1.78, 1.92, 2.66, 2.80, 2.94, 3.06], 3.06, 3.62);
+  const buildHsrCar = (cab, tail, panto) => {
+    const B = MK();
+    const front = cab ? 4.6 : 12.45;
+    const segs = [[-12.45, -11.2, 'p'], [-11.2, -10.1, 'd'], [-10.1, -9.2, 'p']];
+    for (let x = -9.2; x < (cab ? 2.6 : 9.1); x += 1.98) segs.push([x, x + 1.68, 'w'], [x + 1.68, x + 1.98, 'm']);
+    const last = segs[segs.length - 1][1];
+    segs.push(...(cab ? [[last, 3.2, 'p'], [3.2, 4.3, 'd'], [4.3, front, 'p']] : [[last, 11.2, 'p'], [11.2, front, 'p']]).filter(s => s[1] > s[0]));
+    const paint = (seg, y) => {
+      if (y > 3.30) return [HSR_GRY, 0, 0];
+      if (y < 0.80) return [DKG, 0, 0];
+      if (seg === 'd' && y > 0.95 && y < 2.94) return y > 1.92 && y < 2.66 ? [GLS, 4, 2] : [HSR_RED, 0, 1];
+      if (y > 1.92 && y < 2.66 && seg !== 'p') return seg === 'w' ? [GLS, 4, 2] : [DK, 0, 1];
+      if (y > 1.30 && y < 1.78) return [HSR_RED, 0, 1];
+      return [HSR_SLV, 0, 1];
+    };
+    extrudeCar(B, SEC_HSR, segs, paint);
+    B.capLoop(SEC_HSR, -12.45, -1, () => [HSR_SLV, 0, 1]);
+    if (!cab) B.capLoop(SEC_HSR, front, 1, () => [HSR_SLV, 0, 1]);
+    else {
+      // Rings shrink towards a low tip; the roof falls faster than the flanks.
+      const rings = [], N = 9;
+      for (let i = 0; i <= N; i++) {
+        const f = i / N, top = 1 - 0.66 * Math.pow(f, 1.7), side = 1 - 0.72 * Math.pow(f, 2.4);
+        rings.push(SEC_HSR.map(([z, y]) => [front + 8.2 * f, 0.56 + (y - 0.56) * top, z * side]));
+      }
+      for (let i = 0; i < N; i++) for (let k = 0; k < SEC_HSR.length; k++) {
+        const j = (k + 1) % SEC_HSR.length, a = rings[i][k], b = rings[i + 1][k], c = rings[i + 1][j], d = rings[i][j];
+        const y0 = (SEC_HSR[k][1] + SEC_HSR[j][1]) / 2, z = Math.abs(SEC_HSR[k][0] + SEC_HSR[j][0]) / 2;
+        const f = (i + .5) / N, glass = i >= 2 && i <= 4 && y0 > 3.0 && z < 1.35;
+        const [col, li, mt] = glass ? [GLS, 0, 2] : y0 < 0.80 ? [DKG, 0, 0]
+          : y0 > 1.30 - f * .5 && y0 < 1.78 + f * 1.05 ? [HSR_RED, 0, 1] : f > .82 ? [HSR_RED, 0, 1] : [HSR_SLV, 0, 1];
+        B.quad(a, b, c, d, col, li, mt, [0.2, y0 - 1.7, (SEC_HSR[k][0] + SEC_HSR[j][0]) / 2]);
+      }
+      const tip = rings[N];
+      for (let k = 0; k < tip.length; k++) B.tri([front + 8.45, 0.95, 0], tip[k], tip[(k + 1) % tip.length], HSR_RED, 0, 1, [1, 0, 0]);
+      for (const s of [-1, 1]) B.box(0.9, 0.12, 0.10, front + 6.35, 1.42, s * 0.90, tail ? [0.95, 0.08, 0.06] : [1.0, 0.98, 0.92], tail ? 2 : 1, 2, -0.12);
+    }
+    // Skirts close the gap between the bogies.
+    for (const s of [-1, 1]) B.box(cab ? 8.4 : 11.6, 0.44, 0.08, cab ? -1.8 : 0, 0.46, s * 1.42, HSR_GRY);
+    B.box(cab ? 9 : 16, 0.16, 1.7, cab ? -4 : 0, 3.66, 0, HSR_GRY);
+    addBogies(B, cab ? [-8.7, 4.4] : [-8.7, 8.7]);
+    if (panto) addPantograph(B, 6.2, 3.70, 5.36);
+    return B.build();
+  };
+
   const CAR_DIMS = {
     cc206:   { front: 8.82, rear: 8.82 },
     cc203:   { front: 8.45, rear: 7.80 },
@@ -858,6 +909,8 @@ export function buildTrains() {
     mrtMid:  { front: 9.95, rear: 9.95 },
     lrtCab:  { front: 9.82, rear: 8.92 },
     lrtMid:  { front: 8.92, rear: 8.92 },
+    hsrCab:  { front: 13.05, rear: 12.45 },
+    hsrMid:  { front: 12.45, rear: 12.45 },
     locoGap: 0.66,
     gangGap: 0.54,
   };
@@ -908,6 +961,11 @@ export function buildTrains() {
     lrtHead: buildLrtCar(true, false),
     lrtTail: buildLrtCar(true, true),
     lrtMid:  buildLrtCar(false, false),
+
+    hsrHead: buildHsrCar(true, false, false),
+    hsrTail: buildHsrCar(true, true, false),
+    hsrMid:  buildHsrCar(false, false, false),
+    hsrMidP: buildHsrCar(false, false, true),
   };
 
   return { G, CAR_DIMS };

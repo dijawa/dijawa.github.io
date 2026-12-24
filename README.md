@@ -8,7 +8,7 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi dan Kepulauan Seribu dalam diorama 3D. Klik nama kawasan di kiri atas, lalu pilih **Jabodetabek · Daratan** untuk melihat kawasan metropolitan atau **Jabodetabek & Kepulauan Seribu** untuk menyertakan pulau-pulau. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Jakarta, Bogor, Depok, Tangerang, Tangerang Selatan, Bekasi, Kepulauan Seribu dan Bandung Raya dalam diorama 3D. Klik nama kawasan di kiri atas, lalu pilih **Jabodetabek · Daratan** untuk melihat kawasan metropolitan atau **Jabodetabek & Kepulauan Seribu** untuk menyertakan pulau-pulau. **Jakarta sampai Bandung** menampilkan semuanya, tersambung lewat Karawang dan Purwakarta. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
@@ -213,6 +213,21 @@ Dua puluh dua landmark BSD (`src/models/bsd-landmarks.js`) dibentuk ulang dari f
 Tiga puluh dua landmark Alam Sutera dan Gading Serpong (`src/models/serpong-landmarks.js`) dibentuk ulang dengan cara yang sama, antara lain IKEA, Living World, Binus, JHL Solitaire, Bethsaida, Carstensz, Gereja Santo Laurensius, dan Christ Cathedral. Bentuk atap Mall @ Alam Sutera, Jakarta Premium Outlets, dan Summarecon Mall Serpong terutama mengikuti citra satelit.
 
 Enam kawasan lain dikerjakan dengan cara yang sama, satu berkas per kawasan di `src/models/kawasan`: Sudirman–Thamrin–SCBD (31 landmark, termasuk 78 rumah Cosmo Park di atap Thamrin City), Kota Tua dan Glodok (31), Kuningan dan Mega Kuningan (30), Kelapa Gading–Kemayoran–Ancol (20), Bekasi dan Cikarang (39), serta Bogor dan Sentul (23). Denahnya dari Overture Maps dan OpenStreetMap, bentuknya dari foto dan citra satelit. Sebagian besar tinggi gedung adalah perkiraan. Beberapa bagian tanpa foto yang layak ikut dikira-kira, antara lain fasad Mandarin Oriental, dinding aula Dufan, dan panel Keboen Raya. Tes `tools/kawasan.test.mjs` memeriksa denah, tumpang tindih, dan jumlah segitiganya; batasi ke satu kawasan dengan `AREA=bogor`.
+
+## Bandung dan Whoosh
+
+- Kelompok **Bandung** berisi 17 landmark di `src/models/kawasan/bandung.js`: Gedung Sate, Masjid Raya Al Jabbar, Masjid Raya Bandung dan alun-alunnya, Gedung Merdeka, Savoy Homann, Stasiun Bandung, Trans Studio Mall dan hotelnya, GBLA, kedua aula ITB, Monumen Perjuangan, Museum Geologi, Villa Isola, Bosscha, Pusdai, dan Jembatan Pasupati. Tapaknya dari OpenStreetMap, bentuknya dari foto dan citra satelit, dan sebagian besar tingginya perkiraan.
+- Kelompok **Kereta cepat Whoosh** berisi empat stasiun: Halim, Karawang, Padalarang, dan Tegalluar. Jalurnya mengikuti OpenStreetMap sepanjang 141 km.
+- Jadwal Whoosh adalah perkiraan: 62 perjalanan sehari dengan jarak 30 menit, disusun dari jam kereta pertama dan terakhir. Bukan jadwal resmi. Commuter Line Bandung Raya juga memakai waktu sintetis.
+- Tanah di peta ini datar. Bukit hanya ada di atas terowongan Whoosh (`src/hills.js`), ditambah Gunung Tangkuban Parahu. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit.
+
+Data mentahnya disimpan di `raw/bandung`. Urutan membangun ulang:
+
+```bash
+python3 tools/build_bandung.py
+python3 -u tools/build_clusters.py bandung
+python3 tools/build_whoosh.py
+```
 
 BSD City, Alam Sutera, Gading Serpong, dan kampung di antaranya memakai cara yang sama (`python3 tools/build_clusters.py serpong`). Tinggi bangunan yang tidak tercatat di peta diperkirakan dari jenisnya: rumah kampung satu lantai, rumah klaster dua lantai, ruko empat lantai.
 

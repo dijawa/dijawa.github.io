@@ -194,20 +194,22 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   const ctx = base.getContext('2d',{willReadFrequently:true}), out = map.getContext('2d');
   const areas=Object.entries(data.areas).sort(([a],[b])=>Number(a.startsWith('Kab.'))-Number(b.startsWith('Kab.')));
   let scale, cx, cz;
-  let islands = null, regional = false;
+  let islands = null, shown = null;
   function transform(c) {
     c.setTransform(scale, 0, 0, -scale, W / 2 - cx * scale, H / 2 - cz * scale);
   }
-  function place(north,suburban) {
-    islands = north;
-    regional = suburban;
-    scale = north ? H / 117000 : W / (regional ? 145000 : 45000);
-    cx = north ? -22300 : regional ? -7200 : -640;
-    cz = north ? -59400 : regional ? 19000 : 4900;
+  // Width in metres and centre (x, z) of each map.
+  const frames={islands:[117000,-22300,-59400],city:[45000,-640,4900],suburb:[145000,-7200,19000],
+    bandung:[136000,78000,63000],all:[214000,27000,45000]};
+  function place(name) {
+    shown=name;
+    islands=name==='islands';
+    const [wide,x,z]=frames[name];
+    scale=W/wide;cx=x;cz=z;
   }
-  // The building density at the size of this map. The full grid is 16 MB.
-  function density(suburban) {
-    place(false,suburban);
+  // The building density at the size of this map. The full grid is 19 MB.
+  function density(name) {
+    place(name);
     const [cols,rows,x0,n0,step]=data.grid,light=new Float32Array(W*H);
     for(let j=0;j<H;j++)for(let i=0;i<W;i++) {
       const col=Math.floor(((i-W/2)/scale+cx-x0)/step);
@@ -218,11 +220,12 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     }
     return light;
   }
-  const cityLight=density(false),wideLight=density(true);
+  const lights=Object.fromEntries(['city','suburb','bandung','all'].map(name=>[name,density(name)]));
   data.mask=null;
-  islands=null;
-  function redraw(north,suburban) {
-    place(north,suburban);
+  shown=null;
+  function redraw(name) {
+    place(name);
+    const north=islands;
     ctx.resetTransform();
     ctx.fillStyle = '#0a2430';
     ctx.fillRect(0,0,W,H);
@@ -242,7 +245,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       ctx.strokeStyle = '#9cc2af'; ctx.lineWidth = (north ? 7 : 2.4) / scale; ctx.stroke();
     }
     if(!north) {
-      const pixels=ctx.getImageData(0,0,W,H),lit=regional ? wideLight : cityLight;
+      const pixels=ctx.getImageData(0,0,W,H),lit=lights[name];
       for(let i=0;i<lit.length;i++)for(let c=0;c<3;c++)pixels.data[4*i+c]+=lit[i];
       ctx.putImageData(pixels,0,0);
     }
@@ -271,8 +274,9 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     last = key;
     const width = height * size.w / size.h, depth = height / Math.max(.1, Math.cos(polar));
     const north=z < -12000 && x<10000 && height<120000;
-    const suburban=!north && (height>40000 || Math.hypot(x+640,z-4900)>20000);
-    if (islands!==north || regional!==suburban) redraw(north,suburban);
+    const name=north?'islands':height>135000?'all':x>46000&&z>4000?'bandung':
+      height>40000||Math.hypot(x+640,z-4900)>20000?'suburb':'city';
+    if (shown!==name) redraw(name);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
     transform(out); out.translate(x,-z); out.rotate(angle);
     out.fillStyle = '#d6ef573b'; out.strokeStyle = '#e3ff67'; out.lineWidth = 3 / scale;
@@ -304,20 +308,21 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     const p = state.pointer && ray.ray.intersectPlane(plane, hit) || controls.target;
     $('coords').textContent = coordinates(p);
     const district=areas.find(([,polys])=>polys.some(poly=>data.inPoly(poly,x,-z)))?.[0];
-    const region=islands?'Kepulauan Seribu':height>40000?'Jabodetabek':
-      district || (regional?'Jabodetabek':'DKI Jakarta');
-    let name=region, best=1500;
+    const region=islands?'Kepulauan Seribu':shown==='all'?'Jabodetabek dan Bandung':
+      height>40000?(shown==='bandung'?'Bandung Raya':'Jabodetabek'):
+      district || {suburb:'Jabodetabek',city:'DKI Jakarta',bandung:'Bandung Raya'}[shown];
+    let place=region, best=1500;
     for(const site of state.events?.active??[]){
       const distance=Math.hypot(site.x-controls.target.x,site.z-controls.target.z);
-      if(distance<Math.min(best,55)){name=site.location;best=distance;}
+      if(distance<Math.min(best,55)){place=site.location;best=distance;}
     }
     for (const [label, point] of labels) {
       const d = Math.hypot(point.x - x, point.z - z);
-      if (d < best) { best = d; name = label; }
+      if (d < best) { best = d; place = label; }
     }
     $('area').textContent = height > 5200 ? region :
       Math.hypot(x+561,z+1002) < 240 ? 'Gambir  ›  Medan Merdeka' :
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
-      name === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : name;
+      place === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : place;
   };
 }

@@ -1,5 +1,6 @@
 ﻿import { groupJumps } from './menu-groups.js';
 import * as THREE from 'three';
+import { stationSites } from './kawasan/bandung.js';
 import { venueBuilding } from './venues.js';
 import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
@@ -199,6 +200,12 @@ export function siteCatalog(network){
     jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);
   jumps.get('bintaroPlaza').name='Bintaro Plaza · Plaza Bintaro Jaya';
   add('depoDepok','Depo KRL Depok',-2558,25970,-1.94,182,36,14,depot,'transit');
+  // Their halls and platforms are in kawasan/bandung.js.
+  for(const id of ['whoosh:halim','whoosh:karawang','whoosh:padalarang','whoosh:tegalluar','bdg:bandung']){
+    const stop=network.stops[id],site=sites.find(s=>s.id===stationSites[id]);
+    if(stop)stop.customStation=true;
+    if(stop&&site)site.stop=stop;
+  }
   for(const [name,[id,,length,style,side,opt]] of Object.entries(stations)){
     const mode=style==='lrt'?'lrt':'krl';
     const stop=Object.values(network.stops).find(s=>s.name===name && s.routes.some(r=>r.mode===mode));
