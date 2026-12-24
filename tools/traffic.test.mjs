@@ -8,7 +8,7 @@ import { streetLanes, distances, steer } from '../src/lanes.js';
 import { TrafficSpace, overlaps, footprint } from '../src/traffic-space.js';
 import { junctions } from '../src/junctions.js';
 import { decodeJakpus } from '../src/jakpus.js';
-import { deckIndex } from '../src/flyovers.js';
+import { decodeFlyovers, deckIndex } from '../src/flyovers.js';
 import { Viewport } from '../src/viewport.js';
 import { roadModel } from '../src/models/fleet.js';
 import { carriageMotion } from '../src/models/carriages.js';
@@ -70,7 +70,7 @@ test('close-up junctions queue only at entrances and turn toward legal exits',()
 test('DPR interchange uses mapped directions and distinct vehicle footprints while moving and paused',()=>{
   const read=name=>gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url)));
   const {roads}=decodeJakpus(read('jakpus'));
-  const flow=JSON.parse(read('traffic')).core, decks=JSON.parse(read('flyovers'));
+  const flow=JSON.parse(read('traffic')).core, decks=decodeFlyovers(JSON.parse(read('flyovers')));
   assert.equal(flow.length,roads.length);
   for(const i of [2,6,41,44,49,50,53,223,224])assert.equal(flow[i],'+');
   for(const i of [43,45,46,48,51,52,54])assert.equal(flow[i],'>');

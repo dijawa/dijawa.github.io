@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 import shapely as sh
 from mapbox_vector_tile.decoder import TileData
-from squeeze import pack
+from squeeze import pack_flyovers
 
 data = gzip.decompress(Path("data/dki.bin.gz").read_bytes())
 meta = json.loads(data[4:4 + struct.unpack_from("<I", data)[0]])
@@ -120,6 +120,5 @@ for points, radius, lanes, two_way in strips:
         sections.append([round(v,2) for v in (*p, heights[p], (a[0]+b[0])*m, (a[1]+b[1])*m)])
     paths.append(dict(sections=sections, lanes=lanes, twoWay=two_way, regional=True))
 
-payload = json.dumps(paths, separators=(',', ':')).encode()
-Path("data/flyovers.bin.gz").write_bytes(pack(payload))
+Path("data/flyovers.bin.gz").write_bytes(pack_flyovers(paths))
 print(len(ways), "road fragments,", len(strips), "regional paths,", len(paths), "total")

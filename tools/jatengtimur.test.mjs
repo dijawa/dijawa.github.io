@@ -12,7 +12,7 @@ function unpack(path){
   const bytes=gunzipSync(readFileSync(file(path+'.bin.gz')));
   return JSON.parse(bytes.toString('utf8',4,4+bytes.readUInt32LE()));
 }
-const names=['semarang','jogjasolo','muria','madiun','surabaya'];
+const names=['semarang','jogjasolo','muria','madiun','surabaya','malang'];
 const maps=Object.fromEntries(['jatengbarat',...names].map(n=>[n,unpack('data/metro-'+n)]));
 const {routes,stops}=prepareNetwork(JSON.parse(gunzipSync(readFileSync(file('data/transit.bin.gz')))));
 const get=id=>routes.find(r=>r.id==='kai:'+id);
@@ -20,13 +20,14 @@ const tilesNear=(name,x,n,reach)=>maps[name].tiles.filter(({bounds:[w,s,e,t]})=>
 const roadsNear=(name,x,n,reach)=>tilesNear(name,x,n,reach).flatMap(({id})=>unpack(`assets/metro-${name}/metro-${id}`).roads);
 const close=(line,x,n,reach)=>line.some((v,i)=>i%2===0&&Math.hypot(v-x,line[i+1]-n)<=reach);
 
-test('Central Java, DIY and East Java through Surabaya hold their districts, cities and mountains',()=>{
+test('Central Java, DIY and East Java through Malang hold their districts, cities and mountains',()=>{
   for(const [name,districts,buildings,peaks] of [
     ['semarang',12,2600000,['sindoro','sumbing','ungaran','telomoyo','prau']],
     ['jogjasolo',12,3100000,['merapi']],
     ['muria',7,1690000,['muria','lasem']],
-    ['madiun',9,1900000,['lawu']],
-    ['surabaya',10,2700000,[]]
+    ['madiun',9,1900000,['lawu','wilisLiman']],
+    ['surabaya',10,2700000,[]],
+    ['malang',9,2100000,['kelud','arjunoWelirang','kawiButak','penanggungan']]
   ]){
     const area=regions.find(r=>r.id===name),map=maps[name];
     assert.deepEqual(Object.keys(map.areas).sort(),Object.values(area.districts).sort());
@@ -70,7 +71,8 @@ test('neighbouring regions share the vertices of their border',()=>{
   const all=Object.fromEntries(Object.entries(maps).map(([n,m])=>[n,edges(m)]));
   for(const [a,b,count] of [['jatengbarat','semarang',818],['semarang','jogjasolo',802],['semarang','muria',318],
     ['jogjasolo','muria',609],['jogjasolo','madiun',736],['muria','madiun',251],
-    ['muria','surabaya',523],['madiun','surabaya',394]])
+    ['muria','surabaya',523],['madiun','surabaya',394],
+    ['madiun','malang',440],['surabaya','malang',300]])
     assert.ok([...all[a]].filter(e=>all[b].has(e)).length>=count,a+' '+b);
 });
 
@@ -87,10 +89,27 @@ test('toll roads, national roads and railways connect across the seams',()=>{
     assert.ok(roadsNear(name,x,n,15).some(([type,line])=>type===code&&close(line,x,n,12)),`${name} ${code} ${x}`);
 });
 
-test('rail and toll roads connect from Sragen through Kertosono and across Surabaya',()=>{
+test('Sempu remains an island off Sendang Biru',()=>{
+  const [island,mainland]=maps.malang.land.toSorted((a,b)=>a.length-b.length);
+  assert.equal(maps.malang.land.length,2);
+  assert.ok(island.length>500);
+  const [,lon,lat]=regions.find(r=>r.id==='malang').places.sempu;
+  const [x,n]=ll(lon,lat);
+  const inside=ring=>{
+    let odd=false;
+    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+      const u=ring[i+1],v=ring[j+1];
+      if((u>n)!==(v>n)&&x<ring[i]+(ring[j]-ring[i])*(n-u)/(v-u))odd=!odd;
+    }
+    return odd;
+  };
+  assert.ok(inside(island)&&!inside(mainland));
+});
+
+test('rail and toll roads connect from Sragen through Kertosono to Surabaya, Malang and Pasuruan',()=>{
   const links=new Map([[0,new Map()],[7,new Map()]]);
-  for(const name of ['madiun','surabaya'])for(const t of maps[name].tiles){
-    if(t.bounds[3]<-165000)continue;
+  for(const name of ['madiun','surabaya','malang'])for(const t of maps[name].tiles){
+    if(t.bounds[3]<-221000)continue;
     const {roads}=unpack('assets/metro-'+name+'/metro-'+t.id);
     for(const [i,[code,line]] of roads.entries()){
       const graph=links.get(code);
@@ -117,10 +136,39 @@ test('rail and toll roads connect from Sragen through Kertosono and across Surab
       }
     }
     assert.ok([...seen].some(p=>p.x>=end),'track or road ends early '+code);
-    // Jombang, Surabaya, Gresik, Manyar, Krian, Juanda and Gempol.
-    if(code===0)for(const [x,n] of [[598056,-145485],[648863,-123176],[640497,-111465],
-      [638437,-104663],[632870,-132009],[655969,-128471],[650617,-155728]])
+    const toll=[[598056,-145485],[648863,-123176],[640497,-111465],
+      [638437,-104663],[632870,-132009],[655969,-128471],[650617,-155728],
+      [649033,-164038],[646002,-198307],[672258,-165469],[688401,-173159]];
+    // Kediri, Blitar, Malang, Bangil and the eastern edge beyond Pasuruan.
+    const rail=[[573117,-182192],[589941,-212325],[642150,-198521],[658356,-157069],[691124,-169972]];
+    for(const [x,n] of code===0?toll:rail)
       assert.ok([...seen].some(p=>Math.hypot(x-p.x,n-p.n)<120),x+','+n);
+  }
+});
+
+test('Dhoho and Penataran close the Surabaya loop in both directions at Kertosono',()=>{
+  const train=(line,no)=>get(line).runs.find(r=>r.id===no);
+  assert.equal(get('malang').runs.length,14);
+  assert.equal(get('jombang').runs.length,12);
+  for(const [a,b] of [[train('malang','453'),train('jombang','454')],
+    [train('jombang','435'),train('malang','436')]]){
+    assert.deepEqual([a.from,a.to,b.from,b.to],['Surabaya Kota','Kertosono','Kertosono','Surabaya Kota']);
+    assert.ok(!a.edge&&!b.edge&&a.end<b.start);
+    const calls=[...a.calls,...b.calls].map(c=>c.name);
+    const towns=['Bangil','Malang','Blitar','Kediri','Jombang'];
+    assert.deepEqual(calls.filter(c=>towns.includes(c)),a.id==='453'?towns:towns.reverse());
+    for(const run of [a,b]){
+      const at=t=>samplePath(run.path,tripPosition(run,t).distance,{});
+      const other=run===a?b:a;
+      const end=at(run.end),start=samplePath(other.path,tripPosition(other,other.start).distance,{});
+      assert.ok(Math.hypot(end.x-start.x,end.n-start.n)<16);
+    }
+  }
+  for(const [id,no,from,to] of [['gambir-selatan-kediri','49','Malang','Gambir'],
+    ['senen-selatan-kediri','150','Pasar Senen','Blitar']]){
+    const run=train(id,no);
+    assert.deepEqual([run.from,run.to],[from,to]);
+    assert.ok(!run.edge);
   }
 });
 
@@ -226,11 +274,11 @@ test('Anggrek 2 follows the northern line from Gambir to Pasarturi across Cepu',
   assert.ok(tripPosition(run,run.end).stopped);
 });
 
-test('Jenggala uses both routes to Mojokerto and Supas stops in Bangil',()=>{
+test('Jenggala uses both routes to Mojokerto and Supas continues beyond Bangil',()=>{
   const names=(id,no)=>get(id).runs.find(r=>r.id===no).calls.map(c=>c.name);
   assert.deepEqual(names('tarik','496').slice(0,4),['Mojokerto','Tarik','Tulangan','Sidoarjo']);
   assert.ok(names('krian','485').includes('Krian'));
-  assert.equal(names('supas','481').at(-1),'Bangil');
+  assert.deepEqual(names('supas','481').slice(-2),['Bangil','Pasuruan']);
   for(const [id,count] of [['tarik',7],['krian',4],['supas',8]])
     assert.equal(get(id).runs.length,count);
 });

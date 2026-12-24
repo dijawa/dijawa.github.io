@@ -82,6 +82,17 @@ def region(entry, before):
         land = own.difference(old)
     else:
         land = sh.union_all([own,old.intersection(own.buffer(3000))]).buffer(400).buffer(-400).difference(old)
+    if entry['id']=='malang':
+        # Preserve the narrow channel off Sendang Biru when closing district seams.
+        sempu = next(p for p in sh.get_parts(adm['Malang']) if p.contains(meters(sh.Point(112.695,-8.445))))
+        # The district outline has just 37 points on this island. Use the
+        # shoreline of the z14 ocean layer for the bays and Segara Anakan.
+        ring = json.loads(Path('tools/sempu.json').read_bytes())['land'][0]
+        island = sh.Polygon(list(zip(ring[::2],ring[1::2])))
+        shore = sempu.buffer(1000)
+        mainland = own.difference(sempu)
+        land = land.difference(shore).union(mainland.intersection(shore)).union(island)
+        adm['Malang'] = adm['Malang'].difference(sempu).union(island)
     pieces = sorted(sh.get_parts(land),key=lambda p:-p.area)
     near = entry.get('islands',NEAR/1000)*1000
     keep, left = pieces[:1], pieces[1:]

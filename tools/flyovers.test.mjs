@@ -3,13 +3,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
-import { deckGeometry, deckHeight, deckIndex, roadLevel } from '../src/flyovers.js';
+import { decodeFlyovers, deckGeometry, deckHeight, deckIndex, roadLevel } from '../src/flyovers.js';
 import { createTraffic, deckLanes } from '../src/traffic.js';
 import { elevation, prepareNetwork, samplePath } from '../src/transit.js';
 import { Viewport } from '../src/viewport.js';
 
 const read=name=>JSON.parse(gunzipSync(readFileSync(new URL('../data/'+name+'.bin.gz',import.meta.url))));
-const paths=read('flyovers');
+const paths=decodeFlyovers(read('flyovers'));
+
+test('deck deltas retain centimetres and start from zero on each road',()=>{
+  const packed=[{cm:[-120,355,0,245,-10, 43,-15,4,-2,7]},{cm:[10,20,30,40,50]}];
+  const decoded=[{sections:[[-1.2,3.55,0,2.45,-.1],[-.77,3.4,.04,2.43,-.03]]},
+    {sections:[[.1,.2,.3,.4,.5]]}];
+  assert.deepEqual(decodeFlyovers(packed),decoded);
+  assert.deepEqual(decodeFlyovers(decoded),decoded);
+});
 
 test('every mapped deck has continuous asphalt between both parapets',()=>{
   const areas=new Set();

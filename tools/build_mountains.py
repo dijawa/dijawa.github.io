@@ -42,6 +42,11 @@ PEAKS = [
     ('muria','Muria',110.8901,-6.6165,700),
     ('lasem','Lasem',111.5193,-6.6864,300),
     ('lawu','Lawu',111.1948,-7.627,1700),
+    ('kelud','Kelud',112.308,-7.93,900),
+    ('arjunoWelirang','Arjuno–Welirang',112.588,-7.765,1550),
+    ('kawiButak','Kawi–Butak',112.451,-7.922,1550),
+    ('wilisLiman','Wilis–Liman',111.758,-7.81,1250),
+    ('penanggungan','Penanggungan',112.62,-7.615,700),
 ]
 X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
 CELL, R = 90, 120
