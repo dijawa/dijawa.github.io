@@ -136,6 +136,8 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
   for(const button of $('modesCamera').children)button.onclick=()=>start(button);
   addEventListener('keydown',e=>{
     if(e.code==='Escape'){
+      // A game pauses first. Leaving is a choice in its own menu.
+      if(mode==='arcade'&&reel.escape){e.preventDefault();reel.escape();return;}
       // Leave the panel behind a tour open.
       if(mode==='film'||mode==='arcade')e.preventDefault();
       exit();open(false);return;}

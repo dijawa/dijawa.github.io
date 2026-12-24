@@ -190,7 +190,7 @@ export function createHeli({stage,graph,world,glow,buildings,towers,water,places
     craft.visible=bucket.visible=true;art.show(true);
     hud.say('Turun ke atas sungai untuk mengisi air','',4.5);
     stage.show({
-      controls:{stick:'fly',buttons:[['rise','Naik'],['sink','Turun'],['action','Siram']],keys:'Panah atau WASD terbang · E naik · Q turun · Tahan Spasi untuk menyiram · Esc selesai'},
+      controls:{stick:'fly',buttons:[['rise','Naik','rise'],['sink','Turun','sink'],['action','Siram','drop']],keys:[['↑ ↓ ← →','Terbang'],['E','Naik'],['Q','Turun'],['Spasi','Tahan untuk siram'],['P','Jeda']]},
       map:()=>({x:c.x,n:c.n,heading:c.heading,reach:560,roads:majors.filter(s=>Math.abs(s.x-c.x)<700&&Math.abs(s.n-c.n)<700),
         areas:[...wet.areas.filter(a=>a.x1>c.x-600&&a.x0<c.x+600&&a.n1>c.n-600&&a.n0<c.n+600),...wet.rivers.filter(r=>Math.abs(r.pts[0]-c.x)<2500&&Math.abs(r.pts[1]-c.n)<2500).map(r=>({pts:r.pts,width:14}))],
         dots:live().map(f=>({x:f.x,n:f.n,color:'#d1391a',size:7+f.heat/16}))}),
@@ -251,7 +251,7 @@ export function createHeli({stage,graph,world,glow,buildings,towers,water,places
           signs.target(well.x,-well.n,1.4,9,60,0x58c4ef);
         }
         hud.meter(tank/100,'water');
-        hud.chips([minutesText(left),points+' poin',live().length+' api','Tinggi '+Math.round(c.y)+' m','Air '+Math.round(tank)+'%']);
+        hud.stats([['Waktu',minutesText(left),left<30?'bad':''],['Poin',String(points)],['Api',String(live().length),live().length>2?'bad':''],['Tinggi',Math.round(c.y)+' m'],['Air',Math.round(tank)+'%',tank<8?'warn':'']]);
         // --- pictures
         const y=c.y*k;
         craft.position.set(c.x,y,-c.n);
@@ -278,7 +278,7 @@ export function createHeli({stage,graph,world,glow,buildings,towers,water,places
       end(){
         craft.visible=bucket.visible=false;art.show(false);
         const rest=live().length;
-        finish({score:points,lines:[out+' kebakaran padam',burnt?burnt+' bangunan hangus':'tidak ada yang hangus'],
+        finish({score:points,stars:points>=500?3:points>=280?2:points>0?1:0,lines:[out+' kebakaran padam',burnt?burnt+' bangunan hangus':'tidak ada yang hangus'],
           rows:[['Padam',String(out)],['Hangus',String(burnt)],['Masih menyala',String(rest)]]});
       }
     });
@@ -286,7 +286,9 @@ export function createHeli({stage,graph,world,glow,buildings,towers,water,places
   }
   return {
     title:'Heli Pemadam',
-    text:'Turun ke atas sungai untuk mengisi air, lalu siram atap yang terbakar. Makin cepat padam, makin besar poinnya. Kejadiannya rekaan.',
+    text:'Padamkan kebakaran rekaan di kota selama '+shift/60+' menit.',
+    how:[['drop','Turun rendah di atas sungai untuk mengisi air'],['flame','Terbang ke atas api, lalu tahan Siram'],['clock','Makin cepat padam, makin besar poinnya']],
+    goal:'500 poin untuk 3 bintang',
     format:n=>n+' poin',
     play
   };

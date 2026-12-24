@@ -77,7 +77,7 @@ export function createAngkot({stage,graph,traffic,sound,aspect}){
     }};
     hud.say('Penumpang menunggu di kiri jalan. Berhenti di dekat mereka','',4.5);
     stage.show({
-      controls:{stick:'steer',buttons:[['down','Rem'],['up','Gas']],keys:'Panah atau WASD untuk mengemudi · Spasi klakson · Esc untuk selesai'},
+      controls:{stick:'steer',buttons:[['down','Rem','brake'],['up','Gas','gas']],keys:[['↑ ↓','Gas, rem'],['← →','Belok'],['Spasi','Klakson'],['P','Jeda']]},
       press(name){if(name==='action')sound('car');},
       map:()=>({x:v.x,n:v.n,heading:v.heading,reach:230,roads:nearby(graph,v,230),line:back??line,
         dots:[...crowd.filter(p=>p.state==='tunggu'&&p.s>s-15&&p.s<s+500).map(p=>({x:p.up.x,n:p.up.n,color:'#f09a14',size:7})),
@@ -153,13 +153,15 @@ export function createAngkot({stage,graph,traffic,sound,aspect}){
         hud.goal(back?'Kembali ke trayek':goal.text,back?'Keluar dari jalur '+trayek.name:(goal.d<10?'Berhenti di sini':metres(Math.max(0,goal.d)))+(turn&&turn.distance<130?' · belok '+turn.side+' '+metres(turn.distance):''),Math.atan2(Math.sin(angle),Math.cos(angle)));
         signs.target(goal.p.x,-goal.p.n,goal.p.y+.05,4.5,34,goal.color);
         signs.path(path,from,stage.time,graph);
-        hud.meter(inside().length?1-idle/patience:null,idle>6?'bad':idle>3?'warn':'');
-        hud.chips([minutesText(left),rupiah(money),inside().length+'/'+seats+' kursi',Math.round(Math.abs(v.speed)*3.6)+' km/jam']);
+        // Only shown while they are losing patience.
+        hud.meter(inside().length&&idle>.8?1-idle/patience:null,idle>6?'bad':idle>3?'warn':'');
+        hud.stats([['Waktu',minutesText(left),left<30?'bad':''],['Setoran',rupiah(money),money>=target?'good':''],['Kursi',inside().length+'/'+seats]]);
+        hud.speed(Math.abs(v.speed)*3.6);
         camera(v,view,dt,aspect(),{gap:11.5,height:6});
       },
       end(){
         const star=money>=target?3:money>=target*.65?2:money>=target*.3?1:0;
-        finish({score:money,lines:['Trayek '+trayek.name+' '+trayek.note+' '+'★'.repeat(star)+'☆'.repeat(3-star),served+' penumpang diantar',lost?lost+' kabur':'tidak ada yang kabur'],
+        finish({score:money,stars:star,lines:['Trayek '+trayek.name+' '+trayek.note,served+' penumpang diantar',lost?lost+' kabur':'tidak ada yang kabur'],
           rows:[['Setoran penuh',rupiah(target)],['Hasil narik',rupiah(money)],['Masih di dalam',inside().length+' orang']]});
       }
     });
@@ -167,7 +169,9 @@ export function createAngkot({stage,graph,traffic,sound,aspect}){
   }
   return {
     title:'Sopir Angkot',
-    text:'Jemput penumpang di kiri jalan, turunkan di tempat tujuannya. Ngetem kelamaan membuat penumpang kabur. Setoran penuh '+rupiah(target)+'.',
+    text:'Kejar setoran '+rupiah(target)+' dalam '+shift/60+' menit.',
+    how:[['people','Berhenti di dekat orang yang menunggu di kiri'],['seat','Turunkan penumpang di sorot hijau'],['clock','Jangan ngetem kelamaan, penumpang kabur']],
+    goal:rupiah(target)+' untuk 3 bintang',pick:'Trayek',
     format:rupiah,
     options:()=>Object.entries(routes).map(([id,r])=>({id,name:r.name,note:r.note,on:id===choice})),
     choose(id){choice=id;},

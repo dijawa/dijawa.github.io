@@ -30,23 +30,28 @@ export function summary(day,guesses,won){
 
 export function createHarian({world,landmarks,store,move,vista,picture,overview,sound,aspect}){
   const saved=store('jabodetabek.harian.v1',{});
-  const pins=[],colours=[0xd1391a,0xf09a14,0xf0c814,0x4f9a1e];
-  let panel=null,photo=null,photoDay=0,loading=false,large=false;
-  function pin(g){
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(1,.35,1,10).translate(0,.5,0),
-      new THREE.MeshBasicMaterial({color:g.hit?colours[3]:g.d<1000?colours[2]:g.d<5000?colours[1]:colours[0],transparent:true,opacity:.8,depthTest:false,toneMapped:false,fog:false}));
-    m.position.set(g.x,0,g.z);
-    m.renderOrder=20;m.frustumCulled=false;
-    // The same size on screen from every height.
-    m.onBeforeRender=(r,s,camera)=>{
-      const d=camera.position.distanceTo(m.position);
-      m.scale.set(d*.0045,d*.026,d*.0045);m.updateMatrixWorld();
-      m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,m.matrixWorld);
-    };
-    world.add(m);pins.push(m);
+  const pins=[];
+  let panel=null,photo=null,photoDay=0,loading=false,large=false,aimed=null,aimPin=null;
+  // A map pin with a number, the same size on screen from every height.
+  function flag(x,z,text,color){
+    const c=document.createElement('canvas'),k=c.getContext('2d');
+    c.width=96;c.height=128;
+    k.beginPath();k.arc(48,48,40,Math.PI*.8,Math.PI*.2);k.lineTo(48,122);k.closePath();
+    k.fillStyle=color;k.fill();k.lineWidth=7;k.strokeStyle='#fff';k.lineJoin='round';k.stroke();
+    k.fillStyle='#fff';k.font='700 46px Inter,sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(text,48,51);
+    const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Sprite(new THREE.SpriteMaterial({map,sizeAttenuation:false,depthTest:false,transparent:true,toneMapped:false,fog:false}));
+    m.center.set(.5,.05);m.position.set(x,0,z);m.scale.set(.0105,.014,1);m.renderOrder=20;
+    // The lens differs between views, so the size follows it.
+    m.onBeforeRender=(r,scene,camera)=>{const s=Math.tan(camera.fov*Math.PI/360)*.13;m.scale.set(s*.75,s,1);};
+    world.add(m);
+    return m;
   }
+  const drop=m=>{world.remove(m);m.material.map.dispose();m.material.dispose();};
+  const pin=g=>{pins.push(flag(g.x,g.z,String(pins.length+1),g.hit?'#3f8f3a':g.d<1000?'#c79a00':g.d<5000?'#d9711a':'#c23a1c'));};
+  function unaim(){if(aimPin)drop(aimPin);aimPin=aimed=null;}
   function clear(){
-    for(const m of pins.splice(0)){world.remove(m);m.geometry.dispose();m.material.dispose();}
+    unaim();pins.splice(0).forEach(drop);
   }
   const state=()=>{
     const v=saved.value,day=today();
@@ -59,7 +64,8 @@ export function createHarian({world,landmarks,store,move,vista,picture,overview,
     box.className='tries';
     for(let i=0;i<tries;i++){
       const g=guesses[i],row=document.createElement('li');
-      row.textContent=g?mark(g.d,g.hit)+' '+(g.hit?'Ketemu!':g.text.replace(' ke arah',' ke')):'⬜';
+      row.className=g?(g.hit?'hit':g.d<1000?'warm':g.d<5000?'mild':'cold'):'';
+      row.append(Object.assign(document.createElement('b'),{textContent:i+1}),g?(g.hit?'Ketemu!':g.text.replace(' ke arah','')):'');
       box.append(row);
     }
     return box;
@@ -72,14 +78,17 @@ export function createHarian({world,landmarks,store,move,vista,picture,overview,
     if(!loading)body.push(list(s.guesses));
     if(loading)return paint(title,'Menyiapkan foto tempat misteri…',[button('Tutup',close)],body);
     if(s.done){
-      const text=(s.won?'Ketemu di tebakan ke-'+s.guesses.length+'! ':'Belum ketemu. ')+'Ini '+p.name+', '+cities[p.city]+'.'+(s.streak>1?' Beruntun '+s.streak+' hari.':'')+' Tempat baru muncul besok.';
+      const left=1440-Math.floor((Date.now()+7*36e5)/6e4)%1440;
+      const text=(s.won?'Ketemu di tebakan ke-'+s.guesses.length+'! ':'Belum ketemu. ')+'Ini '+p.name+', '+cities[p.city]+'.';
+      body.push(Object.assign(document.createElement('p'),{className:'aim',textContent:(s.streak>1?'Beruntun '+s.streak+' hari · ':'')+'Tempat baru dalam '+(left>=60?Math.floor(left/60)+' jam ':'')+left%60+' menit'}));
       return paint(title,text,[button('Bagikan hasil',()=>shareText(summary(s.day,s.guesses,s.won)),'main'),
         button('Lihat tempatnya',()=>move(vista(...raised(p.view,aspect())))),button('Selesai',close)],body);
     }
     const left=tries-s.guesses.length,last=s.guesses.at(-1);
-    paint(title,last?'Tempatnya '+last.text+' dari tebakan terakhir. Sisa '+left+' tebakan.':
-      'Di mana foto ini? Geser petanya, lalu ketuk tempatnya. Kamu punya '+left+' tebakan, dan tiap tebakan memberi petunjuk jarak dan arah.',
-      [button('Lihat seluruh peta',()=>move(overview())),button('Tutup',close)],body);
+    // A tap only aims. The button spends the try, so a slip costs nothing.
+    if(aimed)return paint(title,'Tebak di pin ini? Ketuk tempat lain untuk memindahkannya.',[button('Tebak di sini',guess,'main'),button('Batal',()=>{unaim();draw();})],body);
+    paint(title,last?'Tempatnya '+last.text+' dari pin '+s.guesses.length+'. Sisa '+left+' tebakan.':
+      'Di mana foto ini? Geser petanya, lalu ketuk tempatnya.',[button('Lihat seluruh peta',()=>move(overview()))],body);
   }
   async function open(tools){
     const mine=panel=tools,s=state();
@@ -95,9 +104,16 @@ export function createHarian({world,landmarks,store,move,vista,picture,overview,
     draw();
   }
   function tap(p){
-    if(!panel||loading)return true;
-    const s=state(),goal=answer();
-    if(s.done)return true;
+    if(!panel||loading||state().done)return true;
+    unaim();
+    aimed={x:p.x,z:p.z};aimPin=flag(p.x,p.z,'?','#132e2d');
+    draw();
+    return true;
+  }
+  function guess(){
+    const s=state(),goal=answer(),p=aimed;
+    if(s.done||!p)return;
+    unaim();
     const d=Math.hypot(p.x-goal.x,p.z-goal.z),hit=d<=near(goal);
     const g={x:Math.round(p.x),z:Math.round(p.z),d:Math.round(d),hit,text:direction(p,goal).text,way:arrow(p,goal)};
     const guesses=[...s.guesses,g],done=hit||guesses.length===tries;
@@ -106,7 +122,6 @@ export function createHarian({world,landmarks,store,move,vista,picture,overview,
     sound(hit?'win':done?'lose':'bell');
     if(done)move(vista(...raised(goal.view,aspect())));
     draw();
-    return true;
   }
   return {title:'Tantangan Harian',open,tap,close(){panel=null;clear();}};
 }

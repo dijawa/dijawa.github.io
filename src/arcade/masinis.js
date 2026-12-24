@@ -84,9 +84,10 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect}){
     const windscreen=document.getElementById('windscreen');
     const look=()=>{windscreen.hidden=outside;};
     look();
+    hud.meter(null);
     stage.show({
-      controls:{lever:[-5,4],name:stepName,buttons:[['camera','Kamera'],['action','Klakson']],
-        keys:'↑ tambah gas · ↓ rem · C ganti kamera · Spasi klakson · Esc selesai'},
+      controls:{lever:[-5,4],name:stepName,buttons:[['camera','Kamera','explore'],['action','Klakson','horn']],
+        keys:[['↑','Tambah gas'],['↓','Rem'],['C','Kamera'],['Spasi','Klakson'],['P','Jeda']]},
       press(name){if(name==='camera'){outside=!outside;look();}else sound('train');},
       map:()=>({x:point.x,n:point.n,heading:Math.atan2(point.dn,point.dx),reach:420,roads:nearby(graph,point,420),line:{p:path.points},
         dots:calls.map(c=>data.stops[path.calls[c][0]]).map((s,i)=>({x:s.x,n:s.n,color:i===index?'#f09a14':'#7d8f88'}))}),
@@ -124,16 +125,18 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect}){
             if(!next())return false;
           }else if(train.speed===0&&input.notch<=0&&Math.abs(left)<=12)arrive(-left);
           const rest=legTime(target()-since)-used;
-          hud.meter(comfort/100,comfort<45?'bad':comfort<75?'warn':'');
           const away=target()-run.distance;
-          hud.goal('Berhenti di '+choice.stops[Math.min(index,calls.length-1)],away<60?'Sisa '+away.toFixed(1).replace('.',',')+' m':'Sisa '+metres(away));
-          hud.chips([Math.round(run.speed)+' km/jam','Batas '+limit,rest>=0?'Jadwal '+Math.ceil(rest)+' dtk':'Telat '+Math.ceil(-rest)+' dtk','Nyaman '+Math.round(comfort)+'%']);
+          hud.goal('Berhenti di '+choice.stops[Math.min(index,calls.length-1)],(away<60?'Sisa '+away.toFixed(1).replace('.',',')+' m':'Sisa '+metres(away))+
+            // At 0.7 m/s² this is where braking has to begin.
+            (train.speed>2&&train.accel>-.3&&away<train.speed**2/1.4+train.speed*2.5?' · mulai mengerem':''));
+          hud.dock(away);hud.speed(run.speed,limit);
+          hud.stats([[rest>=0?'Jadwal':'Telat',Math.ceil(Math.abs(rest))+' dtk',rest<0?'bad':''],['Nyaman',Math.round(comfort)+'%',comfort<45?'bad':comfort<75?'warn':''],['Nilai',String(results.reduce((n,r)=>n+r.total,0))]]);
         }
         if(phase==='pintu'){
           const last=held===calls.length-1;
           hud.goal(held<0?choice.stops[0]:choice.stops[held],last?'Perjalanan selesai':'Penumpang naik dan turun · '+Math.max(1,Math.ceil(dwell-open))+' dtk');
-          hud.chips(['0 km/jam',results.length?'Nilai '+results.reduce((n,r)=>n+r.total,0):'Berikutnya '+choice.stops[index]]);
-          hud.meter(null);
+          hud.stats([['Berikutnya',choice.stops[held<0?1:Math.min(held+1,calls.length-1)]],['Nilai',String(results.reduce((n,r)=>n+r.total,0))]]);
+          hud.dock(null);hud.speed(0);
         }
         samplePath(path,run.distance,point);
         const cab=cabPosition(run,scale());
@@ -154,7 +157,7 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect}){
       end(){
         transit.guest=null;windscreen.hidden=true;
         const score=results.reduce((n,r)=>n+r.total,0);
-        finish({score,lines:[choice.name,results.length+' dari '+(calls.length-1)+' stasiun','Nilai penuh '+(calls.length-1)*100],
+        finish({score,stars:score>=240?3:score>=160?2:score>=60?1:0,lines:[choice.name,results.length+' dari '+(calls.length-1)+' stasiun','Nilai penuh '+(calls.length-1)*100],
           rows:results.map(r=>[r.name,r.total?r.total+' · meleset '+Math.abs(r.error).toFixed(1).replace('.',',')+' m'+(r.late>0?' · telat '+Math.round(r.late)+' dtk':''):'Terlewat'])});
       }
     });
@@ -162,7 +165,9 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect}){
   }
   return {
     title:'Masinis KRL',
-    text:'Atur tuas gas dan rem, lalu berhenti tepat di tanda kuning peron. Nilainya dari ketepatan berhenti, waktu, dan kenyamanan penumpang.',
+    text:'Bawa kereta melewati tiga stasiun berikutnya.',
+    how:[['gas','Geser tuas ke atas untuk gas, ke bawah untuk rem'],['pin','Berhenti tepat di tanda kuning peron'],['smile','Rem halus dan patuhi batas kecepatan']],
+    goal:'240 poin untuk 3 bintang',pick:'Lintas',
     format:n=>n+' poin',
     options:()=>Object.entries(lines).map(([id,l])=>({id,name:l.name,note:l.stops[0]+' ke '+l.stops.at(-1).replace('Jakarta International Stadium','JIS'),on:id===line})),
     choose(id){line=id;},

@@ -64,7 +64,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   function paint(title,body,actions,middle=[]){
     $('gameTitle').textContent=title;
     text.textContent=body;
-    extra.replaceChildren(...middle);
+    extra.replaceChildren(...middle);extra.scrollTop=0;
     extra.hidden=!middle.length;
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
@@ -74,6 +74,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     if(mode==='tour'&&next!=='tour')tour.close();
     if(starts[mode]&&next!==mode)arcade.close();
     mode=next;
+    document.body.toggleAttribute('data-arcade',!!starts[mode]);
     if(mode)document.body.dataset.game=mode;
     else delete document.body.dataset.game;
     bar.hidden=!mode;
@@ -224,6 +225,18 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
   $('playBuild').onclick=()=>{set('build');build();};
   for(const [id,name] of Object.entries(starts))$(name).onclick=()=>{set(id);arcade.open(id,{paint,button,close:()=>set('')});};
+  // Records on the cards, read again whenever the menu opens.
+  function badges(){
+    const rows=Object.entries(starts).map(([id,name])=>[name,arcade.badge(id)]);
+    rows.push(['playHunt',found.value.length?found.value.length+' dari '+icons.length+' stempel':''],['playQuiz',best.value?'Rekor '+best.value+' dari '+rounds:'']);
+    for(const [name,text] of rows){
+      const card=$(name);
+      let el=card.querySelector('em');
+      if(!el){el=document.createElement('em');card.append(el);}
+      el.textContent=text;el.hidden=!text;
+    }
+  }
+  $('explore').addEventListener('click',badges);
   addEventListener('keydown',e=>{
     if(e.key!=='Escape'||!mode||e.defaultPrevented||document.body.dataset.ride||'photo' in document.body.dataset)return;
     // The same key press would close the question again.

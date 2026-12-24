@@ -90,7 +90,6 @@ export function pick(stations,rides,random=Math.random){
   }
   return null;
 }
-const short=id=>id.startsWith('tj:')?'TJ '+id.slice(3):id==='mrt:ns'?'MRT':(names[id]??id).replace(/ lewat.*/,'');
 
 export function drawMap(net,{from,goal,at,legs,line}){
   const ns='http://www.w3.org/2000/svg',W=460,H=230,make=(tag,set,text)=>{
@@ -123,21 +122,45 @@ export function drawMap(net,{from,goal,at,legs,line}){
   return svg;
 }
 
+// The sign of a line: its colour with a short name in a colour one can read.
+export function sign(line){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(line.color.slice(i,i+2),16));
+  return {text:line.mode==='tj'?line.id.slice(3):line.mode.toUpperCase(),color:line.color,ink:r*.299+g*.587+b*.114>150?'#132e2d':'#fff'};
+}
+
 export function createRute({transit,move,vista,sound}){
   let level='2',net=null;
+  const make=(tag,name,...inside)=>{
+    const e=document.createElement(tag);
+    e.className=name;e.append(...inside);
+    return e;
+  };
+  const badge=line=>{
+    const {text,color,ink}=sign(line),e=make('b','sign'+(line.mode==='tj'?' bus':''),text);
+    e.style.background=color;e.style.color=ink;
+    return e;
+  };
   function play(finish,{paint,button}){
     net??=buildNetwork(transit.data);
-    const results=[];
+    const results=[],byId=new Map(net.lines.map(l=>[l.id,l]));
     let task=null,at=null,legs=[],line=null,round=0;
-    const option=(name,note,action,color)=>{
-      const b=button(name,action,'route');
-      b.append(Object.assign(document.createElement('small'),{textContent:note}));
-      if(color)b.style.setProperty('--line',color);
+    const option=(name,note,action,signs,change=false,last=false)=>{
+      const b=button('',action,'route'+(last?' last':'')),words=make('span','words',make('strong','',name),make('small','',note));
+      // A line shows its sign first, a stop shows the lines to change to.
+      if(change)b.append(words,make('span','signs',...signs.slice(0,5).map(badge)));
+      else b.append(...signs.map(badge),words);
       return b;
     };
     const visit=s=>move(vista(s.x,-s.n,1500,20,46));
-    const title=()=>'Susun Rute · '+round+' dari '+questions;
-    const text=legs=>legs.map(l=>l.line.name+' ke '+l.to.name).join(', lalu ');
+    // Five dots for the questions, then the trip so far.
+    const head=(rides=legs)=>{
+      const dots=make('span','dots',...Array.from({length:questions},(_,i)=>make('i',i<results.length?(results[i].score===100?'full':results[i].score?'part':'none'):i===round-1?'now':'')));
+      dots.setAttribute('role','img');dots.setAttribute('aria-label','Soal '+round+' dari '+questions);
+      const trail=make('div','trail',make('b','end','A'),make('span','',task.from.name));
+      for(const l of rides)trail.append(badge(l.line),make('span','',l.to.name));
+      if(!rides.length||!reached(rides.at(-1).to,task.to))trail.append(make('i','gap','···'),make('b','end goal','B'),make('span','',task.to.name));
+      return [dots,trail];
+    };
     function next(){
       task=pick(net.stations,+level);
       if(!task)return finish({score:0,lines:['Rute tidak ditemukan']});
@@ -146,41 +169,44 @@ export function createRute({transit,move,vista,sound}){
     }
     function draw(){
       const map=drawMap(net,{from:task.from,goal:task.to,at,legs,line:line?.line});
-      const back=legs.length||line?[button(line?'Pilih jalur lain':'Batalkan naik terakhir',()=>{
+      const back=legs.length||line?[button('Kembali',()=>{
         if(line)line=null;else{legs.pop();at=legs.at(-1)?.to??task.from;visit(at);}
         draw();
       })]:[];
-      const quit=button('Menyerah',()=>done(false));
+      const quit=button('Lihat jawaban',()=>done(false));
       if(line){
-        const rows=exits(line.line,line.from,task.to);
-        return paint(title(),'Naik '+line.line.name+' dari '+line.from.label+'. Turun di mana?',[...back,quit],[map,
-          ...rows.map(r=>option(r.s.name,r.last?'Tujuan':'Pindah '+r.change.slice(0,4).map(short).join(', ')+(r.change.length>4?' +'+(r.change.length-4):''),()=>{
+        const rows=exits(line.line,line.from,task.to).sort((a,b)=>b.last-a.last);
+        return paint('Susun Rute','Turun di mana?',[...back,quit],[...head(),map,
+          ...rows.map(r=>option(r.s.name,r.last?'Tujuan':'Pindah jalur di sini',()=>{
             legs.push({...line,to:r.s});at=r.s;line=null;sound('bell');visit(at);
             if(reached(at,task.to))done(true);else draw();
-          },r.last?'#d1391a':undefined))]);
+          },r.last?[]:r.change.map(id=>byId.get(id)),true,r.last))]);
       }
       const used=legs.at(-1)?.line;
-      paint(title(),legs.length?'Kamu di '+at.label+', tujuan '+task.to.label+'. Sudah '+legs.length+' kali naik. Lanjut naik apa?':'Dari '+task.from.label+' ke '+task.to.label+'. Naik apa dulu?',[...back,quit],[map,
-        ...boardable(at).filter(b=>b.line!==used).map(b=>option(b.line.name,b.d?'Jalan '+metres(b.d)+' ke '+b.from.label:b.line.note,()=>{line=b;draw();},b.line.color))]);
+      paint('Susun Rute',legs.length?'Dari '+at.name+', lanjut naik apa?':'Dari '+task.from.label+' ke '+task.to.label+', naik apa dulu?',[...back,quit],[...head(),map,
+        ...boardable(at).filter(b=>b.line!==used).map(b=>option(b.line.name,b.d?'Jalan '+metres(b.d)+' ke '+b.from.label:b.line.note,()=>{line=b;draw();},[b.line]))]);
     }
     function done(arrived){
-      const best=task.best.legs.length,score=arrived?points(legs.length,best):0;
+      const best=task.best.legs.length,score=arrived?points(legs.length,best):0,shown=arrived&&score===100?legs:task.best.legs;
       results.push({name:task.from.name+' ke '+task.to.name,score});
       sound(score===100?'win':arrived?'bell':'lose');
-      const map=drawMap(net,{from:task.from,goal:task.to,at:arrived?at:task.from,legs:arrived&&score===100?legs:task.best.legs});
-      const say=!arrived?'Rutenya: '+text(task.best.legs)+'.':
-        score===100?'Sampai dengan '+legs.length+' kali naik, paling sedikit! +100 poin.':
-        'Sampai dengan '+legs.length+' kali naik, +'+score+' poin. Bisa '+best+' kali: '+text(task.best.legs)+'.';
-      paint(title(),say,[button(round<questions?'Berikutnya':'Lihat hasil',round<questions?next:()=>finish({
-        score:results.reduce((n,r)=>n+r.score,0),lines:[results.filter(r=>r.score===100).length+' dari '+questions+' rute terpendek'],rows:results.map(r=>[r.name,r.score+' poin'])
-      }),'main')],[map]);
+      const map=drawMap(net,{from:task.from,goal:task.to,at:arrived?at:task.from,legs:shown});
+      const say=!arrived?'Ini rute terpendeknya, '+best+' kali naik.':
+        score===100?'Pas! '+legs.length+' kali naik, paling sedikit. +100':
+        'Sampai dengan '+legs.length+' kali naik, +'+score+'. Ini yang '+best+' kali.';
+      paint('Susun Rute',say,[button(round<questions?'Berikutnya':'Lihat hasil',round<questions?next:()=>{
+        const total=results.reduce((n,r)=>n+r.score,0);
+        finish({score:total,stars:total>=465?3:total>=330?2:total>=100?1:0,lines:[results.filter(r=>r.score===100).length+' dari '+questions+' rute terpendek'],rows:results.map(r=>[r.name,r.score+' poin'])});
+      },'main')],[...head(shown),map]);
     }
     next();
     return true;
   }
   return {
     title:'Susun Rute',
-    text:'Dari A ke B naik KRL, MRT, LRT, dan Transjakarta. Pilih jalurnya, lalu pilih tempat turun. Makin sedikit kali naik, makin besar nilainya.',
+    text:'Lima perjalanan dari A ke B dengan KRL, MRT, LRT, dan Transjakarta.',
+    how:[['train','Pilih jalur yang mau dinaiki'],['pin','Pilih tempat turun untuk pindah'],['rute','Makin sedikit naik, makin besar nilainya']],
+    goal:'465 poin untuk 3 bintang',pick:'Tingkat',
     format:n=>n+' poin',
     options:()=>[['2','Santai','Cukup 2 kali naik'],['3','Menantang','Perlu 3 kali naik']].map(([id,name,note])=>({id,name,note,on:id===level})),
     choose(id){level=id;},

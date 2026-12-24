@@ -27,6 +27,12 @@ const icons = {
   heli:'M3 5h16M11 5v3M6 13q0-5 6-5h2q5 0 5 5v1q0 2-2 2H9q-3 0-3-3zM6 12l-4-2M14 8v5h5M8 19h10M11 16v3m4-3v3',
   rute:'M8 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M21 18.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M8 5.5h8a3.5 3.5 0 0 1 0 7H8a3 3 0 0 0 0 6h8',
   harian:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M10.3 13.6a1.8 1.8 0 1 1 2.6 1.7q-.9.4-.9 1.3M12 18.6h.1',
+  gas:'M5 12l7-7 7 7M5 19l7-7 7 7', brake:'M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7zM8 12h8',
+  rise:'M12 20V4M5.5 10.5 12 4l6.5 6.5', sink:'M12 4v16M5.5 13.5 12 20l6.5-6.5',
+  drop:'M12 3q7 7.5 7 11.5a7 7 0 0 1-14 0Q5 10.5 12 3M9 15a3 3 0 0 0 3 3',
+  bag:'M5 8h14l1 13H4zM8.5 8V7a3.5 3.5 0 0 1 7 0v1', clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5.5l3.5 2', seat:'M7 4h5l1 9h5v7M7 4l1 13h10M6 20h13',
+  flame:'M12 2.5q1 4 4 7t3 6a7 7 0 0 1-14 0q0-3 2.5-5 .5 2 2 2.5Q9.5 7 12 2.5z', smile:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M8 14.5q4 4 8 0M9 9.5h.1M15 9.5h.1',
+  pin:'M12 22q-7-7-7-12a7 7 0 0 1 14 0q0 5-7 12M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
   horn:'M3 10h5l8-5v14l-8-5H3zM6 14l2 6h3l-2-5M19 9q3 3 0 6M8 10v4',
   people:'M11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M2 20v-2q0-4 6-4t6 4v2M19 9a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M16.5 14.2q5.5.1 5.5 3.8v2',
   bird:'M3 18q6-2 7-9a5 5 0 0 1 10-1l2 2-3 1q-2 10-16 7zM6 16l-4-4 6 1M11 15l3-3M16 8h.1M12 18l-1 3',
@@ -60,6 +66,7 @@ const icons = {
   wind:'M2 8h12a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2-4M2 16h12a3 3 0 1 1-3 3',
   sound:'M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q6 7 0 14'
 };
+export const drawn=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" d="'+icons[name]+'"/></svg>';
 export function icon(button, name) {
   button.querySelector('svg')?.remove();
   const fill = ['play','pause'].includes(name) ? 'currentColor' : 'none';

@@ -32,7 +32,7 @@ const somewhere=()=>{const s=graph.segments[Math.floor(random()*graph.segments.l
 // The panels and the camera replaced by plain values.
 function fakeStage(){
   const said=[],stage={time:0,playing:false,said,signs:{target(){},path(){},clear(){}},notch(n){stage.lever=n;},
-    hud:{goal(a,b){stage.goal=a+' · '+b;},meter(){},chips(rows){stage.chips=rows;},say(text){said.push(text);}},
+    hud:{goal(a,b){stage.goal=a+' · '+b;},meter(){},speed(v,limit){stage.speed=v;stage.limit=limit;},dock(){},stats(rows){stage.chips=rows.map(r=>r.slice(0,2).join(' '));},say(text){said.push(text);}},
     show(game){stage.game=game;stage.playing=true;},stop(){if(stage.playing){stage.playing=false;stage.game.end();}}};
   const view={eye:new THREE.Vector3(),forward:new THREE.Vector3(),far:0,fov:0};
   stage.run=(seconds,pilot,until)=>{
@@ -177,7 +177,7 @@ test('every line can be driven to its last station',()=>{
       const text=stage.goal?.match(/Sisa ([\d,]+) (m|km)/);
       if(!text)return;
       const left=+text[1].replace(',','.')*(text[2]==='km'?1000:1),v=run.speed/3.6;
-      const zone=/Batas 45/.test(stage.chips.join())||left<420?12:20,want=Math.min(zone,Math.sqrt(2*.5*Math.max(0,left-.3)));
+      const zone=stage.limit===45||left<420?12:20,want=Math.min(zone,Math.sqrt(2*.5*Math.max(0,left-.3)));
       stage.lever=left<.35?-2:v>want+.6?-4:v>want+.15?-2:v>want-.4?0:left<8?1:4;
     });
     assert.ok(result,id);
@@ -219,7 +219,7 @@ test('a careful angkot driver earns a deposit, a waiting one loses the riders',(
   createAngkot({stage,graph,traffic,sound(){},aspect:()=>1.6}).play(()=>{});
   let on=0;
   stage.run(290,(input,m)=>{
-    on=+stage.chips?.[2]?.split('/')[0]||0;
+    on=+/Kursi (\d+)/.exec(stage.chips?.[2])?.[1]||0;
     if(on||stage.said.some(t=>/ngetem/.test(t)))return;
     rider(input,{...m,keep:true,dots:[{x:m.x+99,n:m.n}]});
     if(/Berhenti di sini/.test(stage.goal??''))Object.assign(input,{gas:false,brake:true});

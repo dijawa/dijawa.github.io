@@ -103,7 +103,7 @@ export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect
     hud.say('Ambil pesanan di '+goal.name,'',4);
     stage.show({
       map:()=>({x:v.x,n:v.n,heading:v.heading,reach:230,roads:nearby(graph,v,230),line,dots:[{x:goal.x,n:goal.n,color:phase==='ambil'?'#f09a14':'#4f9a1e'}]}),
-      controls:{stick:'steer',buttons:[['down','Rem'],['up','Gas']],keys:'Panah atau WASD untuk mengemudi · Esc untuk selesai'},
+      controls:{stick:'steer',buttons:[['down','Rem','brake'],['up','Gas','gas']],keys:[['↑ ↓','Gas, rem'],['← →','Belok'],['P','Jeda']]},
       step(dt,input,view){
         left-=dt;
         if(left<=0)return false;
@@ -140,13 +140,15 @@ export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect
         const angle=Math.atan2(Math.sin(v.heading-Math.atan2(next.n-v.n,next.x-v.x)),Math.cos(v.heading-Math.atan2(next.n-v.n,next.x-v.x)));
         hud.goal((phase==='ambil'?'Ambil di ':'Antar ke '+order.who+', ')+goal.name,say,angle);
         hud.meter(phase==='antar'?rest/order.limit:null,rest<0?'bad':rest<12?'warn':'');
-        hud.chips([minutesText(left),rupiah(money),phase==='antar'?(rest>=0?'Sisa '+Math.ceil(rest)+' dtk':'Telat '+Math.ceil(-rest)+' dtk'):done.length+' pesanan',Math.round(Math.abs(v.speed)*3.6)+' km/jam']);
+        hud.stats([['Waktu',minutesText(left),left<30?'bad':''],['Pendapatan',rupiah(money)],
+          phase==='antar'?[rest>=0?'Sisa antar':'Telat',Math.ceil(Math.abs(rest))+' dtk',rest<0?'bad':rest<12?'warn':'good']:['Selesai',String(done.length)]]);
+        hud.speed(Math.abs(v.speed)*3.6);
         signs.path(line,s,stage.time,graph);
         camera(v,view,dt,aspect());
       },
       end(){
         const stars=done.length?done.reduce((n,o)=>n+o.stars,0)/done.length:0;
-        finish({score:money,lines:[done.length+' pesanan selesai',done.length?'Rata-rata '+stars.toFixed(1).replace('.',',')+' ★':'Belum ada pesanan yang sampai'],
+        finish({score:money,stars:done.length>3?3:done.length>1?2:done.length,lines:[done.length?done.length+' pesanan selesai':'',done.length?'Rata-rata '+stars.toFixed(1).replace('.',',')+' ★':'Belum ada pesanan yang sampai'],
           rows:done.map(o=>[o.shop.name+' → '+o.who,o.stars.toLocaleString('id-ID')+' ★ · '+rupiah(o.pay)])});
       }
     });
@@ -154,7 +156,9 @@ export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect
   }
   return {
     title:'Ojol Ngebut',
-    text:'Ambil pesanan di restoran, antar sebelum waktunya habis. Tabrakan dan telat mengurangi bintang, dan bintang menentukan bayaran.',
+    text:'Antar makanan sebanyak mungkin dalam '+(shift/60).toLocaleString('id-ID')+' menit.',
+    how:[['bag','Ambil pesanan di sorot kuning'],['clock','Antar ke sorot hijau sebelum telat'],['moto','Jangan nabrak, bintangmu berkurang']],
+    goal:'4 pesanan untuk 3 bintang',pick:'Cuaca dan lalu lintas',
     format:rupiah,
     options:()=>Object.entries(skies).map(([id,k])=>({id,name:k.name,note:k.note,on:id===sky})),
     choose(id){sky=id;},

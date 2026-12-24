@@ -12,6 +12,8 @@ const lime=0xd6ef57;
 export const leftLane=s=>s.half>4?s.half*(s.cls<=2?.27:.4):s.half*.3;
 export const rupiah=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
 export const metres=m=>m>=950?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(0,Math.round(m/10)*10)+' m';
+// A phone gives a short tap for good news and a longer one for bad news.
+const buzz=pattern=>{try{navigator.vibrate?.(pattern);}catch{}};
 export const minutesText=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
 
 function guide(world){
@@ -60,7 +62,8 @@ export function createStage({world,explore,traffic,onEnd}){
   const held=new Set(),input={steer:0,thrust:0,rise:0,gas:false,brake:false,action:false,notch:0,camera:false};
   const signs=guide(world),view={eye:new THREE.Vector3(),forward:new THREE.Vector3(1,0,0),far:740,fov:60};
   let game=null,drag=null,analog={x:0,y:0},time=0,mapAt=0,sayLeft=0,lastGoal='',lastChips='',turning=0;
-  icon($('arcQuit'),'close');
+  let paused=false,ready=0,shown='',hint=0,cells=[];
+  icon($('arcStop'),'pause');
 
   function read(){
     const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
@@ -70,6 +73,21 @@ export function createStage({world,explore,traffic,onEnd}){
     input.gas=held.has('up');input.brake=held.has('down');input.action=held.has('action');
     return input;
   }
+  // Nothing moves while the menu is open. The last picture stays.
+  function pause(on=!paused){
+    if(!game||on===paused)return;
+    paused=on;held.clear();analog={x:0,y:0};
+    box.classList.toggle('paused',on);
+    $('arcMenu').hidden=!on;
+    if(on)$('arcResume').focus({preventScroll:true});
+    else if(!game.controls.lever)ready=Math.max(ready,1);
+  }
+  $('arcStop').onclick=()=>pause(true);
+  $('arcResume').onclick=()=>pause(false);
+  $('arcAgain').onclick=()=>{again=true;explore.exit();};
+  $('arcQuit').onclick=()=>explore.exit();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});
+  let again=false;
   // The lever of a train has fixed steps and stays where it is left.
   const notch=n=>{
     const [low,high]=game.controls.lever;
@@ -78,8 +96,9 @@ export function createStage({world,explore,traffic,onEnd}){
     knob.style.top=8+(high-input.notch)/(high-low)*84+'%';
   };
   addEventListener('keydown',e=>{
+    if(game&&e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){pause();return;}
     const name=keys[e.code];
-    if(!game||!name||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!game||paused||!name||e.ctrlKey||e.metaKey||e.altKey)return;
     e.preventDefault();
     if(e.repeat)return;
     held.add(name);
@@ -105,16 +124,24 @@ export function createStage({world,explore,traffic,onEnd}){
   box.oncontextmenu=e=>e.preventDefault();
 
   function show(next){
-    game=next;held.clear();analog={x:0,y:0};time=0;lastGoal=lastChips='';
+    game=next;paused=again=false;ready=next.controls.lever?0:3;shown='';hint=9;cells=[];
+    box.classList.remove('paused','bad');$('arcMenu').hidden=true;$('arcCount').hidden=true;$('arcDock').hidden=true;$('arcSpeed').hidden=true;
+    held.clear();analog={x:0,y:0};time=0;lastGoal=lastChips='';
     const {controls}=next;
     box.hidden=false;
     box.dataset.kind=controls.stick??'lever';
     stick.hidden=false;knob.style.cssText='';knob.textContent='';
     if(controls.lever)notch(0);
-    $('arcKeys').textContent=controls.keys;
-    pads.replaceChildren(...controls.buttons.map(([name,label])=>{
+    const list=()=>controls.keys.map(([key,what])=>{
+      const row=document.createElement('span');
+      row.append(Object.assign(document.createElement('kbd'),{textContent:key}),what);
+      return row;
+    });
+    $('arcKeys').replaceChildren(...list());$('arcKeys').hidden=false;
+    $('arcHelp').replaceChildren(...list());
+    pads.replaceChildren(...controls.buttons.map(([name,label,image])=>{
       const b=document.createElement('button');
-      b.textContent=label;b.dataset.pad=name;
+      b.textContent=label;b.dataset.pad=name;icon(b,image);
       b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(name);if(name==='action'||name==='camera')game.press?.(name);};
       b.onlostpointercapture=()=>held.delete(name);
       // Keyboard and switch users press the same buttons.
@@ -125,7 +152,23 @@ export function createStage({world,explore,traffic,onEnd}){
     $('arcSay').hidden=true;
     explore.arcade({
       step(dt,lens){
+        if(paused)return view;
+        // Three seconds to look around before the clock starts.
+        if(ready>0){
+          if(!shown)game.step(1e-3,read(),view);
+          ready-=Math.min(dt,.1);
+          const text=ready>0?String(Math.ceil(ready)):'';
+          if(text!==shown){
+            const el=$('arcCount');
+            shown=text;el.hidden=!text;el.textContent=text;
+            el.style.animation='none';void el.offsetWidth;el.style.animation='';
+          }
+          lens.fov=view.fov;
+          if(game.map&&mapAt===0){mapAt=.01;draw(game.map());}
+          return view;
+        }
         time+=dt;
+        if(hint>0&&(hint-=dt)<=0)$('arcKeys').hidden=true;
         if(sayLeft>0&&(sayLeft-=dt)<=0)$('arcSay').hidden=true;
         if(game.step(dt,read(),view)===false)return null;
         if(traffic.player)traffic.player.eye=view.eye;
@@ -133,15 +176,15 @@ export function createStage({world,explore,traffic,onEnd}){
         if(game.map&&time>mapAt){mapAt=time+.09;draw(game.map());}
         return view;
       },
+      escape:()=>pause(),
       end(){
         const over=game;
-        game=null;mapAt=0;
+        game=null;mapAt=0;paused=false;
         box.hidden=true;signs.clear();traffic.player=null;
         over.end();onEnd?.();
       }
     });
   }
-  $('arcQuit').onclick=()=>explore.exit();
 
   // North stays up for a train or a helicopter, a rider sees the road ahead.
   function draw({x,n,heading,reach,roads=[],line,dots=[],areas=[]}){
@@ -195,22 +238,53 @@ export function createStage({world,explore,traffic,onEnd}){
       $('arcMeter').firstElementChild.style.width=clamp(part,0,1)*100+'%';
       $('arcMeter').dataset.tone=tone;
     },
-    chips(rows){
+    // Small label, large value. Tiles stay in place while the values change.
+    stats(rows){
       const key=rows.join('|');
       if(key===lastChips)return;
       lastChips=key;
-      $('arcChips').replaceChildren(...rows.map(text=>{
-        const el=document.createElement('span');
-        el.textContent=text;
-        return el;
-      }));
+      if(cells.length===rows.length&&cells.every((c,i)=>c.label.textContent===rows[i][0])){
+        rows.forEach(([,value,tone=''],i)=>{
+          if(cells[i].value.textContent!==value)cells[i].value.textContent=value;
+          cells[i].box.dataset.tone=tone;
+        });
+        return;
+      }
+      cells=rows.map(([name,text,tone=''])=>{
+        const box=document.createElement('span'),label=document.createElement('small'),value=document.createElement('b');
+        label.textContent=name;value.textContent=text;box.dataset.tone=tone;box.append(label,value);
+        return {box,label,value};
+      });
+      $('arcStats').replaceChildren(...cells.map(c=>c.box));
+    },
+    speed(value,limit){
+      const el=$('arcSpeed'),v=Math.round(value);
+      el.hidden=false;
+      if(el.firstElementChild.textContent!==String(v))el.firstElementChild.textContent=v;
+      const text=limit?'Batas '+limit:'';
+      if(el.lastElementChild.textContent!==text)el.lastElementChild.textContent=text;
+      el.classList.toggle('over',!!limit&&v>limit+2);
+    },
+    // The last metres before the mark on a platform.
+    dock(left){
+      const el=$('arcDock'),on=left!==null&&left<60&&left>-26;
+      el.hidden=!on;
+      if(on){
+        el.style.setProperty('--at',clamp((60-left)/84,0,1)*100+'%');
+        el.classList.toggle('right',Math.abs(left)<=1);
+      }
     },
     say(text,tone='',seconds=2.6){
       const el=$('arcSay');
       el.textContent=text;el.dataset.tone=tone;el.hidden=false;sayLeft=seconds;
+      el.style.animation='none';void el.offsetWidth;el.style.animation='';
+      if(tone)buzz(tone==='bad'?[70,40,70]:35);
+      if(tone==='bad'){box.classList.remove('bad');void box.offsetWidth;box.classList.add('bad');}
     }
   };
-  return {show,hud,signs,input,notch,get time(){return time;},get playing(){return !!game;},stop:()=>explore.exit()};
+  return {show,hud,signs,input,notch,get time(){return time;},get playing(){return !!game;},
+    // Whether the player asked to start over. Asking once clears it.
+    get again(){const on=again;again=false;return on;},stop:()=>explore.exit()};
 }
 
 // Behind and above a road vehicle. Narrow lanes lift the camera over the roofs.
