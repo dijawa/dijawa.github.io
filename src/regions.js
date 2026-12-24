@@ -8,6 +8,7 @@
 //   overview  file in data/ with its outline, tiles and grid of `cell` metres
 //   tiles     first letters of its tiles, when they lie in assets/metro
 //   area      boxes of west, south, east, north where its small map shows
+//   isles     or: boxes in degrees around far islands, see build_wilayah.py
 //   districts names in raw/adm2.json, and how the app writes them
 //   view      camera: centre x and z, and the metres that must fit on screen
 //   upright   another camera for a tall screen

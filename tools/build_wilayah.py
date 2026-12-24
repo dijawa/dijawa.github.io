@@ -14,6 +14,10 @@ and runs `npm run build`. A region earlier in the list keeps its land, a later
 one fills what is left, so build them in that order. Islands of 1 km2 and more
 come along up to 25 km from the main land, or `islands` kilometres.
 
+A group of islands far out has `isles` instead: boxes of west, south, east, north
+in degrees. Its shores are those of the z14 ocean layer, every island of 2 ha and
+more comes along, and all of it is as detailed as a city.
+
 Cities (districts called Kota, and boxes in `towns`: west, south, east, north)
 show every Overture outline, with roofs from a fixed palette. Elsewhere only
 buildings of 80 m2 and more are drawn. Roads under construction are left out.
@@ -26,11 +30,13 @@ from pathlib import Path
 LIST = Path('src/regions.json')
 MOST = 3000                                 # files in a folder, see tools/regions.mjs
 ISLAND, NEAR = 1e6, 25000                   # m2, and metres from the main land
+ISLET = 2e4                                 # m2, in a group of islands
 if __name__=='__main__':
     if len(sys.argv)!=2:
         sys.exit(__doc__)
     os.environ['METRO_OUT'] = 'assets/metro-'+sys.argv[1]
 
+import mercantile
 import numpy as np
 import shapely as sh
 import build_metro as metro
@@ -39,7 +45,7 @@ import build_traffic as traffic
 import build_clusters as clusters
 import build_java
 from build_places import tile_places
-from region_tiles import meters, routes, scenery
+from region_tiles import layers, meters, routes, scenery
 from walkways import walkways
 
 assert not any('construction' in r or 'proposed' in r for r in routes)
@@ -60,6 +66,24 @@ def outline(name):
     raw = gzip.decompress(Path(f'data/{name}.bin.gz').read_bytes())
     land = json.loads(raw[4:4+struct.unpack_from('<I',raw)[0]])['land']
     return sh.union_all([sh.Polygon(list(zip(r[::2],r[1::2]))).buffer(0) for r in land])
+
+
+def isles(entry, before):
+    """The islands inside the boxes of `isles`, from the ocean layer."""
+    tiles = [(t,None) for b in entry['isles'] for t in mercantile.tiles(*b,14)]
+    metro.CACHE.mkdir(parents=True,exist_ok=True)
+    metro.download(tiles)
+    dry = []
+    for t,_ in tiles:
+        water = layers(t,(metro.CACHE/('%s-%s-%s.pbf'%t)).read_bytes()).get('water',{'features':[]})
+        sea = [sh.geometry.shape(f['geometry']).buffer(0) for f in water['features'] if f['properties'].get('class')=='ocean']
+        # Overlap the squares by 10 cm, so that islands on an edge stay whole.
+        dry.append(sh.box(*mercantile.bounds(t)).difference(sh.union_all(sea)).buffer(1e-6))
+    land = meters(sh.union_all(dry)).buffer(-.1)
+    land = sh.union_all([sh.Polygon(p.exterior) for p in sh.get_parts(land) if p.area>=ISLET])
+    assert not land.intersects(sh.union_all([outline(name) for name in before]))
+    assert len(entry['districts'])==1
+    return {k:land for k in entry['districts']}, land, metro.rings(land.simplify(10))
 
 
 def region(entry, before):
@@ -264,7 +288,9 @@ def main(name):
     if entry.get('tiles'):
         sys.exit(f'Petak {name} ada di assets/metro dan punya skrip sendiri')
     before = list(dict.fromkeys(r['overview'] for r in regions[:at] if r.get('overview')))
-    adm, land, border = region(entry,before)
+    adm, land, border = (isles if 'isles' in entry else region)(entry,before)
+    if 'isles' in entry:
+        entry['towns'] = [[math.floor(v) if i<2 else math.ceil(v) for i,v in enumerate(land.bounds)]]
     grid = grid_of(land,entry['cell'])
     jobs = list(metro.tile_list(land))
     print('luas km2',round(land.area/1e6),'bagian',len(sh.get_parts(land)),'petak',len(jobs),'kisi',grid,flush=True)

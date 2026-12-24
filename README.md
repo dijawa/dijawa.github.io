@@ -8,7 +8,7 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya, Cirebon Raya, Priangan Timur, Jawa Tengah, Daerah Istimewa Yogyakarta, serta Jawa Timur dari Ngawi sampai Malang, Surabaya, Madura, Jember dan Banyuwangi di ujung timur dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Ketapang** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya, Cirebon Raya, Priangan Timur, Jawa Tengah, Daerah Istimewa Yogyakarta, serta Jawa Timur dari Ngawi sampai Malang, Surabaya, Madura, Jember dan Banyuwangi di ujung timur dalam diorama 3D. Pulau-pulau kecil di Laut Jawa juga ada: Karimunjawa, Bawean, Masalembu, serta Sapudi, Raas dan Kangean. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Ketapang** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
 
 Pilih **Gunung Bromo dan Batok · Kaldera Tengger** untuk melihat kawah Bromo, Batok dan Semeru dalam satu pandangan. Di kelompok **Bromo dan Jember**, kunjungi Pura Luhur Poten, PLTU Paiton, Stasiun Probolinggo, Stasiun Jember, Universitas Jember, Tanjung Papuma dan Nusa Barung.
 
@@ -24,14 +24,16 @@ Buka **Transit → Feri Ketapang ⇄ Gilimanuk** untuk mengikuti kapal di Selat 
 
 Pilih **Surabaya dan Sekitarnya** untuk melihat 12 landmark, termasuk Tugu Pahlawan, Hotel Majapahit, Stasiun Gubeng, Masjid Al-Akbar, Jembatan Suroboyo, Bandara Juanda dan Museum Majapahit di Trowulan.
 
-Pilih **Gunung Ciremai · dari Cirebon** untuk melihat puncaknya dari atas kota. Kelompok **Gunung** memuat 26 pilihan. Pilih **Madiun dan Pacitan** untuk Benteng Van den Bosch, Pahlawan Street Center, Stasiun Madiun, Masjid Agung Ponorogo, Telaga Sarangan dan Bendungan Tugu. Pilih **Semarang dan Kedu** untuk Lawang Sewu dan Borobudur, **Yogyakarta dan Solo** untuk Prambanan dan Keraton, atau **Muria dan Blora** untuk Menara Kudus dan Masjid Agung Demak. Di **Jawa Tengah Barat**, pilih Menara Teratai Purwokerto, Gedung Birao Tegal atau Museum Batik Pekalongan. Di **Priangan Timur**, pilih Jembatan Cirahong, Kampung Naga atau Pantai Barat Pangandaran. Di kelompok **Sukabumi**, pilih Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung, atau Masjid Agung Palabuhanratu. Ada juga pintasan ke Geopark Ciletuh dan Ujung Genteng.
+Pilih **Gunung Ciremai · dari Cirebon** untuk melihat puncaknya dari atas kota. Kelompok **Gunung** memuat 40 pilihan. Pilih **Madiun dan Pacitan** untuk Benteng Van den Bosch, Pahlawan Street Center, Stasiun Madiun, Masjid Agung Ponorogo, Telaga Sarangan dan Bendungan Tugu. Pilih **Semarang dan Kedu** untuk Lawang Sewu dan Borobudur, **Yogyakarta dan Solo** untuk Prambanan dan Keraton, atau **Muria dan Blora** untuk Menara Kudus dan Masjid Agung Demak. Di **Jawa Tengah Barat**, pilih Menara Teratai Purwokerto, Gedung Birao Tegal atau Museum Batik Pekalongan. Di **Priangan Timur**, pilih Jembatan Cirahong, Kampung Naga atau Pantai Barat Pangandaran. Di kelompok **Sukabumi**, pilih Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung, atau Masjid Agung Palabuhanratu. Ada juga pintasan ke Geopark Ciletuh dan Ujung Genteng.
 
-[Rencana lengkap dan status Fase 0–14 peta Jawa dan Madura](docs/rencana-jawa.md)
+Pilih **Karimunjawa** untuk Bukit Love, Alun-Alun Karimunjawa, pelabuhan dan Bandara Dewadaru. Di **Bawean** ada Pelabuhan Sangkapura, Masjid Jami' Sangkapura, Danau Kastoba dan Bandara Harun Thohir. **Sapudi, Raas dan Kangean** berlanjut sampai gapura Pelabuhan Batu Guluk dan kilang gas Pagerungan Besar, dan **Masalembu** sampai Masakambing dan Keramian.
+
+Buka **Transit → Kapal ke Karimunjawa dan Bawean** untuk mengikuti KMP Siginjai dari Jepara atau kapal cepat dari Gresik. Keduanya disederhanakan menjadi pulang pergi setiap hari. Kapal sebenarnya hanya berlayar pada hari tertentu, dan jam selain keberangkatan KMP Siginjai pukul 07.00 merupakan perkiraan.
 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
 ## Menjalankan
-Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain.
+Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain. Huruf logo DIJAWA bergelombang selama isi peta di layar masih dimuat, juga saat berpindah tempat.
 
 Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`. Setelah itu alamat `app.js` di `index.html` diberi versi dari isi berkasnya, supaya browser tidak memakai bundel lama dari cache.
 
@@ -101,6 +103,7 @@ Aturannya:
 
 - Wilayah yang lebih dulu di daftar menyimpan tanahnya. Wilayah berikutnya mengisi sisanya, jadi buat sesuai urutan daftar.
 - Pulau seluas 1 km² ke atas ikut jika jaraknya paling jauh 25 km dari daratan. Isian `islands` mengubah jarak itu, dalam km.
+- Gugusan pulau yang jauh dari Jawa memakai isian `isles`, berisi kotak bujur dan lintang. Garis pantainya diambil dari petak OpenFreeMap zoom 14, semua pulau mulai 2 hektare ikut, dan semua bangunan mulai 14 m² ikut.
 - Kota (nama yang diawali “Kota”, dan kotak di `towns`) memakai denah Overture seluas 14 m² ke atas. Di luar kota hanya bangunan 80 m² ke atas. Skrip memakai PyArrow untuk membaca data per kelompok, menyimpan salinan di `raw/<id>/release/`, lalu memilih warna atap dari palet tetap menurut ukuran bangunan.
 - Jalan yang masih dibangun atau direncanakan tidak ikut.
 - Satu wilayah memuat paling banyak 3.000 petak dan kisi 4.096 × 4.096. Skrip berhenti jika lebih; pecah menjadi dua nama atau perbesar `cell`. `assets/metro` sudah melewati angka petak itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah.
@@ -234,7 +237,7 @@ Jalankan `python tools/build_transit.py` dengan Python 3.12, requests dan Shapel
 - [LRT Jakarta](https://www.lrtjakarta.co.id/schedule) menyediakan waktu tiba dan berangkat tiap stasiun untuk kedua arah Kelapa Gading–Manggarai. Pola ini diterapkan setiap hari. Cache disimpan di `raw/lj0.json` dan `raw/lj1.json`.
 - [GTFS TransJakarta](https://gtfs.transjakarta.co.id/files/file_gtfs.zip) menyediakan geometri, gerbang, waktu dan interval dalam `raw/tj.zip`. Periksa ID pola jika versi GTFS berubah. Geometri rel rinci dan stasiun berasal dari [OpenStreetMap](https://www.openstreetmap.org/copyright) melalui Overpass di `raw/rail-dki.json` dan `raw/rail-stations.json`. Jalur lanjutan memakai geometri GTFS.
 
-- [Gapeka 1 Desember 2026](docs/rencana-jawa.md#data-dan-batas-simulasi) menjadi acuan 489 perjalanan pilihan di `tools/gapeka_2026.json`. Jalankan `python tools/build_kereta.py` untuk memperbarui KA konvensional saja. Skrip memakai data rel OpenStreetMap. Rel yang dipakai beberapa rute disimpan sekali. Pembuat jaringan, ikhtisar Jawa dan relief memadatkan berkasnya dengan Zopfli (`pip install zopfli`).
+- Gapeka 1 Desember 2026, dari kompilasi [168Railway](https://www.168railway.com/gapeka-2026/ka), menjadi acuan 489 perjalanan pilihan di [`tools/gapeka_2026.json`](tools/gapeka_2026.json). Simulasi mengulangnya setiap hari dan tidak memakai GPS. Jalankan `python tools/build_kereta.py` untuk memperbarui KA konvensional saja. Skrip memakai data rel OpenStreetMap. Rel yang dipakai beberapa rute disimpan sekali. Pembuat jaringan, ikhtisar Jawa dan relief memadatkan berkasnya dengan Zopfli (`pip install zopfli`).
 
 JSON versi 3 menyimpan koordinat meter timur dan utara di `routes[].paths[].points`, dan `calls` berupa `[stopKey, jarakMeter, gateId]`. Kunci `osm:…` menunjuk node OSM. Entri `trips` berisi ID, jenis hari dan waktu. KA konvensional menambahkan nama layanan dan, bila perlu, terminus di luar peta. Waktu dihitung dalam detik sejak tengah malam hari layanan dan dapat melampaui 24 jam.
 
@@ -311,7 +314,7 @@ Enam kawasan lain dikerjakan dengan cara yang sama, satu berkas per kawasan di `
 - Kelompok **Bandung** berisi 36 landmark di `src/models/wilayah/bandung.js`: Gedung Sate, Masjid Raya Al Jabbar, Masjid Raya Bandung dan alun-alunnya, Gedung Merdeka, Savoy Homann, Stasiun Bandung, Trans Studio Mall dan hotelnya, GBLA, kedua aula ITB, Monumen Perjuangan, Museum Geologi, Villa Isola, Bosscha, Pusdai, Jembatan Pasupati, Sabuga, Paris Van Java, Ciwalk, BIP, 23 Paskal, Pasar Baru, Katedral Santo Petrus, Bank Indonesia, Stadion Siliwangi, Gasibu, Unpad, Telkom University, IKEA Kota Baru Parahyangan, Farmhouse Lembang, dan beberapa mal lain. Tapaknya dari OpenStreetMap, bentuknya dari foto dan citra satelit, dan sebagian besar tingginya perkiraan.
 - Kelompok **Kereta cepat Whoosh** berisi empat stasiun: Halim, Karawang, Padalarang, dan Tegalluar. Jalurnya mengikuti OpenStreetMap sepanjang 141 km.
 - Simulasi Whoosh memperkirakan 62 perjalanan sehari dengan jarak 30 menit berdasarkan jam kereta pertama dan terakhir. Commuter Line Bandung Raya memakai 38 perjalanan dari Gapeka Desember 2026. KA 403 berangkat dari Cicalengka pukul 20.15 dan tiba di Purwakarta pukul 00.14 keesokan harinya.
-- Tanah dasar peta datar. Selain bukit terowongan Whoosh dan Tangkuban Parahu, 38 gunung dan gugusan gunung memakai relief lereng atas dari Copernicus DEM GLO-30. Lereng memakai gambar tanah, sungai dan jalan dari kaki gunungnya, sehingga warnanya menyambung. Jalan dan bangunan tetap di permukaan datar. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit. Lihat [acuan dan cara membuat ulang relief](docs/rencana-jawa.md) serta [atribusi data](assets/CREDITS.txt).
+- Tanah dasar peta datar. Selain bukit terowongan Whoosh dan Tangkuban Parahu, 40 gunung dan gugusan gunung memakai relief lereng atas dari Copernicus DEM GLO-30. Lereng memakai gambar tanah, sungai dan jalan dari kaki gunungnya, sehingga warnanya menyambung. Jalan dan bangunan tetap di permukaan datar. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit. Setiap relief mulai dari kontur terendah yang menyisakan paling banyak 150 bangunan di lereng. Buat ulang dengan `python tools/build_mountains.py`. Lihat [atribusi data](assets/CREDITS.txt).
 
 Data mentahnya disimpan di `raw/bandung`. Urutan membangun ulang:
 
@@ -326,7 +329,7 @@ python3 tools/build_kereta.py
 
 - Peta berlanjut dari Subang dan Bandung ke Sumedang, Majalengka, Indramayu, Cirebon, dan Kuningan. Kota Cirebon memakai denah Overture Maps dengan warna atap dari citra satelit, daerah lain memakai bangunan OpenStreetMap yang di desa masih jarang.
 - Kelompok **Cirebon** berisi delapan landmark di `src/models/wilayah/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
-- Lihat [cara mengikuti Anggrek 2 melewati sambungan wilayah Cirebon](docs/rencana-jawa.md#perjalanan-dan-cara-menguji).
+- Untuk melihat kereta melewati sambungan wilayah Cirebon, atur jam ke 08.01 WIB, buka **Transit → Kereta api → KA · Gambir – Cirebon – Losari**, tekan **Ikuti kereta** pada Anggrek 2, lalu majukan jam ke 09.33.
 
 Daftar petak, jembatan, dan kisi rinci wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat saat kamera mendekat dan dilepas saat menjauh.
 

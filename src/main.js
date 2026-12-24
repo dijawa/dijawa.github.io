@@ -39,6 +39,7 @@ import { clearings, cityDetails, fallbackMaterial, fallbackDepth } from './detai
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { logoLoading } from './logo-loading.js';
 import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
@@ -608,6 +609,7 @@ function limits(rings) {
 
 // Is part of the map in view still on its way?
 const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy();
+const updateLogo=logoLoading(document.querySelector('header h1'));
 
 function landBase(rings,material) {
   viewport.batch(world,rings.flatMap(cutRing),ring=>{
@@ -1210,7 +1212,7 @@ function ui() {
   });
   cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
-  updateFerry=setupFerry(viewport,world,mats.water,(departure,at)=>{
+  updateFerry=setupFerry(viewport,world,mats.water,(departure,at,name)=>{
     if(state.mode||state.route)$('exitTransit').click();
     if(!$('transitSheet').hidden)$('network').click();
     if(departure!==undefined){
@@ -1220,7 +1222,7 @@ function ui() {
     const target=()=>at(minutes).add(new THREE.Vector3(0,5,0));
     const p=target();
     move(vista(p.x,p.z,89,119,23,p.y));
-    Object.assign(fly,{ferry:true,follow:target,elapsed:0});
+    Object.assign(fly,{ferry:name,follow:target,elapsed:0});
   });
   explore=explorer(camera,controls,canvas,transit,traffic,vista,move,()=>{fly=null;},()=>tall.scale.y);
   // Orbit and zoom around the vehicle until the user releases the camera.
@@ -1724,7 +1726,7 @@ function loop(now, first=false) {
   controlsRoad.end(dt,minutes/60);
   updateSites(dt,null,fly?.strip);
   updateFerry(minutes);
-  state.followingFerry=!!fly?.ferry;
+  state.followingFerry=fly?.ferry;
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity,state.events);
   if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
@@ -1733,6 +1735,7 @@ function loop(now, first=false) {
   props.update(dt);
   drawScene(now,active,height,lens);
   if (!clip || stepDone()) tour.capture();
+  updateLogo(viewport.waiting||loading(),performance.now());
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels,state.events);
   helicopterLabel(active,height,lens);
