@@ -10,7 +10,7 @@ import shapely as sh
 from mapbox_vector_tile.decoder import TileData
 from build_metro import coverage, tile_list, CACHE, OUT
 from region_tiles import min_length, parts, points, routes
-from squeeze import pack
+from squeeze import pack_grades
 
 
 def roads(name):
@@ -250,8 +250,7 @@ def protect_crossings(result):
 
 def write(tags):
     data = build(tags)
-    payload = json.dumps(data,separators=(',',':')).encode()
-    Path('data/grades.bin.gz').write_bytes(pack(payload))
+    Path('data/grades.bin.gz').write_bytes(pack_grades(data))
     print(len(data), 'tiles,',sum(map(len,data.values())), 'road profiles')
 
 

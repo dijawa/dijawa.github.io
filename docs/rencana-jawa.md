@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-Fase 0–11 sudah masuk ke `main`, terakhir lewat [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57). Fase 12 selesai diuji di [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58). Setelah PR digabung, buat branch dari `main` terbaru untuk [Fase 13. Bromo dan Jember](#fase-13-bromo-dan-jember).
+Fase 0–12 sudah masuk ke `main`, terakhir lewat [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58). Fase 13 selesai diuji. Setelah PR digabung, buat branch dari `main` terbaru untuk [Fase 14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang).
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -19,7 +19,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [10. Surabaya](#fase-10-surabaya) — [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56)
 - [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu) — [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57)
 - [x] [12. Malang dan Kediri](#fase-12-malang-dan-kediri) — [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58)
-- [ ] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
+- [x] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
 - [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
 
 ## Cara mengerjakan satu fase
@@ -445,7 +445,7 @@ Acuan foto meliputi [Tugu Malang](https://malang.disway.id/topeng-malang/read/18
 
 - Tambahan 26 perjalanan [Dhoho](https://www.168railway.com/gapeka-2026/krl/dhoho) dan [Penataran](https://www.168railway.com/gapeka-2026/krl/penataran) membawa jumlah perjalanan KA pilihan menjadi 463. Sebanyak 24 perjalanan jarak jauh kini mencapai Malang atau Blitar, termasuk [Gajayana 49](https://www.168railway.com/gapeka-2026/ka/49-gajayana).
 - [Uji lintas Jawa Timur](../tools/jatengtimur.test.mjs) memeriksa putaran Surabaya Kota–Malang–Blitar–Kediri–Kertosono–Jombang–Surabaya Kota dengan Penataran 453 dan 454, serta arah sebaliknya dengan Dhoho 435 dan 436. Di Kertosono pilih nomor berikutnya untuk melanjutkan perjalanan. Uji membaca rel dan tol dari petak nyata, termasuk kedua cabang tol dari Gempol ke Malang dan Pasuruan.
-- Delapan perjalanan [Supas](https://www.168railway.com/gapeka-2026/krl/supas) mencapai Pasuruan. Empat perjalanan dari atau ke Probolinggo masih terpotong di timur Grati. Waktu melintasi batas dihitung berdasarkan perbandingan jarak rel ke Pasuruan dan Bayeman atau Probolinggo. Perpanjang saat membangun Fase 13.
+- Delapan perjalanan [Supas](https://www.168railway.com/gapeka-2026/krl/supas) mencapai Pasuruan. Empat perjalanan dari atau ke Probolinggo masih terpotong di timur Grati. Waktu melintasi batas dihitung berdasarkan perbandingan jarak rel ke Pasuruan dan Bayeman atau Probolinggo. Keempat perjalanan itu sudah diperpanjang pada Fase 13.
 
 ### Ukuran dan verifikasi
 
@@ -466,11 +466,42 @@ npm run build
 
 ## Fase 13. Bromo dan Jember
 
-- [ ] Isi wilayah Probolinggo, Lumajang, Jember, dan Nusa Barung.
-- [ ] Buat model Stasiun Probolinggo, Stasiun Jember, Universitas Jember, Pura Luhur Poten, PLTU Paiton, Tanjung Papuma.
-- [ ] Bentuk relief Semeru, Lemongan, dan kaldera Tengger dengan Bromo dan Batok, yang dibuat khusus.
-- [ ] Sambungkan kereta Pasuruan–Jember–Kalisat, Tol Probolinggo–Banyuwangi sampai Paiton.
-- [ ] **Uji akhir** · Pastikan Bromo dan Semeru terlihat dalam satu pandangan.
+- [x] Isi wilayah Probolinggo, Lumajang, Jember, dan Nusa Barung.
+- [x] Buat model Stasiun Probolinggo, Stasiun Jember, Universitas Jember, Pura Luhur Poten, PLTU Paiton, Tanjung Papuma.
+- [x] Bentuk relief Semeru, Lemongan, dan kaldera Tengger dengan Bromo dan Batok, yang dibuat khusus.
+- [x] Sambungkan kereta Pasuruan–Jember–Kalisat, Tol Probolinggo–Banyuwangi sampai Paiton.
+- [x] **Uji akhir** · Pastikan Bromo dan Semeru terlihat dalam satu pandangan.
+
+### Wilayah dan model
+
+Kota dan Kabupaten Probolinggo, Lumajang, Jember serta Nusa Barung mencakup 6.929 km². Sebanyak 1.321 petak memuat 1.152.396 bangunan pada kisi 2.664 × 2.008 dengan sel 48 m. Batas bersama Malang dan Jember memiliki 326 segmen yang sama. Garis pantai [Tanjung Papuma](../tools/papuma.json) mengikuti lapisan laut OpenFreeMap z14 supaya gugusan karang terpisah dari tanjung.
+
+[Enam model](../src/models/wilayah/jember.js) memakai posisi dan arah denah OpenStreetMap. Acuan bentuk meliputi [Stasiun Probolinggo](https://digilib.ptdisttd.ac.id/2346/1/SKRIPSI%20-%20BAYU%20DWI%20SASONGKO.pdf#page=27), [Stasiun Jember](https://media.neliti.com/media/publications/114821-ID-karakter-visual-bangunan-stasiun-kereta.pdf), [Rektorat UNEJ](https://abdidaya.unej.ac.id/images/Buku-Saku-Abdidaya-211123.pdf#page=25), [Pura Luhur Poten](https://commons.wikimedia.org/wiki/File:Pura_Luhur_Poten_in_Bromo.jpg), [PLTU Paiton](https://uisi-repository.sgp1.cdn.digitaloceanspaces.com/223189-Rlgb/Laporan%20kerja%20Praktik%20PT%20PJB%20Up%20Paiton.pdf#page=12) dan [Papuma](https://www.perhutani.co.id/product/tanjung-papuma/). Tinggi, bahan, susunan pelinggih dan profil karang merupakan perkiraan. Kampus diwakili rektorat dan PLTU diwakili satu kelompok bangunan pembangkit.
+
+Relief Copernicus GLO-30 memakai dasar 2.300 m untuk Semeru dan 650 m untuk Lemongan. Kaldera Tengger memakai kisi 45 m dari kontur 2.150 m. Dataran pasir di sekitar pura diratakan dan lereng di dekat Cemoro Lawang diturunkan agar jalan tetap terlihat. Pilihan **Gunung Bromo dan Batok · Kaldera Tengger** menghadap ke selatan dengan Semeru di belakang kedua gunung.
+
+### Kereta dan jalan tol
+
+- Empat perjalanan [Supas](https://www.168railway.com/gapeka-2026/krl/supas) kini sampai Probolinggo, termasuk pemberhentian KA 476 di Bayeman. Empat lainnya tetap berujung di Pasuruan.
+- Tambahan 26 perjalanan reguler dari [jadwal Jember](https://www.168railway.com/gapeka-2026/stasiun/jember) membawa jumlah KA pilihan menjadi 489. Enam perjalanan berawal atau berakhir di Jember, termasuk [Pandalungan 43](https://www.168railway.com/gapeka-2026/ka/43-pandalungan). Dua puluh perjalanan lintas Ketapang mengikuti rel hingga batas setelah Mrawan. Waktu melewati batas diinterpolasi dari jarak rel dan jadwal kedua stasiun pengapit. Jarak Kalibaru–Kalisetail untuk Sangkuriang diperkirakan 16,2 km. Nomor yang berganti di Surabaya atau Bangil dipilih terpisah. Perjalanan fakultatif tidak disertakan.
+- Tol tersambung dari Pasuruan sampai simpang susun Paiton. [BPJT](https://bpjt.pu.go.id/kementerian-pu-optimalkan-layanan-jalan-tol-jawa-timur-paiton-besuki-difungsionalkan-saat-nataru-2026-2027/) mencatat pembukaan fungsional Paiton–Besuki pada 18 Desember 2026 sampai 5 Januari 2027. Untuk Fase 14, periksa lagi status ruas dan pulihkan bagian di sisi Jember yang dikecualikan oleh `tile()` di [build_wilayah.py](../tools/build_wilayah.py).
+
+### Ukuran dan verifikasi
+
+Build, pemeriksaan model, 467 uji Node dan `git diff --check` lolos. Pembuatan ulang relief dan jaringan kereta dari cache menghasilkan berkas identik.
+
+Situs berukuran 444,7 MB, termasuk 15,1 MB untuk Bromo dan Jember. Indeks ruas jalan Jabodetabek disimpan sebagai selisih, dengan jarak dan tinggi dalam sentimeter. Perbandingan seluruh profil sebelum dan sesudah pemadatan menunjukkan nilai yang sama, dengan penghematan 64.835 byte.
+
+Di Chrome lokal, pengukuran Playwright Core dengan perintah gambar WebGL dinonaktifkan menghasilkan unduhan awal Monas 6,71 MB pada profil Pixel 7 dan 19,93 MB pada komputer. Data Jember dan relief belum diminta. Pemeriksaan visual terpisah memakai WebGL pada layar 390 × 844 dan 1.440 × 900 untuk memastikan kawah Bromo, Batok dan Semeru terlihat bersama dan kamera mengikuti Supas 481 melintasi batas wilayah. Kelancaran di HP fisik belum diukur.
+
+Pembuatan ulang memakai perintah berikut dari akar repositori. Untuk membuat ulang profil jalan Jabodetabek, jalankan juga `python tools/build_grades.py` dengan cache dasar lengkap.
+
+```bash
+python -u tools/build_wilayah.py jember
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 14. Ujung timur sampai Ketapang
 

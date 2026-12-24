@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { addFlyovers, deckGeometry, deckHeight, regionalDeck } from '../src/flyovers.js';
 import { createTraffic } from '../src/traffic.js';
 import { Viewport } from '../src/viewport.js';
+import { restoreGrades } from '../src/metro.js';
 
 function read(file) {
   return gunzipSync(readFileSync(new URL('../'+file,import.meta.url)));
@@ -14,7 +15,14 @@ function unpack(file) {
   const bytes=read(file);
   return JSON.parse(bytes.toString('utf8',4,4+bytes.readUInt32LE(0)));
 }
-const grades=JSON.parse(read('data/grades.bin.gz'));
+const grades=restoreGrades(JSON.parse(read('data/grades.bin.gz')));
+test('grade deltas restore sparse road indices and keep pier clearances in metres',()=>{
+  const profiles={3:[-2,0,[0,7.2,90.07,0],[23,31]],10:[1,1,[0,0,130.04,7.2]]};
+  const data=restoreGrades({old:profiles,new:[[3,-2,0,[0,720,9007,0],[23,31]],[7,1,1,[0,0,13004,720]]]});
+  assert.deepEqual(data.new,profiles);
+  assert.deepEqual(data.old,profiles);
+});
+
 const tile=id=>unpack('assets/metro/metro-'+id+'.bin.gz');
 
 test('regional road profiles match tile geometry and share heights at endpoints',()=>{

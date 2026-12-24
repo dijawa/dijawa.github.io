@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=e7e7baf2da">
+<link rel="modulepreload" href="./app.js?v=30fae202f7">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -996,6 +996,21 @@
       <option value="pasuruan">Pasuruan</option>
       <option value="pandaan">Pandaan</option>
     </optgroup>
+    <optgroup label="Bromo dan Jember">
+      <option value="jemberRaya">Bromo dan Jember</option>
+      <option value="probolinggo">Probolinggo</option>
+      <option value="kraksaan">Kraksaan</option>
+      <option value="paiton">Paiton</option>
+      <option value="cemoroLawang">Cemoro Lawang</option>
+      <option value="lumajang">Lumajang</option>
+      <option value="klakah">Klakah</option>
+      <option value="jember">Jember</option>
+      <option value="rambipuji">Rambipuji</option>
+      <option value="kalisat">Kalisat</option>
+      <option value="tanggul">Tanggul</option>
+      <option value="ambulu">Ambulu</option>
+      <option value="nusaBarung">Nusa Barung</option>
+    </optgroup>
     <optgroup label="Gunung">
       <option value="ciremai">Gunung Ciremai · dari Cirebon</option>
       <option value="gedePangrango">Gunung Gede–Pangrango</option>
@@ -1028,6 +1043,9 @@
       <option value="kawiButak">Gunung Kawi–Butak</option>
       <option value="wilisLiman">Gunung Wilis–Liman</option>
       <option value="penanggungan">Gunung Penanggungan</option>
+      <option value="semeru">Gunung Semeru</option>
+      <option value="lemongan">Gunung Lemongan</option>
+      <option value="bromo">Gunung Bromo dan Batok · Kaldera Tengger</option>
     </optgroup>
     <!-- /wilayah -->
     <optgroup label="Koridor KRL">
@@ -1356,7 +1374,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=e7e7baf2da');
+    const app = await import('./app.js?v=30fae202f7');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

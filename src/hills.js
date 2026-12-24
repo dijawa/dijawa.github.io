@@ -79,20 +79,30 @@ function along(line) {
   }};
 }
 
-// Copernicus GLO-30 sampled every 90 m. A zero border ends just below the
+// Copernicus GLO-30 sampled every 90 m (45 m at Tengger). A zero border ends just below the
 // existing ground. Omit empty cells, especially between separate ridges.
 export function mountainGeometry(m,bytes){
-  const {width:w,height:h,west,south,offset}=m;
-  const read=(i,j)=>8*bytes[offset+i+j*w];
+  const {width:w,height:h,west,south,offset,step=90}=m;
+  const tengger=m.id==='bromo';
+  const read=(i,j)=>{
+    const value=bytes[offset+i+j*w];
+    return tengger&&value===1 ? .24 : 8*value;
+  };
   const pos=[],colors=[],indices=[];
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    const a=j*w+i,y=read(i,j),x=west+i*90,n=south+j*90;
+    const a=j*w+i,y=read(i,j),x=west+i*step,n=south+j*step;
     pos.push(x,y||-.6,-n);
     meadow(x,n);
     if(y){
-      const slope=Math.hypot(read(i+1,j)-read(i-1,j),read(i,j+1)-read(i,j-1))/180;
+      const slope=Math.hypot(read(i+1,j)-read(i-1,j),read(i,j+1)-read(i,j-1))/(2*step);
       const bare=Math.max(smooth(slope,.54,1.05),smooth(y+m.base,2510,2990));
       tint.lerp(rock,bare).lerp(ash,bare*smooth(slope,.6,1.5)*.55);
+      if(tengger){
+        const crater=Math.hypot(x-677110,n+194820);
+        const batok=Math.hypot(x-676448,n+193841);
+        if(y<1)tint.setHex(0xac987c).lerp(ash,.35+.35*wave(x,n));
+        else if(crater<1050&&batok>520)tint.lerpColors(rock,ash,.36+.34*wave(x,n));
+      }
     }
     colors.push(tint.r,tint.g,tint.b);
     if(i&&j&&(y||read(i-1,j)||read(i,j-1)||read(i-1,j-1))){
@@ -122,7 +132,8 @@ async function elevations(){
 export function createMountains(world,viewport,material,load=elevations){
   let bytes,pending,retry=0;
   for(const m of mountains){
-    const bounds=mapBounds([m.west,m.south,m.west+90*(m.width-1),m.south+90*(m.height-1)],m.rise,1);
+    const step=m.step??90;
+    const bounds=mapBounds([m.west,m.south,m.west+step*(m.width-1),m.south+step*(m.height-1)],m.rise,1);
     viewport.add(world,bounds,()=>{
       const mesh=new THREE.Mesh(mountainGeometry(m,bytes),material);
       mesh.castShadow=mesh.receiveShadow=true;

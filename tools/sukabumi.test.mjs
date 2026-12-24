@@ -123,7 +123,7 @@ test('phone and desktop stream detailed tiles on both sides of the Bogor boundar
 
 test('all summit meshes close below ground around the entire perimeter',()=>{
   let offset=0;
-  assert.equal(mountains.length,31);
+  assert.equal(mountains.length,34);
   for(const m of mountains){
     assert.equal(m.offset,offset);
     assert.ok(m.base%50===0&&m.buildings<=150&&m.rise>0);
@@ -143,6 +143,24 @@ test('all summit meshes close below ground around the entire perimeter',()=>{
     mesh.dispose();
   }
   assert.equal(offset,heights.length);
+});
+
+test('the Bromo panorama frames both cones and Semeru above the controls',()=>{
+  for(const phone of [true,false]){
+    const {camera,viewport}=viewAt(phone,...mountainView('bromo'));
+    for(const [id,x,z] of [['bromo',677080,194641],['bromo',676448,193841],['semeru',673649,212913]]){
+      const m=mountains.find(m=>m.id===id),mesh=mountainGeometry(m,heights);
+      const point=new Vector3(),peak=new Vector3();
+      for(let i=0;i<mesh.attributes.position.count;i++){
+        point.fromBufferAttribute(mesh.attributes.position,i);
+        if(Math.hypot(point.x-x,point.z-z)<350&&point.y>peak.y)peak.copy(point);
+      }
+      assert.ok(peak.y>130&&viewport.world.containsPoint(peak),id);
+      peak.project(camera);
+      assert.ok(Math.abs(peak.x)<.87&&peak.y>-.38&&peak.y<.84,id);
+      mesh.dispose();
+    }
+  }
 });
 
 test('no terrain or Sukabumi download at Monas, Ciremai visible from Cirebon',async()=>{

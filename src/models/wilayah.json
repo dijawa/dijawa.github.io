@@ -174,5 +174,13 @@
 {"group":"Malang dan Kediri","id":"makamSoekarno","name":"Makam Soekarno","kind":"culture","x":591098.09,"z":210403.52,"angle":-0.4849,"w":25.35,"d":25.9,"h":22,"alias":["Makam Bung Karno"],"zoom":52,"bearing":310,"pitch":28,"scaled":false},
 {"group":"Malang dan Kediri","id":"penataran","name":"Candi Penataran","kind":"culture","x":594777.54,"z":202858.99,"angle":-0.4478,"w":124,"d":79,"h":20,"alias":["Candi Panataran"],"zoom":178,"bearing":328,"pitch":37,"scaled":false},
 {"group":"Malang dan Kediri","id":"sutami","name":"Bendungan Sutami","kind":"landmark","x":621067.5,"z":218726,"angle":1.3478,"w":500,"d":279,"h":32,"alias":["Bendungan Karangkates"],"zoom":646,"bearing":185,"pitch":36,"scaled":false}
+]},
+{"id":"jember","file":"./assets/model/jember.js?v=41b2706fd2","stops":{"ka:PB":"stasiunProbolinggo","ka:JR":"stasiunJember"},"landmarks":[
+{"group":"Bromo dan Jember","id":"stasiunProbolinggo","name":"Stasiun Probolinggo","kind":"transit","x":706183.25,"z":172634.89,"angle":-0.1033,"w":51.2,"d":37.2989999284011,"h":23,"zoom":77,"bearing":15,"pitch":21,"scaled":false},
+{"group":"Bromo dan Jember","id":"stasiunJember","name":"Stasiun Jember","kind":"transit","x":760162.37,"z":219261.38,"angle":0.8385,"w":145.5082179732286,"d":42.26076998514645,"h":23,"zoom":95,"bearing":67,"pitch":23,"scaled":false},
+{"group":"Bromo dan Jember","id":"unej","name":"Universitas Jember","kind":"campus","x":761609.33,"z":219323.43,"angle":-0.3961,"w":82,"d":60,"h":35,"alias":["Rektorat UNEJ"],"zoom":184,"bearing":264,"pitch":21,"scaled":false},
+{"group":"Bromo dan Jember","id":"poten","name":"Pura Luhur Poten","kind":"culture","x":677212,"z":193694,"angle":0.045,"w":61,"d":67,"h":26,"alias":["Sanggar Agung Poten"],"zoom":178,"bearing":156,"pitch":28,"scaled":false},
+{"group":"Bromo dan Jember","id":"pltuPaiton","name":"PLTU Paiton","kind":"landmark","x":745246,"z":169223.5,"angle":0.161,"w":279,"d":124,"h":221,"zoom":535,"bearing":325,"pitch":22,"scaled":false},
+{"group":"Bromo dan Jember","id":"papuma","name":"Tanjung Papuma","kind":"park","x":743492,"z":249210,"angle":0,"w":494,"d":492,"h":74,"alias":["Pantai Papuma","Siti Hinggil"],"zoom":694,"bearing":25,"pitch":32,"scaled":false}
 ]}
 ]

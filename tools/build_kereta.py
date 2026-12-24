@@ -29,6 +29,9 @@ BOUNDS = {
     'blitar': '(-8.21,112.09,-8.01,112.60)',
     'malang': '(-8.18,112.54,-7.58,112.82)',
     'pasuruan': '(-7.8,112.79,-7.57,113.18)',
+    'probolinggo': '(-8.06,113.1,-7.66,113.32)',
+    'lumajang': '(-8.25,113.19,-8.01,113.53)',
+    'jember': '(-8.28,113.42,-8.08,113.96)',
     'madiun': '(-7.75,111.0,-7.28,112.35)',
     'jateng': '(-8.05,109.4,-6.6,111.75)',
 }
@@ -160,9 +163,17 @@ def railways(data, stations):
     yield 'malang', 'Dhoho / Penataran · Kertosono – Kediri – Blitar – Malang – Surabaya Kota', (
         'KTS'+KEDIRI+' BMG SGS LW WN BG PR TGA SDA GDG WR WO SGU SB'), (
         via_kediri + walk(east_java,'ML LW BG PR SDA WO SGU SB')[1:])
-    exit_ps = border(sh.LineString(walk(east_java,'PS GI BYM')),'malang')
-    yield 'supas', 'Supas · Surabaya Kota – Sidoarjo – Pasuruan', (
-        'SB SGU WO WR GDG SDA TGA PR BG PS'), walk(east_java,'SB SGU WO SDA PR BG PS') + exit_ps[1:]
+    tapal_kuda = segment('pasuruan','probolinggo','lumajang','jember')
+    coast = walk(east_java,'SGU WO SDA PR BG PS') + walk(tapal_kuda,'PS PB')[1:]
+    trunk = ' SGU WO WR GDG SDA TGA PR BG PS RO GI BYM PB'
+    kota = walk(east_java,'SB SGU')[:-1]
+    yield 'supas', 'Supas · Surabaya Kota – Pasuruan – Probolinggo', 'SB'+trunk, kota+coast
+    tail = border(sh.LineString(walk(tapal_kuda,'KLT KBR')),'jember')
+    track = coast + walk(tapal_kuda,'PB LMJ JR KLT')[1:] + tail[1:]
+    order = trunk+' LEC MLS RN LMJ RDA JTR TGL BSS RBP MI JR AJ KTK KLT'
+    yield 'jember', 'Surabaya Kota – Jember – arah Ketapang', 'SB'+order, kota+track
+    yield 'pandalungan', 'Surabaya Pasarturi – Jember – arah Ketapang', 'SBI'+order, (
+        walk(surabaya,'SBI SGU')[:-1]+track)
     yield 'palur', 'KRL Yogyakarta – Palur', JOGJA[JOGJA.index('YK'):JOGJA.index(' SR')], walk(jateng,'YK LPN KT PWS SLO SK PL')
     yield 'prameks', 'Prameks · Kebumen – Kutoarjo – Yogyakarta', JOGJA[JOGJA.index('KM'):JOGJA.index(' LPN')], walk(jateng,'KM KTA WT YK')
     yield 'yia', 'KA Bandara YIA · Yogyakarta', 'YK WT YIA', walk(jateng,'YK WT YIA')
@@ -217,6 +228,8 @@ def route_id(service, codes):
     if service in own:
         return own[service]
     codes = set(codes)
+    if 'JR' in codes:
+        return 'pandalungan' if 'SBI' in codes else 'jember'
     if service=='Bandara SMO':
         # These trains reverse in Solo Balapan, so they are two runs there.
         return 'smo' if 'SMO' in codes else 'solo'
@@ -301,6 +314,7 @@ def main(data=None):
         nodes += osm(f'ka-surabaya-stops-{i}.json','node[railway=station]'+bounds+';out;')
     nodes += osm('ka-malang-stops.json','node[railway~"^(station|halt)$"](-8.25,111.92,-7.56,113.18);out;')
     nodes += osm('ka-ta-stops.json','node[railway=station]'+BOUNDS['kediri']+';out;')
+    nodes += osm('ka-jember-stops.json','node[railway~"^(station|halt)$"](-8.3,113.12,-7.68,113.99);out;')
     # OSM station points from the same z14 vector tiles as the scenery.
     stations.update(BJ=('Bojonegoro',xy(111.886579,-7.164395)),
                     BBT=('Babat',xy(112.168876,-7.106301)),
