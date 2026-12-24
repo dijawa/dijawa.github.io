@@ -871,9 +871,10 @@ function tower(k,x,z,w,h,yaw,{tiers=3,top=true}={}){
   for(const u of [-1,1])b(sand1,u*m*.45,f*.42,o+w*.2,.26,f*.84,w*.42);
 }
 function songo(k,p){
-  const flat=k.detail?k:turned(k,0,0),ground=(x,z)=>k.ground(x,z),grass=0x8f9d57,wall0=0x7d7565;
+  const flat=k.detail?k:turned(k,0,0),ground=(x,z)=>k.ground(x,z),grass=0x66783a,wall0=0x7d7565;
   const ruin=(x,y,z,w)=>{for(let i=0;i<4;i++)flat.box(i%2?sand1:warm,x+(i-1.5)*w*.12,y+.25+i*.32,z+(i%2-.5)*w*.12,w*(1-i*.2),.5+i*.3,w*(.85-i*.18));};
-  plain(flat,grow(p.path,-.2),Math.min(...p.path.map(v=>ground(v.x,v.y)),0)-1.5,-.02,wall0,grass);
+  const foot=Math.min(...p.path.map(v=>ground(v.x,v.y)),0)-1.5;
+  plain(flat,grow(p.path,-.2),foot,-.02,wall0,grass);plain(flat,grow(p.path,1.3),foot,-1.3,wall0,grass);
   tower(flat,.8,-4.9,4,10,0);tower(flat,-6.2,-5.1,2.9,7.2,0);
   // The long low cell of Semar looks back at the main temple.
   const q=turned(flat,3,7,pi);
@@ -1087,28 +1088,29 @@ function temanggung(k,p){
 // Telaga Warna and Telaga Pengilon, twins with waters of two colours.
 function warna(k,p){
   const {box}=k,d=k.detail,m=k.m;
+  // Clear of the map's own water: its depth offset grows with distance.
   const water=(path,color)=>{
     const n=m.next;
-    for(const v of path){m.c.setHex(color(v.x,v.y));m.vertex(v.x,.62,v.y,v.x,v.y,4);}
+    for(const v of path){m.c.setHex(color(v.x,v.y));m.vertex(v.x,d?2.6:9,v.y,v.x,v.y,4);}
     for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(path,[])){const [q,r,s]=[path[a],path[b],path[c]];(r.x-q.x)*(s.y-q.y)-(r.y-q.y)*(s.x-q.x)<0?m.indices.push(n+a,n+b,n+c):m.indices.push(n+a,n+c,n+b);}
   };
   // Sulphur turns the first lake from bright turquoise in the southwest to deep green.
   const far=(x,z)=>Math.min(1,Math.max(0,(x*.62-z*.78+240)/390));
-  const tint=(x,z)=>{const t=far(x,z);return t<.35?mixed(0x7fd6b4,0x1fae7c,t/.35):mixed(0x1fae7c,0x2a7a2c,(t-.35)/.65);};
+  const tint=(x,z)=>{const t=far(x,z);return t<.35?mixed(0x5cae94,0x1c8a66,t/.35):mixed(0x1c8a66,0x245f2c,(t-.35)/.65);};
   const c0=[];
   p.path.forEach((a,i)=>{const b=p.path[(i+1)%p.path.length],q=Math.max(1,Math.round(a.distanceTo(b)/30));for(let j=0;j<q;j++)c0.push(a.clone().lerp(b,j/q));});
-  water(c0,tint);water(p.parts.pengilon,()=>0x1d4a5c);
+  water(c0,tint);water(p.parts.pengilon,()=>0x1b4250);
   // White sulphur crust and reeds on the shore.
   for(const [x,z,r,c] of [[-184,-228,13,0xe4d9c8],[-170,-240,10,0xd8c4b0],[-166,-216,8,0xefe8da],[-208,164,9,0xd9d6bd],[-246,166,8,0xe5dfc4]])k.shape(leaf,c,x,Math.max(0,k.ground(x,z))-.3,z,r*2,4,r*1.5);
   for(let i=0;i<(d?46:14);i++){const e=i/(d?46:14),x=2+Math.sin(i*7)*13-e*26,z=8+e*100;k.shape(lump,i%3?0xa7a35c:0x8c9a4c,x,.8+k.ground(x,z),z,4,3,4);}
   // Boardwalk over the marsh between the lakes, and two lookout decks.
   const way=[[18,22],[62,14],[98,6]];
   for(let i=1;i<way.length;i++){
-    const [a,b]=[way[i-1],way[i]],y=v=>Math.max(1.6,k.ground(...v)+.7),l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/3);
+    const [a,b]=[way[i-1],way[i]],y=v=>Math.max(3.2,k.ground(...v)+.7),l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/3);
     k.beam(0x8a6a48,[a[0],y(a),a[1]],[b[0],y(b),b[1]],.45);
     for(let j=0;j<=n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,h=y(a)+(y(b)-y(a))*t;box(0x9a7a55,x,h+.45,z,1.5,.16,3.2);if(d)for(const s of [-1,1])box(0x7a5a3c,x,h+.6,z+s*1.5,.18,2.2,.18);}
   }
-  for(const [x,z] of [[-268,118],[-8,150]]){const y=Math.max(1.4,k.ground(x,z)+.6);box(0x9a7a55,x,y,z,9,.4,7);for(const s of [-1,1])for(const t of [-1,1]){box(0x6f5238,x+s*4,y-1.6,z+t*3,.4,3.6,.4);box(0x6f5238,x+s*4,y+2,z+t*3,.3,3.8,.3);}hipped(k,x,z,8,6,y+3.9,2.2,0x5f4a3a,{over:.8,eave:0x6f5238});}
+  for(const [x,z] of [[-268,118],[-8,150]]){const y=Math.max(3.2,k.ground(x,z)+.6);box(0x9a7a55,x,y,z,9,.4,7);for(const s of [-1,1])for(const t of [-1,1]){box(0x6f5238,x+s*4,y-1.6,z+t*3,.4,3.6,.4);box(0x6f5238,x+s*4,y+2,z+t*3,.3,3.8,.3);}hipped(k,x,z,8,6,y+3.9,2.2,0x5f4a3a,{over:.8,eave:0x6f5238});}
   // Mountain forest on the rim: a belt outside both shores and the ridge between them.
   const wet=(x,z)=>within(p.path,x,z)||within(p.parts.pengilon,x,z);
   for(let i=0;i<(d?950:240);i++){
