@@ -36,10 +36,19 @@ export async function loadRegion() {
   return meta;
 }
 
+export function restoreOutlines(meta) {
+  for(const part of meta.regions??[])if(part.landDeltas){
+    part.land=part.landDeltas;
+    for(const ring of part.land)for(let i=2;i<ring.length;i++)ring[i]+=ring[i-2];
+    delete part.landDeltas;
+  }
+}
+
 // An overview with its grid: 'java' for the whole island, 'metro' or
 // 'metro-<name>' for a region in detail.
 export async function loadOverview(name,signal) {
   const {meta,raw,offset}=await unpack(dataUrl('data/'+name+'.bin.gz'),signal);
+  restoreOutlines(meta);
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks '+name+' salah');
   meta.mask=new Uint8Array(raw,offset);

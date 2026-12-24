@@ -2,15 +2,15 @@
 
 ## Lanjut dari sini
 
-**24 Desember 2026** · Fase 0–2 sudah masuk `main`. Fase 3 sudah lolos uji lokal. Sebelum memulai [Fase 4](#fase-4-priangan-timur), periksa [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51). Jika sudah digabung, centang Fase 3 lalu buat branch Priangan timur dari `main` terbaru. Jika belum, lanjutkan PR Fase 3 yang sama.
+**24 Desember 2026** · Fase 0–4 selesai dan sudah diuji. Sebelum memulai [Fase 5](#fase-5-jawa-tengah-barat), pastikan [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52) sudah digabung ke `main`, lalu buat branch Jawa Tengah barat dari `main` terbaru.
 
-Centang di daftar ini berarti **sudah diuji dan digabung ke `main`**. Centang di dalam setiap fase mencatat pekerjaan yang sudah diverifikasi, termasuk di branch yang belum digabung.
+Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
 - [x] [0. Fondasi teknis](#fase-0-fondasi-teknis) — [PR #48](https://github.com/dijawa/dijawa.github.io/pull/48)
 - [x] [1. Banten](#fase-1-banten) — [PR #49](https://github.com/dijawa/dijawa.github.io/pull/49)
 - [x] [2. Gunung dan Sukabumi](#fase-2-gunung-dan-sukabumi) — [PR #50](https://github.com/dijawa/dijawa.github.io/pull/50)
-- [ ] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51) di `feat/kereta-jawa`, menunggu penggabungan
-- [ ] [4. Priangan timur](#fase-4-priangan-timur)
+- [x] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — [PR #51](https://github.com/dijawa/dijawa.github.io/pull/51)
+- [x] [4. Priangan timur](#fase-4-priangan-timur) — [PR #52](https://github.com/dijawa/dijawa.github.io/pull/52)
 - [ ] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat)
 - [ ] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
 - [ ] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
@@ -115,7 +115,7 @@ node --test tools/*.test.mjs
 - [x] Teruskan kereta arah timur sampai batas peta lewat Losari atau Ciledug. Pertahankan tujuan akhir di panel Transit. Kereta dari timur muncul di batas yang sama.
 - [x] Periksa posisi, arah, waktu berhenti, pelacakan kamera dan sambungan wilayah. Pastikan KRL dan Whoosh tetap berjalan.
 - [x] Buat ulang jaringan lengkap dan periksa unduhan awal di Monas. Tidak ada petak baru.
-- [ ] Setelah PR digabung, perbarui daftar di awal dokumen dan lanjut ke Priangan timur.
+- [x] Setelah PR digabung, perbarui daftar di awal dokumen dan lanjut ke Priangan timur.
 
 ### Perjalanan dan cara menguji
 
@@ -140,11 +140,35 @@ Jalankan `python tools/build_transit.py` untuk seluruh jaringan, termasuk Whoosh
 
 ## Fase 4. Priangan timur
 
-- [ ] Isi wilayah Garut, Tasikmalaya, Ciamis, Banjar, Pangandaran.
-- [ ] Buat model Masjid Agung Garut, Stasiun Garut, Cibatu, dan Tasikmalaya, Jembatan Cirahong, pantai Pangandaran, Bandara Nusawiru, Candi Cangkuang, Kampung Naga.
-- [ ] Bentuk relief Papandayan, Cikuray, Guntur, Galunggung–Telagabodas, Sawal.
-- [ ] Sambungkan kereta Bandung–Banjar dan cabang Cibatu–Garut. Getaci belum termasuk dalam rencana awal. Periksa kembali statusnya saat pengerjaan.
-- [ ] **Uji akhir** · Pastikan kereta Bandung–Banjar berjalan utuh.
+- [x] Isi Kabupaten Garut, Kabupaten dan Kota Tasikmalaya, Kabupaten Ciamis, Kota Banjar dan Kabupaten Pangandaran.
+- [x] Buat Masjid Agung Garut, Stasiun Garut, Cibatu dan Tasikmalaya, Jembatan Cirahong, Pantai Barat Pangandaran, Bandara Nusawiru, Candi Cangkuang dan Kampung Naga.
+- [x] Bentuk relief Papandayan, Cikuray, Guntur, Galunggung–Telagabodas dan Sawal.
+- [x] Sambungkan kereta Bandung–Banjar dan cabang Cibatu–Garut. Tol Getaci belum dimasukkan karena [proyek masih ditinjau Kementerian PU](https://www.antaranews.com/berita/5922488/kementerian-pu-review-proyek-tol-getaci-akan-libatkan-kemenkeu).
+- [x] Ikuti kereta dari Bandung sampai Banjar dan periksa sambungan wilayah, jumlah petak serta unduhan awal di Monas.
+
+### Hasil dan cara menguji
+
+Wilayah tambahan sekitar 8.844 km² memuat 1.273.063 bangunan dan 103.638 ruas jalan dalam 1.640 petak. Kisi rinci berukuran 3.208 × 2.032 sel dengan sisi 48 m. Data dan model Priangan Timur berukuran 17,7 MB, seluruh situs 201,8 MB. Pemeriksaan batas menemukan 441 segmen yang sama dengan peta barat dan 471 dengan Cirebon, tanpa celah daratan. Pembulatan ke meter menyisakan tumpang tindih sekitar 0,16 m² di satu titik dan selisih 1 m pada ujung garis rel dekat Nagreg.
+
+Seluruh 418 uji lokal dan pemeriksaan model lolos. Unduhan awal Monas turun dari 7,730 menjadi **7,727 MB** di profil Pixel 7 dan dari 20,957 menjadi **20,954 MB** di komputer. Ikhtisar Jawa menyimpan selisih koordinat batas dalam meter. Jaringan versi 4 menyimpan selisih koordinat KA konvensional dan TransJakarta dalam desimeter. Setelah dibaca kembali, koordinat tetap sama. Petak, model dan relief baru tidak ikut diunduh di Monas. Pengukuran unduhan melewati perintah gambar WebGL. Pemeriksaan kamera memakai WebGL pada layar simulasi 390 × 844 dan 1440 × 900. HP fisik belum diuji.
+
+Atur waktu ke **08.01 WIB**, buka **Transit → Kereta api → KA · Bandung – Tasikmalaya – Banjar**, lalu pilih **Ikuti kereta** untuk Argo Wilis 10. Kereta melintasi batas dekat Nagreg sekitar 08.40.32, melewati dek atas Cirahong sekitar 10.34.17 dan berhenti di Banjar pukul 11.02–11.05. Tujuan tetap Surabaya Gubeng. Di Fase 5, perpanjang ujung lintasan di timur Banjar ke arah Meluwung dan Kroya.
+
+### Data dan acuan bentuk
+
+- [Commuter Line Garut](https://www.168railway.com/gapeka-2026/krl/garut) menambah enam perjalanan, termasuk KA 412 yang berakhir dan KA 423 yang berangkat di Cibatu. KA 386 dari Purwakarta melewati Cibatu pukul 09.32 dan tiba di Garut pukul 10.08. Dua belas perjalanan [KA penumpang](https://www.168railway.com/gapeka-2026/ka) lewat Banjar mencakup Argo Wilis, Malabar, Lodaya dan Pasundan. Totalnya 133 perjalanan pilihan per hari dengan batas simulasi seperti di Fase 3.
+- Denah dan arah bangunan mengikuti OpenStreetMap. Foto [Masjid Agung Garut](https://jamdigital.co.id/masjid-agung-garut/), stasiun [Garut](https://commons.wikimedia.org/wiki/File:Passengers_of_Garut_Regional_Train_in_Garut_Station.jpg), [Cibatu](https://www.99.co/id/jelajah/review-stasiun-cibatu), [Tasikmalaya](https://kabartasikmalaya.pikiran-rakyat.com/kuliner/pr-3258554410/rekomendasi-tempat-makan-dekat-dengan-stasiun-tasikmalaya-harga-murah-dan-punya-cita-rasa-khas) dan [Bandara Nusawiru](https://www.mypangandaran.com/potret/read/139/bandara-nusawiru-satu-satunya-bandara-terbesar-di-kab-pangandaran) menjadi acuan bentuk. Pesawat di apron statis. Tinggi dan detail fasad merupakan perkiraan.
+- [Candi Cangkuang](https://jelajahcagarbudaya.id/node/149) memakai ukuran dasar 4,7 × 4,7 m. Di [Kampung Naga](https://www.openstreetmap.org/node/13860344032), 106 rumah mengikuti posisi, ukuran dan arah denah yang terpetakan. Jumlah ini hanya mencakup model dalam diorama.
+- [Jembatan Cirahong](https://www.kai.id/heritage/non-stasiun/jembatan-cirahong-penghubung-tasikmalaya-dan-ciamis) memakai dua dek sepanjang 202 m. Tanjakan dan tinggi dek disesuaikan dengan peta datar. Pasir dan perahu mengikuti 400 m [garis Pantai Barat Pangandaran](https://www.openstreetmap.org/way/1182240277). Lima relief memakai metode dan data Copernicus di Fase 2.
+
+Untuk membuat ulang dari data jaringan yang sudah ada, jalankan perintah berikut dari akar repositori. Pembuat kereta memerlukan batas daratan Priangan Timur.
+
+```bash
+python -u tools/build_wilayah.py priangan
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Fase 5. Jawa Tengah barat
 

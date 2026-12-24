@@ -24,7 +24,7 @@ routes = []
 def osm(file, query):
     path = CACHE / file
     if not path.exists():
-        for host in ("overpass-api.de/api", "maps.mail.ru/osm/tools/overpass/api"):
+        for host in ("overpass-api.de/api", "maps.mail.ru/osm/tools/overpass/api", "overpass.private.coffee/api"):
             try:
                 res = requests.get(f"https://{host}/interpreter", params={"data": "[out:json][timeout:75];" + query},
                                    timeout=95, headers={"User-Agent": "DioramaJakarta/2.0 (rail geography)"})

@@ -143,7 +143,13 @@ def tracks():
         if r['mode'] not in ('kai','krl'):
             continue
         for i,path in enumerate(r['paths']):
-            pts=path['points']
+            if 'deltas' in path:
+                pts=path['deltas'].copy()
+                for j in range(2,len(pts)):
+                    pts[j]+=pts[j-2]
+                pts=[v/10 for v in pts]
+            else:
+                pts=path['points']
             yield r['id'],i,sh.LineString(zip(pts[::2],pts[1::2]))
 
 

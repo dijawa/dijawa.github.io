@@ -47,7 +47,9 @@ def main():
         cells += np.bincount(spot,minlength=height*width)*step*step
         if path.stem!='metro.bin':
             name = path.name[:-7]
-            regions.append(dict(id=name[6:],land=meta['land'],count=sum(t['count'] for t in meta['tiles']),
+            # Store metre offsets from the previous vertex, keeping the exact seam.
+            rings = [[v-(ring[i-2] if i>=2 else 0) for i,v in enumerate(ring)] for ring in meta['land']]
+            regions.append(dict(id=name[6:],landDeltas=rings,count=sum(t['count'] for t in meta['tiles']),
                                 roads=sum(t['roads'] for t in meta['tiles'])))
             if Path('assets',name).is_dir():
                 regions[-1]['folder'] = name

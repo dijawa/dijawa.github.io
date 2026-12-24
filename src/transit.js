@@ -11,7 +11,7 @@ import { dataUrl } from './data-base.js';
 export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta'};
 
 export async function loadTransit() {
-  const response=await fetch(dataUrl('data/transit.bin.gz?v=3'));
+  const response=await fetch(dataUrl('data/transit.bin.gz?v=4'));
   if(!response.ok) throw Error('Gagal memuat jaringan transportasi');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
@@ -39,12 +39,18 @@ function alignBusway(path,sections) {
 }
 
 export function prepareNetwork(data,flyovers=[]) {
-  if(data.version!==3)throw Error('Versi jaringan transportasi tidak didukung');
+  if(data.version!==3&&data.version!==4)throw Error('Versi jaringan transportasi tidak didukung');
   for(const [id,stop] of Object.entries(data.stops)) Object.assign(stop,{id,routes:[]});
   for(const route of data.routes) {
     route.runs=[];
     route.deck=flyovers.find(p=>p.corridor===route.id)?.sections;
     for(const path of route.paths) {
+      if(path.deltas){
+        const pts=path.points=path.deltas;
+        for(let i=2;i<pts.length;i++)pts[i]+=pts[i-2];
+        for(let i=0;i<pts.length;i++)pts[i]/=10;
+        delete path.deltas;
+      }
       if(route.deck)alignBusway(path,route.deck);
       if(route.mode!=='tj') {
         const {points,move}=roundTrack(path.points);
@@ -111,6 +117,8 @@ export function elevation(route,x,n,scale=1) {
   // road east of Halim goes below the ground.
   if(route.mode==='whoosh')return 12.6-24.6*smooth(x,6150,7350)*(1-smooth(x,9450,10650));
   if(route.mode==='mrt')return 13-25*smooth(n,-6140,-5560);
+  // Upper deck of Cirahong and the approaches curving away from the river.
+  if(route.id==='kai:banjar')return 1.53+8*(1-smooth(Math.hypot(x-164030.84,n+128085.49),101,246));
   // Central elevated line through Gambir. Other suburban tracks are at grade.
   if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id.startsWith('kai:gambir')||route.id==='kai:parahyangan') {
     return 1.53+10*smooth(n,-2980,-2570)*(1-smooth(n,3870,4260));

@@ -121,9 +121,9 @@ test('phone and desktop stream detailed tiles on both sides of the Bogor boundar
   }
 });
 
-test('all ten summit meshes close below ground around the entire perimeter',()=>{
+test('all summit meshes close below ground around the entire perimeter',()=>{
   let offset=0;
-  assert.equal(mountains.length,10);
+  assert.equal(mountains.length,15);
   for(const m of mountains){
     assert.equal(m.offset,offset);
     assert.ok(m.base%50===0&&m.buildings<=150&&m.rise>0);
