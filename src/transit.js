@@ -6,11 +6,12 @@ import { deckHeight } from './flyovers.js';
 import { distances, roundTrack, steer } from './lanes.js';
 import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
+import { dataUrl } from './data-base.js';
 
 export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA jarak jauh', tj:'TransJakarta'};
 
 export async function loadTransit() {
-  const response=await fetch('data/transit.bin.gz');
+  const response=await fetch(dataUrl('data/transit.bin.gz'));
   if(!response.ok) throw Error('Gagal memuat jaringan transportasi');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }

@@ -204,10 +204,23 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     scale=W/wide;cx=x;cz=z;
   }
   // The building density at the size of this map. The full grid is 19 MB.
-  function density(name,data) {
+  // With outlines it only replaces what is on that land.
+  function density(name,data,light=new Float32Array(W*H),land=null) {
     place(name);
-    const [cols,rows,x0,n0,step]=data.grid,light=new Float32Array(W*H);
+    const [cols,rows,x0,n0,step]=data.grid;
+    let inside;
+    if(land) {
+      ctx.resetTransform();ctx.clearRect(0,0,W,H);transform(ctx);ctx.fillStyle='#000';
+      ctx.beginPath();
+      for(const poly of land) {
+        ctx.moveTo(poly[0],poly[1]);
+        for(let i=2;i<poly.length;i+=2)ctx.lineTo(poly[i],poly[i+1]);
+      }
+      ctx.fill();ctx.resetTransform();
+      inside=ctx.getImageData(0,0,W,H).data;
+    }
     for(let j=0;j<H;j++)for(let i=0;i<W;i++) {
+      if(inside&&inside[(j*W+i)*4+3]<128)continue;
       const col=Math.floor(((i-W/2)/scale+cx-x0)/step);
       const row=Math.floor(((H/2-j)/scale-cz-n0)/step);
       if(col<0||row<0||col>=cols||row>=rows)continue;
@@ -220,10 +233,20 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   lights.cirebon=new Float32Array(W*H);
   data.mask=null;
   shown=null;
-  // More land later on, with a grid of its own.
-  function extend(more) {
-    for(const name of ['bandung','cirebon','all'])
-      density(name,more).forEach((v,i)=>lights[name][i]+=v);
+  // More land later on, first with the coarse grid of the whole island.
+  function extend(java) {
+    for(const {land} of java.regions)
+      for(const name of ['bandung','all'])density(name,java,lights[name],land);
+    density('cirebon',java,lights.cirebon);
+    shown=null;last='';
+  }
+  // Then once with the finer grid of a region, which these small maps keep.
+  const known=new Set();
+  function detail(more) {
+    const key=Object.keys(more.areas).join();
+    if(known.has(key))return;
+    known.add(key);
+    for(const name of ['bandung','cirebon'])density(name,more,lights[name],more.land);
     areas.push(...Object.entries(more.areas));
     shown=null;last='';
   }
@@ -329,6 +352,6 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
       place === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : place;
   };
-  update.extend=extend;
+  Object.assign(update,{extend,detail});
   return update;
 }

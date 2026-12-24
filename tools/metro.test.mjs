@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
-import { selectTiles, streamDistricts } from '../src/metro.js';
+import { selectTiles, streamDistricts, streamOverviews } from '../src/metro.js';
 import { districtTrees } from '../src/dki.js';
 import { addShore } from '../src/models/ancol.js';
 import { Viewport } from '../src/viewport.js';
@@ -110,6 +110,81 @@ test('the land around Cirebon has its own file, joins the first map and stays ou
   }
   assert(seam>30,String(seam));
   assert(east(190645,-58130)&&east(146400,-52050));
+});
+
+test('the coarse overview covers Java and agrees with every region',()=>{
+  const [java,bytes]=unpack('data/java.bin.gz'),[w,h,x0,n0,step]=java.grid;
+  assert.equal(w*h*2,bytes);
+  assert(w<=4096&&h<=4096&&step===512);
+  // Ujung Kulon to Banyuwangi, and the south coast to the Thousand Islands.
+  assert(x0<-185000&&x0+w*step>860000&&n0< -290000&&n0+h*step>70000);
+  const names=readdirSync(new URL('../data',import.meta.url)).filter(f=>/^metro-/.test(f)).map(f=>f.slice(6,-7));
+  assert.deepEqual(java.regions.map(r=>r.id),names);
+  for(const part of java.regions){
+    const [own]=unpack('data/metro-'+part.id+'.bin.gz');
+    // The same outline, so nothing opens or overlaps when the detail comes.
+    assert.deepEqual(part.land,own.land,part.id);
+    assert.equal(part.count,own.tiles.reduce((n,t)=>n+t.count,0));
+    assert.equal(part.roads,own.tiles.reduce((n,t)=>n+t.roads,0));
+  }
+  const raw=gunzipSync(readFileSync(new URL('../data/java.bin.gz',import.meta.url))),start=raw.length-bytes;
+  const built=(x,n)=>raw[start+(Math.floor((n-n0)/step)*w+Math.floor((x-x0)/step))*2];
+  // Built up in the cities, empty where the map ends.
+  for(const [x,n] of [[0,0],[86000,-79500],[190645,-58130]])assert(built(x,n)>60,x+' '+built(x,n));
+  assert.equal(built(400000,-120000),0);
+});
+
+test('a fine overview comes near its region and goes far away from it',async()=>{
+  const limits=file=>unpack('data/'+file+'.bin.gz')[0].land.reduce(([a,b,c,d],r)=>{
+    for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);b=Math.min(b,r[i+1]);c=Math.max(c,r[i]);d=Math.max(d,r[i+1]);}
+    return [a,b,c,d];
+  },[Infinity,Infinity,-Infinity,-Infinity]);
+  const asked=[],shown=new Set(['metro']);
+  let fail=false;
+  const slot=file=>({file,bounds:limits(file),open:()=>{shown.add(file);return ()=>shown.delete(file);}});
+  const update=streamOverviews([{...slot('metro'),close:()=>shown.delete('metro')},slot('metro-cirebon')],async(file,signal)=>{
+    asked.push(file);await null;if(fail)throw Error('offline');if(signal.aborted)throw Error('batal');return {};
+  });
+  const go=async(x,n,size,ahead,now)=>{update({x,z:-n},size,ahead,now);await new Promise(done=>setTimeout(done));};
+  // Monas, up to a view of the whole city.
+  for(const size of [500,5000,40000])await go(0,0,size);
+  assert.deepEqual(asked,[]);assert.deepEqual([...shown],['metro']);
+  // Bandung to Cirebon: both are there on the border.
+  await go(86000,-79500,3000);
+  assert.deepEqual(asked,['metro-cirebon']);
+  await go(105000,-62000,3000);
+  assert.deepEqual([...shown],['metro','metro-cirebon']);
+  await go(190645,-58130,3000);
+  assert.deepEqual([...shown],['metro-cirebon']);
+  // A flight home asks for the first map before it arrives.
+  await go(190645,-58130,3000,{x:0,z:0});
+  assert(shown.has('metro'));
+  await go(0,0,3000);
+  assert.deepEqual([...shown],['metro']);
+  assert.deepEqual(asked,['metro-cirebon','metro']);
+  // Without a connection it tries again later. A wide view needs both.
+  const warn=console.warn;console.warn=()=>{};fail=true;
+  await go(77000,-46000,232000);
+  console.warn=warn;fail=false;
+  assert(!update.busy()&&!shown.has('metro-cirebon'));
+  await go(77000,-46000,232000);
+  assert(!shown.has('metro-cirebon'));
+  await go(77000,-46000,232000,null,performance.now()+20000);
+  assert(shown.has('metro-cirebon')&&shown.has('metro'));
+  // Leaving while it loads drops the answer.
+  await go(0,0,3000);
+  update({x:190645,z:58130},3000);update({x:0,z:0},3000);
+  await new Promise(done=>setTimeout(done));
+  assert.deepEqual([...shown],['metro']);
+});
+
+test('tiles of a region leave the stream with it',()=>{
+  const tile=(id,x)=>({id,count:1,bounds:[x,0,x+10,10]}),asked=[],a=tile('a',0),b=tile('b',50);
+  const update=streamDistricts([a],()=>()=>{},async(entry,signal)=>{asked.push([entry.id,signal]);return {};});
+  update.add([b]);update(view,origin,true);
+  update.drop([b]);update(view,origin,false);
+  assert.deepEqual(asked.map(r=>r[0]),['a','b']);
+  assert(asked[1][1].aborted&&!asked[0][1].aborted);
 });
 
 test('new tiles join the stream while the camera stands still',()=>{

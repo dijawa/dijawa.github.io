@@ -6,8 +6,9 @@ import { landmarkMaterial, parcelMaterial } from './shaders.js';
 import { nearLandmark, frameQueue, frameShare, ridingShare } from './performance.js';
 import { clearGrounds } from './models/pertamina.js';
 import { replaced } from './models/bumn/index.js';
+import { dataUrl } from './data-base.js';
 
-const BASE = 'assets/landmarks/';
+const BASE = dataUrl('assets/landmarks/');
 const SIZE = 768;
 const resident = new THREE.DataTexture(new Uint8Array(32*32),32,32,THREE.RedFormat);
 const occupancy = new THREE.DataTexture(null,512,4096,THREE.RedFormat);

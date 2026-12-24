@@ -27,6 +27,48 @@ Workflow memasang dependensi dari lockfile, membangun `app.js`, dan menjalankan 
 
 Ikon situs ada di `assets/icons/` dan gambar pratinjau tautan di `assets/preview.jpg`. Media sosial membutuhkan alamat lengkap, jadi perbarui tag `canonical` dan `og:` di `index.html` jika alamat situs berubah. Tangkapan layar untuk README ada di `docs/` dan tidak ikut diterbitkan.
 
+## Penyimpanan data peta
+
+Ukur situs dengan satu perintah. Bagian peramban memerlukan Playwright (`npm i -g playwright`), berjalan di salinan sementara, dan tidak menghubungi situs asli.
+
+```bash
+npm run ukur
+```
+
+Skrip mencatat ukuran per wilayah, unduhan dan memori saat pertama dibuka di Monas (HP dan komputer), perjalanan ke Bandung dan Cirebon, serta unduh ulang setelah rilis. Peramban ujinya tanpa kartu grafis dan perintah gambarnya dilewati, jadi angka memori berguna untuk perbandingan, bukan ukuran di HP sungguhan. MB berarti satu juta bita.
+
+| Ukuran, 24 Desember 2026 | Sebelum | Sesudah |
+|---|---|---|
+| Situs | 171,0 MB, 5.417 berkas | 163,2 MB, 5.417 berkas |
+| Jabodetabek | 113,7 MB, 1.783 berkas | sama |
+| Bandung | 23,1 MB, 2.225 berkas | sama |
+| Cirebon | 13,3 MB, 1.361 berkas | sama |
+| Halaman dan data bersama | 20,9 MB, 48 berkas | 12,9 MB, 47 berkas |
+| Ikhtisar Jawa | belum ada | 0,2 MB, 1 berkas |
+| HP, unduhan pertama di Monas | 8,5 MB | 7,8 MB |
+| HP, memori JavaScript / tekstur | 219 / 75 MB | 213 / 75 MB |
+| Komputer, unduhan pertama di Monas | 21,8 MB | 21,1 MB |
+| Komputer, memori JavaScript / tekstur | 251 / 111 MB | 246 / 111 MB |
+| Komputer di Cirebon, memori JavaScript / tekstur | 211 / 121 MB | 211 / 85 MB |
+| Salinan offline peta setelah rilis satu petak Cirebon | habis | hanya Cirebon yang hilang |
+| Unduhan di Monas setelah rilis itu | 21,8 MB | 21,1 MB |
+
+Batas GitHub Pages adalah 1 GB. Rilis memberi peringatan mulai 700 MB dan gagal mulai 900 MB (`tools/site-size.mjs`).
+
+Salinan offline disimpan per wilayah: `sw.js` memuat satu versi untuk tiap wilayah, jadi rilis hanya menghapus salinan wilayah yang berubah. Alamat dasar data ada di `src/data-base.js`. Ubah satu nilai itu lalu jalankan `npm run build` untuk memindahkan `data/` dan petak ke tempat lain; `sw.js` dan pramuat di `index.html` ikut berubah. Tempat baru harus mengirim header `Access-Control-Allow-Origin`.
+
+Peta punya dua tingkat ikhtisar. `data/java.bin.gz` (0,2 MB, sel 512 m, 2.088 × 736) mencakup seluruh Jawa dan memuat garis daratan tiap wilayah di luar peta pertama, jadi daratan selalu utuh. Wilayah yang belum dibuat masih kosong. Kisi rinci (`data/metro.bin.gz` untuk Jakarta sampai Bandung, `data/metro-<nama>.bin.gz` untuk yang lain) dimuat dalam jarak sekitar 25 km, lebih jauh bila kamera tinggi, dan dilepas pada 1,6 kali jarak itu.
+
+GitHub Pages memberi ETag baru untuk semua berkas pada setiap rilis, juga yang isinya tidak berubah. Karena itu peramban mengunduh ulang berkas yang dipakainya setelah tiap rilis. Skrip ukur meniru perilaku ini.
+
+### Menambah wilayah
+
+1. Beri wilayah satu nama pendek, misalnya `semarang`. Petaknya masuk ke folder sendiri, `assets/metro-semarang/`. Setel `METRO_OUT=assets/metro-semarang` saat menjalankan skrip pembuatnya.
+2. Buat tepat satu ikhtisar, `data/metro-semarang.bin.gz`, dengan `build_metro.overview(index, grid, "metro-semarang")`. Lebar dan tinggi kisinya paling banyak 4.096.
+3. Jalankan `python3 tools/build_java.py`, lalu `npm run build`. Aplikasi, `sw.js`, dan skrip ukur mengenali wilayah baru dari nama foldernya.
+4. Simpan semua data satu wilayah dalam satu commit, terpisah dari kode. Data yang dibuat ulang menambah riwayat Git selamanya, jadi commit setelah hasilnya final.
+5. Satu folder memuat paling banyak 3.000 berkas. Pecah wilayah yang lebih besar menjadi dua nama. `assets/metro` sudah melewati angka itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah. Uji menolak pelanggarannya.
+
 ## Pencarian dan pemasangan
 
 - `robots.txt` menunjuk ke `sitemap.xml`. Jika alamat situs berubah, perbarui keduanya bersama tag `canonical`, `og:`, dan data JSON-LD.
@@ -238,11 +280,12 @@ python3 tools/build_whoosh.py
 - Kelompok **Cirebon** berisi delapan landmark di `src/models/kawasan/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
 - Gunung Ciremai belum ada dan belum ada kereta jarak jauh ke Cirebon.
 
-Garis pantai, daftar petak, jembatan, dan kisi kepadatan wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat setelah gambar pertama tampil, jadi waktu buka aplikasi tidak bertambah. Kisi peta utama juga sudah hampir selebar batas tekstur HP (4096 piksel). Wilayah berikutnya sebaiknya mengikuti cara yang sama: satu berkas `data/metro-<nama>.bin.gz` untuk tiap wilayah.
+Daftar petak, jembatan, dan kisi rinci wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat saat kamera mendekat dan dilepas saat menjauh.
 
 ```bash
 python3 tools/build_cirebon.py
 python3 -u tools/build_clusters.py cirebon
+python3 tools/build_java.py
 ```
 
 BSD City, Alam Sutera, Gading Serpong, dan kampung di antaranya memakai cara yang sama (`python3 tools/build_clusters.py serpong`). Tinggi bangunan yang tidak tercatat di peta diperkirakan dari jenisnya: rumah kampung satu lantai, rumah klaster dua lantai, ruko empat lantai.
@@ -357,7 +400,7 @@ Jalankan `node --test tools/viewport.test.mjs` untuk menguji kamera dan pelepasa
 - `src/main.js`, `src/shaders.js` dan `src/details.js` mengatur dunia 3D, material, simulasi dan model khusus. Jalankan `npm ci` lalu `npm run build` untuk memperbarui `app.js`.
 - `data/jakpus.bin.gz` memuat 68.268 tapak di Jakarta Pusat dari Overture, termasuk detail bentuk atap dan podium.
 - `data/places.bin.gz` memuat label dan segmen jalur lokal. Nama dan posisi bersumber dari OpenStreetMap melalui OpenFreeMap dan Overpass. Sebagian tinggi label mengikuti estimasi tinggi gedung. Jalur di sisi jalan dihitung dari lebar jalan dan dipotong terhadap tapak gedung, air, rel, dan persimpangan. Beberapa pelataran memakai jalur khusus. Posisi dan keramaian merupakan perkiraan untuk simulasi.
-- `data/dki.bin.gz` adalah bahan untuk membuat 219 petak lama DKI. Sebanyak 1.211 petak baru melengkapi cakupan regional. Seluruh petak memuat 1.779.519 tapak regional dan 803.135 ruas jalan sebelum penggantian model khusus. `src/dki.js` memakai instancing dan membatasi detail jauh. Tapak di luar pusat disederhanakan ke persegi panjang berorientasi dan tinggi yang kosong diestimasi. Poligon pulau berasal dari garis pantai yang disaring berdasarkan lokasi dan luas. Hasilnya untuk visualisasi dan bisa berbeda dari batas administrasi resmi.
+- `data/dki.bin.gz` adalah bahan untuk membuat 219 petak lama DKI. Berkas ini tidak ikut diterbitkan. Sebanyak 1.211 petak baru melengkapi cakupan regional. Seluruh petak memuat 1.779.519 tapak regional dan 803.135 ruas jalan sebelum penggantian model khusus. `src/dki.js` memakai instancing dan membatasi detail jauh. Tapak di luar pusat disederhanakan ke persegi panjang berorientasi dan tinggi yang kosong diestimasi. Poligon pulau berasal dari garis pantai yang disaring berdasarkan lokasi dan luas. Hasilnya untuk visualisasi dan bisa berbeda dari batas administrasi resmi.
 - `v1-canvas.html` menyimpan versi isometrik awal.
 
 ## Membuat ulang data
