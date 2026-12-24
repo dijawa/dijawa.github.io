@@ -39,6 +39,7 @@ import { clearings, cityDetails, fallbackMaterial, fallbackDepth } from './detai
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { logoLoading } from './logo-loading.js';
 import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
@@ -608,6 +609,7 @@ function limits(rings) {
 
 // Is part of the map in view still on its way?
 const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy();
+const updateLogo=logoLoading(document.querySelector('header h1'));
 
 function landBase(rings,material) {
   viewport.batch(world,rings.flatMap(cutRing),ring=>{
@@ -1733,6 +1735,7 @@ function loop(now, first=false) {
   props.update(dt);
   drawScene(now,active,height,lens);
   if (!clip || stepDone()) tour.capture();
+  updateLogo(viewport.waiting||loading(),performance.now());
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels,state.events);
   helicopterLabel(active,height,lens);

@@ -33,7 +33,7 @@ Buka **Transit → Kapal ke Karimunjawa dan Bawean** untuk mengikuti KMP Siginja
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
 ## Menjalankan
-Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain.
+Jalankan `npm start` dan buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Jalan, rel, dan perairan di sekitar Monas langsung tampil sebagai peta vektor di HTML. Setelah lapisan 3D pertama siap, peta dapat digeser sambil menunggu detail lain. Huruf logo DIJAWA bergelombang selama isi peta di layar masih dimuat, juga saat berpindah tempat.
 
 Setelah mengubah JavaScript di `src/` atau data `data/jakpus.bin.gz`, jalankan `npm run build`. Perintah ini memperbarui peta awal di `index.html` dari data dan pengaturan kamera yang sama dengan diorama, lalu membangun `app.js`. Setelah itu alamat `app.js` di `index.html` diberi versi dari isi berkasnya, supaya browser tidak memakai bundel lama dari cache.
 

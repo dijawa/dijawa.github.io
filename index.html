@@ -46,6 +46,15 @@
   header{display:flex;align-items:center;gap:15px;top:19px;left:21px}
   h1{margin:0;font-size:24px;letter-spacing:-1.35px;font-weight:850}
   h1 span,#area{color:var(--lime)}
+  /* A wave through the letters while the map loads. Opacity and transform keep
+     moving even when the page is busy building the map. */
+  h1 b{display:inline-block;font-weight:inherit}
+  body:not([data-start="error"]) h1[data-loading] b{animation:wave 1.5s infinite ease-in-out}
+  h1 b:nth-child(2){animation-delay:.1s!important}
+  h1 span b:nth-child(1){animation-delay:.2s!important}h1 span b:nth-child(2){animation-delay:.3s!important}
+  h1 span b:nth-child(3){animation-delay:.4s!important}h1 span b:nth-child(4){animation-delay:.5s!important}
+  @keyframes wave{0%,45%,100%{opacity:1;transform:none}20%{opacity:.3;transform:translateY(-3px)}}
+  @media(prefers-reduced-motion:reduce){@keyframes wave{0%,45%,100%{opacity:1}20%{opacity:.45}}}
   header div{border-left:1px solid #fff5;padding-left:14px;font:11px/1.65 monospace;max-width:calc(100*var(--vw) - 425px)}
   #coords{display:block;margin-top:4px;white-space:nowrap}
   #area{overflow:hidden;text-overflow:ellipsis;font-weight:bold}
@@ -803,7 +812,7 @@
 </button>
 <button id="exitTransit" hidden aria-label="Keluar dari tampilan rute" title="Kembali ke semua lokasi"><span></span><svg class="x" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
 <button id="releaseCamera" hidden title="Berhenti mengikuti (Esc)"><span></span>Lepas<svg class="x" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
-<header><h1>DI<span>JAWA</span></h1><div>
+<header><h1 data-loading aria-label="DIJAWA"><b>D</b><b>I</b><span><b>J</b><b>A</b><b>W</b><b>A</b></span></h1><div>
     <button id="jump" data-icon="search" aria-label="Cari kawasan" aria-expanded="false" aria-controls="regionMenu" title="Cari kawasan"><span id="area">Monas</span></button>
     <select id="region" aria-label="Pilih kawasan" hidden>
     <option value="">Pilih kawasan…</option>
