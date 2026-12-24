@@ -90,3 +90,23 @@ test('visible index ranges exclude off-screen blocks without cutting crossing tr
   const {start,count}=g.groups[0];
   assert.deepEqual([...g.index.array.slice(start,start+count)],[3,4,5]);
 });
+
+test('a riding camera checks the city again only after a real move and never misses what is on screen',()=>{
+  const view=new Viewport(),camera=new THREE.PerspectiveCamera(56,1.6,.3,900),exact=new Viewport();
+  let checks=0;
+  for(let i=0;i<300;i++){
+    camera.position.set(i*.6,40+Math.sin(i/20)*3,-i*.2);
+    camera.rotation.set(-.3,Math.sin(i/40)*.8,0,'YXZ');
+    checks+=view.sync(camera,1,80,false,false,true);
+    exact.sync(camera,1,80,false,false);
+    for(let k=0;k<60;k++){
+      const a=k*.7+i,x=camera.position.x+Math.cos(a)*k*14,z=camera.position.z+Math.sin(a)*k*14;
+      if(exact.visible(x,2,z,1,false))assert(view.visible(x,2,z,1,false),'missing at step '+i);
+    }
+  }
+  assert(checks>10&&checks<200,String(checks));
+  assert(view.beyond(camera.position.x+500,camera.position.z,380));
+  assert(!view.beyond(camera.position.x+300,camera.position.z,380));
+  assert.equal(view.sync(camera,1,80,false,false),true);
+  assert.equal(view.beyond(1e6,0,380),false);
+});

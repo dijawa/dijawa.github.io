@@ -20,14 +20,33 @@ export function nearLandmark(distance,height,resident) {
 // Milliseconds of loading work in one frame. Slow frames take a larger share,
 // otherwise a computer that draws slowly would also load slowly.
 export const frameShare=ms=>Math.min(120,Math.max(8,ms*.4));
+// While the camera flies or drives, an even pace matters more than speed.
+export const ridingShare=4;
+
+// Games keep their pace on a slow graphics card by drawing fewer pixels.
+// Returns the share of the resolution to use, a step lower when most of the
+// last frames were late.
+export function createEase(late=25){
+  let share=1,frames=0,slow=0;
+  return (ms,riding)=>{
+    if(!riding){share=1;frames=slow=0;return share;}
+    frames++;
+    if(ms>late)slow++;
+    if(frames>=50){
+      if(slow>30&&share>.6)share=share===1?.8:.64;
+      frames=slow=0;
+    }
+    return share;
+  };
+}
 
 // Spread heavy work over several frames. Every frame starts jobs until its
 // share is used up, and at least one, so that the queue always moves.
-export function frameQueue(next=f=>requestAnimationFrame(f),clock=()=>performance.now()) {
+export function frameQueue(next=f=>requestAnimationFrame(f),clock=()=>performance.now(),most=frameShare) {
   const jobs=[];
   let last=-Infinity;
   function run(){
-    const start=clock(),share=frameShare(Math.min(1000,start-last));
+    const start=clock(),share=most(Math.min(1000,start-last));
     last=start;
     do jobs.shift()();while(jobs.length && clock()-start<share);
     if(jobs.length)next(run);

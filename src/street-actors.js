@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { commitInstances } from './viewport.js';
-import { makePeople } from './pedestrians.js';
+import { makePeople, sight } from './pedestrians.js';
 import { createHumanGeometry, generateContinuousHumanTraits, packAgeBuildRain,
   CLIP_WALK, CLIP_IDLE, CLIP_JOG, CLIP_STRIDE_CYCLE_M, UPPER_UMBRELLA, UPPER_HAIL_WAVE, PROFILE_RESIDENT } from './models/human-rig-bat.js';
 
@@ -26,7 +26,7 @@ export function streetActors(world){
   }
   function person(seed,x,y,z,a,travel=null,gesture=0,profile=PROFILE_RESIDENT,clip,outdoors=true,shirt){
     const i=people.count;
-    if(i>=(view.eco?150:capacity)||!density||!view.visible(x,y+1,z,1.6,false))return;
+    if(i>=(view.eco?150:capacity)||!density||view.eye&&view.beyond(x,z,sight)||!view.visible(x,y+1,z,1.6,false))return;
     if(profile===PROFILE_RESIDENT && (seed*37%100)>=Math.min(100,density*680))return;
     const key=profile*1024+(seed&1023);
     if(!traits.has(key))traits.set(key,generateContinuousHumanTraits(key,0,profile,.5,false));

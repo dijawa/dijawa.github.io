@@ -12,6 +12,8 @@ import {
 } from './models/human-rig-bat.js';
 
 const capacity = 720;
+// How far people show from the street or from a helicopter, in metres.
+export const sight = 380;
 
 export function activity(kind, hour, day) {
   const peak = (at, span) => Math.max(0, 1 - Math.abs(hour-at)/span);
@@ -161,6 +163,7 @@ export function createPedestrians(world, routes) {
       }
       if (active) for (const cell of cells) {
         if (!view.world.intersectsBox(cell.box)) continue;
+        if (view.eye && cell.box.distanceToPoint(view.eye)>sight+200) continue;
         for (const r of cell.items) {
           const half = r.length/2;
           if (!view.visible(r.x+r.dx*half,r.base*view.scale+1,r.z+r.dz*half,half+3,false)) continue;
@@ -218,7 +221,7 @@ export function createPedestrians(world, routes) {
           pose.dz = dir*r.dz;
         }
         const {x,z} = pose;
-        if (!view.visible(x,y+1,z,1.3,false)) continue;
+        if (view.eye && view.beyond(x,z,sight) || !view.visible(x,y+1,z,1.3,false)) continue;
         if (events?.occupied(x,z)) continue;
         const heading=Math.atan2(-pose.dz,pose.dx);
         const umbrella=wet&&p.clip!==CLIP_JOG&&p.seed24%4!==0;

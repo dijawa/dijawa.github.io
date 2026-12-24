@@ -42,21 +42,42 @@ export class Viewport {
   tall = new QuickFrustum();
   matrix = new THREE.Matrix4();
   previous = new THREE.Matrix4();
+  wide = new THREE.Matrix4();
   stretch = new THREE.Vector3();
   sphere = new THREE.Sphere();
   layers = [];
+  // Where the camera of a game or a ride stands, or null above the map.
+  eye = null;
+  anchor = {position:new THREE.Vector3(), turn:new THREE.Quaternion(), fov:0, aspect:0, far:0, height:1};
   waiting = false;
 
   // Perbarui sebelum simulasi dan render, juga saat beralih kamera ortografis.
-  sync(camera, scale, height, eco, lights) {
+  // Kamera yang ikut bergerak di jalan memakai bidang pandang yang sedikit lebih
+  // lebar, sehingga seluruh kota tidak perlu diperiksa ulang di setiap frame.
+  sync(camera, scale, height, eco, lights, riding=false) {
     camera.updateMatrixWorld();
     this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if (this.previous.equals(this.matrix) && this.scale===scale && this.height===height &&
-        this.eco===eco && this.lights===lights) return false;
+        this.eco===eco && this.lights===lights && !!this.eye===riding) return false;
     this.previous.copy(this.matrix);
+    if (riding) {
+      const a=this.anchor,{position,quaternion,fov,aspect,far}=camera;
+      const kept=this.eye && this.scale===scale && this.eco===eco && this.lights===lights &&
+        a.far===far && a.aspect===aspect && Math.abs(a.fov-fov)<1 && Math.abs(height-a.height)<a.height*.06 &&
+        a.position.distanceToSquared(position)<64 && a.turn.angleTo(quaternion)<.03;
+      this.eye=(this.eye??new THREE.Vector3()).copy(position);
+      this.height=height;
+      if(kept)return false;
+      a.position.copy(position);a.turn.copy(quaternion);
+      Object.assign(a,{fov,aspect,far,height});
+      this.wide.copy(camera.projectionMatrix);
+      this.wide.elements[0]*=.91;this.wide.elements[5]*=.91;
+      this.matrix.multiplyMatrices(this.wide,camera.matrixWorldInverse);
+    } else this.eye=null;
     this.world.setFromProjectionMatrix(this.matrix);
     this.matrix.scale(this.stretch.set(1,scale,1));
     this.tall.setFromProjectionMatrix(this.matrix);
+    if(riding)for(const f of [this.world,this.tall])for(const plane of f.planes)plane.constant+=9;
     Object.assign(this,{scale,height,eco,lights});
     return true;
   }
@@ -68,6 +89,13 @@ export class Viewport {
          n.z*(n.z>0?box.min.z:box.max.z)+p.constant<0)return false;
     }
     return true;
+  }
+
+  // From the street or a helicopter, a car or a person this far away covers
+  // hardly a pixel. Seen from above the map, nothing is too far.
+  beyond(x,z,reach) {
+    const e=this.eye;
+    return e!==null && (x-e.x)**2+(z-e.z)**2>reach*reach;
   }
 
   visible(x,y,z,radius,scaled=true) {

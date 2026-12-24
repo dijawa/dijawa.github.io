@@ -17,9 +17,10 @@ export function favoriteList(raw){
 }
 
 export function cabPosition(run,scale){
-  const d=run.dir, front=(run.cars.length-1)*run.spacing/2+run.spacing*.5+.55;
-  const p=samplePath(run.path,run.distance+d*front,{});
-  const x=p.x-d*p.dn*2.05,n=p.n+d*p.dx*2.05;
+  // The cab is the nose of the first carriage and turns with it.
+  const d=run.dir, first=(run.cars.length-1)*run.spacing/2, nose=run.spacing*.5+.55;
+  const p=samplePath(run.path,run.distance+d*first,{});
+  const x=p.x+d*(p.dx*nose-p.dn*2.05),n=p.n+d*(p.dn*nose+p.dx*2.05);
   return {x,y:elevation(run.route,x,n,scale)+2.65,z:-n,dx:d*p.dx,dz:-d*p.dn};
 }
 

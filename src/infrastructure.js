@@ -167,7 +167,7 @@ export function infrastructure(data,world,view,network,jumps){
   }
   for(const row of data.cross){
     const [,,,width,offset,refs]=row;
-    const paths=refs.map(([id,i,d])=>[network.routes.find(r=>r.id===id).paths[i],d]);
+    const paths=refs.map(([id,i,d])=>{const path=network.routes.find(r=>r.id===id).paths[i];return [path,path.move?.(d)??d];});
     for(const [path] of paths)(path.crossings??=[]).push({x:row[0],n:row[1],radius:offset+5});
     add('cross',row,crossingModel,{width,offset,paths});
   }
