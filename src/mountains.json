@@ -348,5 +348,19 @@
     "rise": 392,
     "offset": 243879,
     "buildings": 50
+  },
+  {
+    "id": "lawu",
+    "name": "Lawu",
+    "x": 482495,
+    "n": -159820,
+    "base": 1800,
+    "west": 478085,
+    "south": -164500,
+    "width": 92,
+    "height": 108,
+    "rise": 1440,
+    "offset": 246579,
+    "buildings": 129
   }
 ]

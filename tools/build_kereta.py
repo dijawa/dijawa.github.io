@@ -24,6 +24,7 @@ BOUNDS = {
     'bandung': '(-7.02,107.47,-6.83,107.86)',
     'priangan': '(-7.45,107.78,-6.93,108.82)',
     'tengah': '(-7.75,108.4,-6.75,109.95)',
+    'madiun': '(-7.75,111.0,-7.28,112.35)',
     'jateng': '(-8.05,109.4,-6.6,111.75)',
 }
 WEST = 'RK JBU CT CKL WLT SG KRA TOJ CLG KEN MER'
@@ -35,7 +36,8 @@ SOUTHEAST = ' LN MLW CPI SDR GDM KWG JRL MA KYA'
 NORTH = 'CN CNP BBK LOS TGN BB TG PML CO PK BTG PLB WLR KBD KLN MKG JRK SMC SMT ATA BBG'
 CEPU = ' GUB KGT SDI NBO KNN RBG CU'
 GUNDIH = ' KEJ PDS TW KSO GD SUM SLM'
-JOGJA = ' KYA SPH GB KA KM KWN PRB BTH KTA JN WJ KDG WT YK LPN MGW BBN SWT KT CE DL GW PWS SLO SK PL SR KDB'
+MADIUN = ' WK KG NGW GG MAG MN BBD CRB SRD BGR NJ SKM BRN KTS'
+JOGJA = ' KYA SPH GB KA KM KWN PRB BTH KTA JN WJ KDG WT YK LPN MGW BBN SWT KT CE DL GW PWS SLO SK PL SR KDB'+MADIUN
 FILE = Path('data/transit.bin.gz')
 
 
@@ -78,16 +80,17 @@ def railways(data, stations):
     tengah = segment('tengah')
     yield 'garut', 'Commuter Line Garut', LOCAL+' NG LL KRAI LO CB PJ WNR GRT', (
         local + walk(priangan, 'CCL GRT')[1:])
-    # The northern line leaves the map between Cepu and Tobo, the southern
-    # one between Kedungbanteng and Walikukun.
+    # The southern corridor ends at the Brantas crossing just past Kertosono.
     jateng = segment('tengah','jateng')
     bojonegoro = border(sh.LineString(walk(jateng,'CU TBO')),'muria')[1:]
-    ngawi = border(sh.LineString(walk(jateng,'SR KDB WK')),'jogjasolo')[1:]
+    madiun = segment('madiun')
+    to_kertosono = walk(jateng,'SR KDB WK')[1:] + walk(madiun,'WK MN KTS')[1:]
+    to_kertosono += border(sh.LineString(walk(madiun,'KTS JG')),'madiun')[1:]
     jogja = walk(jateng,'KYA GB KTA WT YK LPN KT PWS SLO SK SR')[1:]
-    leave = jogja + ngawi
+    leave = jogja + to_kertosono
     ridge = walk(city,'BD CCL') + walk(priangan,'CCL BJR')[1:]
     south = walk(tengah,'BJR KYA')[1:]
-    yield 'banjar', 'Bandung – Yogyakarta – Solo – Sragen', 'BD KAC RCK NG LL KRAI CB WB BMW CPD CAW RJP IH TSM AW MNJ CI BJG KNP BJR'+SOUTHEAST+JOGJA[4:], (
+    yield 'banjar', 'Bandung – Yogyakarta – Solo – Madiun – Kertosono', 'BD KAC RCK NG LL KRAI CB WB BMW CPD CAW RJP IH TSM AW MNJ CI BJG KNP BJR'+SOUTHEAST+JOGJA[4:], (
         ridge + south + leave)
 
     # Follow the same alignment as the KRL between Jatinegara and Cikarang.
@@ -116,19 +119,19 @@ def railways(data, stations):
     # The line from Gundih forks before Solo Balapan. Trains to the east pass
     # the station, the others come in on its northern track.
     stations = {**stations,'north':('',(441180.,-152010.))}
-    gundih = walk(jateng,'SMT KEJ SUM SK SR')[1:] + ngawi
+    gundih = walk(jateng,'SMT KEJ SUM SK SR')[1:] + to_kertosono
     middle = walk(east,'CN PWT KYA')[1:] + leave
     for start,name,code,track in [('gambir','Gambir','GMR',gambir),('senen','Pasar Senen','PSE',senen)]:
         yield start, name+' – Semarang – Cepu', code+EAST+NORTH+CEPU, track+coast+west[1:]+north+cepu
-        yield start+'-gundih', name+' – Semarang – Solo – Sragen', code+EAST+NORTH+GUNDIH+' SK PL SR KDB', track+coast+west[1:]+north+gundih
-        yield start+'-selatan', name+' – Yogyakarta – Solo – Sragen', (
+        yield start+'-gundih', name+' – Semarang – Solo – Madiun – Kertosono', code+EAST+NORTH+GUNDIH+' SK PL SR KDB'+MADIUN, track+coast+west[1:]+north+gundih
+        yield start+'-selatan', name+' – Yogyakarta – Solo – Madiun – Kertosono', (
             code+EAST+'CN CNP CLD KGG PPK BMA PWT KBS'+JOGJA), track+coast+middle
     yield 'cepu', 'Cirebon – Semarang – Cepu', NORTH+CEPU, west+north+cepu
     yield 'gundih', 'Cirebon – Semarang – Solo', NORTH+GUNDIH+' SLO', west+north+walk(jateng,'SMT KEJ SUM north')[1:]
     yield 'tegal', 'Tegal – Purwokerto – Yogyakarta – Solo', 'TG SLW PPK BMA PWT KBS'+JOGJA, (
         walk(tengah,'TG SLW PWT KYA') + leave)
-    yield 'cilacap', 'Cilacap – Yogyakarta – Solo – Sragen', 'CP GM KH MA SKP'+JOGJA, walk(tengah,'CP KYA') + leave
-    yield 'solo', 'Yogyakarta – Solo – Sragen', JOGJA[JOGJA.index('KTA'):], walk(jateng,'KTA WT YK LPN KT PWS SLO SK SR') + ngawi
+    yield 'cilacap', 'Cilacap – Yogyakarta – Solo – Madiun – Kertosono', 'CP GM KH MA SKP'+JOGJA, walk(tengah,'CP KYA') + leave
+    yield 'solo', 'Yogyakarta – Solo – Madiun – Kertosono', JOGJA[JOGJA.index('KTA'):], walk(jateng,'KTA WT YK LPN KT PWS SLO SK SR') + to_kertosono
     yield 'palur', 'KRL Yogyakarta – Palur', JOGJA[JOGJA.index('YK'):JOGJA.index(' SR')], walk(jateng,'YK LPN KT PWS SLO SK PL')
     yield 'prameks', 'Prameks · Kebumen – Kutoarjo – Yogyakarta', JOGJA[JOGJA.index('KM'):JOGJA.index(' LPN')], walk(jateng,'KM KTA WT YK')
     yield 'yia', 'KA Bandara YIA · Yogyakarta', 'YK WT YIA', walk(jateng,'YK WT YIA')
@@ -256,6 +259,7 @@ def main(data=None):
     nodes.reverse()
     nodes += osm('ka-tengah-stops.json','node[railway~"^(station|halt)$"](-7.78,108.4,-6.75,109.95);out;')
     nodes += osm('ka-jateng-stops.json','node[railway~"^(station|halt)$"](-8.05,109.4,-6.6,111.75);out;')
+    nodes += osm('ka-madiun-stops.json','node[railway~"^(station|halt)$"]'+BOUNDS['madiun']+';out;')
     for node in nodes:
         tag = node.get('tags',{})
         if tag.get('name') in ('Pasirjengkol','Kadipiro') and 'railway:ref' not in tag:

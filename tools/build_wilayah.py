@@ -119,10 +119,24 @@ class Palette:
         return share[0][0]
 
 
+def join_walikukun(roads):
+    # Separate clipping of the double track leaves a 3 m break at the
+    # provincial boundary. Keep the existing Sragen endpoints, one per rail.
+    joins = {(475269,-134856):(475266,-134857), (475266,-134849):(475263,-134851)}
+    for code,line in roads:
+        if code==7:
+            for i in (0,len(line)-2):
+                point = tuple(line[i:i+2])
+                if point in joins:
+                    line[i:i+2] = joins[point]
+
+
 def tile(job):
     region_id, t, clip, blocks = job
     path = metro.CACHE/('%s-%s-%s.pbf'%t)
-    item, _ = scenery(t,clip,path.read_bytes(),buildings=False)
+    item, _ = scenery(t,clip,path.read_bytes(),buildings=False,keep_links=True)
+    if region_id=='madiun' and (t.x,t.y)==(13249,8529):
+        join_walikukun(item['roads'])
     data = b''
     if blocks is not None:
         values = (blocks-[item['x'],item['y'],0,0,0,0])*[2,2,4,4,1000,10]
@@ -170,7 +184,7 @@ def flows(jobs, made, extra):
     """Bridges and one-way streets go into the list of tiles."""
     tags = {}
     for (t,clip),entry in zip(jobs,made):
-        lookup = {(c,tuple(p)):a for c,p,a in grades.attributes(t,clip)}
+        lookup = {(c,tuple(p)):a for c,p,a in grades.attributes(t,clip,keep_links=True)}
         tags[entry['id']] = {i:a for i,(c,p) in enumerate(grades.roads(entry['id'])) if (a:=lookup.pop((c,tuple(p)),None))}
         tags[entry['id']].update(extra.get(entry['id'],{}))
     slopes = grades.build(tags)
@@ -180,7 +194,7 @@ def flows(jobs, made, extra):
         rows = [(i,r) for i,r in enumerate(grades.roads(entry['id'])) if r[0]<5]
         if rows:
             row = ['.']*(rows[-1][0]+1)
-            for (i,_),tag in zip(rows,traffic.match([r for _,r in rows],list(traffic.source(t)))):
+            for (i,_),tag in zip(rows,traffic.match([r for _,r in rows],list(traffic.source(t,keep_links=True)))):
                 row[i] = tag
             for i,(_,_,ramp,_) in extra.get(entry['id'],{}).items():
                 row[i] = '>' if ramp else '+'

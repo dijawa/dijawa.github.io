@@ -18,9 +18,9 @@ def tile_at(x, n):
                            -6.181184035345233+n/110540, 14)
 
 
-def source(tile, minor=False):
+def source(tile, minor=False, keep_links=False):
     bounds = meters(sh.box(*mercantile.bounds(tile)))
-    for cls, pts, (_, one, ramp, closed) in attributes(tile, bounds, minor):
+    for cls, pts, (_, one, ramp, closed) in attributes(tile, bounds, minor, keep_links=keep_links):
         if cls <= (5 if minor else 4):
             yield sh.LineString(zip(pts[::2], pts[1::2])), cls, one, ramp, closed
 

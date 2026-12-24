@@ -87,7 +87,7 @@ test('following a TJ bus keeps its departure across a stop even when other buses
 test('routes use stable station IDs and ordered calls close to the service path',()=>{
   assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
   for(const route of routes) for(const path of route.paths) {
-    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:650000}[route.mode]||40000),route.id);
+    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:750000}[route.mode]||40000),route.id);
     assert(path.calls.length>=2);
     let prev=-1;
     for(const [key,at] of path.calls) {
@@ -215,8 +215,8 @@ test('through trains enter and leave at the correct border without a fictitious 
   for(const route of routes)for(const run of route.runs)if(run.edge){
     const time=run.dir>0?run.end:run.start;
     const p=tripPosition(run,time),point=samplePath(run.path,p.distance,{});
-    // Between Cepu and Tobo, or between Kedungbanteng and Walikukun.
-    const [x,n]=['kai:gambir','kai:senen','kai:cepu'].includes(route.id)?[527186,-107244]:[475266,-134850];
+    // Between Cepu and Tobo, or east of Kertosono.
+    const [x,n]=['kai:gambir','kai:senen','kai:cepu'].includes(route.id)?[527186,-107244]:[583740,-156328];
     assert.ok(Math.hypot(point.x-x,point.n-n)<3,run.id);
     assert.ok(p.speed>0&&!p.stopped);
     assert.ok(!run.calls.includes(run.edge));
