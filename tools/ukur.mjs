@@ -50,7 +50,7 @@ async function publish(){
 // Adds up the textures and buffers that the graphics card holds.
 function watchGpu(){
   const P=WebGL2RenderingContext.prototype,sizes=new Map(),bound=new Map(),wrap=(name,f)=>{const old=P[name];P[name]=function(...a){f(a,this);return old.apply(this,a);};};
-  const per=(gl,f)=>({[gl.R8]:1,[gl.RED]:1,[gl.RG8]:2,[gl.RG]:2,[gl.RGB8]:3,[gl.SRGB8]:3,[gl.R16F]:2,[gl.RG16F]:4,[gl.RGBA16F]:8,[gl.RGBA32F]:16,[gl.RGBA32UI]:16,[gl.DEPTH_COMPONENT16]:2})[f]??4;
+  const per=(gl,f)=>({[gl.R8]:1,[gl.R8UI]:1,[gl.RED]:1,[gl.RG8]:2,[gl.RG]:2,[gl.RGB8]:3,[gl.SRGB8]:3,[gl.R16F]:2,[gl.RG16F]:4,[gl.RGBA16F]:8,[gl.RGBA32F]:16,[gl.RGBA32UI]:16,[gl.DEPTH_COMPONENT16]:2})[f]??4;
   const put=(kind,target,size)=>{const o=bound.get(kind+(target>=34069&&target<=34074?34067:target));if(o)sizes.set(o,{kind,size});};
   // Everything is uploaded as usual, but drawing without a graphics card takes minutes.
   for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])P[name]=()=>{};
@@ -113,7 +113,7 @@ async function travel({page,state,say}){
   for(const [id,region] of [['bandung','bandung'],['cirebon','cirebon'],['monas','jabodetabek']]){
     await page.evaluate(id=>{const r=document.getElementById('region');r.value=id;r.onchange({target:r});},id);
     const from=performance.now();
-    while(!state.log.some(([path])=>/^assets\/metro/.test(path)&&regionOf(path,table)===region)&&performance.now()-from<40000)await wait(300);
+    while(!state.log.some(([path])=>/^assets\/metro/.test(path)&&regionOf(path,table)===region)&&performance.now()-from<120000)await wait(300);
     await settled(page,state);
     say(`Lalu ke ${id}: unduh ${downloads(state)}`);
     say('  memori: '+await memory(page));

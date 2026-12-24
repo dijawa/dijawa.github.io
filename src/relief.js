@@ -214,6 +214,9 @@ vec3 reliefOf(vec2 p){
 }
 float reliefY;
 #endif
+#ifdef LAND_COVER
+varying vec2 vRise;
+#endif
 `;
 const NORMAL=/* glsl */`
 #if !defined(RELIEF_OFF) && !defined(RELIEF_SEA) && !defined(USE_INSTANCING)
@@ -248,6 +251,10 @@ const LIFT=/* glsl */`
   #ifdef RELIEF_SKIRT
   // Shores and cuts go down below the sea.
   if(transformed.y<-1.)reliefY=0.;
+  #endif
+  #ifdef LAND_COVER
+  // Height above the sea and slope, for the fields on it.
+  vRise=vec2(reliefY+spot.y,length(reliefOf(spot.xz).yz+normal.xz/max(normal.y,.2)*vec2(-1.,1.)));
   #endif
 #endif
   reliefY-=uReliefBase;

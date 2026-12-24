@@ -1,5 +1,6 @@
 import { crossing, overBridges } from './relief.js';
 import { stitchLines } from './ribbons.js';
+import { covers, kindAt } from './cover.js';
 import { loadTile, streamDistricts } from './metro.js';
 import { addFlyovers, regionalDeck } from './flyovers.js';
 import { addIcons } from './models/regional-icons.js';
@@ -99,8 +100,8 @@ export function landWithin(rings,[west,south,east,north],inside) {
     return odd;
   });
 }
-export function districtTrees(region, tile, inside, land=()=>true) {
-  const trees=[];
+// Where a tree fits: on land, outside of buildings, roads, water and other trees.
+function clearings(tile,inside,land) {
   const [west,south,east,north]=tile.bounds;
   const cell=5, cols=Math.ceil((east-west)/cell)+1, rows=Math.ceil((north-south)/cell)+1;
   const occupied=new Uint8Array(cols*rows);
@@ -123,17 +124,13 @@ export function districtTrees(region, tile, inside, land=()=>true) {
     }
     return {r,x0,n0,x1,n1};
   });
-  function plant(x,n){
-    if(x<west || x>east || n<south || n>north)return;
+  function free(x,n){
+    if(x<west || x>east || n<south || n>north)return false;
     const key=row(n)*cols+col(x);
-    if(occupied[key] || !land(x,n) || water.some(w=>x>=w.x0 && x<=w.x1 && n>=w.n0 && n<=w.n1 && inside(w.r,x,n)))return;
+    if(occupied[key] || !land(x,n) || water.some(w=>x>=w.x0 && x<=w.x1 && n>=w.n0 && n<=w.n1 && inside(w.r,x,n)))return false;
     occupied[key]=1;
-    trees.push([x,n]);
+    return true;
   }
-  const island = tile.island;
-  const areas = island ? region.land.filter(r => Math.abs(r[0]-tile.x) < 4000 && Math.abs(r[1]-tile.y) < 4000) : tile.green;
-  let seed = (tile.x + tile.y) >>> 0;
-  const rand = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0)/4294967296;
   for(const [cls,pts] of tile.roads){
     for(let j=2;j<pts.length;j+=2){
       const x=pts[j-2],n=pts[j-1],dx=pts[j]-x,dn=pts[j+1]-n;
@@ -142,6 +139,29 @@ export function districtTrees(region, tile, inside, land=()=>true) {
       if(j===pts.length-2)mark(pts[j],pts[j+1],widths[cls]/2);
     }
   }
+  return free;
+}
+// The woods and gardens of the land cover, denser than the trees of a street.
+const SPACING={3:21,4:30,8:19};
+export function groveTrees(tile,inside,land,kindAt) {
+  const free=clearings(tile,inside,land),[west,south,east,north]=tile.bounds,out=[];
+  const step=19;
+  for(let n=Math.ceil(south/step);n*step<north;n++)for(let x=Math.ceil(west/step);x*step<east;x++){
+    // The same place always has the same tree.
+    let h=Math.imul(x,374761393)+Math.imul(n,668265263);
+    h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;
+    const e=(x+(h&255)/256)*step,m=(n+(h>>>8&255)/256)*step,gap=SPACING[kindAt(e,m)];
+    if(gap&&(h>>>16&255)/256<(step/gap)**2&&free(e,m))out.push(e,m);
+  }
+  return Float32Array.from(out);
+}
+export function districtTrees(region, tile, inside, land=()=>true) {
+  const trees=[],free=clearings(tile,inside,land),plant=(x,n)=>{if(free(x,n))trees.push([x,n]);};
+  const cell=5;
+  const island = tile.island;
+  const areas = island ? region.land.filter(r => Math.abs(r[0]-tile.x) < 4000 && Math.abs(r[1]-tile.y) < 4000) : tile.green;
+  let seed = (tile.x + tile.y) >>> 0;
+  const rand = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0)/4294967296;
   for(const [cls,pts] of tile.roads){
     if(cls<1 || cls>5)continue;
     for(let j=2;j<pts.length;j+=2){
@@ -263,6 +283,30 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
         commitInstances(mesh);
       }
     });
+
+    if(!a){
+      viewport.add(world,forestBox,()=>{
+        const trees=groveTrees(tile,inside,land,kindAt),mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length/2);
+        mesh.userData.trees=trees;
+        mesh.position.set(x,0,-y);
+        mesh.receiveShadow=true;
+        return mesh;
+      },{
+        level:view=>slot.tier===1 && view.height<(view.eco?1500:3400) && covers(tile.bounds) ? 1 : 0,
+        update(mesh,view){
+          mesh.castShadow=view.height<1800;
+          mesh.count=0;
+          const trees=mesh.userData.trees,step=view.eco||view.height>1700?4:2;
+          for(let i=0;i<trees.length;i+=step){
+            const e=trees[i],n=trees[i+1];
+            if(!view.visible(e,10,-n,24,false)||onDeck(e,n)||inIcon(e,-n)||inSite(e,-n))continue;
+            const s=.85+(i%14)*.045;
+            mesh.setMatrixAt(mesh.count++,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
+          }
+          commitInstances(mesh);
+        }
+      });
+    }
 
     if (!count)return detach;
     // Central Jakarta has mapped parcels with their own grounds.
