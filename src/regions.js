@@ -25,13 +25,14 @@ export const regionView=(option,upright=false)=>{
 
 // The small map for a view of `height` metres around x and z.
 const inside=(boxes,x,n)=>boxes?.some(([w,s,e,t])=>x>w&&x<=e&&n>=s&&n<t);
-// Beyond the map from Jakarta to Cirebon only the whole island is left.
+// The western map runs from Ujung Kulon to Cirebon.
 const mapped=regions.filter(r=>r.area), {width,x:middle}=regions.find(r=>r.id==='java').map, reach=middle+width/2;
 export function mapOf(x,z,height) {
-  if(z < -12000 && x<10000 && height<120000)return 'all';
+  const local=mapped.find(r=>inside(r.area,x,-z));
+  if(!local&&z < -12000 && x<10000 && height<120000)return 'all';
   if(height>400000)return 'jawa';
   if(height>135000)return x>reach ? 'jawa' : 'java';
-  return mapped.find(r=>inside(r.area,x,-z))?.id ?? (x>reach ? 'jawa' :
+  return local?.id ?? (x>reach ? 'jawa' :
     height>40000||Math.hypot(x+640,z-4900)>20000 ? 'metro' : 'city');
 }
 

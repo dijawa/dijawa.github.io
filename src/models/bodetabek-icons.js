@@ -60,8 +60,8 @@ function flowers(k,r,n,paint=0xd8573f){
 // Museums on their mapped outlines
 function museums(site,outline,edges){
   const m=outline('iknMultatuli');
-  site(tng,'iknMultatuli','Museum Multatuli · Rangkasbitung','culture',m.x,m.z,m.angle,28,16,14,k=>{
-    const {box,frame,detail}=k,roof=0x6b5348,shutter=0x3f6b57;
+  site('Banten','iknMultatuli','Museum Multatuli · Rangkasbitung','culture',m.x,m.z,m.angle,28,16,14,k=>{
+    const {box,frame,detail}=k,roof=0x69665e,shutter=0x3f6b57;
     outerWalls(k,m,edges,5,white,roof);
     rhythm(edges,m.paths[0],k,3.4,(face,n,len)=>{
       face(0x8d9a92,0,.5,.05,len+.1,1,.3);
@@ -76,7 +76,19 @@ function museums(site,outline,edges){
     box(0xc8bfae,-20.2,.3,-.8,4.2,.6,13);
     k.shape(gable,roof,-19.9,5,-.8,5.4,2.2,14);
     const f=frame(-22,-.8,-pi/2);
-    for(let i=0;i<6;i++)f(white,(i-2.5)*2.4,2.8,0,.5,4.6,.5);
+    for(let i=0;i<6;i++){
+      const z=(i-2.5)*2.4;
+      f(white,z,2.8,0,.5,4.6,.5);
+      if(detail){
+        f(dark,z,.85,0,.62,.52,.62);
+        for(const s of [-1,1])k.beam(0x895634,[-22,3.65,z-.8],[-22,4.8,z-.8+s*.95],.075);
+      }
+    }
+    if(detail)for(const z of [-4.8,3.2]){
+      box(0x996535,-18.34,2.19,z,.23,3.18,1.64);
+      box(glass,-18.37,4.14,z,.25,.55,1.64);
+      for(let j=-2;j<=2;j++)box(cream,-18.53,4.14,z+j*.29,.07,.55,.065);
+    }
     f(white,0,5,.05,14,.7,.6);
     frame(-18.2,-.8,-pi/2)(0x6d4a33,0,2.4,.2,2.4,3.8,.3);
     k.text('MUSEUM MULTATULI',-22.45,5.05,-.8,9,-pi/2,'#4b3a30');

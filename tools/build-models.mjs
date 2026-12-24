@@ -11,14 +11,14 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),models=join(root,'src/models'),folder=join(models,'wilayah');
 const index=join(models,'wilayah.json');
 const write=(path,text)=>{if(!existsSync(path)||readFileSync(path,'utf8')!==text)writeFileSync(path,text);};
 
 // 'three', or the path of a module as seen from src/models.
-const nameOf=(path,from)=>path.startsWith('.')?relative(models,join(dirname(from),path)):path;
+const nameOf=(path,from)=>path.startsWith('.')?relative(models,join(dirname(from),path)).replaceAll('\\','/'):path;
 const outside=name=>!name.startsWith('wilayah/');
 
 export function borrowed(files) {
@@ -68,7 +68,7 @@ async function main() {
     const id=file.slice(folder.length+1,-3),code=await bundle(file);
     if(!regions.some(r=>r.id===id))throw Error(`${id} belum ada di src/regions.json`);
     write(join(out,id+'.js'),code);
-    const {rows,stationSites={}}=await import(file);
+    const {rows,stationSites={}}=await import(pathToFileURL(file));
     table.push({id,file:`./assets/model/${id}.js?v=${createHash('sha256').update(code).digest('hex').slice(0,10)}`,stops:stationSites,
       landmarks:rows.map(row=>{
         const {id,name,kind,x,z,angle,w,d,h}=planned(row,outline);

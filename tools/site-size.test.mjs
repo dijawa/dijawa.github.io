@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +9,7 @@ import { FROZEN, MOST, PRIVATE, crowded, siteFiles, summary, prefixes, regionOf 
 import { tileUrl } from '../src/metro.js';
 import { verdict } from './site-size.mjs';
 
-const script=new URL('site-size.mjs',import.meta.url).pathname;
+const script=fileURLToPath(new URL('site-size.mjs',import.meta.url));
 
 test('the release warns at 700 MB and stops at 900 MB',()=>{
   assert.doesNotMatch(verdict(699e6).text,/::/);

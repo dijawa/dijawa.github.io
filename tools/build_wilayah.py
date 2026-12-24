@@ -19,7 +19,7 @@ show every Overture outline, with roofs from a fixed palette. Elsewhere only
 buildings of 80 m2 and more are drawn. Roads under construction are left out.
 Running this again gives the same files.
 """
-import gzip, json, math, os, struct, subprocess, sys
+import gzip, json, math, os, shutil, struct, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -80,7 +80,13 @@ def region(entry, before):
     for p in left:
         if p.area>=ISLAND and p.distance(pieces[0])<=near and not p.buffer(-150).is_empty:
             keep.append(p)
-    return adm, sh.union_all(keep)
+    land = sh.union_all(keep)
+    # The older district boundary joins Pulau Merak Besar to the ferry port.
+    if entry['id']=='banten':
+        coast = json.loads(Path('tools/banten.json').read_text())
+        patch = sh.union_all([sh.Polygon(list(zip(r[::2],r[1::2]))) for r in coast['land']])
+        land = land.difference(sh.box(*coast['extent'])).union(patch)
+    return adm, land
 
 
 class Palette:
@@ -90,7 +96,7 @@ class Palette:
              (600,[(O,.38),(B,.17),(G,.18),(D,.08),(W,.11),(T,.05),(L,.03)]),
              (math.inf,[(T,.44),(L,.23),(W,.18),(G,.12),(D,.03)])]
 
-    def colour(self, x, z, w, d, angle):
+    def colour(self, x, z, w, d):
         share = next(row for size,row in self.SIZES if w*d<size)
         # Whole metres, so that the answer does not hang on rounding.
         n = (round(x)*73856093 ^ round(z)*19349663)&0xffffffff
@@ -102,51 +108,16 @@ class Palette:
                 return code
         return share[0][0]
 
-    def row_is_white(self, x, z, w, d, angle):
-        return self.colour(x,z,w,d,angle)==self.W
 
-    def strips(self, taken):
-        return ()
-
-
-def city_blocks(entry, adm, land):
-    """Boxes in the cities, as rows of x, north, width, depth, angle with roof, height."""
-    towns = {name:g for name,g in adm.items() if name.startswith('Kota ')}
-    towns |= {f'kotak-{i}':sh.box(*b) for i,b in enumerate(entry.get('towns',[]))}
-    done, rows = sh.Polygon(), []
-    for name,g in towns.items():
-        g = g.intersection(land).difference(done)
-        if g.is_empty:
-            continue
-        done = sh.union(done,g)
-        area = sh.transform(g,lambda p:p*[1,-1])        # that script counts z to the south
-        sh.prepare(area)
-        clusters.NAME, clusters.AREA, clusters.SMALLEST = entry['id'], area, 14
-        clusters.RAW = Path('raw')/entry['id']/name.lower().replace(' ','-')
-        made = [b for b in clusters.blocks(Palette()) if area.contains(sh.Point(b[0],b[1]))]
-        print(name,'denah',len(made),flush=True)
-        for x,z,w,d,a,h,c in made:
-            a = (a+math.pi/2)%math.pi-math.pi/2
-            if c==5 and a>0:                # keep within 16 bits
-                a -= math.pi
-            rows.append((x,-z,w,d,a+c*clusters.TURN,h))
-    return done, np.array(rows).reshape(-1,6)
-
-
-CITY = {}
 def tile(job):
-    t, clip = job
-    entry, city, blocks = CITY['entry'], CITY['land'], CITY['blocks']
+    region_id, t, clip, blocks = job
     path = metro.CACHE/('%s-%s-%s.pbf'%t)
-    item, data = scenery(t,clip,path.read_bytes())
-    if city.intersects(clip):
-        b = np.frombuffer(bytes(data),'<i2').reshape(-1,6)
-        b = b[~sh.contains_xy(city,item['x']+b[:,0]/2,item['y']+b[:,1]/2)]
-        w, s, e, n = clip.bounds
-        c = blocks[(blocks[:,0]>=w)&(blocks[:,0]<e)&(blocks[:,1]>=s)&(blocks[:,1]<n)]
-        c = np.rint((c-[item['x'],item['y'],0,0,0,0])*[2,2,4,4,1000,10])
-        data = np.vstack([b,c]).astype('<i2').tobytes()
-        item['count'] = len(data)//12
+    item, _ = scenery(t,clip,path.read_bytes(),buildings=False)
+    data = b''
+    if blocks is not None:
+        values = (blocks-[item['x'],item['y'],0,0,0,0])*[2,2,4,4,1000,10]
+        data = np.rint(values).astype('<i2').tobytes()
+    item['count'] = len(data)//12
     places = []
     for name,x,z,kind,rank in tile_places([path]):
         if len(name)<3 or not clip.covers(sh.Point(x,-z)):
@@ -157,7 +128,7 @@ def tile(job):
     if places:
         item['walks'] = walkways(places,{'tiles':[item]},data,0,include_core=False)
         item['places'] = places
-    return metro.pack(f'{entry["id"]}{t.x}-{t.y}',item,data)
+    return metro.pack(f'{region_id}{t.x}-{t.y}',item,data)
 
 
 def flows(jobs, made):
@@ -220,14 +191,14 @@ def main(name):
         sys.exit(f'{len(jobs)} petak, paling banyak {MOST}. Pecah wilayahnya menjadi dua nama.')
     metro.CACHE.mkdir(parents=True,exist_ok=True)
     metro.download(jobs)
-    city, blocks = city_blocks(entry,adm,land)
-    sh.prepare(city)
-    CITY.update(entry=entry,land=city,blocks=blocks)
+    from region_buildings import buildings
+    blocks = buildings(entry,adm,land,Palette())
     metro.OUT.mkdir(parents=True,exist_ok=True)
     for f in metro.OUT.glob('metro-*.bin.gz'):
         f.unlink()
     with ProcessPoolExecutor(4) as pool:
-        made = list(pool.map(tile,jobs,chunksize=3))
+        tasks = ((name,t,clip,blocks.get((t.x,t.y))) for t,clip in jobs)
+        made = list(pool.map(tile,tasks,chunksize=3))
     flows(jobs,made)
     index = dict(land=metro.rings(land.simplify(6)),tiles=made,
                  areas={label:metro.rings(adm[k].intersection(land.buffer(30)).simplify(40)) for k,label in entry['districts'].items()})
@@ -235,7 +206,7 @@ def main(name):
     complete(entry,land)
     LIST.write_text(dump(regions)+'\n','utf-8')
     build_java.main()
-    subprocess.run(['npm','run','-s','build'],check=True)
+    subprocess.run([shutil.which('npm.cmd' if os.name=='nt' else 'npm'),'run','-s','build'],check=True)
     size = sum(f.stat().st_size for f in metro.OUT.iterdir())+Path(f'data/metro-{name}.bin.gz').stat().st_size
     print('petak',len(made),'bangunan',sum(t['count'] for t in made),'ukuran MB',round(size/1e6,1))
 
