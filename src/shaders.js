@@ -5,6 +5,7 @@ import { floodShader } from './runoff.js';
 import { lampSpacing } from './ribbons.js';
 import { cloudShader } from './clouds.js';
 import { HOME_VERTEX, shift } from './origin.js';
+import { COVER, DRAINED, coverUniforms } from './cover.js';
 import { GENERATORS, POWER, night, outage } from './outage.js';
 
 // uniform bersama, diperbarui tiap frame dari main.js
@@ -240,8 +241,9 @@ export function waterMaterial(layer, color = '#2a5d6e', reflK = 1, biome = 1) {
     vBegin: river ? 'transformed.y+=.37*uFlood+.05*uWet;' : '',
     vHead: river ? 'attribute vec3 aRd; varying vec3 vRd;' : '',
     vBody: river ? 'vRd = aRd;' : '',
-    fHead: river ? 'varying vec3 vRd;' : '',
-    color: layer === 0 ? '' : `
+    fHead: river ? 'varying vec3 vRd;' : layer === 0 ? '' : DRAINED,
+    uniforms: coverUniforms,
+    color: layer === 0 ? '' : `${river ? '' : 'if(drained(vWPos.xz))discard;'}
       float _wType = ${biome.toFixed(1)};
       vec3 vWRoad = ${river ? 'vec3(2.*vRd.z,0.,0.)' : 'vec3(0.)'};
       vec2 vWRoad2 = ${river ? 'vec2(0.,1.)' : 'vec2(0.)'};
@@ -515,6 +517,9 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     float river=1.-smoothstep(.31,.50,metro.g);
     vec3 base=mix(vec3(.081,.15,.065),vec3(.28,.265,.238),urban);
     base*=.78+.4*vnoise(P*.0013);
+    vec4 grown=coverAt(P,fwP);
+    c=mix(c,grown.rgb,grown.a);
+    base=mix(base,grown.rgb,grown.a*(1.-.55*urban));
     base=mix(base,vec3(.035,.093,.099),river);
     base=mix(base,vec3(.46,.427,.34),artery);
     c=mix(c,base,distant);
@@ -526,13 +531,16 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     ${lawn}
     // warna kelas (makam, lapangan, hutan) relatif terhadap taman biasa
     diffuseColor.rgb = sLawn * diffuseColor.rgb / vec3(0.552, 0.630, 0.392);
+    vec4 grown=coverAt(P,max(fwidth(P.x),fwidth(P.y)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,grown.rgb,grown.a);
   }`;
+  m.defines={...m.defines,LAND_COVER:''};
   return patch(m, {
-    fHead: tex ? GROUND_SAMPLERS + GND : GROUND_BASE,
+    fHead: (tex ? GROUND_SAMPLERS + GND : GROUND_BASE) + COVER,
     color: body,
     emissive: 'totalEmissiveRadiance+=cityGlow;',
-    surface: 'roughnessFactor=clamp(groundRoughness-.32*uWet,.31,.98);',
-    uniforms: { ...tex, ...SURF }
+    surface: 'roughnessFactor=clamp(coverRough<0.?groundRoughness-.32*uWet:coverRough,.16,.98);',
+    uniforms: { ...tex, ...SURF, ...coverUniforms }
   });
 }
 

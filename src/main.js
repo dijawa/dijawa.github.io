@@ -60,6 +60,7 @@ import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
 import { CELL, WIDE, clearance, drape, drawRelief, isFine, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
+import { streamCover } from './cover.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, landOf, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 import { dataUrl } from './data-base.js';
 
@@ -520,7 +521,7 @@ const surfaces={
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
 let gameData, modelled=[];
-let D, region, districts, overviews, updateRelief, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
+let D, region, districts, overviews, updateRelief, updateCover, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain, sea;
@@ -610,7 +611,7 @@ function limits(rings) {
 }
 
 // Is part of the map in view still on its way?
-const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy()||!!updateRelief?.busy();
+const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy()||!!updateRelief?.busy()||!!updateCover?.busy();
 const updateLogo=logoLoading(document.querySelector('header h1'));
 
 // The ground in squares of 16 km that follow its slopes, and larger ones for the
@@ -689,6 +690,7 @@ async function extendMap() {
     return ground[2]??=slopeOf(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),ground[1]));
   });
   updateMap.extend(java);
+  updateCover=streamCover(()=>{viewport.scale=null;});
   updateRelief=streamRelief(()=>{lastShadow=null;viewport.scale=null;});
   java.mask=null;
   overviews=streamOverviews(regions);
@@ -1771,6 +1773,7 @@ function loop(now, first=false) {
   const defer=phone && eco && (interacting || traveling || glide.moving);
   overviews?.(controls.target,height*Math.max(1,camera.aspect),fly?.t1);
   updateRelief?.(controls.target,height*Math.max(1,camera.aspect));
+  updateCover?.(controls.target,height*Math.max(1,camera.aspect));
   const tilesChanged=districts(viewport,controls.target,changed,traveling || defer,due);
   if(tilesChanged)lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);
