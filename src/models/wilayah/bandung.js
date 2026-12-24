@@ -787,15 +787,16 @@ function istanaCipanas(k,p){
 // the round tower 90 m across that swallows the flood like a morning glory.
 const crestLine=[[-640,-6],[-609.7,-7.2],[-2.3,-32.3],[360.5,-17.1],[571.6,2.3],[640,6]];
 const sag=u=>{const i=Math.max(1,crestLine.findIndex(q=>q[0]>=u)),[a,b]=crestLine[i-1],[c,d]=crestLine[i];return b+(d-b)*(u-a)/(c-a);};
-const lathe=(...q)=>new THREE.LatheGeometry(q.map(([r,y])=>new THREE.Vector2(r,y)),64);
-const glory={deck:lathe([39.6,72.9],[47,72.9],[47,74.4],[39.6,74.4],[39.6,72.9]),base:lathe([46.4,56],[46.4,64.2]),
-  sill:lathe([46.4,63.9],[47.7,64.5],[48,65.5],[47.2,66.6],[45.4,67.1],[42.6,66.8]),cone:lathe([42.7,66.85],[36,65.8],[27,63.6],[17,62])};
+const ring=n=>{const lathe=(...q)=>new THREE.LatheGeometry(q.map(([r,y])=>new THREE.Vector2(r,y)),n);
+return {deck:lathe([39.6,72.9],[47,72.9],[47,74.4],[39.6,74.4],[39.6,72.9]),base:lathe([46.4,56],[46.4,64.2]),
+  sill:lathe([46.4,63.9],[47.7,64.5],[48,65.5],[47.2,66.6],[45.4,67.1],[42.6,66.8]),cone:lathe([42.7,66.85],[36,65.8],[27,63.6],[17,62])};};
+const rings=[ring(24),ring(64)];
 function jatiluhur(k){
-  const {box,shape}=k,top=74.5,blue=0x2f73c4,yellow=0xe7b322,salmon=0xd98362,rock=0x84786a,concrete=0xb7b1a4;
+  const {box,shape}=k,glory=rings[+!!k.detail],top=74.5,blue=0x2f73c4,yellow=0xe7b322,salmon=0xd98362,rock=0x84786a,concrete=0xb7b1a4;
   embankment({...k,ground:(u,v)=>k.ground(u,v+sag(u)),m:Object.create(k.m,{vertex:{value:(x,y,z,...r)=>k.m.vertex(x,y,z+sag(x),...r)}})},
     {from:-614,to:592,top,width:11,up:{run:2.8,colors:[rock,0x807467]},down:{run:2.35,colors:[0x68833f,0x8b806f,0x877b6b,0x8a7f6b,0x68833f,0x627d3c,0x6c8742,0x657f3e,0x6f8944,0x67813f,0x6d8742]},road:0x6d7176});
-  for(let u=-600;u<580;u+=k.detail?20:60){
-    const w=k.detail?20:60,a=[u,sag(u)],b=[u+w,sag(u+w)],yaw=Math.atan2(a[1]-b[1],w),f=k.frame(u+w/2,(a[1]+b[1])/2,yaw);
+  for(let u=-600;u<580;u+=k.detail?20:100){
+    const w=k.detail?20:100,a=[u,sag(u)],b=[u+w,sag(u+w)],yaw=Math.atan2(a[1]-b[1],w),f=k.frame(u+w/2,(a[1]+b[1])/2,yaw);
     for(const s of [-1,1])f(0xd3cdbf,0,top+.45,s*5.1,w,.9,.45);if(k.detail)f(0xf4f4ee,0,top+.1,0,9,.12,.25);
   }
   // Pale drains on the grass side: the long wall and two berms.
@@ -812,10 +813,10 @@ function jatiluhur(k){
     const a=i*pi/24,f=k.frame(cx,cz,a),near=piers.some(b=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<.075);
     if(!near&&i%2)f(0x8b857a,0,70,42.6,.8,6.2,5);
     if(k.detail){f(blue,0,75.6,46.7,6.15,.12,.12);f(blue,0,75,46.7,6.15,.1,.1);f(blue,0,75.6,40,5.3,.12,.12);for(const s of [-.5,0,.5])f(blue,s*6,75,46.7,.12,1.2,.12);}
-    else f(blue,0,75.1,46.7,6.2,1,.16);
+    else if(i%2)f(blue,0,75.1,46.4,12.2,1,.16);
     const d=a>pi?a-2*pi:a;if(d>piers[1]+.06&&d<piers[0]-.06)f(0xd8a63a,0,70,45.6,6,5.8,.4);
   }
-  piers.forEach((a,i)=>{const [u,v]=on(a,47.2);shape(drum,salmon,u,66,v,7.6,20,7.6);shape(drum,concrete,u,60.6,v,7.75,5,7.75);k.frame(cx,cz,a)(salmon,0,68.6,43.4,7.4,14.8,7);shape(drum,0xc9bfa9,u,76.1,v,7.9,.3,7.9);
+  piers.forEach((a,i)=>{const [u,v]=on(a,47.2);shape(k.detail?drum:post,salmon,u,66,v,7.6,20,7.6);if(k.detail)shape(drum,concrete,u,60.6,v,7.75,5,7.75);k.frame(cx,cz,a)(salmon,0,68.6,43.4,7.4,14.8,7);shape(k.detail?drum:post,0xc9bfa9,u,76.1,v,7.9,.3,7.9);
     if(i<1){const f=wall(u,v,a,7);sign(k,f,'WADUK SERBAGUNA',72.6,.8,'#ffd23c',3.9);sign(k,f,'IR. H. DJUANDA',71.2,.8,'#ffd23c',3.9);}});
   // Blue truss bridge from the crest.
   for(const s of [-1,1]){const A=[57.7+s*1.5,-69],B=[56.2+s*1.5,-35];
@@ -827,8 +828,8 @@ function jatiluhur(k){
     for(const s of [-1,1])for(const t of [-1,1])k.beam(yellow,[u+s,y,v+t],[u+s,y+h,v+t],.16);
     for(let i=0;i<n;i++)for(const s of [-1,1]){k.beam(yellow,[u-s,y+i*h/n,v+s],[u+s,y+(i+1)*h/n,v+s],.09);k.beam(yellow,[u+s,y+i*h/n,v-s],[u+s,y+(i+1)*h/n,v+s],.09);}
     const P=(d,z,o=0)=>[u+e[0]*d+e[1]*o,y+z,v+e[1]*d-e[0]*o];box(yellow,u,y+h+.6,v,2.6,1.4,2.6);box(white,...P(1.8,h+.4,1.2),1.4,1.8,1.4);
-    for(const o of [-.6,.6])k.beam(yellow,P(-back,h+1.4,o),P(jib,h+1.4,o),.14);k.beam(yellow,P(-back,h+2.8),P(jib,h+2),.14);for(let d=-back;d<jib;d+=k.detail?2.4:8)k.beam(yellow,P(d,h+1.4,.6),P(d+1.2,h+2.5),.07);
-    k.beam(yellow,P(0,h+1),P(0,h+6),.3);k.beam(0x7a6a30,P(0,h+6),P(jib*.8,h+2.1),.06);k.beam(0x7a6a30,P(0,h+6),P(-back,h+2.6),.06);
+    for(const o of [-.6,.6])k.beam(yellow,P(-back,h+1.4,o),P(jib,h+1.4,o),.14);k.beam(yellow,P(-back,h+2.8),P(jib,h+2),.14);for(let d=-back;d<jib;d+=k.detail?2.4:99)k.beam(yellow,P(d,h+1.4,.6),P(d+1.2,h+2.5),.07);
+    k.beam(yellow,P(0,h+1),P(0,h+6),.3);if(!k.detail)return;k.beam(0x7a6a30,P(0,h+6),P(jib*.8,h+2.1),.06);k.beam(0x7a6a30,P(0,h+6),P(-back,h+2.6),.06);
     box(0x8f8f88,...P(-back+1,h+.6),2,2,2);k.beam(0x3b3b3b,P(jib*.7,h+1.4),P(jib*.7,h-5),.05);};
   crane(3.02,15,24,9,2.2);crane(-.14,5,12,5,-1.9);
   // Outlet works and the round vents at the toe.
@@ -846,30 +847,30 @@ const basalt=new THREE.BoxGeometry(),upright=new THREE.CylinderGeometry(.42,.55,
 function gunungPadang(k){
   const lawn=0x718c44,tones=[0x5a4f58,0x4c444d,0x6a5e63,0x574e4c,0x736870],near=k.detail;let seed=7;
   const R=(a=1,b=0)=>{seed=seed*16807%2147483647;return b+(a-b)*seed/2147483647;},tone=()=>tones[Math.floor(R()*5)];
-  const lie=(u,y,v,yaw=R(pi),l=R(2.2,1))=>{const s=near?1:1.7,d=R(.62,.36)*s;k.shape(basalt,tone(),u,y+d*.3,v,l*s,d,d*1.15,yaw);};
-  const stand=(u,y,v)=>{const h=R(1.7,.8);k.shape(upright,tone(),u,y+h/2-.1,v,.55,h,.5,R(pi));};
+  const lie=(u,y,v,yaw=R(pi),l=R(2.2,1))=>{const s=near?1:1.7,d=R(.62,.36)*s;k.shape(basalt,tone(),u,y+d*.3,v,l*s*(near?1:1.6),d,d*1.15,yaw);};
+  const stand=(u,y,v)=>{const h=R(1.7,.8);k.shape(near?upright:basalt,tone(),u,y+h/2-.1,v,.55,h,.5,R(pi));};
   for(const [a,b,c,d,y] of terrace)mass(k,vec([d,c,b,a]),-6,y,{style:'plain',wall:0x5e5558,roof:lawn,parapet:0});
   // Grassy flanks lead from the walls down to the ridge.
-  const rim=[];flank.forEach(([u,v,y],i)=>{const [a,b,c]=flank[(i+1)%flank.length],n=Math.max(1,Math.round(Math.hypot(a-u,b-v)/(near?4:9)));for(let j=0;j<n;j++)rim.push([u+(a-u)*j/n,y+(c-y)*j/n,v+(b-v)*j/n]);});
+  const rim=[];flank.forEach(([u,v,y],i)=>{const [a,b,c]=flank[(i+1)%flank.length],n=Math.max(1,Math.round(Math.hypot(a-u,b-v)/(near?4:15)));for(let j=0;j<n;j++)rim.push([u+(a-u)*j/n,y+(c-y)*j/n,v+(b-v)*j/n]);});
   const foot=rim.map(([u,y,v],i)=>{const N=rim.length,a=rim[(i+N-1)%N],b=rim[(i+1)%N],l=Math.hypot(b[0]-a[0],b[2]-a[2]),nx=(a[2]-b[2])/l,nz=(b[0]-a[0])/l;let d=0;while(d<15&&y-d*.95>k.ground(u+nx*d,v+nz*d)-.6)d+=.5;return [u+nx*d,y-d*.95,v+nz*d];});
   rim.forEach((q,i)=>{const j=(i+1)%rim.length,c=[0x4d6a31,0x48642e,0x516e34][i%3];facet(k,c,[q,rim[j],foot[j]]);facet(k,c,[q,foot[j],foot[i]]);});
   // The stone-strewn face between the first two terraces.
   const at2=t=>[-15+2*t,17-1.5*t,33.6-11.6*t,5.3+9.5*t],A=at2(0),B=at2(1);
   facet(k,0x6f7550,[[A[0],A[3],A[2]],[A[1],A[3],A[2]],[B[1],B[3],B[2]],[B[0],B[3],B[2]]],[0,1,1]);
   for(const i of [0,1])facet(k,0x5e5558,[[A[i],A[3],A[2]],[B[i],B[3],B[2]],[B[i],0,B[2]],[A[i],0,A[2]]],[i?1:-1,0,0]);
-  for(let i=0,n=near?330:90;i<n;i++){const t=R(),[a,b,v,y]=at2(t);lie(R(b,a),y,v,R(.7,-.7));}
+  for(let i=0,n=near?330:36;i<n;i++){const t=R(),[a,b,v,y]=at2(t);lie(R(b,a),y,v,R(.7,-.7));}
   // Walls: columns laid along every edge, course upon course.
-  const edge=([a,b],[c,d],y,drop)=>{const l=Math.hypot(c-a,d-b),yaw=Math.atan2(b-d,c-a),nx=(b-d)/l,nz=(c-a)/l,n=Math.round(l/(near?1.7:4.5));
+  const edge=([a,b],[c,d],y,drop)=>{const l=Math.hypot(c-a,d-b),yaw=Math.atan2(b-d,c-a),nx=(b-d)/l,nz=(c-a)/l,n=Math.round(l/(near?1.7:7));
     for(let j=0;j<drop;j++)for(let i=0;i<n;i++){const t=(i+R(.9,.1))/n,o=(j?.25:-.1)+j*.12;lie(a+(c-a)*t+nx*o,y+.05-j*(near?.62:1.1),b+(d-b)*t+nz*o,yaw+R(.22,-.22),R(2.3,1.4));}};
-  terrace.forEach(([a,b,c,d,y],i)=>{const m=near?1:.6;
+  terrace.forEach(([a,b,c,d,y],i)=>{const m=near?1:.3;
     edge(b,a,y,Math.ceil((i?[0,1,2,3,4][i]:5)*m));edge(c,b,y,Math.ceil((i?3:4)*m));edge(a,d,y,Math.ceil((i?3:4)*m));if(i===4)edge(d,c,y,3);});
   // Rooms marked by upright columns, and the heap called masigit.
-  const room=(u,v,w,d,y,yaw=0)=>{const p=Math.cos(yaw),q=Math.sin(yaw),n=2*(w+d),step=near?.95:2.6;for(let s=0;s<n;s+=step){const [a,b]=s<w?[s,0]:s<w+d?[w,s-w]:s<2*w+d?[2*w+d-s,d]:[0,n-s],x=a-w/2,z=b-d/2;stand(u+x*p+z*q,y,v-x*q+z*p);}};
+  const room=(u,v,w,d,y,yaw=0)=>{const p=Math.cos(yaw),q=Math.sin(yaw),n=2*(w+d),step=near?.95:4.4;for(let s=0;s<n;s+=step){const [a,b]=s<w?[s,0]:s<w+d?[w,s-w]:s<2*w+d?[2*w+d-s,d]:[0,n-s],x=a-w/2,z=b-d/2;stand(u+x*p+z*q,y,v-x*q+z*p);}};
   room(-8.5,45,5,12,5.4);room(-16.5,49,8.5,6.5,5.4,.05);room(-16.8,40,7,7,5.4,.05);room(11.5,38.5,7,5.6,5.4);room(12.5,51,6.5,5.5,5.4,.2);
   for(let i=0;i<4;i++)k.shape(drum,[0x716b57,0x7d7a55,0x716b57,0x7d7a55][i],.4,5.6+i*.7,41,7.6-i*1.5,.9,15.5-i*3);
-  for(let i=0,n=near?170:50;i<n;i++){const a=R(2*pi),r=Math.sqrt(R());lie(.4+Math.cos(a)*r*3.9,5.5+2.8*(1-r),41+Math.sin(a)*r*7.8,R(pi));}
+  for(let i=0,n=near?170:20;i<n;i++){const a=R(2*pi),r=Math.sqrt(R());lie(.4+Math.cos(a)*r*3.9,5.5+2.8*(1-r),41+Math.sin(a)*r*7.8,R(pi));}
   room(7,9,6.5,6.5,14.8,.1);room(-6,2,4.5,5,14.8);room(-3.4,-15.8,4,4.3,15.2);room(-3.8,-27.4,4.6,4.4,16.2,.2);room(0,-46.2,3,3,18.4);room(4.4,-55.4,5,6,18.4);room(-4.4,-55.4,5,6,18.4);
-  for(const [u0,u1,v0,v1,y,n] of [[-20,20,35,60,5.4,150],[-10,12,-2,21,14.8,130],[-8.5,1,-20,-4,15.2,60],[-8,2,-38,-23,16.2,26],[-7.6,7.6,-60,-41,18.4,70]])for(let i=0;i<(near?n:n/4);i++)lie(R(u1,u0),y,R(v1,v0));
+  for(const [u0,u1,v0,v1,y,n] of [[-20,20,35,60,5.4,150],[-10,12,-2,21,14.8,130],[-8.5,1,-20,-4,15.2,60],[-8,2,-38,-23,16.2,26],[-7.6,7.6,-60,-41,18.4,70]])for(let i=0;i<(near?n:n/12);i++)lie(R(u1,u0),y,R(v1,v0));
   // The old stair climbs to the northern wall.
   for(let i=0;i<14;i++)k.box(i%2?0x7a7072:0x6a6064,0,5-i*.6-3,62+i*1.5,2.4,6,1.52);
   for(const s of [-1,1])for(let i=0;i<(near?14:0);i++)stand(s*1.05,5-i*.6,62+i*1.5);
@@ -920,8 +921,8 @@ export const rows=[
   {id:'whooshKarawang',group:whoosh,name:'Stasiun Whoosh Karawang',kind:'transit',h:26,parts:['karawangHall'],draw:karawang,view:{zoom:270,bearing:150,pitch:32}},
   {id:'whooshPadalarang',group:whoosh,name:'Stasiun Whoosh Padalarang',kind:'transit',h:28,parts:['padalarangHall'],draw:padalarang,view:{zoom:260,bearing:-62,pitch:32}},
   {id:'whooshTegalluar',group:whoosh,name:'Stasiun Whoosh Tegalluar Summarecon',kind:'transit',h:28,parts:['tegalluarHall'],draw:tegalluar,view:{zoom:310,bearing:55,pitch:32}},
-  {id:'stasiunCimahi',group:bdg,name:'Stasiun Cimahi',kind:'transit',h:15,parts:['cimahiPagar','cimahiSelatan','cimahiTengah','cimahiTepi','cimahiLayang'],pad:2,draw:cimahi,view:{zoom:120,bearing:58,pitch:26}},
+  {id:'stasiunCimahi',group:bdg,name:'Stasiun Cimahi',kind:'transit',h:15,parts:['cimahiPagar','cimahiSelatan','cimahiTengah','cimahiTepi','cimahiLayang'],pad:2,draw:cimahi,view:{zoom:105,bearing:108,pitch:24}},
   {id:'istanaCipanas',group:cjr,name:'Istana Cipanas',alias:['Istana Kepresidenan Cipanas'],kind:'culture',h:16,parts:['kolamCipanas'],pad:3,draw:istanaCipanas,view:{zoom:78,bearing:104,pitch:20}},
-  {id:'gunungPadang',group:cjr,name:'Situs Gunung Padang',alias:['Situs Megalitikum Gunung Padang'],kind:'culture',h:32,pad:2,base:952,draw:gunungPadang,view:{zoom:150,bearing:-28,pitch:36}},
+  {id:'gunungPadang',group:cjr,name:'Situs Gunung Padang',alias:['Situs Megalitikum Gunung Padang'],kind:'culture',h:32,pad:2,base:952,draw:gunungPadang,view:{zoom:130,bearing:214,pitch:32}},
   {id:'jatiluhur',group:'Purwakarta',name:'Bendungan Jatiluhur',alias:['Waduk Jatiluhur','Waduk Ir. H. Djuanda'],kind:'landmark',h:102,pad:4,base:40,draw:jatiluhur,view:{zoom:420,bearing:28,pitch:30}}
 ];

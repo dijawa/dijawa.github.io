@@ -333,7 +333,7 @@ function karian(k,p){
 
 // Cikoneng: a twelve-sided iron tower of 1885, 58 m high, with its plaque and
 // windows towards the sea. The quay in front marks kilometre nought.
-const orb=new THREE.SphereGeometry(.5,14,10),dodeca=new THREE.CylinderGeometry(.5,.5,1,12).rotateY(pi/12);
+const rough=new THREE.IcosahedronGeometry(.5),orb=new THREE.SphereGeometry(.5,14,10),dodeca=new THREE.CylinderGeometry(.5,.5,1,12).rotateY(pi/12);
 const shaft=new THREE.CylinderGeometry(3.5/18.4,.5,1,12,1,true).rotateY(pi/12),pole=new THREE.CylinderGeometry(.5,.5,1,8);
 function mercusuar(k,p){
   const {box,shape}=k,iron=0xf7f6f1,shade=0xdcdcd6,face=y=>(4.6-2.85*(y-.8)/51.2)*Math.cos(pi/12);
@@ -375,7 +375,7 @@ const drumA=new THREE.CylinderGeometry(.5,.5,1,28);
 
 // Ar-Rahman: twin square minarets behind a long arcade, green drums on top.
 function masjidAgung(k){
-  const {box}=k,ivory=0xf6efdf,sand=0xe2cda6,rust=0x7c3a2c,teal=0x1f5a57,green=0x1f8a6d;
+  const {box}=k,disc=k.detail?drumA:octagon,ivory=0xf6efdf,sand=0xe2cda6,rust=0x7c3a2c,teal=0x1f5a57,green=0x1f8a6d;
   const crown=(x,z,w,d,y)=>{box(rust,x,y,z,w+.7,.35,d+.7);box(sand,x,y-.35,z,w+.35,.4,d+.35);};
   box(stone,0,.3,0,47,.6,35);
   // Side wings and the long front arcade below flat roofs.
@@ -390,7 +390,7 @@ function masjidAgung(k){
   box(sand,0,5.6,-1.5,24,10.4,23);crown(0,-1.5,24,23,10.8);box(ivory,0,12.1,1,17,2.4,16);crown(0,1,17,16,13.4);
   for(const s of [-1,1]){row(k,wall(s*6.7,10,0,5),1,5.9,3.6,3,{geo:round,color:teal,trim:ivory});box(teal,s*6.6,9.8,10.05,4.4,.9,.14);row(k,wall(s*12,-1.5,s*pi/2,22),5,6,2.2,3,{geo:round,color:teal,trim:ivory});}
   row(k,wall(0,-13,pi,22),5,6,2.2,3,{geo:round,color:teal,trim:ivory});
-  k.shape(drumA,ivory,-.3,14,2.6,11.8,1,11.8);k.shape(dome,0xc79a2e,-.3,14.4,2.6,11.4,10.4,11.4);
+  k.shape(disc,ivory,-.3,14,2.6,11.8,1,11.8);k.shape(dome,0xc79a2e,-.3,14.4,2.6,11.4,10.4,11.4);
   if(k.detail)for(let i=0;i<8;i++)for(let j=0;j<4;j++){const q=a=>[-.3+5.76*Math.cos(a)*Math.cos(i*pi/4),14.4+5.26*Math.sin(a),2.6+5.76*Math.cos(a)*Math.sin(i*pi/4)];k.beam(0xa87c22,q(j*pi/8),q((j+1)*pi/8),.06);}
   k.beam(gold,[-.3,19.5,2.6],[-.3,21.6,2.6],.09);k.shape(orb,gold,-.3,20.6,2.6,.6,.6,.6);
   // Portal: stepped frames around a lattice and a pointed door.
@@ -401,16 +401,16 @@ function masjidAgung(k){
   k.shape(round,ivory,0,.6,19.3,3.3,4.3,.16);k.shape(round,0x2b2320,0,.6,19.42,2.7,3.9,.12);
   for(const s of [-1,1])box(ink,s*3.3,4,19,.4,1,.4);
   steps(k,wall(0,18.9,0,6),6,4,.7,0,.4);
-  sign(k,wall(0,18.9,0,8),'MASJID AGUNG AR-RAHMAN',9.85,.62,'#6b3022',.06);sign(k,wall(0,18.9,0,8),'KABUPATEN PANDEGLANG',9.2,.4,'#6b3022',.06);
+  sign(k,wall(0,18.9,0,8),'MASJID AGUNG AR-RAHMAN',9.85,.5,'#6b3022',.06);sign(k,wall(0,18.9,0,8),'KABUPATEN PANDEGLANG',9.2,.4,'#6b3022',.06);
   for(const s of [-1,1]){
     const x=s*9.6,z=11.6,tier=(w,y,h)=>box(ivory,x,y+h/2,z,w,h,w);
     tier(5.8,.6,16.8);crown(x,z,5.8,5.8,17.4);tier(5.1,17.4,7.6);crown(x,z,5.1,5.1,25);tier(3.6,25,2.4);crown(x,z,3.6,3.6,27.4);
-    k.shape(drumA,green,x,28.3,z,3.7,1.5,3.7);k.shape(dome,green,x,29,z,3.7,1.9,3.7);
-    for(let i=0;i<4;i++){
+    k.shape(disc,green,x,28.3,z,3.7,1.5,3.7);k.shape(dome,green,x,29,z,3.7,1.9,3.7);
+    for(let i=0;i<(k.detail?4:2);i++){
       const f=k.frame(x,z,i*pi/2),at2=(y,w,h,c,o,u=0)=>f(c,u,y,o,w,h,.12);
       at2(13.2,1.5,3.4,teal,2.94);if(k.detail)for(let j=-2;j<=2;j++)at2(9.4,.2,3.6,sand,2.94,j*.36);else at2(9.4,1.8,3.6,sand,2.94);
       f(ivory,0,21,2.6,1.9,6,.18);k.shape(round,teal,x+Math.sin(i*pi/2)*2.74,20.4,z+Math.cos(i*pi/2)*2.74,1.2,2.4,.12,i*pi/2);
-      at2(19.1,1.2,1.7,sand,2.74);for(let j=-1;j<=1;j++)at2(23.6,.22,1.4,teal,2.72,j*.6);
+      at2(19.1,1.2,1.7,sand,2.74);for(let j=-1;j<=1;j+=k.detail?1:3)at2(23.6,.22,1.4,teal,2.72,j*.6);
       k.shape(round,teal,x+Math.sin(i*pi/2)*1.84,25.7,z+Math.cos(i*pi/2)*1.84,.9,.9,.1,i*pi/2);
     }
   }
@@ -420,27 +420,27 @@ function masjidAgung(k){
 // Pandeglang's square from the satellite: a football field between two gardens,
 // the long pavilion in the west, sports courts and plazas in the east.
 function alunPandeglang(k,p){
-  const {box,shape}=k,lawn=0x6f9743,pave=0xd9cbb2,brick=0xb5653f,wood=0x5f4632;
+  const {box,shape}=k,disc=k.detail?drumA:octagon,body=k.detail?orb:rough,lawn=0x6f9743,pave=0xd9cbb2,brick=0xb5653f,wood=0x5f4632;
   const flat=(c,u,v,w,d,y=.5,yaw=0)=>k.frame(u,v,yaw)(c,0,y/2,0,w,y,d);
   mass(k,p.path,0,.3,{style:'plain',wall:stone,roof:lawn,parapet:0});
   flat(0x9a7d54,-13,4.3,60,49,.42);flat(0x86a24d,-13,4.3,44,33,.56);
   for(const [u,v,w,d] of [[-13,-19.6,58,.3],[-13,28.2,58,.3],[-42,4.3,.3,47.8],[16,4.3,.3,47.8],[-13,4.3,.3,47.8]])flat(0xf1eee2,u,v,w,d,.7);
-  shape(drumA,0xf1eee2,-13,.32,4.3,12,.62,12);shape(drumA,0x86a24d,-13,.35,4.3,11.4,.66,11.4);
+  shape(disc,0xf1eee2,-13,.32,4.3,12,.62,12);shape(disc,0x86a24d,-13,.35,4.3,11.4,.66,11.4);
   for(const s of [-1,1]){const u=-13+s*28.6;for(const t of [-1,1])box(0xffffff,u,1.7,4.3+t*3.6,.16,2.5,.16);box(0xffffff,u,2.95,4.3,.16,.16,7.3);}
   flat(0xb4553b,-39.4,3,3,46,.78);flat(0x3f7f45,-50,3,7.6,52,.5);flat(0xa7b0b5,-59.6,-1,4,100,.55);
   // Clipped hedges, round gardens and their paths.
   for(const [v,a,b] of [[-23.6,-52,19],[37.2,-46,28]])for(let u=a;u<b;u+=8.2)if(Math.abs(u+4+17)>5)box(0x5c5a35,u+4,1.1,v,7.4,1.7,2);
   for(const [v,d,c] of [[-51.3,1,brick],[62,-1,pave]]){
-    flat(pave,-17,v+d*13,2.4,20);shape(drumA,pave,-17,.3,v,15.4,.6,15.4);shape(drumA,0x6c8f3e,-17,.42,v,7,.7,7);shape(drumA,brick,-17,.8,v,3.6,1,3.6);
-    for(let i=0;i<8;i++){const a=i*pi/4+.4;box(0x5f8b3b,-17+Math.sin(a)*2.6,1.1,v+Math.cos(a)*2.6,1.1,.8,1.1);if(i%2)box(wood,-17+Math.sin(a)*6.6,.95,v+Math.cos(a)*6.6,1.9,.35,.7);}
+    flat(pave,-17,v+d*13,2.4,20);shape(disc,pave,-17,.3,v,15.4,.6,15.4);shape(disc,0x6c8f3e,-17,.42,v,7,.7,7);shape(disc,brick,-17,.8,v,3.6,1,3.6);
+    if(k.detail)for(let i=0;i<8;i++){const a=i*pi/4+.4;box(0x5f8b3b,-17+Math.sin(a)*2.6,1.1,v+Math.cos(a)*2.6,1.1,.8,1.1);if(i%2)box(wood,-17+Math.sin(a)*6.6,.95,v+Math.cos(a)*6.6,1.9,.35,.7);}
     k.tree(-17,v,6);
   }
   for(const s of [-1,1])for(let i=0;i<5;i++)flat(brick,-17+s*(9+i*3.6),-51+3*Math.sin(i*1.3),4,2,.5,s*.5*Math.cos(i*1.3));
-  for(const v of [-26.1,32.1]){shape(drumA,0xd7b277,-40,.36,v,12,.7,12);for(const s of [-1,1])box(0xf4f2ea,-40+s*2.2,1,v,.8,.9,4.4);box(0xf4f2ea,-40,1,v,3.8,.9,.8);}
+  for(const v of [-26.1,32.1]){shape(disc,0xd7b277,-40,.36,v,12,.7,12);for(const s of [-1,1])box(0xf4f2ea,-40+s*2.2,1,v,.8,.9,4.4);box(0xf4f2ea,-40,1,v,3.8,.9,.8);}
   // Pavilion of the square: 59 m of tiled roof on posts, open to the field.
   box(0xd8d0c0,-68.4,.8,-1.4,8.4,1,58);hipped(k,-68.4,-1.4,8.8,58,5.2,3.1,0x93402d,{over:1.1});pitched(k,-68.4,2,10.6,9,6.4,2.7,0x93402d);
   facet(k,ivoryP,[[-63,6.4,-2.2],[-63,6.4,6.2],[-63,8.9,2]],[1,0,0]);
-  for(let i=0;i<13;i++)for(const s of [-1,1])box(ivoryP,-68.4+s*3.9,3.2,-29+i*4.6,.4,3.9,.4);
+  for(let i=0;i<13;i+=k.detail?1:3)for(const s of [-1,1])box(ivoryP,-68.4+s*3.9,3.2,-29+i*4.6,.4,3.9,.4);
   box(ivoryP,-72.2,2.4,-1.4,.3,2.6,56);for(let i=0;i<3;i++)box(0xbdb6a6,-62.9+i*.7,.9-i*.22,-1.4,.7,1.1-i*.25,56);
   hipped(k,-69.6,-61,5,11.6,3.6,1.2,0x9aa1a3);box(ivoryP,-69.6,1.9,-61,4.4,3.3,11);
   // Courts, in the colours of the satellite picture.
@@ -454,7 +454,7 @@ function alunPandeglang(k,p){
   flat(pave,49,16,29,14,.6,-.13);flat(0xa79c8c,49,16,13,7,.74,-.13);
   flat(0xe6dccb,73,20,24,17,.6,-.13);for(let i=0;i<4;i++)flat(0xd1c5b1,82.5+i*.8,21,1,30-i,.95-i*.2,-.03);
   flat(0xece4d4,73,19.8,21,1,2.6,-.17);
-  flat(pave,46.4,80,23,25,.55,-.12);for(const a of [pi/4,-pi/4])flat(0x9b8f7c,46.4,80,27,1.6,.7,a-.12);shape(drumA,0x9b8f7c,46.4,.4,80,8,.8,8);
+  flat(pave,46.4,80,23,25,.55,-.12);for(const a of [pi/4,-pi/4])flat(0x9b8f7c,46.4,80,27,1.6,.7,a-.12);shape(disc,0x9b8f7c,46.4,.4,80,8,.8,8);
   for(let i=0;i<6;i++){const g=k.frame(38+i*3.4,62.6,-.1);g(white,0,1.9,0,.4,2.9,.4);}box(white,46.4,3.4,62.5,18,.35,.6);
   for(const [u,v,c] of [[40,74,0xd84d3b],[53,86,0x3a7fb8]]){box(c,u,1.6,v,.3,2.2,.3);k.beam(0xf0b83a,[u,2.7,v],[u+3,.7,v+.6],.4);box(c,u-1,2.7,v,2,.2,1.6);}
   // Clock tower by the northern road.
@@ -464,7 +464,7 @@ function alunPandeglang(k,p){
   hipped(k,30.7,-64,2.4,2.4,10.3,1.6,0x93402d,{yaw:-.44,over:.4});
   // The one-horned rhino of Ujung Kulon.
   const u=14,v=87,hide=0x59605f;flat(0xe6d3c0,u,v,12,10,.55,-.42);box(0xf3efe6,u,1.3,v,5.6,2,3);box(stone,u,2.4,v,5,.25,2.5);
-  shape(orb,hide,u,4.4,v,4.4,2.5,2.1);shape(orb,hide,u+1.5,4.5,v,1.9,2.6,2.2);shape(orb,hide,u-1.5,4.4,v,1.9,2.5,2.2);shape(orb,hide,u+2.6,4.2,v,2,1.4,1.2);
+  shape(body,hide,u,4.4,v,4.4,2.5,2.1);shape(body,hide,u+1.5,4.5,v,1.9,2.6,2.2);shape(body,hide,u-1.5,4.4,v,1.9,2.5,2.2);shape(body,hide,u+2.6,4.2,v,2,1.4,1.2);
   for(const a of [-1.4,1.4])for(const s of [-1,1])box(hide,u+a,3.1,v+s*.6,.6,1.4,.55);k.shape(tip,0xe8e2d0,u+3.3,5.1,v,.4,1.1,.4);for(const s of [-1,1])k.shape(tip,hide,u+2.1,5.1,v+s*.45,.35,.7,.35);
   for(const [x,z,h] of [[-46,-66,10],[-34,-70,9],[-28,-72,11],[-4,-66,10],[6,-62,9],[13,-50,9],[16,-36,11],[25,-34,10],[27,-20,9],[29,-12,11],[28,-2,10],[40,-60,9],[82,-34,11],[78,-16,9],[74,-4,10],[74,34,10],[64,30,9],[25,46,10],[22,56,11],[8,74,10],[-26,78,8],[-40,72,8],[-52,52,10],[-55,66,9],[26,82,10],[64,54,11],[66,72,9],[70,88,8],[-48,-40,8]])k.tree(x,z,h);
 }
