@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { roundTrack } from '../src/lanes.js';
-import { createTransit, prepareNetwork, samplePath, simulatedMeters, elevation } from '../src/transit.js';
+import { createTransit, prepareNetwork, samplePath, elevation } from '../src/transit.js';
 import { busLaneIndex, createTraffic, laneSpeed, trafficLevel } from '../src/traffic.js';
 import { Viewport } from '../src/viewport.js';
-import { calendarDays, clockText, jakartaDate, timetable, todayMode, tripPosition } from '../src/timetable.js';
+import { calendarDays, clockText, jakartaDate, serviceName, timetable, todayMode, tripPosition } from '../src/timetable.js';
 
 const network=prepareNetwork(JSON.parse(gunzipSync(readFileSync(new URL('../data/transit.bin.gz',import.meta.url)))));
 const {routes,stops}=network;
@@ -87,7 +87,7 @@ test('following a TJ bus keeps its departure across a stop even when other buses
 test('routes use stable station IDs and ordered calls close to the service path',()=>{
   assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
   for(const route of routes) for(const path of route.paths) {
-    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:43000}[route.mode]||40000),route.id);
+    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:255000}[route.mode]||40000),route.id);
     assert(path.calls.length>=2);
     let prev=-1;
     for(const [key,at] of path.calls) {
@@ -130,17 +130,67 @@ test('rail patterns distinguish commuter stops from passing trains and MRT tunne
   assert.equal(stops[bogor.calls.at(-1)[0]].name,'Bogor');
 });
 
-test('illustrative long-distance trains stop at their platforms',()=>{
-  for(const {paths} of routes.filter(r=>!r.runs.length)) for(const path of paths) {
-    let last=0;
-    for(let t=0;t<path.duration;t+=3) {
-      const s=simulatedMeters(path,t);
-      assert(s>=last && s<=path.length);
-      last=s;
-    }
-    for(const leg of path.legs) {
-      assert.equal(simulatedMeters(path,(leg.arrive+leg.depart)/2),leg.at);
-    }
+test('Gapeka services replace the repeating trains and share existing platforms',()=>{
+  const trains=routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs);
+  const source=JSON.parse(readFileSync(new URL('./gapeka_2026.json',import.meta.url)));
+  assert.equal(trains.length,115);
+  assert.deepEqual(trains.map(r=>r.id).sort(),source.map(r=>r[0]).sort());
+  assert.ok(routes.every(r=>r.runs.length));
+  for(const [id,count,number,from,to,first,last] of [
+    ['merak',14,'358','Rangkasbitung','Merak','05:40','07:30'],
+    ['pangrango',8,'266','Bogor Paledang','Sukabumi','07:50','09:32'],
+    ['parahyangan',10,'132','Gambir','Bandung','06:30','09:38'],
+    ['gambir',26,'120','Gambir','Cirebon','22:25','01:38']
+  ]){
+    const route=get('kai:'+id),run=route.runs.find(r=>r.id===number);
+    assert.equal(route.runs.length,count);
+    assert.deepEqual([run.from,run.to,clockText(run.start),clockText(run.end)],[from,to,first,last]);
+    assert.ok(serviceName(run).endsWith(number));
+  }
+  assert.ok(stops['krl:RK'].routes.includes(get('kai:merak')));
+  assert.ok(stops['bdg:bandung'].routes.includes(get('kai:parahyangan')));
+  const express=get('kai:parahyangan').runs.find(r=>r.id==='132');
+  const pdl=express.path.calls.find(([key])=>stops[key].name==='Padalarang');
+  assert.ok(pdl&&!express.calls.some(c=>c.name==='Padalarang'));
+  assert.ok(pdl[1]>express.calls.find(c=>c.name==='Purwakarta').at);
+  assert.ok(pdl[1]<express.calls.find(c=>c.name==='Cimahi').at);
+});
+
+test('Anggrek crosses the Cirebon seam continuously while KRL and Whoosh remain active',()=>{
+  const transit=createTransit(new THREE.Group(),{scale:1,batch(){}},network);
+  const run=get('kai:gambir').runs.find(r=>r.id==='2');
+  const at=t=>transit.setClock(t/60,'work',false);
+  at(34385);
+  transit.track(run);
+  let before=transit.locate(run);
+  // The rail intersects the western edge of metro-cirebon at (116719,-30339).
+  assert.ok(before.x<116719);
+  for(let t=34386;t<=34389;t++){
+    at(t);
+    assert.equal(transit.state.tracked,run);
+    const p=transit.locate(run);
+    assert.ok(Math.hypot(p.x-before.x,p.n-before.n)<30&&p.x>before.x);
+    assert.ok(Math.abs(p.n+30339)<15);
+    for(const mode of ['krl','whoosh'])assert.ok(transit.running.some(r=>r.route.mode===mode&&r.speed>0));
+    before=p;
+  }
+  assert.ok(before.x>116719);
+  at(run.end+1);
+  assert.equal(transit.state.tracked,null);
+});
+
+test('through trains enter and leave at the correct border without a fictitious stop',()=>{
+  for(const route of routes)for(const run of route.runs)if(run.edge){
+    const time=run.dir>0?run.end:run.start;
+    const p=tripPosition(run,time),point=samplePath(run.path,p.distance,{});
+    const [x,n]=route.id.endsWith('-selatan')?[212925,-80246]:[218730,-73765];
+    assert.ok(Math.hypot(point.x-x,point.n-n)<3,run.id);
+    assert.ok(p.speed>0&&!p.stopped);
+    assert.ok(!run.calls.includes(run.edge));
+    const station=run.dir>0?run.calls.at(-1):run.calls[0];
+    const t=run.dir>0?station.depart:station.arrive;
+    assert.ok(tripPosition(run,t).stopped);
+    assert.ok(Math.abs(tripPosition(run,t+run.dir*.1).distance-station.at)<.1);
   }
 });
 
@@ -187,7 +237,8 @@ test('schedule index honors service days, late trips, inactive hours and GTFS in
     visit(time,days,(run,t)=>rows.push({run,t}));
     return rows;
   };
-  assert(at(2*3600).every(({run})=>run.route.mode==='tj'));
+  assert(at(2*3600).every(({run})=>['tj','kai'].includes(run.route.mode)));
+  assert(at(2*3600).some(({run})=>run.service==='Anggrek'&&run.id==='3'));
   const late=at(600).find(({run})=>run.route.mode==='krl');
   assert.equal(late.t,87000);
   assert.equal(clockText(late.t),'00:10');

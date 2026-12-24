@@ -1,6 +1,5 @@
-"""Build the DKI transit snapshot. Requires requests and shapely >= 2."""
+"""Build the transit snapshot. Requires requests and shapely >= 2."""
 import csv
-import gzip
 import heapq
 import io
 import json
@@ -38,9 +37,14 @@ def osm(file, query):
     return json.loads(path.read_bytes())["elements"]
 
 
+def meters(lon, lat):
+    return ((float(lon)-106.83514670871315)*110672.82753326274,
+            (float(lat)+6.181184035345233)*110540)
+
+
 def xy(lon, lat):
-    return (round((float(lon)-106.83514670871315)*110672.82753326274, 1),
-            round((float(lat)+6.181184035345233)*110540, 1))
+    x, n = meters(lon, lat)
+    return round(x, 1), round(n, 1)
 
 
 def path_data(points, calls):
@@ -213,8 +217,6 @@ def trains():
          "KPG BVU 5984702927 5984702928 5984702929 5984702930 11179200355 11179200354 11179200353 11179200352 MGI"),
         ("lrt:cibubur", "Dukuh Atas – Harjamukti", "#ff8a38", jabodebek+"4907843137 6720467137 8174072568 6720467138"),
         ("lrt:bekasi", "Dukuh Atas – Jati Mulya", "#ed734b", jabodebek+"HAL 8174072566 8174072565 8174072564 8174072563"),
-        ("kai:gambir", "Gambir – Jatinegara → timur", "#ffac38", "GMR *GDD *CKI *MRI *MTR JNG *KLD *BUA *KLDB *CUK"),
-        ("kai:senen", "Pasar Senen – Jatinegara → timur", "#ffac38", "PSE *GST *KMT *POK JNG *KLD *BUA *KLDB *CUK"),
     ]
     for rid, name, color, codes in lines:
         mode = rid.split(":")[0]
@@ -238,9 +240,13 @@ def trains():
 
 
 if __name__ == "__main__":
+    from build_whoosh import add_whoosh
+    from build_kereta import main as add_kereta
+
     trains()
     buses()
-    data = dict(version=2, stops=stops, routes=routes)
+    data = dict(stops=stops, routes=routes)
     rail_schedules(data, CACHE, xy)
-    Path("data/transit.bin.gz").write_bytes(gzip.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0))
-    print(len(routes), "routes,", len(stops), "stops")
+    add_whoosh(data)
+    add_kereta(data)
+    print(len(data['routes']), "routes,", len(stops), "stops")

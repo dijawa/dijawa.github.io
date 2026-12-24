@@ -4,6 +4,7 @@ import { modes } from './transit.js';
 import { clockText, serviceName } from './timetable.js';
 
 const $=id=>document.getElementById(id);
+const routeLabel=r=>(r.mode==='tj'?'TJ '+r.routeId:r.mode==='kai'?'KA':modes[r.mode])+' · '+r.name;
 
 export function setupTransitPanel(transit,move,vista) {
   const {data,filter,state}=transit;
@@ -18,16 +19,21 @@ export function setupTransitPanel(transit,move,vista) {
     const run=moving || transit.nextRun(route,direction);
     find.disabled=!moving;
     const day=previousDay==='weekend'?'Akhir pekan/libur':'Hari kerja';
-    info.textContent=(route.mode==='tj'?'Estimasi interval GTFS':route.mode==='whoosh'?'Perkiraan jadwal, kereta tiap 30 menit':day)+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.';
+    const source=route.mode==='kai'?'Gapeka 1 Des 2026':route.mode==='tj'?'Estimasi interval GTFS':
+      route.mode==='whoosh'?'Perkiraan jadwal, kereta tiap 30 menit':day;
+    info.textContent=source+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.'+
+      (run?.edge?' Perjalanan ditampilkan hingga batas peta.':'');
     if(!run) {
       summary.textContent='Tidak ada perjalanan lagi hari ini ke arah ini.';
     } else {
       const time=clockText(run.calls[0].depart+run.shift);
-      summary.textContent=(moving?'':'Berikutnya · ')+serviceName(run)+' · '+time+' '+run.from+' → '+run.to+
+      const origin=run.edge&&run.dir<0?run.from+' via '+run.calls[0].name+' '+time:time+' '+run.from;
+      summary.textContent=(moving?'':'Berikutnya · ')+serviceName(run)+' · '+origin+' → '+run.to+
         (moving?' · '+Math.round(run.speed)+' km/jam':'');
     }
     if(displayed===run)return;
     displayed=run;
+    if(route.mode==='kai')$('routeDestination').textContent=run?'Ke '+run.to:'';
     for(const b of list.children) {
       const call=run?.calls.find(c=>c.index===Number(b.dataset.index));
       b.querySelector('time').textContent=call?clockText(call.depart+run.shift):'—';
@@ -49,12 +55,11 @@ export function setupTransitPanel(transit,move,vista) {
     filter(mode,id);
     const chip=$('exitTransit'), route=selected();
     chip.hidden=!mode;
-    chip.firstElementChild.textContent=route ? (mode==='tj'?'TJ '+route.routeId:modes[mode])+' · '+route.name : modes[mode] || '';
+    chip.firstElementChild.textContent=route ? routeLabel(route) : modes[mode] || '';
     for(const b of $('modes').children)b.classList.toggle('on',mode===b.dataset.mode);
     routes.replaceChildren(new Option('Pilih rute…',''));
     for(const r of data.routes) if(!mode || r.mode===mode) {
-      const code=r.mode==='tj'?'TJ '+r.routeId:modes[r.mode];
-      routes.add(new Option(code+' · '+r.name,r.id));
+      routes.add(new Option(routeLabel(r),r.id));
     }
     routes.value=id;
     render();
@@ -75,9 +80,7 @@ export function setupTransitPanel(transit,move,vista) {
     displayed=null;
     summary.textContent='';
     find.disabled=false;
-    info.textContent=route&&!route.runs.length?'KA jarak jauh memakai waktu simulasi.':
-      route?.id==='kai:bandung'?'Jadwal Gapeka 1 Februari 2025, 38 perjalanan sehari. Posisi bukan data GPS.':
-      'Simulasi jadwal WIB untuk KRL, MRT, LRT, Whoosh dan 14 koridor TransJakarta. Posisi bukan data GPS.';
+    info.textContent='Simulasi jadwal WIB untuk KRL, MRT, LRT, Whoosh, KA lokal dan jarak jauh serta 14 koridor TransJakarta. Posisi bukan data GPS.';
     $('routeDestination').textContent='';
     reverse.hidden=$('findVehicle').hidden=!route;
     if(!route) {

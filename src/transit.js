@@ -8,10 +8,10 @@ import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
 import { dataUrl } from './data-base.js';
 
-export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA jarak jauh', tj:'TransJakarta'};
+export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta'};
 
 export async function loadTransit() {
-  const response=await fetch(dataUrl('data/transit.bin.gz'));
+  const response=await fetch(dataUrl('data/transit.bin.gz?v=3'));
   if(!response.ok) throw Error('Gagal memuat jaringan transportasi');
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
@@ -39,7 +39,7 @@ function alignBusway(path,sections) {
 }
 
 export function prepareNetwork(data,flyovers=[]) {
-  if(data.version!==2)throw Error('Versi jaringan transportasi tidak didukung');
+  if(data.version!==3)throw Error('Versi jaringan transportasi tidak didukung');
   for(const [id,stop] of Object.entries(data.stops)) Object.assign(stop,{id,routes:[]});
   for(const route of data.routes) {
     route.runs=[];
@@ -60,45 +60,10 @@ export function prepareNetwork(data,flyovers=[]) {
         const y=elevation(route,point.x,point.n);
         if(!stop.anchor || (route.mode==='tj' && y>stop.anchor.y))stop.anchor={...point,y};
       }
-      if(path.trips) {
-        route.runs.push(...compileTrips(route,path,data.stops));
-        continue;
-      }
-      const speed=22, dwell=24;
-      let meter=0, seconds=0;
-      path.legs=[];
-      for(const [key,at,gate] of path.calls) {
-        const end=Math.min(path.length,at);
-        seconds+=(end-meter)/speed;
-        path.legs.push({id:key,gate,at:end,arrive:seconds,depart:seconds+dwell});
-        seconds+=dwell;
-        meter=end;
-      }
-      if(path.length-meter>1) {
-        seconds+=(path.length-meter)/speed;
-        path.legs.push({at:path.length,arrive:seconds,depart:seconds});
-      }
-      path.duration=seconds;
+      route.runs.push(...compileTrips(route,path,data.stops));
     }
   }
   return data;
-}
-
-// Only the illustrative long-distance services use the repeating cycle.
-export function simulatedMeters(path,time) {
-  let previous=0, start=0;
-  for(const leg of path.legs) {
-    if(time<leg.arrive) {
-      const t=(time-start)/(leg.arrive-start);
-      // Ease only the acceleration and braking phases.
-      const k=t<.15 ? t*t/.3 : t>.85 ? .85-(1-t)**2/.3 : t-.075;
-      return Math.min(leg.at,previous+(leg.at-previous)*(k/.85));
-    }
-    if(time<=leg.depart)return leg.at;
-    start=leg.depart;
-    previous=leg.at;
-  }
-  return path.length;
 }
 
 export function samplePath(path,s,out,bus=false) {
@@ -147,7 +112,7 @@ export function elevation(route,x,n,scale=1) {
   if(route.mode==='whoosh')return 12.6-24.6*smooth(x,6150,7350)*(1-smooth(x,9450,10650));
   if(route.mode==='mrt')return 13-25*smooth(n,-6140,-5560);
   // Central elevated line through Gambir. Other suburban tracks are at grade.
-  if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id==='kai:gambir') {
+  if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id.startsWith('kai:gambir')||route.id==='kai:parahyangan') {
     return 1.53+10*smooth(n,-2980,-2570)*(1-smooth(n,3870,4260));
   }
   return 1.53;
@@ -176,7 +141,7 @@ export function createTransit(world,view,data) {
   });
   buildTransitLayer(world,view,data,active,state,elevation);
   const coach=createRailFleet(world);
-  const meshes=new Set(), express=[], running=[], markers=[];
+  const meshes=new Set(), running=[], markers=[];
   const schedules=timetable(data.routes);
   const p={}, matrix=new THREE.Matrix4(), vehicle={type:'bus',i:2,color:new THREE.Color('#228bcc')};
   function consist(series,count) {
@@ -189,17 +154,12 @@ export function createTransit(world,view,data) {
   for(const route of data.routes) {
     const lrt=route.mode==='lrt', bus=route.mode==='tj';
     const count=lrt ? (route.id==='lrt:jakarta'?2:6) : route.mode==='mrt'?6:8;
-    const series=({mrt:6,lrt:7,whoosh:8,kai:route.id==='kai:gambir'?3:4})[route.mode];
+    const series=({mrt:6,lrt:7,whoosh:8,kai:route.id.startsWith('kai:gambir')?3:4})[route.mode];
     const sets=bus?[]:series===undefined?[0,1,2].map(i=>consist(i,count)):[consist(series,count)];
     route.runs.forEach((run,i)=>{
       run.cars=bus?null:sets[i%sets.length];
       run.spacing=lrt?18.5:route.mode==='whoosh'?25.4:20.5;
     });
-    if(!route.runs.length)for(const path of route.paths) {
-      const departures=Math.max(2,Math.round(path.duration/510));
-      for(let i=0;i<departures;i++)
-        express.push({route,path,cars:sets[0],spacing:20.5,shift:i/departures});
-    }
   }
 
   let now=0,days,calendarKey;
@@ -216,12 +176,6 @@ export function createTransit(world,view,data) {
       run.atTime=t-run.shift;
       running.push(run);
     });
-    for(const s of express) {
-      const cycle=now/s.path.duration+s.shift*2;
-      s.dir=cycle%2<1?1:-1;
-      s.distance=simulatedMeters(s.path,(s.dir===1?cycle%1:1-cycle%1)*s.path.duration);
-      running.push(s);
-    }
     // A train driven in a game replaces the services around it.
     const guest=panel.guest;
     if(guest){

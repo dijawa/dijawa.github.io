@@ -1,27 +1,65 @@
-# Checklist peta Jawa dan Madura
+# Rencana peta Jawa dan Madura dari Merak sampai Ketapang
 
-Satu branch dan satu PR per fase. Simpan petak serta ikhtisar final dalam satu commit data. Tandai fase selesai setelah pengujian dan penggabungan ke `main`.
+## Lanjut dari sini
 
-- [x] 0. Fondasi teknis — [PR #48](https://github.com/dijawa/dijawa.github.io/pull/48)
-- [x] 1. Banten — [PR #49](https://github.com/dijawa/dijawa.github.io/pull/49)
-- [ ] 2. Gunung dan Sukabumi — implementasi dan uji lokal selesai di `feat/gunung-sukabumi`, menunggu penggabungan
-- [ ] 3. Kereta jarak jauh dan lokal
-- [ ] 4. Priangan timur
-- [ ] 5. Jawa Tengah barat
-- [ ] 6. Semarang dan Kedu
-- [ ] 7. Yogyakarta dan Solo
-- [ ] 8. Muria dan Blora
-- [ ] 9. Madiun dan Pacitan
-- [ ] 10. Surabaya
-- [ ] 11. Madura dan Jembatan Suramadu
-- [ ] 12. Malang dan Kediri
-- [ ] 13. Bromo dan Jember
-- [ ] 14. Ujung timur sampai Ketapang
+**24 Desember 2026** · Fase 0–2 sudah masuk `main`. Fase 3 sudah lolos uji lokal. Sebelum memulai [Fase 4](#fase-4-priangan-timur), periksa apakah `feat/kereta-jawa` sudah digabung. Jika sudah, centang Fase 3, tautkan PR-nya, lalu buat branch Priangan timur dari `main` terbaru. Jika belum, lanjutkan PR Fase 3 yang sama.
 
-## Fase 1 · Banten
+Centang di daftar ini berarti **sudah diuji dan digabung ke `main`**. Centang di dalam setiap fase mencatat pekerjaan yang sudah diverifikasi, termasuk di branch yang belum digabung.
+
+- [x] [0. Fondasi teknis](#fase-0-fondasi-teknis) — [PR #48](https://github.com/dijawa/dijawa.github.io/pull/48)
+- [x] [1. Banten](#fase-1-banten) — [PR #49](https://github.com/dijawa/dijawa.github.io/pull/49)
+- [x] [2. Gunung dan Sukabumi](#fase-2-gunung-dan-sukabumi) — [PR #50](https://github.com/dijawa/dijawa.github.io/pull/50)
+- [ ] [3. Kereta jarak jauh dan lokal](#fase-3-kereta-jarak-jauh-dan-lokal) — implementasi dan uji lokal selesai di `feat/kereta-jawa`, menunggu penggabungan
+- [ ] [4. Priangan timur](#fase-4-priangan-timur)
+- [ ] [5. Jawa Tengah barat](#fase-5-jawa-tengah-barat)
+- [ ] [6. Semarang dan Kedu](#fase-6-semarang-dan-kedu)
+- [ ] [7. Yogyakarta dan Solo](#fase-7-yogyakarta-dan-solo)
+- [ ] [8. Muria dan Blora](#fase-8-muria-dan-blora)
+- [ ] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan)
+- [ ] [10. Surabaya](#fase-10-surabaya)
+- [ ] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
+- [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
+- [ ] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
+- [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
+
+## Cara mengerjakan satu fase
+
+Urutan bergerak dari barat ke timur supaya daratan, jalan dan rel selalu tersambung. Madura menyusul Surabaya agar kedua ujung Suramadu punya daratan. Fase 0 dan 3 tidak menambah wilayah.
+
+1. Periksa status Git, PR sebelumnya dan perubahan lokal. Gunakan **satu branch dan satu PR per fase**. Jangan masukkan perubahan lain ke PR.
+2. Untuk wilayah baru, ikuti [panduan menambah wilayah](../README.md#menambah-wilayah). Tambahkan entri di akhir [daftar wilayah](../src/regions.json). Cocokkan nama kota dan kabupaten dengan `raw/adm2.json`. Wilayah lama mempertahankan lahannya. Wilayah baru mengisi sisanya.
+3. Buat petak dengan `python -u tools/build_wilayah.py <id>`. Periksa batas daratan, pulau, pilihan kamera, pencarian, label, peta kecil, jalan satu arah, jembatan dan sambungan rel. Simpan model di `src/models/wilayah/<id>.js`. Cocokkan denah dan bentuk dengan peta serta foto, lalu periksa hasil render dari dekat dan jauh.
+4. Tambahkan relief dan perjalanan sesuai rincian fase. Perpanjang jalur lintas batas sampai tepi daratan yang baru. Jalankan ulang pembuat data yang berubah sebelum membuat aplikasi. Di Windows, gunakan Python lingkungan proyek `raw/venv/Scripts/python.exe` bila tersedia.
+5. Jalankan pemeriksaan di bawah. Catat ukuran aktual, jumlah petak, jumlah bangunan, hasil uji, rujukan, perkiraan, dan bagian yang terlewat di bagian fase terkait.
+6. Pisahkan commit kode dari **satu commit data final** untuk seluruh petak, ikhtisar, dan data hasil pembuatan fase itu. Jangan menyimpan keluaran sementara dari `raw/`. Buka PR ke `main`, lalu perbarui status di awal dokumen sesudah penggabungan.
+
+### Pemeriksaan sebelum membuka PR
+
+```bash
+npm run build
+npm run check:models
+node --test tools/*.test.mjs
+npm run ukur
+git diff --check
+```
+
+- Semua uji harus lolos. Uji juga syarat khusus di setiap fase. Periksa sambungan tanpa celah pada layar HP dan komputer, termasuk saat kamera mengikuti kendaraan.
+- Targetkan kurang dari 3.000 petak per wilayah. Batas skrip 3.000 petak dan kisi 4.096 × 4.096. Jika perlu, bagi wilayah atau perbesar `cell`. Jangan tambah isi direktori lama `assets/metro/`.
+- Bandingkan unduhan pertama Monas dengan hasil fase sebelumnya pada profil yang sama. Beban awal tidak boleh naik. Periksa juga bahwa data wilayah jauh baru dimuat saat perlu dan dilepas saat menjauh. Pengukuran peramban memerlukan Playwright dan Chromium.
+- Periksa landmark yang sudah ada agar tidak muncul dua kali. Jika denah tidak ditemukan, catat yang dilewati beserta alasannya. Periksa khusus Candi Cangkuang, Kampung Naga, Telaga Sarangan dan Pantai Klayar.
+
+## Fase 0. Fondasi teknis
+
+- [x] Gunakan titik asal terdekat di [origin.js](../src/origin.js) agar geometri tetap teliti hingga 860 km dari Monas.
+- [x] Perluas laut dan jangkauan kamera untuk bentang Jawa dan Madura sekitar 1.050 km. Batas sebelumnya 300 km untuk laut dan 540 km untuk kamera.
+- [x] Satukan peta kecil, label dan pilihan kamera dalam daftar wilayah.
+- [x] Satukan pembuatan wilayah di [build_wilayah.py](../tools/build_wilayah.py). Muat model landmark per wilayah saat diperlukan.
+- [x] Uji wilayah tiruan pada x = 860.000 m untuk memeriksa ketelitian di ujung timur. Jalankan `node tools/fake-region.mjs FOLDER` hanya pada salinan situs.
+
+## Fase 1. Banten
 
 - [x] Isi Kota Cilegon, Kota Serang, Kabupaten Serang, Pandeglang, Lebak, dan Pulau Panaitan.
-- [x] Sambungkan tol Jakarta–Merak dan rel ke peta lama. Sertakan tol Serang–Panimbang sampai Cileles. Perjalanan kereta lokal masuk Fase 3.
+- [x] Sambungkan tol Jakarta–Merak dan rel ke peta lama. Sertakan tol Serang–Panimbang sampai Cileles. Lihat perjalanan lokal di Fase 3.
 - [x] Buat Pelabuhan Merak, feri, dan Stasiun Merak.
 - [x] Buat Masjid Agung Banten beserta menaranya, Keraton Surosowan, dan Benteng Speelwijk.
 - [x] Periksa Museum Multatuli di Rangkasbitung dan buat Bendungan Karian.
@@ -40,11 +78,11 @@ Denah landmark dan garis pantai Merak mengikuti [OpenStreetMap](https://www.open
 - [Keraton Surosowan](https://www.djkn.kemenkeu.go.id/kanwil-banten/baca-artikel/17595/Keraton-Surosowan-Peninggalan-Masa-Kejayaan-Kesultanan-Banten.html) dan [Benteng Speelwijk](https://tempat.org/destinasti-objek-wisata-benteng/)
 - [Museum Multatuli](https://travel.kompas.com/read/2023/05/29/111100227/kenapa-museum-multatuli-dibangun-di-rangkasbitung-ini-penjelasannya) dan [Bendungan Karian](https://finance.detik.com/foto-bisnis/d-7727019/potret-bendungan-karian-yang-pasok-air-jakarta-jawa-barat)
 
-## Fase 2 · Gunung dan Sukabumi
+## Fase 2. Gunung dan Sukabumi
 
 - [x] Isi Kabupaten dan Kota Sukabumi, termasuk pesisir Palabuhanratu, Ciletuh dan Ujung Genteng.
 - [x] Buat Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung dan Masjid Agung Palabuhanratu.
-- [x] Hubungkan rel dari Bogor sampai Stasiun Sukabumi serta Tol Bocimi hingga pintu keluar Sukabumi Barat. Perjalanan kereta masuk Fase 3.
+- [x] Hubungkan rel dari Bogor sampai Stasiun Sukabumi serta Tol Bocimi hingga pintu keluar Sukabumi Barat. Lihat layanan Pangrango di Fase 3.
 - [x] Bentuk lereng atas Ciremai, Gede–Pangrango, Salak, Halimun, Tampomas, Burangrang, Malabar, Patuha, Karang dan Pulosari.
 - [x] Periksa pandangan Ciremai dari Cirebon dan pertemuan tepi relief dengan tanah.
 - [x] Periksa batas daratan, sambungan petak pada dua ukuran layar, jumlah petak, unduhan awal di Monas dan seluruh pengujian.
@@ -69,3 +107,202 @@ python3 tools/build_mountains.py
 npm run build
 node --test tools/*.test.mjs
 ```
+
+## Fase 3. Kereta jarak jauh dan lokal
+
+- [x] Hubungkan Rangkasbitung–Merak, Bogor Paledang–Sukabumi, Gambir–Bandung lewat Padalarang serta Gambir dan Pasar Senen–Cirebon.
+- [x] Ganti perjalanan bolak-balik sintetis dan jadwal Bandung Februari 2025 dengan pilihan perjalanan dari Gapeka 1 Desember 2026. Sertakan kereta yang masih berjalan setelah tengah malam.
+- [x] Teruskan kereta arah timur sampai batas peta lewat Losari atau Ciledug. Pertahankan tujuan akhir di panel Transit. Kereta dari timur muncul di batas yang sama.
+- [x] Periksa posisi, arah, waktu berhenti, pelacakan kamera dan sambungan wilayah. Pastikan KRL dan Whoosh tetap berjalan.
+- [x] Buat ulang jaringan lengkap dan periksa unduhan awal di Monas. Tidak ada petak baru.
+- [ ] Setelah PR digabung, perbarui daftar di awal dokumen dan lanjut ke Priangan timur.
+
+### Perjalanan dan cara menguji
+
+| Lintas | Perjalanan per hari |
+| --- | ---: |
+| Commuter Line Merak | 14 |
+| Pangrango | 8 |
+| Commuter Line Bandung Raya, termasuk KA 403 sampai Purwakarta | 38 |
+| Parahyangan | 10 |
+| Jakarta–Cirebon dan perjalanan yang berlanjut ke timur | 45 |
+| **Jumlah** | **115** |
+
+Untuk menguji sambungan, atur jam ke **08.01 WIB**, buka **Transit → Kereta api → KA · Gambir – Cirebon – Losari** dan tekan **Ikuti kereta** pada Anggrek 2. Majukan waktu ke **09.33**. Kereta melintasi sambungan sekitar 09.33.07 di Kab. Indramayu. Di sekitar Cirebon Prujakan, kereta ke Losari harus terus melaju tanpa berbalik ke peron cabang selatan.
+
+Hasil lokal di `feat/kereta-jawa` mencakup 411 uji yang lolos dan pemeriksaan model. Kamera tetap mengikuti Anggrek 2 sebelum dan sesudah sambungan pada layar simulasi 390 × 844 dan 1440 × 900. Situs berukuran 184,1 MB. Unduhan awal Monas terukur **7,7 MB di profil Pixel 7 dan 21,0 MB di komputer**. Pengukuran unduhan melewati perintah gambar WebGL. Pengujian kamera memakai WebGL. HP fisik belum diuji.
+
+### Data dan batas simulasi
+
+[Jadwal pilihan](../tools/gapeka_2026.json) mengacu pada kompilasi 168Railway untuk [KA penumpang](https://www.168railway.com/gapeka-2026/ka), [Merak](https://www.168railway.com/gapeka-2026/krl/merak) dan [Bandung Raya](https://www.168railway.com/gapeka-2026/krl/bandung-raya). Setiap baris menyimpan nomor, nama, urutan stasiun dan waktu WIB, serta nama terminus bila berada di luar peta. Simulasi mengulang perjalanan pilihan setiap hari. Waktu bertanda `?` pada Pangrango diinterpolasi menurut jarak rel dengan waktu berhenti 30 detik. Waktu dari atau ke batas peta memakai perkiraan 90 km/jam beserta percepatan atau pengereman. Posisi tidak memakai GPS.
+
+Jalankan `python tools/build_transit.py` untuk seluruh jaringan, termasuk Whoosh, atau `python tools/build_kereta.py` untuk memperbarui KA konvensional dari jaringan yang sudah ada. Geometri memakai OpenStreetMap dan sebagian lintas KRL. Saat memperpanjang jalur ke timur, perbarui batas di [build_kereta.py](../tools/build_kereta.py), urutan stasiun, jadwal, dan uji di [transit.test.mjs](../tools/transit.test.mjs). Pertahankan ID stasiun yang terhubung ke model khusus.
+
+## Fase 4. Priangan timur
+
+- [ ] Isi wilayah Garut, Tasikmalaya, Ciamis, Banjar, Pangandaran.
+- [ ] Buat model Masjid Agung Garut, Stasiun Garut, Cibatu, dan Tasikmalaya, Jembatan Cirahong, pantai Pangandaran, Bandara Nusawiru, Candi Cangkuang, Kampung Naga.
+- [ ] Bentuk relief Papandayan, Cikuray, Guntur, Galunggung–Telagabodas, Sawal.
+- [ ] Sambungkan kereta Bandung–Banjar dan cabang Cibatu–Garut. Getaci belum termasuk dalam rencana awal. Periksa kembali statusnya saat pengerjaan.
+- [ ] **Uji akhir** · Pastikan kereta Bandung–Banjar berjalan utuh.
+
+## Fase 5. Jawa Tengah barat
+
+- [ ] Isi wilayah Brebes, Tegal, Pemalang, Pekalongan, Purbalingga, Banyumas, Cilacap, dan Nusakambangan.
+- [ ] Buat model Stasiun Tegal, Gedung Birao, Museum Batik Pekalongan, Stasiun Purwokerto, Menara Pandang Teratai, Stasiun Cilacap.
+- [ ] Bentuk relief Slamet.
+- [ ] Sambungkan kereta pantura sampai Pekalongan, Cirebon–Purwokerto–Kroya, Banjar–Kroya, dan Tegal–Prupuk. Tol Kanci–Pejagan–Pemalang–Batang.
+- [ ] **Uji akhir** · Pastikan lintas utara dan selatan sama-sama sampai di tepi timur wilayah.
+
+## Fase 6. Semarang dan Kedu
+
+- [ ] Isi wilayah Batang, Kendal, Semarang, Salatiga, Temanggung, Wonosobo, Banjarnegara, Kebumen, Purworejo, Magelang.
+- [ ] Buat model Lawang Sewu, Tugu Muda, Gereja Blenduk, Stasiun Tawang, Sam Poo Kong, Masjid Agung Jawa Tengah, Tanjung Emas, Bandara Ahmad Yani, Borobudur, Mendut, Pawon, Candi Arjuna Dieng.
+- [ ] Bentuk relief Sindoro, Sumbing, Ungaran, Telomoyo, Prau. Dataran tinggi Dieng tetap datar.
+- [ ] Sambungkan kereta Pekalongan–Semarang dan Kroya–Kutoarjo. Tol Batang–Semarang, Semarang–Solo, dan bagian Yogyakarta–Bawen yang sudah dibuka.
+- [ ] **Uji akhir** · Pastikan Kota Semarang memakai semua denah bangunannya.
+
+## Fase 7. Yogyakarta dan Solo
+
+- [ ] Isi wilayah seluruh DIY, Klaten, Boyolali, Surakarta, Sukoharjo, Karanganyar, Sragen, Wonogiri.
+- [ ] Buat model Tugu, Malioboro, Keraton Yogyakarta, Taman Sari, Prambanan, Sewu, Ratu Boko, Bandara YIA, Solo Balapan, Keraton Surakarta, Mangkunegaran, Masjid Sheikh Zayed, Candi Sukuh dan Cetho.
+- [ ] Bentuk relief Merapi dan Merbabu.
+- [ ] Sambungkan KRL Yogyakarta–Palur, Prameks, KA bandara, Purwosari–Wonogiri. Tol Solo–Ngawi dan bagian Solo–Yogyakarta yang sudah dibuka.
+- [ ] **Uji akhir** · Pastikan Merapi terlihat dari Kota Yogyakarta dan KRL berjalan sampai Palur.
+
+## Fase 8. Muria dan Blora
+
+- [ ] Isi wilayah Demak, Jepara, Kudus, Pati, Rembang, Grobogan, Blora.
+- [ ] Buat model Masjid Agung Demak, Menara Kudus, Museum Kretek, Museum Kartini, Masjid Jami Lasem, Lawang Ombo, Bledug Kuwu, Stasiun Cepu.
+- [ ] Bentuk relief Muria dan Lasem.
+- [ ] Sambungkan kereta Semarang–Cepu dan Brumbung–Gundih–Solo. Tol Semarang–Demak hanya Sayung–Demak, sesuai status saat rencana dibuat. Periksa kembali seksi Kaligawe–Sayung.
+- [ ] **Uji akhir** · Pastikan desa tampak terisi. Di sini OSM baru memuat 16 persen dari bangunan yang ada di Overture.
+
+## Fase 9. Madiun dan Pacitan
+
+- [ ] Isi wilayah Ngawi, Magetan, Madiun, Ponorogo, Pacitan, Trenggalek, Tulungagung, Nganjuk.
+- [ ] Buat model Benteng Van den Bosch, Stasiun Madiun, Pahlawan Street Center, Masjid Agung Ponorogo, Telaga Sarangan, Bendungan Tugu.
+- [ ] Bentuk relief Lawu, yang tapaknya melintasi batas Jawa Tengah.
+- [ ] Sambungkan kereta Solo–Madiun–Kertosono dan Tol Solo–Ngawi–Kertosono.
+- [ ] **Uji akhir** · Pastikan Ponorogo tampak terisi. OSM hanya memuat sekitar 1 persen bangunannya.
+
+## Fase 10. Surabaya
+
+- [ ] Isi wilayah Tuban, Bojonegoro, Lamongan, Gresik, Surabaya, Sidoarjo, Mojokerto, Jombang.
+- [ ] Buat model Tugu Pahlawan, Hotel Majapahit, Grahadi, Stasiun Gubeng dan Pasar Turi, Masjid Al-Akbar, Sunan Ampel, Jembatan Suroboyo, Tanjung Perak, Gelora Bung Tomo, Bandara Juanda, Museum Majapahit.
+- [ ] Sambungkan kereta Cepu–Pasar Turi, Kertosono–Surabaya, Sidoarjo–Tarik, dan Surabaya–Bangil. Tol Kertosono–Surabaya, Surabaya–Gempol, Surabaya–Gresik, Krian–Manyar, Waru–Juanda.
+- [ ] **Uji akhir** · Pastikan kereta Jakarta–Surabaya berjalan utuh lewat jalur utara. Jembatan Suramadu dibuat utuh di fase 11.
+
+## Fase 11. Madura dan Jembatan Suramadu
+
+- [ ] Isi wilayah Bangkalan, Sampang, Pamekasan, dan Sumenep, dengan Pulau Poteran, Giligenting, Giliraja, Gili Iyang, dan Mandangin.
+- [ ] Buat model Jembatan Suramadu, Pelabuhan Kamal, Masjid Agung Bangkalan, Universitas Trunojoyo Madura, Alun-Alun Sampang dan Pamekasan, Stadion Gelora Ratu Pamelingan, Keraton Sumenep, Masjid Agung Sumenep, Pelabuhan Kalianget.
+- [ ] Sambungkan jalan Suramadu utuh dari Surabaya ke Bangkalan. Tidak ada kereta, sesuai cakupan rencana awal.
+- [ ] Kecualikan Sapudi, Raas, Kangean dan Masalembu dari fase ini. Jaraknya 20 sampai 150 km dari pulau utama.
+- [ ] **Uji akhir** · Pastikan kendaraan menyeberangi Suramadu tanpa celah di kedua ujungnya, dan desa tampak terisi. Di sini OSM baru memuat 14 persen dari bangunan yang ada di Overture.
+
+## Fase 12. Malang dan Kediri
+
+- [ ] Isi wilayah Kediri, Blitar, Malang, Batu, Pasuruan, dan Pulau Sempu.
+- [ ] Buat model Alun-alun Tugu Malang, Gereja Kayutangan, Candi Singosari, Museum Angkut, Simpang Lima Gumul, Bandara Dhoho, Makam Soekarno, Candi Penataran, Bendungan Sutami.
+- [ ] Bentuk relief Kelud, Arjuno–Welirang, Kawi–Butak, Wilis–Liman, Penanggungan.
+- [ ] Sambungkan kereta Bangil–Malang–Blitar–Kediri–Kertosono. Tol Gempol–Pandaan–Malang dan Gempol–Pasuruan.
+- [ ] **Uji akhir** · Pastikan lintas melingkar Surabaya–Malang–Kediri tersambung.
+
+## Fase 13. Bromo dan Jember
+
+- [ ] Isi wilayah Probolinggo, Lumajang, Jember, dan Nusa Barung.
+- [ ] Buat model Stasiun Probolinggo, Stasiun Jember, Universitas Jember, Pura Luhur Poten, PLTU Paiton, Tanjung Papuma.
+- [ ] Bentuk relief Semeru, Lemongan, dan kaldera Tengger dengan Bromo dan Batok, yang dibuat khusus.
+- [ ] Sambungkan kereta Pasuruan–Jember–Kalisat, Tol Probolinggo–Banyuwangi sampai Paiton.
+- [ ] **Uji akhir** · Pastikan Bromo dan Semeru terlihat dalam satu pandangan.
+
+## Fase 14. Ujung timur sampai Ketapang
+
+- [ ] Isi wilayah Bondowoso, Situbondo, Banyuwangi sampai Alas Purwo.
+- [ ] Buat model Pelabuhan Ketapang, Patung Gandrung, Bandara Banyuwangi, Pantai Boom, Alun-Alun Situbondo.
+- [ ] Bentuk relief Raung, Ijen–Merapi dengan danau kawahnya, Argopuro, Baluran.
+- [ ] Sambungkan kereta Kalisat–Ketapang dan feri di Ketapang.
+- [ ] **Uji akhir** · Pastikan peta bisa digeser dari Merak ke Ketapang tanpa celah, dan kereta Jakarta–Ketapang berjalan utuh.
+
+## Cakupan dan perkiraan awal
+
+Rencana Moh Ali tanggal 24 Desember 2026 memakai keadaan `main` sesudah PR #46, sebelum perluasan di atas. Waktu itu peta mencakup 26.055 km², sekitar 20% Jawa dan Madura. Masih ada 105.849 km² di 91 kabupaten dan kota. Angka berikut adalah **patokan perencanaan**. Hasil pengukuran terbaru ada di setiap bagian fase.
+
+| Provinsi | Terisi (km²) | Kosong (km²) | Kabupaten dan kota yang kosong |
+| --- | --- | --- | --- |
+| Jakarta | 664 | 0 | 0 |
+| Banten | 1.374 | 7.988 | 5 |
+| Jawa Barat | 24.017 | 13.061 | 8 |
+| Jawa Tengah | 0 | 34.424 | 35 |
+| DI Yogyakarta | 0 | 3.180 | 5 |
+| Jawa Timur tanpa Madura | 0 | 42.635 | 34 |
+| Madura | 0 | 4.561 | 4 |
+| **Jumlah** | **26.055** | **105.849** | **91** |
+
+Perhitungan membandingkan poligon daratan di `metro.bin.gz` dan `metro-cirebon.bin.gz` dengan batas kabupaten pada rilis Overture Maps 16 Desember 2026. Di titik awal, Banten barat, Sukabumi dan Garut sampai Pangandaran masih tampak sebagai laut. Luas Madura mencakup pulau utama dan lima pulau dalam jarak 10 km.
+
+### Perkiraan ukuran per fase
+
+| Fase | Isi | Luas (km²) | Bangunan (juta) | Petak | Data baru (MB) | Total situs (MB) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | Fondasi teknis | 0 | 0 | 0 | 0 | 163 |
+| 1 | Banten | 7.990 | 1,7 | 1.490 | 11 | 175 |
+| 2 | Gunung, lalu Sukabumi | 4.210 | 1,0 | 790 | 6 | 182 |
+| 3 | Kereta jarak jauh dan lokal | 0 | 0 | 0 | di bawah 1 | 183 |
+| 4 | Priangan timur | 8.850 | 2,6 | 1.650 | 15 | 199 |
+| 5 | Jawa Tengah barat | 9.400 | 3,9 | 1.760 | 21 | 221 |
+| 6 | Semarang dan Kedu | 9.910 | 4,3 | 1.850 | 27 | 249 |
+| 7 | Yogyakarta dan Solo | 9.240 | 5,1 | 1.730 | 30 | 279 |
+| 8 | Muria dan Blora | 9.010 | 3,1 | 1.690 | 17 | 297 |
+| 9 | Madiun dan Pacitan | 9.770 | 3,5 | 1.830 | 19 | 317 |
+| 10 | Surabaya | 10.290 | 5,2 | 1.960 | 34 | 352 |
+| 11 | Madura | 4.560 | 2,1 | 850 | 11 | 363 |
+| 12 | Malang dan Kediri | 8.680 | 4,1 | 1.620 | 24 | 388 |
+| 13 | Bromo dan Jember | 6.900 | 2,1 | 1.290 | 11 | 400 |
+| 14 | Ujung timur | 6.810 | 1,6 | 1.270 | 8 | 409 |
+
+Perkiraan dimulai dari 163 MB di `feat/penyimpanan-peta` setelah `dki.bin.gz` keluar dari situs. Perhitungan awal memakai data denah dan panjang jalan per kabupaten, sekitar 8,8 byte per bangunan dan 130 byte per km jalan. Model tersebut menjelaskan sekitar 97–99% perbedaan ukuran antarpetak yang diperiksa. Total memperhitungkan sekitar 0,9 MB ikhtisar tiap wilayah. Cirebon menjadi pembanding untuk beban kerja satu PR dengan 7.277 km², 1.360 petak dan delapan landmark. Fase terbesar sekitar 1,4 kali luasnya.
+
+## Pilihan kerja dan batas cakupan
+
+Gunakan pilihan awal ini selama belum ada perubahan keputusan. Periksa ulang kondisi lapangan saat mengerjakan tiap fase.
+
+| Topik | Pilihan awal | Alternatif atau batasan |
+| --- | --- | --- |
+| Pulau | Madura dan lima pulau dekatnya ikut Fase 11. | Tunda Sapudi, Raas, Kangean, Masalembu, Bawean dan Karimunjawa. Bisa menjadi Fase 15. Periksa parameter `islands` karena bawaan skrip mencakup pulau ≥1 km² dalam jarak 25 km. |
+| Bangunan desa | Pertahankan denah ≥80 m² dan pemeriksaan ukuran sisi. | Semua denah desa diperkirakan menaikkan ukuran total dari 409 ke sekitar 600 MB. |
+| Kota besar | Gunakan denah kota mulai 14 m², termasuk kotak `towns`, dan prioritaskan 12–20 landmark di pusat besar. | Detail setingkat Jakarta Pusat membutuhkan sekitar 36 MB per 30 km². Dengan seluruh bangunan desa dan empat pusat rinci, perkiraan menjadi 740 MB. |
+| Gunung | Naikkan lereng atas saja. | Relief penuh memerlukan perubahan jalan, rel, sungai, bangunan, kendaraan dan label. Itu di luar rencana ini. |
+| Warna atap | Gunakan palet tetap menurut ukuran bangunan. | Tunda pengambilan warna dari Esri World Imagery seperti di Bandung dan Cirebon sampai syarat ekspor ubin dan pemakaian luring diperiksa. |
+| Tol | Sertakan ruas yang pernah dibuka untuk umum, termasuk pembukaan fungsional. | Kecualikan ruas yang baru direncanakan atau masih dibangun dan belum pernah dibuka. Catat arah jika terbatas. |
+
+### Cara membuat relief
+
+Tunggu sampai semua kabupaten pada tapak gunung selesai. Itu sebabnya Lawu masuk Fase 9, Wilis Fase 12 dan Argopuro Fase 14. Pisahkan punggungan yang bertumpang tindih. Cari kontur terendah yang menyisakan paling banyak 150 bangunan di lereng. Tanah, bangunan dan jalan di kaki gunung tetap datar. Periksa pertemuan tepi relief dengan peta dari dekat.
+
+Percobaan awal 37 gunung memakai Copernicus DEM GLO-30 pada kisi 90 m dan diperkirakan memerlukan sekitar 0,4 MB. Gunung terlihat lebih rendah dari elevasi puncaknya. Contohnya, perkiraan Merapi naik 1.200 m dari kontur 1.700 m. Lihat hasil Ciremai di [Fase 2](#fase-2-gunung-dan-sukabumi) dan [skrip relief](../tools/build_mountains.py).
+
+## Sumber data dan pemeriksaan lanjutan
+
+| Data | Sumber dan catatan |
+| --- | --- |
+| Jalan, air, rel dan nama tempat | OpenStreetMap melalui OpenFreeMap dan Overpass. Cantumkan kontributor OpenStreetMap dan ODbL. |
+| Denah | Overture Maps dengan sumber OSM, Google dan Microsoft. Catatan rencana awal menyebut ODbL dan Google CC BY 4.0. Periksa atribusi setiap rilis yang digunakan. |
+| Batas kabupaten | geoBoundaries untuk pembuatan wilayah dan Overture untuk estimasi. Ikuti atribusi versi data yang dipakai di [CREDITS.txt](../assets/CREDITS.txt). |
+| Ketinggian | Copernicus DEM GLO-30. Pertahankan lisensi dan atribusi di berkas kredit. |
+| Jadwal KA | Gapeka 1 Desember 2026. Sumber pilihan perjalanan ada di [Fase 3](#fase-3-kereta-jarak-jauh-dan-lokal). Cakupan jadwal lanjutan dan izin penggunaan ulang masih perlu diperiksa. |
+| Atap dan foto acuan | Gunakan palet tetap. Catat sumber foto untuk pemodelan dan pisahkan dari aset yang diterbitkan. |
+
+### Catatan verifikasi dari rencana awal
+
+- Jumlah denah, panjang jalan, lokasi landmark, bandara dan rel diperiksa terhadap Overture Maps rilis 16 Desember 2026. Periksa lagi denah yang belum ditemukan dan status penerbangan tiap bandara kecil.
+- Catatan tol per Desember 2026 menyebut pembukaan fungsional Rangkasbitung–Cileles, Cibadak–Sukabumi Barat, Paiton–Besuki serta sebagian Solo–Yogyakarta dan Yogyakarta–Bawen (CNBC Indonesia, 16 Desember 2026 dan Radar Banyuwangi). Cileles–Panimbang ditargetkan 2027 (Bisnis.com). Gending–Paiton disebut beroperasi sejak 30 September 2026 (Kompas TV). Cek kembali batas operasi, terutama Paiton–Besuki yang melampaui sasaran Fase 13.
+- Catatan awal merujuk IDN Times untuk perubahan jadwal 1 Desember. Lengkapi layanan per lintas saat daratan bertambah. Jangan menganggap semua layanan KAI sudah dimuat.
+- Dokumen ini memuat langkah bersama dan rincian tiap fase agar sesi baru dapat bekerja tanpa 15 pesan terpisah dari rencana awal (`00-fondasi.txt` sampai `14-ujung-timur.txt`).
+
+## Risiko yang perlu dipantau
+
+- **Ukuran situs dan riwayat Git.** Rencana awal memperkirakan riwayat tumbuh dari 196 MB ke sekitar 440 MB bila data tiap wilayah disimpan sekali. Rilis memperingatkan pada 700 MB dan gagal pada 900 MB. Evaluasi pemindahan data dari repo jika situs melewati 700 MB, riwayat Git mendekati 1 GB atau lalu lintas mendekati 70 GB per bulan. Lihat [panduan penyimpanan](../README.md) dan [alamat dasar data](../src/data-base.js).
+- **Memori HP.** Ikhtisar rinci dimuat dekat wilayah dan dilepas saat menjauh. Periksa penggunaan memori sesudah berpindah antarwilayah. Petak desa padat boleh menambah unduhan saat menjelajah. Jaga unduhan awal Monas. Uji kelancaran pada HP fisik masih diperlukan.
+- **Celah daratan.** Wilayah kosong terlihat sebagai laut, seperti di selatan Cirebon sebelum Kuningan ditambahkan. Bandingkan garis daratan lama dan baru untuk membedakan area yang memang belum dikerjakan dari celah akibat penyederhanaan batas.

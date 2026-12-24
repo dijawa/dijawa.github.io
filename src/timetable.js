@@ -25,9 +25,21 @@ export function calendarDays(day,live,holidays,now=Date.now()) {
   });
 }
 
+// Compact rail timetables store a start second followed by triples of
+// station index, seconds since the start and dwell time.
+function absoluteTimes(row) {
+  const times=[];
+  for(let i=1;i<row.length;i+=3){
+    const a=row[0]+row[i+1];
+    times.push([row[i],a,a+row[i+2]]);
+  }
+  return times;
+}
+
 export function compileTrips(route,path,stops) {
   const runs=[];
-  for(const [id,day,times] of path.trips) {
+  for(const [id,day,row,service,beyond] of path.trips) {
+    const times=path.relative?absoluteTimes(row):row;
     const calls=times.map(([index,a,d],i)=>{
       const [key,at]=path.calls[index];
       const scheduledArrival=a;
@@ -40,9 +52,18 @@ export function compileTrips(route,path,stops) {
     const dir=last.at>first.at?1:-1;
     const direction=route.mode==='tj'?route.paths.indexOf(path):Number(dir<0);
     function add(shift) {
-      runs.push({route,path,id,day,calls,dir,direction,shift,
-        start:first.arrive+shift,end:last.depart+shift,
-        from:first.name,to:last.name});
+      const run={route,path,id,day,calls,dir,direction,shift,service,
+        start:first.arrive+shift,end:last.depart+shift,from:first.name,to:last.name};
+      if(beyond){
+        // The map ends between stations. Keep the published platform times
+        // and estimate just the remaining distance at 90 km/h with a ramp.
+        const gap=path.length-(dir>0?last:first).at;
+        const duration=Math.round(gap/25)+10;
+        if(dir>0){run.end+=duration;run.to=beyond;}
+        else {run.start-=duration;run.from=beyond;}
+        run.edge={name:'Batas peta',scheduledArrival:run.end,at:path.length};
+      }
+      runs.push(run);
     }
     if(path.frequencies) {
       for(const [start,end,interval] of path.frequencies)
@@ -74,6 +95,18 @@ export function timetable(routes) {
 // between calls, even for express patterns or decreasing chainage.
 export function tripPosition(run,time,out={}) {
   const t=time-run.shift, calls=run.calls;
+  if(run.edge && (t<calls[0].arrive || t>calls.at(-1).depart)){
+    const inbound=run.dir<0,stop=inbound?calls[0]:calls.at(-1);
+    const elapsed=inbound?stop.arrive-t:t-stop.depart;
+    const duration=inbound?stop.arrive+run.shift-run.start:run.end-run.shift-stop.depart;
+    const ramp=Math.min(20,duration/2);
+    const v=(run.edge.at-stop.at)/(duration-ramp/2);
+    out.call=inbound?stop:run.edge;
+    out.distance=stop.at+v*(elapsed<ramp?elapsed**2/(2*ramp):elapsed-ramp/2);
+    out.speed=3.6*v*Math.min(1,elapsed/ramp);
+    out.stopped=false;
+    return out;
+  }
   for(let i=0;i<calls.length;i++) {
     const next=calls[i];
     if(t>next.depart && i<calls.length-1)continue;
@@ -102,6 +135,7 @@ export function serviceName(run) {
     case 'krl': return 'KRL '+run.id.slice(4);
     case 'mrt': return 'MRT';
     case 'whoosh': return 'Whoosh '+run.id;
+    case 'kai': return (run.service||'KA')+' '+run.id;
     case 'lrt': return run.route.id==='lrt:jakarta'?'LRT Jakarta':'LRT Jabodebek';
   }
 }

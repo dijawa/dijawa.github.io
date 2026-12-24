@@ -352,3 +352,4 @@ export const rows=[
   {group,id:'speelwijk',name:'Benteng Speelwijk',kind:'culture',h:13,pad:8,draw:benteng,view:{zoom:215,bearing:42,pitch:42}},
   {group,id:'karian',name:'Bendungan Karian',alias:['Waduk Karian'],kind:'landmark',h:41,pad:88,keep:(x,z)=>x< -205&&x> -310&&Math.abs(z)<148,draw:karian,view:{zoom:620,bearing:203,pitch:35}}
 ];
+export const stationSites={'ka:MER':'stasiunMerak'};

@@ -12,7 +12,7 @@ Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya dan Cireb
 
 Pilih **Gunung Ciremai · dari Cirebon** untuk melihat puncaknya dari atas kota. Kelompok **Gunung** memuat sepuluh pilihan. Di kelompok **Sukabumi**, pilih Stasiun Sukabumi, Gedung Juang ’45, Jembatan Gantung Situ Gunung, atau Masjid Agung Palabuhanratu. Ada juga pintasan ke Geopark Ciletuh dan Ujung Genteng.
 
-[Checklist perluasan peta Jawa dan Madura](docs/rencana-jawa.md)
+[Rencana lengkap dan status Fase 0–14 peta Jawa dan Madura](docs/rencana-jawa.md)
 
 Peta memakai data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), lewat [Overture](https://overturemaps.org/), [OpenFreeMap](https://openfreemap.org/) dan [geoBoundaries](https://www.geoboundaries.org/) (gbOpen IDN ADM1, sumber OpenStreetMap/Wambacher). Batas kota dan kabupaten luar DKI diadaptasi dari [geoBoundaries gbOpen IDN ADM2](https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/) tahun 2020, sumber BPS, World Food Programme dan OCHA ROAP ([CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)). Tekstur tanah memakai ambientCG, lihat [kredit aset](assets/CREDITS.txt).
 
@@ -193,11 +193,12 @@ Ujung timur Jawa bisa dicoba sebelum petanya ada. `node tools/fake-region.mjs FO
 - Mobil mengikuti elevasi jalan layang di DKI dan wilayah sekitarnya. Di Bogor, Depok, Tangerang, Tangerang Selatan, dan Bekasi, jembatan, simpang susun, dan jalan bawah tanah mengikuti penanda tingkat pada peta. Jalan yang melintasi bagian bawah jembatan rel diturunkan agar KRL tetap tersambung. Tinggi, kedalaman, panjang tanjakan, serta jumlah lajur merupakan perkiraan. Terowongan digambarkan sebagai jalur terbuka dengan dinding penahan dan jalan atau rel yang melintas di atasnya. Ruas tanpa informasi tingkat bisa tetap datar.
 - **Hari** menyediakan pilihan Lancar, Padat dan Macet serta penggeser kepadatan 0–100%. Jam sibuk, hari, hujan dan CFD memengaruhi arus. Pada 100% kendaraan bergerak dalam antrean berhenti-jalan. Angka pada Setelan menghitung kendaraan jalan biasa yang dirender dalam bidang kamera.
 - Arus kendaraan mengikuti penanda satu arah dan pembatasan akses OpenFreeMap yang berhasil dicocokkan dengan ruas peta. Ruas tanpa penanda dianggap dua arah dengan lalu lintas kiri. Simulasi memperhitungkan panjang dan lebar kendaraan, arah belok, serta beda tinggi jalan layang. Jika kendaraan saling mengunci selama empat detik, simulasi mengeluarkan satu kendaraan dari antrean yang terkunci.
-- **Transit** menampilkan KRL, MRT, LRT Jakarta dan Jabodebek, KA jarak jauh, serta 14 koridor utama TransJakarta. Pilih moda atau rute untuk menyorot jalurnya. Klik nama pemberhentian untuk mendekat atau **Balik arah** untuk membalik daftar. Tombol × pada nama rute mengembalikan semua lokasi.
+- **Transit** menampilkan KRL, MRT, LRT Jakarta dan Jabodebek, Whoosh, KA lokal dan jarak jauh, serta 14 koridor utama TransJakarta. Pilih moda atau rute untuk menyorot jalurnya. Klik nama pemberhentian untuk mendekat atau **Balik arah** untuk membalik daftar. Tombol × pada nama rute mengembalikan semua lokasi.
 - Kereta melambat dan berhenti di peron. Jalur MRT bawah tanah disorot saat dipilih, dengan akses stasiun di permukaan. Tinggi viaduk, halte, peron dan pergantian lajur adalah pendekatan visual. Kendaraan tidak memiliki sistem kendali persimpangan lengkap.
 - Panel menampilkan waktu per pemberhentian untuk armada terpilih atau perjalanan berikutnya. Tanda — berarti armada itu tidak melayani pemberhentian tersebut. Perbesar peta untuk melihat label rute, waktu di pemberhentian berikutnya dan kecepatan. Saat berhenti, label menunjukkan nama pemberhentian saat ini dan waktu keberangkatan. Jumlah label dibatasi agar tidak bertumpuk.
 - Tekan **Ikuti** pada label bus TransJakarta atau kereta. Di panel Transit, pilih rute lalu tekan **Ikuti bus** atau **Ikuti kereta**. Kamera mengikuti kendaraan yang sama, termasuk saat berhenti di halte atau stasiun. Geser untuk memutar kamera dan gunakan roda tetikus atau cubit layar untuk mengatur zoom. Tekan **Lepas** atau **Esc** untuk kembali menggeser peta. Saat simulasi dijeda, tekan ▶ untuk melanjutkan perjalanan.
-- Rute KRL mencakup Bogor, Nambo, Cikarang, Tangerang, Rangkasbitung dan Tanjung Priuk. LRT Jabodebek mencapai Harjamukti dan Jati Mulya. Kawasan di luar DKI memakai bangunan sederhana, jalan, rel, pepohonan, air dan titik kegiatan dari data peta. Di sebelah barat Jabodetabek hanya koridor sekitar 1,2 km di tiap sisi rel menuju Rangkasbitung yang ditambahkan. Dua pola KA jarak jauh dari Gambir dan Pasar Senen ke arah timur tetap memakai waktu sintetis.
+- Rute KRL mencakup Bogor, Nambo, Cikarang, Tangerang, Rangkasbitung dan Tanjung Priuk. LRT Jabodebek mencapai Harjamukti dan Jati Mulya.
+- Pilih **Transit → Kereta api** untuk mengikuti Commuter Line Merak dan Bandung Raya, Pangrango, Parahyangan, atau KA dari Gambir dan Pasar Senen lewat Cirebon. Untuk tujuan di luar peta, kamera mengikuti kereta hingga batas wilayah dekat Losari atau Ciledug.
 - Hari kerja dan Jumat memakai jadwal kerja, CFD memakai jadwal akhir pekan. Mode Live atau Hari ini menggunakan tanggal WIB, termasuk pengecualian hari libur yang tercantum dalam data. Posisi dan kecepatan dihitung dari jadwal statis. Keterlambatan, pembatalan mendadak dan GPS armada tidak tersedia.
 - TransJakarta memakai dua pola GTFS per koridor utama. Tanda ≈ menunjukkan perkiraan waktu dari interval keberangkatan. Jam operasi mengikuti masing-masing pola, sehingga beberapa arah hanya tampil pada jam tertentu. Rute pengumpan dan varian layanan lain belum disertakan.
 
@@ -218,7 +219,12 @@ Jalankan `python tools/build_transit.py` dengan Python 3.12, requests dan Shapel
 - [LRT Jakarta](https://www.lrtjakarta.co.id/schedule) menyediakan waktu tiba dan berangkat tiap stasiun untuk kedua arah Kelapa Gading–Manggarai. Pola ini diterapkan setiap hari. Cache disimpan di `raw/lj0.json` dan `raw/lj1.json`.
 - [GTFS TransJakarta](https://gtfs.transjakarta.co.id/files/file_gtfs.zip) menyediakan geometri, gerbang, waktu dan interval dalam `raw/tj.zip`. Periksa ID pola jika versi GTFS berubah. Geometri rel rinci dan stasiun berasal dari [OpenStreetMap](https://www.openstreetmap.org/copyright) melalui Overpass di `raw/rail-dki.json` dan `raw/rail-stations.json`. Jalur lanjutan memakai geometri GTFS.
 
-JSON versi 2 menyimpan koordinat meter timur dan utara di `routes[].paths[].points`, dan `calls` berupa `[stopKey, jarakMeter, gateId]`. Kunci `osm:…` menunjuk node OSM. Kunci lain berasal dari data layanan. Setiap entri `trips` berbentuk `[id, jenisHari, [[indeksPemberhentian, tiba, berangkat], …]]`. Waktu dihitung dalam detik sejak tengah malam hari layanan dan dapat melampaui 24 jam. Bus juga menyimpan `frequencies` berisi waktu awal, batas akhir eksklusif dan selang keberangkatan dalam detik.
+- [Gapeka 1 Desember 2026](docs/rencana-jawa.md#data-dan-batas-simulasi) menjadi acuan 115 perjalanan pilihan di `tools/gapeka_2026.json`. Jalankan `python tools/build_kereta.py` untuk memperbarui KA konvensional saja. Skrip memakai data rel OpenStreetMap dan garis daratan Cirebon untuk menentukan ujung lintasan.
+
+JSON versi 3 menyimpan koordinat meter timur dan utara di `routes[].paths[].points`, dan `calls` berupa `[stopKey, jarakMeter, gateId]`. Kunci `osm:…` menunjuk node OSM. Entri `trips` berisi ID, jenis hari dan waktu. KA konvensional menambahkan nama layanan dan, bila perlu, terminus di luar peta. Waktu dihitung dalam detik sejak tengah malam hari layanan dan dapat melampaui 24 jam.
+
+- Secara umum, waktu berbentuk `[[indeksPemberhentian, tiba, berangkat], …]`. Untuk jalur bertanda `relative`, data dipadatkan menjadi `[awal, indeks, tiba-awal, lamaBerhenti, …]` dengan tiga angka per pemberhentian setelah waktu awal.
+- Bus juga menyimpan `frequencies` berisi waktu awal, batas akhir eksklusif dan selang keberangkatan dalam detik.
 
 `src/timetable.js` menghitung posisi dan kecepatan sepanjang jalur dengan fase percepatan, kecepatan konstan dan pengereman. Jika sumber hanya memberi satu waktu di stasiun antara, kereta berhenti selama 10% selang antarstasiun hingga maksimum 18 detik sebelum waktu itu. `src/transit.js` memetakan jarak ke koordinat rel atau jalur bus. Untuk memeriksa Green Line, pilih 05.02 pada hari kerja lalu pilih KRL Tanah Abang–Rangkasbitung. KA 1608 menuju Pondok Ranji dan berhenti di sana pada 05.08.
 
@@ -289,7 +295,7 @@ Enam kawasan lain dikerjakan dengan cara yang sama, satu berkas per kawasan di `
 
 - Kelompok **Bandung** berisi 36 landmark di `src/models/wilayah/bandung.js`: Gedung Sate, Masjid Raya Al Jabbar, Masjid Raya Bandung dan alun-alunnya, Gedung Merdeka, Savoy Homann, Stasiun Bandung, Trans Studio Mall dan hotelnya, GBLA, kedua aula ITB, Monumen Perjuangan, Museum Geologi, Villa Isola, Bosscha, Pusdai, Jembatan Pasupati, Sabuga, Paris Van Java, Ciwalk, BIP, 23 Paskal, Pasar Baru, Katedral Santo Petrus, Bank Indonesia, Stadion Siliwangi, Gasibu, Unpad, Telkom University, IKEA Kota Baru Parahyangan, Farmhouse Lembang, dan beberapa mal lain. Tapaknya dari OpenStreetMap, bentuknya dari foto dan citra satelit, dan sebagian besar tingginya perkiraan.
 - Kelompok **Kereta cepat Whoosh** berisi empat stasiun: Halim, Karawang, Padalarang, dan Tegalluar. Jalurnya mengikuti OpenStreetMap sepanjang 141 km.
-- Jadwal Whoosh adalah perkiraan: 62 perjalanan sehari dengan jarak 30 menit, disusun dari jam kereta pertama dan terakhir. Bukan jadwal resmi. Commuter Line Bandung Raya Padalarang–Cicalengka memakai 38 perjalanan dari Gapeka 1 Februari 2025 di `tools/bandung_local.json`, disalin dari [KeretaApiKita](https://keretaapikita.com/jadwal-ka-ekonomi-lokal-bandung-raya-2015/). Waktu di Haurpugur, Cimekar, Cikudapateuh dan Gadobangkong tidak tercantum, jadi diperkirakan dari jaraknya.
+- Simulasi Whoosh memperkirakan 62 perjalanan sehari dengan jarak 30 menit berdasarkan jam kereta pertama dan terakhir. Commuter Line Bandung Raya memakai 38 perjalanan dari Gapeka Desember 2026. KA 403 berangkat dari Cicalengka pukul 20.15 dan tiba di Purwakarta pukul 00.14 keesokan harinya.
 - Tanah dasar peta datar. Selain bukit terowongan Whoosh dan Tangkuban Parahu, sepuluh gunung memakai relief lereng atas dari Copernicus DEM GLO-30. Jalan dan bangunan tetap di permukaan datar. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit. Lihat [acuan dan cara membuat ulang relief](docs/rencana-jawa.md) serta [atribusi data](assets/CREDITS.txt).
 
 Data mentahnya disimpan di `raw/bandung`. Urutan membangun ulang:
@@ -298,13 +304,14 @@ Data mentahnya disimpan di `raw/bandung`. Urutan membangun ulang:
 python3 tools/build_bandung.py
 python3 -u tools/build_clusters.py bandung
 python3 tools/build_whoosh.py
+python3 tools/build_kereta.py
 ```
 
 ## Cirebon
 
 - Peta berlanjut dari Subang dan Bandung ke Sumedang, Majalengka, Indramayu, Cirebon, dan Kuningan. Kota Cirebon memakai denah Overture Maps dengan warna atap dari citra satelit, daerah lain memakai bangunan OpenStreetMap yang di desa masih jarang.
 - Kelompok **Cirebon** berisi delapan landmark di `src/models/wilayah/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
-- Layanan kereta jarak jauh ke Cirebon masuk Fase 3.
+- Lihat [cara mengikuti Anggrek 2 melewati sambungan wilayah Cirebon](docs/rencana-jawa.md#perjalanan-dan-cara-menguji).
 
 Daftar petak, jembatan, dan kisi rinci wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat saat kamera mendekat dan dilepas saat menjauh.
 

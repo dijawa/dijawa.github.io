@@ -85,9 +85,14 @@ test('the cars of the red train are complete and the cab has a nose',()=>{
 test('the local train of Bandung follows the working timetable to Cicalengka',()=>{
   const route=network.routes.find(r=>r.id==='kai:bandung');
   assert.equal(route.runs.length,38);
-  assert.equal(route.paths[0].calls.length,14);
+  assert.equal(route.paths[0].calls.length,22);
   const run=route.runs.find(r=>r.id==='405'),bandung=run.calls.find(c=>c.name==='Bandung');
   assert.equal(run.from,'Cicalengka');assert.equal(run.to,'Padalarang');
   assert.equal(clockText(run.start),'04:35');assert.equal(clockText(bandung.depart),'05:42');
+  const late=route.runs.find(r=>r.id==='403');
+  assert.equal(late.to,'Purwakarta');
+  assert.equal(late.end,86400+14*60);
+  assert.ok(!late.calls.some(c=>c.name==='Gadobangkong'));
+  assert.equal(clockText(run.calls.find(c=>c.name==='Haurpugur').depart),'04:41');
   assert.ok(route.runs.every(r=>r.calls.every((c,i,a)=>c.depart>=c.arrive&&(!i||c.arrive>a[i-1].depart&&Math.abs(c.at-a[i-1].at)/(c.arrive-a[i-1].depart)<34))));
 });
