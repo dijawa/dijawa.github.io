@@ -877,7 +877,7 @@ function gunungPadang(k){
   for(const [u,v,h] of [[-7,24.6,11],[3.4,-51,10],[-6.4,-44,7],[15,57,7],[17.4,44.6,6],[-20,55,7],[7.4,-32,6]]){const t=terrace.find(q=>v<=q[0][1]&&v>=q[2][1]);const y=t?t[4]:12.6;raised(k,y).tree(u,v,h);}
 }
 
-const bdg='Bandung',whoosh='Kereta cepat Whoosh',cjr='Cianjur dan Subang';
+const bdg='Bandung',whoosh='Kereta cepat Whoosh',cjr='Cianjur, Purwakarta dan Subang';
 // Stops whose hall and platforms are drawn here, not by terminals.js.
 export const stationSites={'whoosh:halim':'whooshHalim','whoosh:karawang':'whooshKarawang','whoosh:padalarang':'whooshPadalarang','whoosh:tegalluar':'whooshTegalluar','bdg:bandung':'stasiunBdg','ka:CMI':'stasiunCimahi'};
 export const rows=[
@@ -924,5 +924,5 @@ export const rows=[
   {id:'stasiunCimahi',group:bdg,name:'Stasiun Cimahi',kind:'transit',h:15,parts:['cimahiPagar','cimahiSelatan','cimahiTengah','cimahiTepi','cimahiLayang'],pad:2,draw:cimahi,view:{zoom:105,bearing:108,pitch:24}},
   {id:'istanaCipanas',group:cjr,name:'Istana Cipanas',alias:['Istana Kepresidenan Cipanas'],kind:'culture',h:16,parts:['kolamCipanas'],pad:3,draw:istanaCipanas,view:{zoom:78,bearing:104,pitch:20}},
   {id:'gunungPadang',group:cjr,name:'Situs Gunung Padang',alias:['Situs Megalitikum Gunung Padang'],kind:'culture',h:32,pad:2,base:952,draw:gunungPadang,view:{zoom:130,bearing:214,pitch:32}},
-  {id:'jatiluhur',group:'Purwakarta',name:'Bendungan Jatiluhur',alias:['Waduk Jatiluhur','Waduk Ir. H. Djuanda'],kind:'landmark',h:102,pad:4,base:40,draw:jatiluhur,view:{zoom:420,bearing:28,pitch:30}}
+  {id:'jatiluhur',group:cjr,name:'Bendungan Jatiluhur',alias:['Waduk Jatiluhur','Waduk Ir. H. Djuanda'],kind:'landmark',h:102,pad:4,base:40,draw:jatiluhur,view:{zoom:420,bearing:28,pitch:30}}
 ];

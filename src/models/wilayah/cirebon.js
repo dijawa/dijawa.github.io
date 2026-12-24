@@ -23,6 +23,8 @@ export const plans={
   kertajatiRunway:[147243,51535,-0.8706,3040,62,1,[[-1520,31,1520,31,1520,-31,-1520,-31]]],
   // The port is an island that the map does not have.
   pelabuhanPatimban:[118942.4,5039.1,-.4157,1231.1,1517.4,36,[[-587.8,93.2,-608.5,291.5,-611.8,388,-615.5,755.9,170.5,758.7,615.3,755.8,615.5,134.9,249.1,129.4,246,86,-63.3,86,-74.9,108.4,-73.2,-320.8,-68.3,-758,-567,-758.7,-579,-154.4]]],
+  patimbanJembatan:[117888.0,5958.0,0,442.9,960.9,6,[[-210.5,480.5,221.5,-475.5,210.5,-480.5,-221.5,475.5]]],
+  patimbanDermaga:[118576.2,6334.7,0,454.5,1080.0,6,[[-221.2,540.0,162.8,-126.0,227.3,-276.4,205.3,-540.0,198.3,-539.4,220.3,-277.1,156.7,-129.4,-227.3,536.5]]],
   jatigede:[139328.5,74565,3.14159,1567,550,30,[[780.5,-265,398.5,-170,128.5,-90,28.5,-80,-231.5,-90,-241.5,-125,-321.5,-125,-326.5,-100,-571.5,-200,-761.5,-275,-783.5,-235,-571.5,-140,-391.5,-45,-331.5,-25,-326.5,275,-261.5,275,-246.5,65,-71.5,85,58.5,45,278.5,-75,428.5,-125,783.5,-225]]],
   alunSumedang:[120147,75003,0,128,114,14,[[-64,-57,57,-52,64,-46,62,30,58,41,46,52,33,56,-56,57,-61,53]]],
   masjidSmd:[120031.5,75000,0,49,52,28,[[-24.5,-26,24.5,-26,24.5,26,-24.5,26]]],
@@ -268,6 +270,7 @@ function kertajati(k,p){
 // green roofs. World places come from satellite imagery.
 const paintwork=[0xeef0ef,0xc7cdd1,0x25292d,0xb3322c,0xeef0ef,0x6d767c],boxes=[0xb5452f,0x2e5f8f,0xd8a23a,0x3f7d5a,0xc9ccc8,0x7a3b3a];
 const flat=(k,c,y,...points)=>facet(k,c,points.map(([u,v])=>[u,y,v]));
+const along=(k,a,b)=>k.frame((a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(a[1]-b[1],b[0]-a[0]));
 function patimban(k,p){
   const {box,beam,detail}=k,ring=vec([[-588,93],[-609,291],[-612,388],[-615.5,756],[170,758],[615,755.8],[615.5,135],[249,129],[-75,127],[-73,-321],[-68,-758],[-567,-758],[-579,-154]]);
   mass(k,ring,-7,2.4,{style:'plain',wall:0x8c8a82,roof:0xb9b0a0,parapet:0});
@@ -302,6 +305,13 @@ function patimban(k,p){
   trees(k,wall(-240,672,0,250),detail?16:6,detail?16:44,0,8);
   // Lamp masts.
   for(const [u,v] of [[-390,-20],[-250,-20],[-110,-20],[-390,-210],[-250,-210],[-380,200],[-160,230],[130,230],[-160,430],[130,430],[-500,150],[-500,420],[300,300],[480,300],[300,560],[480,560]])if(detail||u>0){beam(0xb9c0c2,[u,2.4,v],[u,32,v],.5);box(0xdfe5e6,u,32.6,v,5,1.2,5);}
+  // The access bridge of a kilometre and the older trestle, both down to the shore.
+  for(const [line,w] of [[[[-598.1, 1791.0], [-588.9, 741.9]],11],[[[200.5, 1916.1], [282.8, 1151.8], [281.2, 989.6], [154.9, 757.9]],6]])for(let i=1;i<line.length;i++){
+    const [[a,b],[c,d]]=[line[i-1],line[i]],n=Math.hypot(c-a,d-b),deck=along(k,[a,b],[c,d]);
+    deck(0xc9c5ba,0,2.2,0,n,.9,w);deck(0x6f7375,0,2.72,0,n,.12,w-1.6);
+    for(const s of [-1,1])deck(0xe4e1d8,0,3.1,s*(w/2-.3),n,.9,.4);
+    for(let j=1,m=Math.round(n/(detail?30:90));j<m;j++)deck(0xaaa69b,(j/m-.5)*n,-2,0,1.6,7.6,w*.7);
+  }
   // Car carrier with its stern ramp down on the quay.
   const hull=vec([[-52,122],[-54,120],[-54,93],[-52,91],[112,91],[134,100],[140,106.5],[134,113],[112,122]]);
   mass(k,hull,-3,3,{style:'plain',wall:0x7a2f2b,roof:0x7a2f2b,parapet:0});mass(k,hull,3,11,{style:'plain',wall:0x24476b,roof:0x24476b,parapet:0});
@@ -608,8 +618,8 @@ export const rows=[
   {id:'batCrb',plan:'bat',group:crb,name:'Gedung BAT Cirebon',kind:'culture',h:20,pad:8,draw:bat,view:{zoom:175,bearing:48,pitch:32}},
   {id:'ciptaRasa',group:crb,name:'Masjid Agung Sang Cipta Rasa',kind:'culture',h:18,pad:12,keep:(u,v)=>Math.abs(u)<37&&Math.abs(v)<31,draw:ciptaRasa,view:{zoom:105,bearing:62,pitch:34}},
   {id:'kertajati',group:crb,name:'Bandara Kertajati · BIJB',kind:'transit',h:38,pad:12,parts:['kertajatiRunway'],draw:kertajati,view:{zoom:520,bearing:62,pitch:34}},
-  {id:'pelabuhanPatimban',group:'Cianjur dan Subang',name:'Pelabuhan Patimban',kind:'transit',h:37,pad:30,minY:-9,draw:patimban,view:{zoom:900,bearing:200,pitch:34,scaled:false}},
-  {id:'jatigede',base:250,group:crb,name:'Bendungan Jatigede',alias:['Waduk Jatigede'],kind:'landmark',h:36,pad:20,minY:-120,draw:jatigede,view:{zoom:620,bearing:158,pitch:28,scaled:false}},
+  {id:'pelabuhanPatimban',group:'Cianjur, Purwakarta dan Subang',name:'Pelabuhan Patimban',kind:'transit',h:37,pad:30,parts:['patimbanJembatan','patimbanDermaga'],minY:-9,draw:patimban,view:{zoom:900,bearing:200,pitch:34,scaled:false}},
+  {id:'jatigede',base:250,group:crb,name:'Bendungan Jatigede',alias:['Waduk Jatigede'],kind:'landmark',h:28,pad:20,minY:-120,draw:jatigede,view:{zoom:620,bearing:158,pitch:28,scaled:false}},
   {id:'alunSumedang',group:crb,name:'Alun-Alun Sumedang · Monumen Lingga',alias:['Masjid Agung Sumedang','Monumen Lingga'],kind:'culture',h:26,pad:3,parts:['masjidSmd'],draw:alunSmd,view:{zoom:150,bearing:58,pitch:34}},
   {id:'geusanUlun',group:crb,name:'Museum Prabu Geusan Ulun',alias:['Gedung Srimanganti'],kind:'culture',h:12.5,pad:2,parts:['bumiKaler','geusanTaman'],draw:geusan,view:{zoom:72,bearing:-122,pitch:24}},
   {id:'astanaGunungJati',group:crb,name:'Makam Sunan Gunung Jati',alias:['Astana Gunung Sembung'],kind:'culture',h:27,pad:3,draw:astana,view:{zoom:150,bearing:22,pitch:30}},

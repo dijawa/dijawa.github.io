@@ -103,7 +103,23 @@ export const hunt=[
   ['harunThohir','bawean','Bandara Harun Thohir','Bandara kecil di pulau di tengah Laut Jawa, bernama seorang pahlawan KKO.'],
   ['masjidSangkapura','bawean',"Masjid Jami' Sangkapura",'Masjid di depan alun-alun pulau kecil yang banyak perantaunya di Singapura.'],
   ['batuGuluk','kangean','Pelabuhan Batu Guluk','Dermaga di pulau jauh di timur Madura, terkenal dengan ayam bekisar.'],
-  ['kilangPagerungan','kangean','Kilang Gas dan Bandara Pagerungan','Pulau kecil penghasil gas alam di timur jauh Madura.']
+  ['kilangPagerungan','kangean','Kilang Gas dan Bandara Pagerungan','Pulau kecil penghasil gas alam di timur jauh Madura.'],
+  ['mercusuarAnyer','banten','Mercusuar Cikoneng Anyer','Menara besi putih dari 1885 ini memandu kapal di Selat Sunda, dekat titik nol Jalan Raya Pos.'],
+  ['masjidPandeglang','banten','Masjid Agung Ar-Rahman Pandeglang','Dua menara persegi bertopi hijau mengapit gerbangnya, dengan kubah emas di belakang.'],
+  ['alunPandeglang','banten','Alun-Alun Pandeglang','Lapangan bola, pendopo panjang, dan patung badak bercula satu di kota kaki Gunung Karang.'],
+  ['stasiunCimahi','bandung','Stasiun Cimahi','Sejak 1884 kereta singgah di kota tentara ini, tepat di barat Bandung.'],
+  ['jatiluhur','bandung','Bendungan Jatiluhur','Di danau buatan ini ada corong bundar raksasa yang menelan air berlebih.'],
+  ['istanaCipanas','bandung','Istana Cipanas','Rumah kayu putih kepresidenan di hawa sejuk kaki Gunung Gede.'],
+  ['gunungPadang','bandung','Situs Gunung Padang','Lima teras penuh balok andesit berjajar di punggung bukit, peninggalan zaman megalitik.'],
+  ['pelabuhanPatimban','cirebon','Pelabuhan Patimban','Pulau buatan di pantai utara Subang, tempat ribuan mobil baru menunggu kapal.'],
+  ['jatigede','cirebon','Bendungan Jatigede','Timbunan batu yang membendung Cimanuk. Empat pintu airnya beratap merah.'],
+  ['alunSumedang','cirebon','Alun-Alun Sumedang','Di tengah tamannya ada tugu batu berkubah, kenangan bagi seorang pangeran bupati.'],
+  ['geusanUlun','cirebon','Museum Prabu Geusan Ulun','Mahkota emas Kerajaan Sumedang Larang tersimpan di gedung tua beratap genteng ini.'],
+  ['astanaGunungJati','cirebon','Makam Sunan Gunung Jati','Peziarah melewati gerbang putih terbelah dan dinding berhias piring keramik, di kaki bukit seorang wali.'],
+  ['kilangBalongan','cirebon','Kilang Balongan','Tangki bundar berjajar di pesisir Indramayu, dan api kecil menyala di pucuk cerobongnya.'],
+  ['linggarjati','cirebon','Gedung Perundingan Linggarjati','Di rumah putih kaki Ciremai ini, Indonesia dan Belanda berunding pada November 1946.'],
+  ['alunCiamis','priangan','Alun-Alun Ciamis','Air mancur di tengah taman; di seberang jalan, kubah hijau emas diapit dua menara kembar.'],
+  ['banjarKA','priangan','Stasiun Banjar','Namanya mirip kota di Kalimantan, tetapi keretanya berhenti di tepi timur Jawa Barat.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.

@@ -13,14 +13,14 @@ function unpack(path){
 }
 const east=unpack('data/metro-priangan'),west=unpack('data/metro');
 
-test('Priangan Timur covers six districts, five cities and nine sites',()=>{
+test('Priangan Timur covers six districts, five cities and eleven sites',()=>{
   const area=regions.find(r=>r.id==='priangan');
   assert.deepEqual(Object.keys(east.areas).sort(),Object.values(area.districts).sort());
   assert.equal(Object.keys(east.areas).length,6);
   assert.ok(east.tiles.length<3000);
   assert.deepEqual(readdirSync(file('assets/metro-priangan/')).sort(),east.tiles.map(t=>'metro-'+t.id+'.bin.gz').sort());
   assert.ok(east.tiles.reduce((n,t)=>n+t.count,0)>1270000);
-  assert.deepEqual(rows.map(r=>r.id).sort(),['agungGarut','cangkuang','cibatuKA','cirahong','garutKA','naga','nusawiru','pantaiPgd','tasikKA']);
+  assert.deepEqual(rows.map(r=>r.id).sort(),['agungGarut','alunCiamis','banjarKA','cangkuang','cibatuKA','cirahong','garutKA','naga','nusawiru','pantaiPgd','tasikKA']);
   const places=Object.values(area.places).map(([,lon,lat])=>ll(lon,lat));
   assert.equal(places.length,5);
   for(const [x,n] of [...places,...Object.values(plans).map(([x,z])=>[x,-z])]){
