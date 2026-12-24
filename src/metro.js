@@ -123,7 +123,10 @@ export function streamDistricts(tiles,mount,load=loadTile) {
     }
     return dirty;
   }
-  update.busy=()=>wanted.some(({entry})=>{
+  // With a place, only the tiles within the radius around it count.
+  update.busy=(at,radius)=>wanted.some(({entry})=>{
+    const [x0,n0,x1,n1]=entry.bounds;
+    if(at&&(at.x<x0-radius||at.x>x1+radius||-at.z<n0-radius||-at.z>n1+radius))return false;
     const slot=active.get(entry.id);
     return slot&&(slot.layers?slot.layers.waiting:!(slot.retry>performance.now()));
   });

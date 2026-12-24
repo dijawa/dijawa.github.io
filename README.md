@@ -159,7 +159,7 @@ Pilih nama kawasan di kiri atas untuk menuju GBK, Senayan, SCBD, Dukuh Atas, Gro
 - `src/details.js` memuat petak dan menggunakan `coverage.bin.gz` untuk menyembunyikan tapak yang tergantikan. Kawasan di luar cakupan model rinci memakai petak regional Jabodetabek. Bentuk, ketinggian, dan detail tiap wilayah bisa berbeda dari kondisi sebenarnya.
 - `src/models/` memuat pembuat geometri kendaraan, kereta, pejalan kaki, dan pesawat. Simulasi pejalan kaki memakai animasi tulang dan satu mesh instans untuk orang dalam bidang pandang. Batasnya 720 orang, atau 170 dalam mode Hemat.
 - `src/materials/` memuat pembuat 16 jenis pohon, bahan fasad dan atap, serta shader air dan tanah. Tekstur rumput dan tanah ada di `assets/terrain/`.
-- Gambar taman Monas yang tampil selama diorama dimuat ada di `assets/loading/`, satu berkas untuk tiap bentuk layar. Perbarui dengan `node tools/capture-loading.mjs` jika tanah, jalan, atau tampilan awal berubah, lalu ubah hasil PNG-nya menjadi WebP.
+- Selama adegan 3D disusun, `src/peta-awal.js` menggambar kota yang sedang dibangun di posisi kamera: jalan, sungai, taman, dan gedung dari data yang sama, lengkap dengan derek. Kodenya disisipkan ke `index.html` saat build dan berjalan di worker. Garis besar wilayahnya ada di `data/awal.bin.gz`. Buat ulang dengan `node tools/build-peta-awal.mjs` jika `data/metro.bin.gz`, `data/jakpus.bin.gz`, atau `assets/metro/` berubah.
 - Jalankan `npm run check:models` setelah `npm ci` untuk mendekode semua petak dan memeriksa geometri. Lihat [kredit sumber](assets/CREDITS.txt) dan [lisensi komponen](THIRD_PARTY_NOTICES.txt).
 
 ## Ukuran tampilan
