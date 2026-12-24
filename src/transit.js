@@ -59,7 +59,7 @@ export function prepareNetwork(data,flyovers=[]) {
         const y=elevation(route,point.x,point.n);
         if(!stop.anchor || (route.mode==='tj' && y>stop.anchor.y))stop.anchor={...point,y};
       }
-      if(route.mode!=='kai') {
+      if(path.trips) {
         route.runs.push(...compileTrips(route,path,data.stops));
         continue;
       }
@@ -194,7 +194,7 @@ export function createTransit(world,view,data) {
       run.cars=bus?null:sets[i%sets.length];
       run.spacing=lrt?18.5:route.mode==='whoosh'?25.4:20.5;
     });
-    if(route.mode==='kai')for(const path of route.paths) {
+    if(!route.runs.length)for(const path of route.paths) {
       const departures=Math.max(2,Math.round(path.duration/510));
       for(let i=0;i<departures;i++)
         express.push({route,path,cars:sets[0],spacing:20.5,shift:i/departures});

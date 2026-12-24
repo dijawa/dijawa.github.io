@@ -87,7 +87,7 @@ test('following a TJ bus keeps its departure across a stop even when other buses
 test('routes use stable station IDs and ordered calls close to the service path',()=>{
   assert.equal(new Set(routes.map(r=>r.id)).size,routes.length);
   for(const route of routes) for(const path of route.paths) {
-    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000}[route.mode]||40000),route.id);
+    assert(path.length>2000 && path.length<({krl:75000,whoosh:145000,kai:43000}[route.mode]||40000),route.id);
     assert(path.calls.length>=2);
     let prev=-1;
     for(const [key,at] of path.calls) {
@@ -131,7 +131,7 @@ test('rail patterns distinguish commuter stops from passing trains and MRT tunne
 });
 
 test('illustrative long-distance trains stop at their platforms',()=>{
-  for(const {paths} of routes.filter(r=>r.mode==='kai')) for(const path of paths) {
+  for(const {paths} of routes.filter(r=>!r.runs.length)) for(const path of paths) {
     let last=0;
     for(let t=0;t<path.duration;t+=3) {
       const s=simulatedMeters(path,t);
@@ -145,7 +145,7 @@ test('illustrative long-distance trains stop at their platforms',()=>{
 });
 
 test('all timetabled services stop precisely, with speed matching along-track motion in both directions',()=>{
-  for(const route of routes.filter(r=>r.mode!=='kai')) {
+  for(const route of routes.filter(r=>r.runs.length)) {
     assert(route.runs.some(r=>r.direction===0) && route.runs.some(r=>r.direction===1),route.id);
     for(const run of route.runs) {
       let prev;

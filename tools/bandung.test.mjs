@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { hillHeight, volcanoHeight, volcano } from '../src/hills.js';
 import { buildTrains } from '../src/models/trains.js';
+import { clockText } from '../src/timetable.js';
 import { elevation, prepareNetwork, samplePath } from '../src/transit.js';
 import { footprints } from '../src/models/district-plans.js';
 import { rows, stationSites } from '../src/models/kawasan/bandung.js';
@@ -79,4 +80,14 @@ test('the cars of the red train are complete and the cab has a nose',()=>{
     assert.ok(at.length>300&&at.every(Number.isFinite),name);
   }
   assert.ok(CAR_DIMS.hsrCab.front>CAR_DIMS.hsrMid.front);
+});
+
+test('the local train of Bandung follows the working timetable to Cicalengka',()=>{
+  const route=network.routes.find(r=>r.id==='kai:bandung');
+  assert.equal(route.runs.length,38);
+  assert.equal(route.paths[0].calls.length,14);
+  const run=route.runs.find(r=>r.id==='405'),bandung=run.calls.find(c=>c.name==='Bandung');
+  assert.equal(run.from,'Cicalengka');assert.equal(run.to,'Padalarang');
+  assert.equal(clockText(run.start),'04:35');assert.equal(clockText(bandung.depart),'05:42');
+  assert.ok(route.runs.every(r=>r.calls.every((c,i,a)=>c.depart>=c.arrive&&(!i||c.arrive>a[i-1].depart&&Math.abs(c.at-a[i-1].at)/(c.arrive-a[i-1].depart)<34))));
 });

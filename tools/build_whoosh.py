@@ -6,6 +6,9 @@ Needs raw/bandung/{whoosh,rel,stasiun}.json, all from Overpass. Can be repeated.
 There is no public feed with all departures. The trains below leave every half
 hour between the first and last published ones, 62 a day. One in four calls at
 Karawang.
+tools/bandung_local.json holds the 38 local trains of the working timetable of
+1 February 2025, as copied by keretaapikita.com: number, then name, arrival and
+departure of each stop. Some small stops have no time there.
 """
 import gzip, json, math
 from pathlib import Path
@@ -18,7 +21,8 @@ STOPS = [('Halim',-6.24564,106.88449),('Karawang',-6.36468,107.21899),
 LOCAL = [('Padalarang',-6.84227,107.49691),('Gadobangkong',-6.86467,107.5152),('Cimahi',-6.88588,107.53604),
          ('Cimindi',-6.89611,107.56116),('Andir',-6.90829,107.57964),('Ciroyom',-6.91401,107.59031),
          ('Bandung',-6.91426,107.60212),('Cikudapateuh',-6.9188,107.62605),('Kiaracondong',-6.92475,107.64628),
-         ('Gedebage',-6.94083,107.68979),('Cimekar',-6.94896,107.71219)]
+         ('Gedebage',-6.94083,107.68979),('Cimekar',-6.94896,107.71219),('Rancaekek',-6.96488,107.75596),
+         ('Haurpugur',-6.98055,107.79917),('Cicalengka',-6.98143,107.83259)]
 
 
 def walk(ways, stations):
@@ -72,6 +76,23 @@ def trips():
     return rows
 
 
+def local(path):
+    at = [c[1] for c in path['calls']]
+    index = {name:i for i,(name,_,_) in enumerate(LOCAL)}
+    clock = lambda t: int(t[:2])*3600+int(t[3:])*60 if t else None
+    rows = []
+    for number,stops in json.loads(Path('tools/bandung_local.json').read_text()):
+        calls = [[index[n],clock(a) or clock(d),clock(d) or clock(a)] for n,a,d in stops]
+        for i,c in enumerate(calls):
+            if c[1] is None:
+                # Half a minute at a stop without a time, placed by distance.
+                (p,_,t),(q,u,_) = calls[i-1],next(x for x in calls[i:] if x[1] is not None)
+                mid = t+(u-t)*(at[c[0]]-at[p])/(at[q]-at[p])
+                c[1:] = [round(mid-15),round(mid+15)]
+        rows.append([number,'daily',calls])
+    return rows
+
+
 def main():
     file = Path('data/transit.bin.gz')
     data = json.loads(gzip.decompress(file.read_bytes()))
@@ -100,6 +121,8 @@ def main():
     ways = [r for r in json.loads((RAW/'rel.json').read_text())['elements']
             if r['tags'].get('highspeed')!='yes' and 'Cepat' not in r['tags'].get('name','')]
     add('kai:bandung','kai','Commuter Line Bandung Raya','#ffac38','bdg:',LOCAL,walk(ways,LOCAL))
+    path = next(r for r in data['routes'] if r['id']=='kai:bandung')['paths'][0]
+    path['trips'] = local(path)
     file.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
 
 
