@@ -525,14 +525,19 @@ const labels = [];
 let updateLabels, updatePedestrians, updateSites, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain;
 
-// The first map (peta-awal.js) stays in front until everything in the first view is
-// there, so nothing pops up in sight. A slow network must not hold it for ever.
-async function complete(limit=15000){
-  const start=performance.now();
-  for(let calm=0;calm<4&&performance.now()-start<limit;){
+// The first map (peta-awal.js) stays in front until the middle of the view is there,
+// with its landmark. The rest joins in sight: its plain buildings are there already.
+// A network that stalls must not hold it for ever.
+let covered=true;
+async function complete(limit=30000){
+  const start=performance.now(),radius=Math.min(600,Math.max(150,lastView.height*.25));
+  for(let calm=0;calm<2&&performance.now()-start<limit;){
     await raf();
-    calm=viewport.waiting||districts.busy()||updateDetails.busy()?0:calm+1;
+    calm=viewport.waiting||districts.busy(controls.target,radius)||updateDetails.busy(controls.target,radius)?0:calm+1;
   }
+  // The first pictures compile and upload everything, out of sight.
+  covered=false;
+  await raf();await raf();
 }
 
 async function buildStreets() {
@@ -1546,7 +1551,8 @@ function loop(now, first=false) {
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops,lens);
   interact.update(dt,active);
   props.update(dt);
-  drawScene(now,active,height,lens);
+  // Nobody sees the scene behind the first map.
+  if (!covered) drawScene(now,active,height,lens);
   if (!clip || stepDone()) tour.capture();
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels,state.events);

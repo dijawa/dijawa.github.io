@@ -301,7 +301,7 @@ export function start({canvas,w,h,scale,hash,base,outline,calm}){
     return k.canvas;
   }
 
-  let things=[],cranes=[],busy=false,stopped=false,still=null,over=0;
+  let things=[],cranes=[],busy=false,stopped=false,over=0;
   const floors=[],dark=[];
   // Each layer of the ground spreads from the middle like the works do.
   function spreadOut(image,born,now,alpha=1,time=spread){
@@ -325,16 +325,11 @@ export function start({canvas,w,h,scale,hash,base,outline,calm}){
     busy=false;
     if(stopped)return;
     const now=performance.now();
-    if(still)g.drawImage(still,0,0);else scene(now);
-    if(!still&&now>over){
-      // All built: from here on only the cranes move.
-      still=layer().canvas;
-      still.getContext('2d').setTransform(1,0,0,1,0,0);
-      still.getContext('2d').drawImage(canvas,0,0);
-    }
+    scene(now);
     g.save();g.scale(scale,scale);for(const c of cranes)hoist(g,c,now);g.restore();
-    // Leave at least half of the time to the scripts of the page.
-    if(!calm&&(!still||cranes.length))next(Math.max(still?45:16,performance.now()-now));
+    // Two thirds of the time is for the scripts of the page, and all of it once
+    // everything is built: the cranes stop then.
+    if(!calm&&now<=over)next(Math.max(33,2*(performance.now()-now)));
   }
   function next(wait=0){if(!busy){busy=true;setTimeout(()=>frame(paint),wait);}}
   outline={land:outline.land.map(p=>unfold(p,outline.unit)),water:outline.water.map(p=>unfold(p,outline.unit)),green:outline.green.map(p=>unfold(p,outline.unit)),
@@ -352,7 +347,7 @@ export function start({canvas,w,h,scale,hash,base,outline,calm}){
     things=[...things,...solids(fresh,born)].sort((a,b)=>b.depth-a.depth);
     cranes=site(things);
     over=things.reduce((t,o)=>Math.max(t,o.born+o.time),born+spread+900);
-    still=null;next();
+    next();
   });
   return ()=>{stopped=true;};
 }
