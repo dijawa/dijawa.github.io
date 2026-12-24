@@ -69,6 +69,10 @@ def region(entry, before):
            for f in rows if f['properties']['shapeName'] in entry['districts']}
     if missing := entry['districts'].keys()-adm.keys():
         sys.exit('Tidak ada di raw/adm2.json: '+', '.join(sorted(missing)))
+    # A route can end just beyond a district line (Gempol and Bangil).
+    # The next region still fills the remainder of the same district.
+    for district, ring in entry.get('districtClips',{}).items():
+        adm[district] = adm[district].intersection(meters(sh.Polygon(ring)))
     own = sh.union_all([*adm.values()])
     # Close the slivers between simplified borders, also those towards older regions.
     old = sh.union_all([outline(name) for name in before]) if before else sh.Polygon()

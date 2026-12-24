@@ -4,6 +4,8 @@ Zopfli searches longer for the same content, so a browser reads the result like
 any other gzip. pip install zopfli
 """
 import gzip
+import json
+import struct
 from pathlib import Path
 
 import zopfli.gzip
@@ -20,6 +22,15 @@ if __name__=='__main__':
     # Building a later region does not change this file.
     path = Path('data/metro.bin.gz')
     previous = path.read_bytes()
-    compressed = pack(gzip.decompress(previous))
+    raw = gzip.decompress(previous)
+    end = 4+int.from_bytes(raw[:4],'little')
+    meta = json.loads(raw[4:end])
+    if not meta.get('planes'):
+        # Keep the two byte channels together by type as in the Java preview.
+        # A flag lets older interleaved maps still load during development.
+        meta['planes'] = True
+        head = json.dumps(meta,separators=(',',':')).encode()
+        raw = struct.pack('<I',len(head))+head+raw[end::2]+raw[end+1::2]
+    compressed = pack(raw)
     if len(compressed)<len(previous):
         path.write_bytes(compressed)
