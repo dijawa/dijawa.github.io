@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { roundTrack } from '../src/lanes.js';
 import { createTransit, prepareNetwork, samplePath, elevation } from '../src/transit.js';
 import { busLaneIndex, createTraffic, laneSpeed, trafficLevel } from '../src/traffic.js';
+import { restoreOutlines } from '../src/metro.js';
 import { Viewport } from '../src/viewport.js';
 import { calendarDays, clockText, jakartaDate, serviceName, timetable, todayMode, tripPosition } from '../src/timetable.js';
 
@@ -211,21 +212,46 @@ test('Argo Wilis runs continuously from Bandung over Cirahong to Banjar',()=>{
   }
 });
 
-test('through trains enter and leave at the correct border without a fictitious stop',()=>{
-  for(const route of routes)for(const run of route.runs)if(run.edge){
-    const time=run.dir>0?run.end:run.start;
-    const p=tripPosition(run,time),point=samplePath(run.path,p.distance,{});
-    assert.ok(['kai:jember','kai:pandalungan'].includes(route.id));
-    assert.equal(run.dir>0?run.to:run.from,'Ketapang');
-    const [x,n]=[785745,-230931];
-    assert.ok(Math.hypot(point.x-x,point.n-n)<3,run.id);
-    assert.ok(p.speed>0&&!p.stopped);
-    assert.ok(!run.calls.includes(run.edge));
-    const station=run.dir>0?run.calls.at(-1):run.calls[0];
-    const t=run.dir>0?station.depart:station.arrive;
-    assert.ok(tripPosition(run,t).stopped);
-    assert.ok(Math.abs(tripPosition(run,t+run.dir*.1).distance-station.at)<.1);
+test('trains through Surabaya carry on under their next number',()=>{
+  const runs=routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs),linked=runs.filter(r=>r.next);
+  assert.deepEqual(linked.map(r=>r.id+'-'+r.next.id).sort(),['146-147','148-145','168-169','170-167','172-173','174-171',
+    '292-293','294-291','312-313','314-311','42-43','44-41','46-47','48-45','82-83','84-81'].sort());
+  for(const {end,to,next} of linked){
+    const wait=((next.start-end)%86400+86400)%86400;
+    assert.equal(wait,0);
+    assert.equal(next.from,to);
+    // The departure of the timetable stays, the train only stands longer.
+    const {depart}=next.calls[0];
+    assert.ok(depart+next.shift-next.start<3600);
+    assert.ok(tripPosition(next,depart+next.shift).stopped);
+    assert.equal(tripPosition(next,next.start).distance,tripPosition(next,depart+next.shift).distance);
   }
+});
+
+test('one train goes from Jakarta to Ketapang and stays in view through Surabaya',()=>{
+  const transit=createTransit(new THREE.Group(),{scale:1,batch(){}},network);
+  const runs=routes.flatMap(r=>r.runs),first=runs.find(r=>r.id==='146'),last=runs.find(r=>r.id==='147');
+  assert.deepEqual([first.from,first.to,last.to],['Pasar Senen','Surabaya Pasarturi','Ketapang']);
+  assert.deepEqual([clockText(first.start),clockText(first.end),clockText(last.end)],['12:10','22:23','04:44']);
+  const at=t=>transit.setClock(t/60%1440,'work',false);
+  at(first.start+60);
+  transit.track(first);
+  let before=transit.locate(first),far=0;
+  const from=before,end=first.end+(last.end-last.start);
+  for(let t=first.start+70;t<end;t+=10){
+    at(t);
+    const run=transit.state.tracked;
+    assert.ok(run===first||run===last,clockText(t));
+    const p=transit.locate(run),step=Math.hypot(p.x-before.x,p.n-before.n);
+    // 140 km/h at most, and no jump where the number changes.
+    assert.ok(step<420,`${clockText(t)} ${step}`);
+    far+=step;
+    before=p;
+  }
+  assert.equal(transit.state.tracked,last);
+  assert.ok(from.x<4000&&before.x>836000);
+  assert.ok(Math.hypot(before.x-836906,before.n+216657)<200);
+  assert.ok(far>990000&&far<1080000,String(far));
 });
 
 test('all timetabled services stop precisely, with speed matching along-track motion in both directions',()=>{
@@ -364,4 +390,37 @@ test('rounded tracks stay on the map and keep the order of distances',()=>{
   for(let at=0;at<=900;at+=5){const now=move(at);assert(now>last);last=now;}
   assert.deepEqual(smooth.slice(0,2),[0,0]);
   assert.deepEqual(smooth.slice(-2),[900,63.4]);
+});
+
+test('the land is unbroken along the railway from Merak to Ketapang',()=>{
+  const read=path=>{
+    const raw=gunzipSync(readFileSync(new URL('../data/'+path+'.bin.gz',import.meta.url)));
+    return JSON.parse(raw.toString('utf8',4,4+raw.readUInt32LE()));
+  };
+  const java=read('java');
+  restoreOutlines(java);
+  const rings=[...read('metro').land,...java.regions.flatMap(r=>r.land)].map(r=>{
+    let x0=Infinity,x1=-Infinity;
+    for(let i=0;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);}
+    return {r,x0,x1};
+  });
+  const ashore=(x,n)=>rings.some(({r,x0,x1})=>{
+    if(x<x0||x>x1)return false;
+    let odd=false;
+    for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)
+      if((r[i+1]>n)!==(r[j+1]>n)&&x<r[i]+(n-r[i+1])*(r[j]-r[i])/(r[j+1]-r[i+1]))odd=!odd;
+    return odd;
+  });
+  const runs=routes.flatMap(r=>r.runs);
+  let west=Infinity,east=-Infinity;
+  for(const id of ['358','146','147']){
+    const {path}=runs.find(r=>r.id===id);
+    for(let at=0;at<=path.length;at+=250){
+      const {x,n}=samplePath(path,at,{});
+      // The outline is drawn a little coarser than the track at the coast.
+      assert.ok(ashore(x,n)||[[30,0],[-30,0],[0,30],[0,-30]].some(([u,v])=>ashore(x+u,n+v)),`${id} ${x} ${n}`);
+      west=Math.min(west,x);east=Math.max(east,x);
+    }
+  }
+  assert.ok(west<-88000&&east>836800,west+' '+east);
 });

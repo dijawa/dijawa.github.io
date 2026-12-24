@@ -40,7 +40,32 @@ export function vesselPose(progress){
   return {p,yaw:Math.atan2(dir.x,dir.z)};
 }
 
-function jokotole(){
+// Ketapang–Gilimanuk runs day and night without a published timetable. Four
+// ships sail 45 minutes, load for 15 and leave Ketapang every half hour.
+// The berth is the movable bridge of dock 2, the course the OSM ferry line.
+const strait=new THREE.CatmullRomCurve3([[837399,216894],[837441,216953],[837580,217062],
+  [838022,217288],[839350,217967],[840675,218646],[841233,218923]].map(([x,z])=>new THREE.Vector3(x,-5,z)));
+strait.arcLengthDivisions=1200;
+const ships=['PRATHITA IV','NUSA DUA','GILIMANUK I','TRISAKTI ADINDA'];
+export const crossing=45,interval=30;
+export function baliAt(minutes,ship=0){
+  const day=((minutes-interval*ship)%120+120)%120,back=day>=60,t=Math.min(1,day%60/crossing);
+  const f=(t<.1 ? 5*t*t : t>.9 ? .9-5*(1-t)**2 : t-.05)/.9;
+  return {from:back?'Gilimanuk':'Ketapang',to:back?'Ketapang':'Gilimanuk',moving:t<1,
+    depart:minutes-day%60,arrive:minutes-day%60+crossing,progress:back?1-f:f};
+}
+// Out and back keep to their own side, so that ships pass each other.
+export function baliPose({progress,from}){
+  const p=strait.getPointAt(progress),dir=strait.getTangentAt(progress);
+  const side=(from==='Ketapang'?-55:55)*THREE.MathUtils.smoothstep(progress*(1-progress),.04,.1);
+  p.x-=dir.z*side;
+  p.z+=dir.x*side;
+  return {p,yaw:Math.atan2(dir.x,dir.z)};
+}
+// The ship to follow: the one that last left Ketapang.
+export const latest=minutes=>Math.floor(minutes/interval)%ships.length;
+
+function vessel(name){
   const m=builder(0,0),k=kit(m,true),{box,beam}=k;
   const white=0xf4f6ed,blue=0x1c4569,teal=0x208886,glass=0x233c4c,orange=0xf37021;
   box(blue,0,.1,0,11.8,2.8,37.8);
@@ -65,7 +90,7 @@ function jokotole(){
     box(blue,0,2.5,s*19.8,8.2,.48,1.65);
     for(let i=-5;i<=5;i++)box(white,s*5.9,7.4,i*1.7,.1,1.8,.08);
     box(white,s*5.9,8.2,0,.1,.1,19);
-    k.text('JOKOTOLE',s*6.04,2.25,0,12,s*Math.PI/2);
+    k.text(name,s*6.04,2.25,0,12,s*Math.PI/2);
     box(white,0,12.6,s*13,.24,3.6,.24);
     box(white,0,13.4,s*13,3.8,.16,.18);
   }
@@ -79,7 +104,7 @@ function jokotole(){
   box(0xd03328,1.15,14,0,2.2,.67,.1);
   box(white,1.15,13.33,0,2.2,.67,.1);
   const ship=m.finish();
-  ship.name='KMP Jokotole';
+  ship.name='KMP '+name[0]+name.slice(1).toLowerCase();
   const foam=builder(0,0),wake=kit(foam,false);
   for(const s of [-1,1])for(let i=0;i<13;i++){
     const x=5.9+i*.55,z=9-i*3.4;
@@ -112,18 +137,72 @@ function harbourMouth(material){
   return mesh;
 }
 
+// A panel with the departures, a button to play one and a button to follow.
+function board(id,trips,selected,watch){
+  const panel=document.getElementById(id),list=panel.querySelector('select');
+  for(const r of trips)list.add(new Option(time(r.depart)+'  '+r.from+' → '+r.to+'  ·  '+time(r.arrive),r.depart));
+  panel.ontoggle=()=>{if(panel.open)list.value=selected();};
+  const [play,follow]=panel.querySelectorAll('button');
+  play.onclick=()=>watch(+list.value);
+  follow.onclick=()=>watch();
+  return panel.querySelector('output');
+}
+
+function setupStrait(viewport,world,watch){
+  const bounds=new THREE.Box3().setFromPoints(strait.points).expandByScalar(130),level=view=>view.height<6000?1:0;
+  const build=name=>()=>{
+    const ship=vessel(name);
+    ship.scale.set(1.2,1.12,1.4);
+    return ship;
+  };
+  const fleet=ships.map(name=>viewport.add(world,bounds,build(name),{level}));
+  // Two more at docks 1 and 3, waiting for their turn.
+  for(const [name,x,z,yaw] of [['DHARMA RUCITRA',837412,217016,.61],['JAMBO X',837500,216729,.5]]){
+    const at=new THREE.Vector3(x,-5,z);
+    viewport.add(world,new THREE.Box3(at,at.clone()).expandByScalar(40),()=>{
+      const ship=build(name)();
+      ship.position.copy(at);
+      ship.rotation.y=yaw;
+      ship.userData.wake.visible=false;
+      return ship;
+    },{level});
+  }
+  const trips=Array.from({length:1440/interval},(_,i)=>({from:'Ketapang',to:'Gilimanuk',depart:i*interval,arrive:i*interval+crossing}));
+  let now=0,minute;
+  const status=board('ferryBali',trips,()=>Math.floor(now/interval)*interval,departure=>{
+    const ship=latest(departure??now);
+    watch(departure,minutes=>baliPose(baliAt(minutes,ship)).p);
+  });
+  return minutes=>{
+    now=minutes;
+    fleet.forEach(({object},i)=>{
+      if(!object)return;
+      const run=baliAt(minutes,i),{p,yaw}=baliPose(run),{wake}=object.userData;
+      object.position.copy(p);
+      object.rotation.y=yaw;
+      wake.visible=run.moving&&minutes>run.depart+1&&minutes<run.arrive-1;
+      if(wake.visible){
+        wake.rotation.y=run.from==='Ketapang'?0:Math.PI;
+        wake.position.z=Math.sin(minutes*90+i)*.75;
+      }
+    });
+    if(minute===Math.floor(minutes))return;
+    minute=Math.floor(minutes);
+    const i=latest(minutes),run=baliAt(minutes,i);
+    status.textContent='Kapal terakhir dari Ketapang pukul '+time(run.depart)+' · Tiba sekitar '+time(run.arrive);
+  };
+}
+
 export function setupFerry(viewport,world,water,watch){
   const bounds=new THREE.Box3().setFromPoints(line.points).expandByScalar(56);
   viewport.add(world,bounds,()=>harbourMouth(water),{level:view=>view.height<6000?1:0});
-  const layer=viewport.add(world,bounds,jokotole,{level:view=>view.height<6000?1:0});
-  const panel=document.getElementById('ferry'),status=document.getElementById('ferryStatus');
-  const list=document.getElementById('ferryTrip');
-  for(const r of sailings)list.add(new Option(time(r.depart)+'  '+r.from+' → '+r.to+'  ·  '+time(r.arrive),r.depart));
+  const layer=viewport.add(world,bounds,()=>vessel('JOKOTOLE'),{level:view=>view.height<6000?1:0});
   let current,minute;
-  panel.ontoggle=()=>{if(panel.open)list.value=current.next.depart;};
-  document.getElementById('playFerry').onclick=()=>watch(+list.value);
-  document.getElementById('followFerry').onclick=()=>watch();
+  const status=board('ferry',sailings,()=>current.next.depart,departure=>
+    watch(departure,minutes=>vesselPose(ferryAt(minutes).progress).p));
+  const updateStrait=setupStrait(viewport,world,watch);
   return minutes=>{
+    updateStrait(minutes);
     if(!layer.object&&minute===Math.floor(minutes))return;
     current=ferryAt(minutes);
     if(layer.object){

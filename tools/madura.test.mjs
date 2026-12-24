@@ -8,7 +8,7 @@ import { crossing,rows } from '../src/models/wilayah/madura.js';
 import { roadCells } from '../src/traffic.js';
 import { connect,junctionCurve,sampleLane } from '../src/traffic-routes.js';
 import { arrive,position } from '../src/driving.js';
-import { ferryAt, sailings, vesselPose } from '../src/feri.js';
+import { baliAt, baliPose, crossing as strait, ferryAt, interval, latest, sailings, vesselPose } from '../src/feri.js';
 
 function read(path){
   const raw=gunzipSync(readFileSync(new URL('../'+path+'.bin.gz',import.meta.url)));
@@ -131,5 +131,32 @@ test('cars and motorcycles cross Suramadu in both directions without a step at e
       position(car,q,car.s,b);
       assert.ok(Math.hypot(a.x-b.x,a.n-b.n)<.001);
     }
+  }
+});
+
+test('four ships cross the Bali Strait day and night without meeting on one course',()=>{
+  const coast=read('data/metro-ujungtimur').land;
+  const ashore=(x,n)=>coast.some(r=>{
+    let odd=false;
+    for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)
+      if((r[i+1]>n)!==(r[j+1]>n)&&x<r[i]+(n-r[i+1])*(r[j]-r[i])/(r[j+1]-r[i+1]))odd=!odd;
+    return odd;
+  });
+  for(let t=0;t<1440;t+=interval){
+    const run=baliAt(t+.01,latest(t));
+    assert.ok(run.moving&&run.from==='Ketapang'&&Math.abs(run.depart-t)<1e-9&&Math.abs(run.arrive-t-strait)<1e-9);
+  }
+  let before;
+  // The pattern repeats after two hours, also across midnight.
+  for(let t=1380;t<=1500;t+=.25){
+    const fleet=[0,1,2,3].map(i=>baliAt(t%1440,i)),at=fleet.map(run=>baliPose(run).p);
+    assert.ok(fleet.filter(r=>!r.moving&&r.to==='Ketapang').length<=1);
+    at.forEach((p,i)=>{
+      assert.equal(p.y,-5);
+      assert.ok(!ashore(p.x,-p.z));
+      for(let j=0;j<i;j++)assert.ok(p.distanceTo(at[j])>60,`${t} ${i} ${j}`);
+      if(before)assert.ok(p.distanceTo(before[i])<40);
+    });
+    before=at;
   }
 });

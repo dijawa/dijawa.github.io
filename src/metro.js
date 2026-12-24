@@ -123,8 +123,10 @@ export async function loadTile(entry,signal) {
   return meta;
 }
 
+// Views of more metres than this show the overview without tiles.
+export const TILES=15000;
 export function selectTiles(entries,target,view) {
-  if(view.height>15000)return [];
+  if(view.height>TILES)return [];
   const candidates=[];
   // The phone's default power profile still needs the local streetscape.
   // Keep full footprints only near the focus, with the same 20-tile cap.

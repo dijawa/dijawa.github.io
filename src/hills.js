@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mapBounds } from './viewport.js';
 import { mountains } from './regions.js';
 import { dataUrl } from './data-base.js';
+import { TILES } from './metro.js';
+import { home, place } from './origin.js';
 
 // Tunnel hills and Tangkuban Parahu are procedural. The other peaks use
 // surveyed upper contours. Metres, x east and n north.
@@ -40,14 +42,60 @@ export function volcanoHeight(x,n) {
 }
 
 const greens=[0x374f24,0x425a2b,0x2f4520,0x4d6432].map(c=>new THREE.Color(c));
-const rock=new THREE.Color(0x7d7666),ash=new THREE.Color(0xa7a493),tint=new THREE.Color();
+const rock=new THREE.Color(0x7d7666),ash=new THREE.Color(0xa7a493),sulfur=new THREE.Color(0xd9c65a),tint=new THREE.Color();
+// The slopes carry the picture of the ground around them. A vertex colour lies
+// over it as far as its fourth value says: nothing at the foot, all on bare rock.
+let cover;
+// Detailed tiles bring lawns and forests around the camera. Their green also
+// belongs on the slopes.
+const woods={value:0};
+const forest=h=>.36*smooth(h,140,760);
+export function slopeOf(material) {
+  const usual=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.onBeforeCompile=s=>{
+    usual(s);
+    s.uniforms.uWoods=woods;
+    s.fragmentShader='uniform float uWoods;\n'+s.fragmentShader;
+    // Grass or map, as on level ground at this distance, however steep it is.
+    s.fragmentShader=s.fragmentShader.replace('float fwP = max(fwidth(P.x), fwidth(P.y));',
+      `vec3 ray=eye()-vWPos; float away=length(ray); ray/=away;
+    float fwP=away*length(dFdx(ray))/max(ray.y,.04);`)
+      .replace('mix(vec3(.081,.15,.065),','mix(mix(vec3(.081,.15,.065),sLawn*1.1,uWoods*(1.-smoothstep(40000.,60000.,away))),')
+      .replace('diffuseColor.rgb = c;','diffuseColor.rgb = mix(c,vColor.rgb,vColor.a);');
+  };
+  material.customProgramCacheKey=()=>key+'slope';
+  material.vertexColors=true;
+  material.side=THREE.DoubleSide;
+  // Only the far side casts, or lit slopes show the grid of the shadow map.
+  material.shadowSide=THREE.BackSide;
+  return material;
+}
+// Light the foot like the level ground it meets, and keep the numbers of the
+// shader small far from Monas.
+function finish(g,x,z) {
+  g.computeVertexNormals();
+  const {position:p,normal:n}=g.attributes,v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++) {
+    const t=smooth(p.getY(i),0,300);
+    if(t<1)n.setXYZ(i,...v.fromBufferAttribute(n,i).multiplyScalar(t).setY(v.y+1-t).normalize().toArray());
+  }
+  g.translate(-x,0,-z);
+  g.userData.home={x,z};
+  return g;
+}
+function slope(g,material) {
+  const mesh=place(new THREE.Mesh(g,material),g.userData.home);
+  mesh.castShadow=mesh.receiveShadow=true;
+  return mesh;
+}
 function surface(cols,rows,sample,colour) {
   const position=[],color=[],index=[];
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++) {
     const [x,n,h]=sample(i/cols,j/rows);
     position.push(x,h>0?h:-.6,-n);
+    cover=forest(h);
     colour(x,n,h);
-    color.push(tint.r,tint.g,tint.b);
+    color.push(tint.r,tint.g,tint.b,cover);
     if(i&&j) {
       const a=(j-1)*(cols+1)+i-1,b=a+1,c=a+cols+1,d=c+1;
       index.push(a,b,d,a,d,c);
@@ -55,10 +103,11 @@ function surface(cols,rows,sample,colour) {
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(color,4));
   g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
+  g.computeBoundingBox();
+  const {min,max}=g.boundingBox;
+  return finish(g,home((min.x+max.x)/2),home((min.z+max.z)/2));
 }
 const meadow=(x,n)=>{
   const w=Math.min(2.99,Math.max(0,(wave(x,n)+1)*1.5)),i=Math.floor(w);
@@ -79,32 +128,42 @@ function along(line) {
   }};
 }
 
-// Copernicus GLO-30 sampled every 90 m (45 m at Tengger). A zero border ends just below the
+// Copernicus GLO-30 sampled every 90 m (45 m at Tengger and Ijen). A zero border ends just below the
 // existing ground. Omit empty cells, especially between separate ridges.
 export function mountainGeometry(m,bytes){
   const {width:w,height:h,west,south,offset,step=90}=m;
-  const tengger=m.id==='bromo';
+  const tengger=m.id==='bromo',ijen=m.id==='ijenMerapi';
   const read=(i,j)=>{
     const value=bytes[offset+i+j*w];
-    return tengger&&value===1 ? .24 : 8*value;
+    return tengger&&value===1 ? .8 : 8*value;
   };
   const pos=[],colors=[],indices=[];
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const a=j*w+i,y=read(i,j),x=west+i*step,n=south+j*step;
     pos.push(x,y||-.6,-n);
     meadow(x,n);
+    cover=0;
     if(y){
       const slope=Math.hypot(read(i+1,j)-read(i-1,j),read(i,j+1)-read(i,j-1))/(2*step);
       const bare=Math.max(smooth(slope,.54,1.05),smooth(y+m.base,2510,2990));
       tint.lerp(rock,bare).lerp(ash,bare*smooth(slope,.6,1.5)*.55);
+      cover=Math.max(forest(y),bare);
       if(tengger){
         const crater=Math.hypot(x-677110,n+194820);
         const batok=Math.hypot(x-676448,n+193841);
-        if(y<1)tint.setHex(0xac987c).lerp(ash,.35+.35*wave(x,n));
-        else if(crater<1050&&batok>520)tint.lerpColors(rock,ash,.36+.34*wave(x,n));
+        if(y<1){tint.setHex(0xac987c).lerp(ash,.35+.35*wave(x,n));cover=1;}
+        else if(crater<1050&&batok>520){tint.lerpColors(rock,ash,.36+.34*wave(x,n));cover=1;}
+      }
+      // The acid lake of Kawah Ijen between pale, bare walls.
+      const lake=ijen?Math.hypot((x-819737)/500,(n+207463)/420):9;
+      if(lake<1.75) {
+        const water=lake<1.15&&y===544;
+        tint.setHex(water?0x2fb9ae:0xc9c2a4);
+        if(!water&&x>819950)tint.lerp(sulfur,.3+.3*wave(x,n));
+        cover=water?1:1-smooth(lake,1.05,1.75);
       }
     }
-    colors.push(tint.r,tint.g,tint.b);
+    colors.push(tint.r,tint.g,tint.b,cover);
     if(i&&j&&(y||read(i-1,j)||read(i,j-1)||read(i-1,j-1))){
       const b=a-w-1;
       if(Math.abs(read(i-1,j-1)-y)<Math.abs(read(i-1,j)-read(i,j-1)))
@@ -114,10 +173,9 @@ export function mountainGeometry(m,bytes){
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
   g.setIndex(indices);
-  g.computeVertexNormals();
-  return g;
+  return finish(g,home(m.x),home(-m.n));
 }
 
 async function elevations(){
@@ -129,16 +187,14 @@ async function elevations(){
   return new Uint8Array(bytes);
 }
 
+// `material` gives the ground of the region a mountain lies in.
 export function createMountains(world,viewport,material,load=elevations){
   let bytes,pending,retry=0;
   for(const m of mountains){
     const step=m.step??90;
     const bounds=mapBounds([m.west,m.south,m.west+step*(m.width-1),m.south+step*(m.height-1)],m.rise,1);
-    viewport.add(world,bounds,()=>{
-      const mesh=new THREE.Mesh(mountainGeometry(m,bytes),material);
-      mesh.castShadow=mesh.receiveShadow=true;
-      return mesh;
-    },{level:v=>{
+    viewport.add(world,bounds,()=>slope(mountainGeometry(m,bytes),material(m)),{level:v=>{
+      woods.value=v.height>TILES?0:1;
       if(v.height>150000)return 0;
       if(bytes)return 1;
       if(!pending&&performance.now()>=retry){
@@ -151,8 +207,7 @@ export function createMountains(world,viewport,material,load=elevations){
   }
 }
 
-export function createHills(world,viewport,hills) {
-  const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+export function createHills(world,viewport,hills,material) {
   const stone=new THREE.MeshLambertMaterial({color:0xb9bfbf}),dark=new THREE.MeshBasicMaterial({color:0x14181a});
   const crown=new THREE.IcosahedronGeometry(1,1).scale(1,.92,1),leaf=new THREE.MeshLambertMaterial();
   const box=new THREE.BoxGeometry(),trees=[],portals=[];
@@ -160,7 +215,6 @@ export function createHills(world,viewport,hills) {
     const r=3.4+2.4*Math.abs(Math.sin(i*12.9898));
     trees.push({x,n,h,r,shade:i%4});
   };
-  createMountains(world,viewport,material);
   const items=hills.map(([half,height,line])=>{
     const path=along(line),reach=half+5;
     let count=0;
@@ -194,7 +248,11 @@ export function createHills(world,viewport,hills) {
   },(px,pn)=>{
     meadow(px,pn);
     const q=Math.min(Math.hypot((px-x-260)/520,(pn-n-60)/430),Math.hypot((px-x+520)/330,(pn-n-120)/270));
-    if(q<1.05)tint.lerp(q<.4?ash:rock,1-smooth(q,.78,1.05));
+    if(q<1.05) {
+      const bare=1-smooth(q,.78,1.05);
+      tint.lerp(q<.4?ash:rock,bare);
+      cover=Math.max(cover,bare);
+    }
   })});
   for(let i=1;i<9000;i++) {
     const r=Math.sqrt(i/9000),t=i*2.39996+Math.sin(i*7.7)*.6,px=x+Math.cos(t)*r*a*.96,pn=n+Math.sin(t)*r*b*.96;
@@ -203,11 +261,7 @@ export function createHills(world,viewport,hills) {
   }
   viewport.batch(world,items,o=>o.bounds,rows=>{
     const group=new THREE.Group();
-    for(const o of rows) {
-      const mesh=new THREE.Mesh(o.build(viewport.height<9000?1:2),material);
-      mesh.castShadow=mesh.receiveShadow=true;
-      group.add(mesh);
-    }
+    for(const o of rows)group.add(slope(o.build(viewport.height<9000?1:2),material));
     return group;
   },{level:v=>v.height<9000?1:v.height<90000?2:0},100);
   const matrix=new THREE.Matrix4(),spin=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),scale=new THREE.Vector3(),pos=new THREE.Vector3();

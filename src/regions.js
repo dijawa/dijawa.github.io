@@ -25,6 +25,8 @@ export function mountainView(id){
   // Look back from above the city of Cirebon towards the crater.
   if(id==='ciremai')return [m.x,-m.n,4360,141,12,720,false];
   if(id==='bromo')return [677040,194850,8800,171,11.2,920,false];
+  // High enough to look over the rim onto the lake of Kawah Ijen.
+  if(id==='ijenMerapi')return [819737,207463,4300,150,38,520,false];
   return [m.x,-m.n,Math.max(2100,m.rise*3.4),id==='gedePangrango'?30:52,28,m.rise*.46];
 }
 
@@ -43,7 +45,8 @@ export function mapOf(x,z,height) {
   if(!local&&z < -12000 && x<10000 && height<120000)return 'all';
   if(height>400000)return 'jawa';
   if(height>135000)return x>reach ? 'jawa' : 'java';
-  return local?.id ?? (x>reach ? 'jawa' :
+  // Open sea belongs to no region: show the island as a whole.
+  return local?.id ?? (x>reach ? 'jawa' : x>120000 ? 'java' :
     height>40000||Math.hypot(x+640,z-4900)>20000 ? 'metro' : 'city');
 }
 

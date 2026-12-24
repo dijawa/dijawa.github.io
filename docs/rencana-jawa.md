@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-Fase 0–12 sudah masuk ke `main`, terakhir lewat [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58). Fase 13 selesai diuji di [PR #59](https://github.com/dijawa/dijawa.github.io/pull/59). Setelah PR digabung, buat branch dari `main` terbaru untuk [Fase 14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang).
+Fase 0–13 sudah masuk ke `main`, terakhir lewat [PR #59](https://github.com/dijawa/dijawa.github.io/pull/59). Fase 14, fase terakhir rencana ini, selesai diuji di branch `feat/ujung-timur`. Daratan Jawa kini terisi dari Merak sampai Ketapang. Pulau Sapudi, Raas, Kangean, Masalembu, Bawean dan Karimunjawa belum ada dan bisa menjadi Fase 15.
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -20,7 +20,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu) — [PR #57](https://github.com/dijawa/dijawa.github.io/pull/57)
 - [x] [12. Malang dan Kediri](#fase-12-malang-dan-kediri) — [PR #58](https://github.com/dijawa/dijawa.github.io/pull/58)
 - [x] [13. Bromo dan Jember](#fase-13-bromo-dan-jember) — [PR #59](https://github.com/dijawa/dijawa.github.io/pull/59)
-- [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
+- [x] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
 
 ## Cara mengerjakan satu fase
 
@@ -505,11 +505,45 @@ npm run build
 
 ## Fase 14. Ujung timur sampai Ketapang
 
-- [ ] Isi wilayah Bondowoso, Situbondo, Banyuwangi sampai Alas Purwo.
-- [ ] Buat model Pelabuhan Ketapang, Patung Gandrung, Bandara Banyuwangi, Pantai Boom, Alun-Alun Situbondo.
-- [ ] Bentuk relief Raung, Ijen–Merapi dengan danau kawahnya, Argopuro, Baluran.
-- [ ] Sambungkan kereta Kalisat–Ketapang dan feri di Ketapang.
-- [ ] **Uji akhir** · Pastikan peta bisa digeser dari Merak ke Ketapang tanpa celah, dan kereta Jakarta–Ketapang berjalan utuh.
+- [x] Isi wilayah Bondowoso, Situbondo, Banyuwangi sampai Alas Purwo.
+- [x] Buat model Pelabuhan Ketapang, Patung Gandrung, Bandara Banyuwangi, Pantai Boom, Alun-Alun Situbondo.
+- [x] Bentuk relief Raung, Ijen–Merapi dengan danau kawahnya, Argopuro, Baluran.
+- [x] Sambungkan kereta Kalisat–Ketapang dan feri di Ketapang.
+- [x] **Uji akhir** · Pastikan peta bisa digeser dari Merak ke Ketapang tanpa celah, dan kereta Jakarta–Ketapang berjalan utuh.
+
+### Wilayah dan model
+
+- Wilayah `ujungtimur` berisi Bondowoso, Situbondo dan Banyuwangi: 6.845 km², 1.317 petak dan 792.885 bangunan. Perkiraan awal 1,6 juta bangunan tidak tercapai karena denah desa di bawah 80 m² tetap dilewati, seperti di wilayah lain.
+- Batas dengan Jember memiliki 575 ruas tepi yang sama tanpa lubang. Garis pantai umum memotong sudut Ketapang dan Boom, jadi pantai di sana diambil dari lapisan laut z14 dan disimpan di [banyuwangi.json](../tools/banyuwangi.json).
+- Denah dan letak lima landmark memakai OpenStreetMap, foto udara dan foto umum. Tinggi semua model merupakan perkiraan. Tinggi Patung Gandrung berbeda antarsumber, sekitar [5 m](https://www.detik.com/jatim/budaya/d-6100580/banyuwangi-punya-tiga-ikon-patung-penari-gandrung-di-mana-saja) atau [10 m](https://beritajatim.com/?p=680455). Model memakai sekitar 8 m, dan arah hadapnya ke jalan juga perkiraan.
+- Stasiun Ketapang memakai bangunan peta biasa karena foto acuannya belum ditemukan. Menara bandara, plaza bundar dan dua dermaga batu di Pantai Boom belum dibuat khusus.
+- Raung, Ijen–Merapi, Argopuro dan Baluran menambah relief menjadi 38 gunung. Ijen–Merapi memakai kisi 45 m supaya danau kawahnya terlihat.
+- Lereng semua gunung kini memakai gambar tanah yang sama dengan kaki gunungnya. Sebelumnya lereng berwarna hijau tua dan tampak terpisah dari peta.
+
+### Kereta, feri dan jalan tol
+
+- Dua puluh perjalanan lintas Ketapang kini berjalan sampai Stasiun Ketapang. Tidak ada lagi kereta yang berhenti di batas peta. Jumlah KA pilihan tetap 489.
+- KA yang berganti nomor di Surabaya ditautkan, 16 pasang. Kamera yang mengikuti Blambangan 146 dari Pasar Senen pukul 12.10 meneruskan ke KA 147 sampai Ketapang pukul 04.44. Jadwal berasal dari [168Railway](https://www.168railway.com/gapeka-2026/ka).
+- Empat kapal melayani Ketapang–Gilimanuk 24 jam. Waktu lintas 45 menit berasal dari OpenStreetMap. Jadwal resmi per kapal tidak ditemukan, jadi jarak 30 menit, jumlah kapal di lintasan dan namanya merupakan perkiraan. [Detik](https://www.detik.com/jatim/berita/d-7983531/28-kapal-beroperasi-layani-penyeberangan-ketapang-gilimanuk) mencatat 28 kapal beroperasi. Bali berada di luar peta.
+- Tol Paiton–Besuki ditambahkan karena [dibuka fungsional](https://bpjt.pu.go.id/kementerian-pu-optimalkan-layanan-jalan-tol-jawa-timur-paiton-besuki-difungsionalkan-saat-nataru-2026-2027/) mulai 18 Desember 2026 sampai awal Januari 2027, dua arah. Periksa lagi statusnya sesudah itu.
+
+### Ukuran dan verifikasi
+
+Build, pemeriksaan model, 473 uji Node dan `git diff --check` lolos. Uji baru memeriksa daratan yang menyambung di sepanjang rel Merak–Ketapang dan mengikuti perjalanan Jakarta–Ketapang sampai selesai.
+
+Situs berukuran 456,2 MB, naik 11,5 MB dari Fase 13. Wilayah baru memakai 11,4 MB.
+
+`npm run ukur` pada `main` dan branch ini mencatat unduhan awal Monas yang sama, 6,7 MB pada profil HP. Pada komputer, satu pengukuran `main` mencatat 16,3 MB dan dua pengukuran branch mencatat 20,0 dan 16,3 MB. Angka komputer bergantung pada jumlah petak yang sempat dimuat. Penambahan daftar wilayah sekitar 25 KB ditutup dengan memadatkan ulang `jakpus.bin.gz` dan lima berkas petak Monas, yang menghemat 42,7 KB tanpa mengubah isinya.
+
+Pemeriksaan visual memakai WebGL perangkat lunak di Chromium otomatis dengan layar HP dan komputer. Kelancaran di HP fisik belum diukur. Pembuatan ulang memakai perintah berikut dari akar repositori:
+
+```bash
+python -u tools/build_wilayah.py jember
+python -u tools/build_wilayah.py ujungtimur
+python tools/build_mountains.py
+python tools/build_kereta.py
+npm run build
+```
 
 ## Cakupan dan perkiraan awal
 

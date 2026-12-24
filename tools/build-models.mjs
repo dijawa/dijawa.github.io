@@ -71,8 +71,8 @@ async function main() {
     const {rows,stationSites={}}=await import(pathToFileURL(file));
     table.push({id,file:`./assets/model/${id}.js?v=${createHash('sha256').update(code).digest('hex').slice(0,10)}`,stops:stationSites,
       landmarks:rows.map(row=>{
-        const {id,name,kind,x,z,angle,w,d,h}=planned(row,outline);
-        return {group:row.group,id,name,kind,x,z,angle,w,d,h,alias:row.alias,...row.view};
+        const {id,name,kind,x,z,angle,w,d,h,minY}=planned(row,outline);
+        return {group:row.group,id,name,kind,x,z,angle,w,d,h,minY,alias:row.alias,...row.view};
       })});
   }
   // In the order of the list of regions, which is also that of the menu.

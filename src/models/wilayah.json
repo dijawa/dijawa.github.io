@@ -52,7 +52,7 @@
 {"group":"Cirebon","id":"kertajati","name":"Bandara Kertajati · BIJB","kind":"transit","x":146403.9,"z":52055.1,"angle":0.68,"w":1053.1865278237688,"d":1655.5207119092993,"h":46,"zoom":520,"bearing":62,"pitch":34}
 ]},
 {"id":"banten","file":"./assets/model/banten.js?v=adacae325f","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
-{"group":"Banten","id":"pelabuhanMerak","name":"Pelabuhan Merak Â· Terminal Sosoro","kind":"transit","x":-92455.3,"z":-27144.3,"angle":1.0786,"w":588.8,"d":509.3,"h":31,"alias":["Dermaga Eksekutif Merak","Feri Merak"],"scaled":false,"minY":-9,"zoom":325,"bearing":268,"pitch":42},
+{"group":"Banten","id":"pelabuhanMerak","name":"Pelabuhan Merak Â· Terminal Sosoro","kind":"transit","x":-92455.3,"z":-27144.3,"angle":1.0786,"w":588.8,"d":509.3,"h":31,"minY":-9,"alias":["Dermaga Eksekutif Merak","Feri Merak"],"scaled":false,"zoom":325,"bearing":268,"pitch":42},
 {"group":"Banten","id":"stasiunMerak","name":"Stasiun Merak","kind":"transit","x":-92777.5,"z":-27750,"angle":-0.4032,"w":37.5,"d":21.3,"h":29,"zoom":61,"bearing":160,"pitch":24},
 {"group":"Banten","id":"masjidBanten","name":"Masjid Agung Banten","kind":"culture","x":-75373.2,"z":-16051.3,"angle":-0.1523,"w":53.12282047846324,"d":26.3,"h":33,"alias":["Menara Masjid Agung Banten"],"zoom":113,"bearing":64,"pitch":24},
 {"group":"Banten","id":"surosowan","name":"Keraton Surosowan","kind":"culture","x":-75194.9,"z":-15814.1,"angle":-0.2077,"w":163.1,"d":78,"h":19,"alias":["Benteng Diamant"],"zoom":388,"bearing":172,"pitch":52},
@@ -71,7 +71,7 @@
 {"group":"Priangan Timur","id":"cibatuKA","name":"Stasiun Cibatu","kind":"transit","x":126646.23,"z":101586.28,"angle":0.3155,"w":59.3,"d":33.7,"h":17,"zoom":64,"bearing":34,"pitch":20},
 {"group":"Priangan Timur","id":"tasikKA","name":"Stasiun Tasikmalaya","kind":"transit","x":153688.21,"z":126144.9,"angle":-0.876,"w":62,"d":33.3,"h":21,"zoom":75,"bearing":-34,"pitch":21},
 {"group":"Priangan Timur","id":"cirahong","name":"Jembatan Cirahong","kind":"transit","x":164030.84,"z":128085.49,"angle":1.4337,"w":247,"d":150.5,"h":18,"zoom":182,"bearing":115,"pitch":16,"scaled":false},
-{"group":"Priangan Timur","id":"pantaiPgd","name":"Pantai Barat Pangandaran","kind":"park","x":201427,"z":167758,"angle":-1.18,"w":222,"d":87.8,"h":21,"alias":["Pantai Pangandaran"],"scaled":false,"minY":-6,"zoom":213,"bearing":-47,"pitch":28},
+{"group":"Priangan Timur","id":"pantaiPgd","name":"Pantai Barat Pangandaran","kind":"park","x":201427,"z":167758,"angle":-1.18,"w":222,"d":87.8,"h":21,"minY":-6,"alias":["Pantai Pangandaran"],"scaled":false,"zoom":213,"bearing":-47,"pitch":28},
 {"group":"Priangan Timur","id":"nusawiru","name":"Bandara Nusawiru","kind":"transit","x":183034.35,"z":170097.83,"angle":0.3055,"w":765.5,"d":261.78332190008916,"h":28,"zoom":666,"bearing":179,"pitch":37},
 {"group":"Priangan Timur","id":"cangkuang","name":"Candi Cangkuang","kind":"culture","x":119944.5,"z":101877.2,"angle":1.57,"w":11.35,"d":12.85,"h":16,"zoom":22,"bearing":116,"pitch":19},
 {"group":"Priangan Timur","id":"naga","name":"Kampung Naga","kind":"culture","x":128051.6,"z":130375.4,"angle":0,"w":93,"d":92,"h":24,"zoom":159,"bearing":36,"pitch":34}
@@ -153,8 +153,8 @@
 ]},
 {"id":"madura","file":"./assets/model/madura.js?v=5d9ce27361","stops":{},"landmarks":[
 {"group":"Madura","id":"suramadu","name":"Jembatan Suramadu","kind":"landmark","x":657972,"z":110859.5,"angle":1.5050581598990778,"w":2739,"d":29,"h":154,"zoom":675,"bearing":48,"pitch":17,"portrait":[980,21,25],"scaled":false},
-{"group":"Madura","id":"kamal","name":"Pelabuhan Kamal","kind":"transit","x":651485,"z":109876,"angle":0,"w":163,"d":125,"h":24,"alias":["Feri Kamal","KMP Jokotole"],"zoom":184,"bearing":49,"pitch":30,"scaled":false,"minY":-7},
-{"group":"Madura","id":"ujung","name":"Pelabuhan Ujung Surabaya","kind":"transit","x":652966,"z":112466,"angle":3.141592653589793,"w":141,"d":357,"h":24,"alias":["Feri Ujung"],"zoom":188,"bearing":119,"pitch":33,"scaled":false,"minY":-7},
+{"group":"Madura","id":"kamal","name":"Pelabuhan Kamal","kind":"transit","x":651485,"z":109876,"angle":0,"w":163,"d":125,"h":24,"minY":-7,"alias":["Feri Kamal","KMP Jokotole"],"zoom":184,"bearing":49,"pitch":30,"scaled":false},
+{"group":"Madura","id":"ujung","name":"Pelabuhan Ujung Surabaya","kind":"transit","x":652966,"z":112466,"angle":3.141592653589793,"w":141,"d":357,"h":24,"minY":-7,"alias":["Feri Ujung"],"zoom":188,"bearing":119,"pitch":33,"scaled":false},
 {"group":"Madura","id":"agungBangkalan","name":"Masjid Agung Bangkalan","kind":"culture","x":654194,"z":93728,"angle":1.2105,"w":34,"d":49,"h":40,"zoom":78,"bearing":86,"pitch":25},
 {"group":"Madura","id":"trunojoyo","name":"Universitas Trunojoyo Madura","kind":"campus","x":651548.46,"z":104777.51,"angle":-0.0378,"w":42.9,"d":40.7,"h":51,"alias":["Rektorat UTM"],"zoom":92,"bearing":17,"pitch":24},
 {"group":"Madura","id":"alunSampang","name":"Alun-Alun Sampang","kind":"park","x":708939.1,"z":111336.1,"angle":1.0723,"w":101.2,"d":100.6,"h":33,"alias":["Alun-Alun Trunojoyo","Lapangan Wijaya Kusuma"],"zoom":185,"bearing":105,"pitch":24},
@@ -182,5 +182,12 @@
 {"group":"Bromo dan Jember","id":"poten","name":"Pura Luhur Poten","kind":"culture","x":677212,"z":193694,"angle":0.045,"w":61,"d":67,"h":26,"alias":["Sanggar Agung Poten"],"zoom":178,"bearing":156,"pitch":28,"scaled":false},
 {"group":"Bromo dan Jember","id":"pltuPaiton","name":"PLTU Paiton","kind":"landmark","x":745246,"z":169223.5,"angle":0.161,"w":279,"d":124,"h":221,"zoom":535,"bearing":325,"pitch":22,"scaled":false},
 {"group":"Bromo dan Jember","id":"papuma","name":"Tanjung Papuma","kind":"park","x":743492,"z":249210,"angle":0,"w":494,"d":492,"h":74,"alias":["Pantai Papuma","Siti Hinggil"],"zoom":694,"bearing":25,"pitch":32,"scaled":false}
+]},
+{"id":"ujungtimur","file":"./assets/model/ujungtimur.js?v=e821f787c1","stops":{},"landmarks":[
+{"group":"Banyuwangi dan Ijen","id":"pelabuhanKetapang","name":"Pelabuhan Ketapang","kind":"transit","x":837256.4,"z":216821,"angle":1.7558,"w":281.1,"d":269.2,"h":26,"minY":-9,"alias":["ASDP Ketapang","Pelabuhan Ferry Ketapang Gilimanuk"],"zoom":300,"bearing":140,"pitch":27,"scaled":false},
+{"group":"Banyuwangi dan Ijen","id":"gandrung","name":"Patung Gandrung","kind":"landmark","x":838949,"z":211265,"angle":-1.9208,"w":24.8,"d":24.8,"h":21,"alias":["Watu Dodol","Patung Penari Gandrung"],"zoom":24,"bearing":235,"pitch":12,"scaled":false},
+{"group":"Banyuwangi dan Ijen","id":"blimbingsari","name":"Bandara Banyuwangi","kind":"transit","x":830690.4,"z":235635.5,"angle":0.145,"w":111.9,"d":71.4,"h":26.4,"alias":["Bandara Blimbingsari","BWX"],"zoom":150,"bearing":-22,"pitch":21,"scaled":false},
+{"group":"Banyuwangi dan Ijen","id":"pantaiBoom","name":"Pantai Boom · Marina Boom","kind":"park","x":835371.5,"z":224126.5,"angle":0,"w":338.7,"d":331.6,"h":30,"alias":["Pantai Boom Banyuwangi","Banyuwangi International Yacht Club"],"zoom":135,"bearing":-28,"pitch":26,"scaled":false},
+{"group":"Banyuwangi dan Ijen","id":"alunSitubondo","name":"Alun-Alun Situbondo","kind":"park","x":793552.3,"z":168644.3,"angle":3.3536,"w":90.4,"d":92.4,"h":25.4,"alias":["Alun-alun Situbondo Kota Santri"],"zoom":120,"bearing":190,"pitch":24,"scaled":false}
 ]}
 ]

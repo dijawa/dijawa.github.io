@@ -109,8 +109,8 @@ def region(entry, before):
         land = sh.union_all([land,*[g.buffer(30) for g in gaps]]).difference(old)
         land = sh.union_all([p for p in sh.get_parts(land) if p.area>=ISLAND])
     # The older district boundary joins islands to the Merak ferry port
-    # and to Tanjung Papuma. Restore the coast from the z14 ocean layer.
-    shoreline = {'banten':'banten','jember':'papuma'}.get(entry['id'])
+    # and to Tanjung Papuma, and cuts the corners of Ketapang and Boom. Restore the coast from the z14 ocean layer.
+    shoreline = {'banten':'banten','jember':'papuma','ujungtimur':'banyuwangi'}.get(entry['id'])
     if shoreline:
         coast = json.loads(Path('tools',shoreline+'.json').read_text())
         patch = sh.union_all([sh.Polygon(list(zip(r[::2],r[1::2]))) for r in coast['land']])
@@ -157,10 +157,6 @@ def tile(job):
     region_id, t, clip, blocks = job
     path = metro.CACHE/('%s-%s-%s.pbf'%t)
     item, _ = scenery(t,clip,path.read_bytes(),buildings=False,keep_links=True)
-    if region_id=='jember' and item['x']>735000 and item['y']>-176000:
-        # The temporary Paiton–Besuki extension belongs with Situbondo.
-        closed = {tuple(p) for c,p,tag in grades.attributes(t,clip,keep_links=True) if c==0 and tag[3]}
-        item['roads'] = [(c,p) for c,p in item['roads'] if c!=0 or tuple(p) not in closed]
     if region_id=='madiun' and (t.x,t.y)==(13249,8529):
         join_walikukun(item['roads'])
     if region_id=='madura' and (t.x,t.y)==(13324,8518):

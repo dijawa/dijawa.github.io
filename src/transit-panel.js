@@ -21,15 +21,14 @@ export function setupTransitPanel(transit,move,vista) {
     const day=previousDay==='weekend'?'Akhir pekan/libur':'Hari kerja';
     const source=route.mode==='kai'?'Gapeka 1 Des 2026':route.mode==='tj'?'Estimasi interval GTFS':
       route.mode==='whoosh'?'Perkiraan jadwal, kereta tiap 30 menit':day;
-    info.textContent=source+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.'+
-      (run?.edge?' Perjalanan ditampilkan hingga batas peta.':'');
+    info.textContent=source+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.';
     if(!run) {
       summary.textContent='Tidak ada perjalanan lagi hari ini ke arah ini.';
     } else {
       const time=clockText(run.calls[0].depart+run.shift);
-      const origin=run.edge&&run.dir<0?run.from+' via '+run.calls[0].name+' '+time:time+' '+run.from;
-      summary.textContent=(moving?'':'Berikutnya · ')+serviceName(run)+' · '+origin+' → '+run.to+
-        (moving?' · '+Math.round(run.speed)+' km/jam':'');
+      summary.textContent=(moving?'':'Berikutnya · ')+serviceName(run)+' · '+time+' '+run.from+' → '+run.to+
+        (moving?' · '+Math.round(run.speed)+' km/jam':'')+
+        (run.next?' · Lanjut ke '+run.next.to+' sebagai KA '+run.next.id:'');
     }
     if(displayed===run)return;
     displayed=run;
@@ -128,6 +127,12 @@ export function setupTransitPanel(transit,move,vista) {
   routes.onchange=()=>{
     const r=data.routes.find(r=>r.id===routes.value);
     choose(r?.mode ?? state.mode,r?.id,!!r);
+  };
+  // The next number runs on another route and maybe the other way.
+  transit.choose=({route,direction:d})=>{
+    choose(route.mode,route.id);
+    direction=d;
+    render();
   };
   transit.follow=run=>{
     const p=transit.locate(run);
