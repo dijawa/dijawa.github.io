@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { at, sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, spot, steps, wall } from '../kawasan/bogor.js';
+import { facet, hipped, pitched, raised, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // OSM station halls, mosque, railway bridge and runway. Dimensions in metres.
 // The coast is sampled from the same land boundary as the regional overview.
@@ -404,13 +404,14 @@ const point=new THREE.ExtrudeGeometry(new THREE.Shape([[-.5,0],[.5,0],[.5,.8],[0
 const palm=(k,x,z,h)=>{k.beam(wood,[x,0,z],[x,h,z],.24);const n=k.detail?9:5;for(let i=0;i<n;i++){const a=i*2*pi/n,q=(r,y)=>[x+Math.cos(a)*r,h+y,z+Math.sin(a)*r];k.beam(0x5a883d,q(0,0),q(1.4,.7),.17);k.beam(0x4f7a3b,q(1.4,.7),q(2.7,-.5),.15);}};
 // Ciamis: the fountain square and, across the street, the great mosque between
 // its two minarets. Plan and paving follow satellite imagery.
-function ciamis(k,p){
-  const {box,shape,detail}=k,grass=0x5f9a45,pave=0x9a948c,brick=0xc25b36,cream=0xeee6d3,leaf=0x2f6b55,pink=0xc45aa8;
+function ciamis(low,p){
+  // The square lies just above the grass of the map.
+  const k=raised(low,.6),{box,shape,detail}=k,grass=0x5f9a45,pave=0x9a948c,brick=0xc25b36,cream=0xeee6d3,leaf=0x2f6b55,pink=0xc45aa8;
   const orb=detail?ball:lowball,plate=detail?disc:eight;
   const flat=(c,y,...v)=>facet(k,c,v.map(([a,b])=>[a,y,b]));
   // Lawns round a loop path, and the avenue with hedges through the middle.
   const loop=(a,b,y,c,r)=>flat(c,y,...[[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([s,t],j)=>Array.from({length:7},(_,i)=>{const w=(j+i/6)*pi/2;return [s*(a-r)+r*Math.cos(w),t*(b-r)+r*Math.sin(w)];})));
-  flat(0x5a9341,.12,...p.path.map(v=>[v.x,v.y]));
+  {const q=p.path.map(v=>[v.x,v.y]);flat(0x5a9341,.12,...q);q.forEach((a,i)=>{const b=q[(i+1)%q.length],t=Math.sign(a[0]*b[1]-a[1]*b[0]);facet(k,0xd8d2c5,[[...a],[...b]].flatMap(([x,z],j)=>j?[[x,-.6,z],[x,.12,z]]:[[x,.12,z],[x,-.6,z]]),[(b[1]-a[1])*t,0,(a[0]-b[0])*t]);});}
   loop(54,40,.28,pave,22);loop(49,35.5,.44,grass,18);
   box(pave,0,.52,0,98,.2,13);
   for(const s of [-1,1])for(const [u,w] of [[-38,22],[28,42]]){box(0x3d7436,u,.9,s*7.2,w,1,1.2);box(0xd9d4c6,u,.7,s*.6,w,.2,.3);}
@@ -431,6 +432,7 @@ function ciamis(k,p){
   for(let i=0;i<10;i++)for(const s of [-1,1]){const u=-44+i*10.2;if(detail||(i+s)%5===0)k.tree(u,s*44.6,7+(i*3+s)%3);}
   for(const [u,v,h] of [[-20,-28,12],[-8,-31,12],[-14,30,11],[-2,32,12],[-55,-37,10],[-56,40,11],[56,-38,10],[58,38,10]])k.tree(u,v,h);
   if(detail)for(const u of [-40,-32,16,26,36])for(const s of [-1,1])palm(k,u,s*10.5,5.2);
+  {const k=low,{box,shape}=k,flat=(c,y,...v)=>facet(k,c,v.map(([a,b])=>[a,y,b]));
   // Mosque hall below the great dome, turned towards Mecca.
   const o=spot(p,167764.5,126624,-.372),g=k.frame(o.x,o.z,o.yaw+pi/2),h=wall(o.x,o.z,o.yaw+pi/2,30);
   const tall=(f,n,w,y,e,gap,out=.05)=>{for(let i=0;i<n;i++){const [a,b]=at(f,(i-(n-1)/2)*gap,out);if(detail)shape(point,0xc9a85a,a,y-.25,b,w+.7,e+.6,.22,f.yaw);shape(point,0x2d6a58,a,y,b,w,e,.36,f.yaw);}};
@@ -462,6 +464,7 @@ function ciamis(k,p){
     t(0xcdbfa4,17.6,11.6,2.6,flare);t(cream,20.2,11.6,1.8);t(leaf,22,12,.4);t(cream,22.4,8,1.6);t(leaf,24,8.8,.35);t(cream,24.3,5.6,2);t(leaf,26.3,6,.3);
     t(cream,26.6,3.2,4.2);for(let i=0;i<(detail?8:4);i++){const a=i*pi/(detail?4:2);if(detail)shape(point,leaf,m.x+1.6*Math.sin(a),27,m.z+1.6*Math.cos(a),.7,3.4,.12,a);}
     t(leaf,30.8,4,.35);t(cream,31.1,2.6,1.4);t(leaf,32.5,3,.25);shape(orb,0x3c5e6a,m.x,33.6,m.z,1.9,3,1.9);k.beam(0xc9d2d2,[m.x,35,m.z],[m.x,36.4,m.z],.09);
+  }
   }
 }
 

@@ -28,8 +28,13 @@ export const plans={
   masjidSmd:[120031.5,75000,0,49,52,28,[[-24.5,-26,24.5,-26,24.5,26,-24.5,26]]],
   geusanUlun:[120167.5,75159,-1.5708,32,45,12,[[-16,-22.5,16,-22.5,16,22.5,-16,22.5]]],
   bumiKaler:[120213,75151.5,0,24,25,9,[[-12,-12.5,12,-12.5,12,12.5,-12,12.5]]],
+  // The map has the whole museum garden as one building.
+  geusanTaman:[120204.5,75175,0,106,131,10,[[-28,-25,-17,-25,-16,-41,-4,-43,-1,-59,47,-65,53,62,-33,66,-35,2,-28,1]]],
   astanaGunungJati:[188694.2,54195.6,.326,97.9,164,28,[[-6.3,-82,49,-58,30.6,14.9,42,25.1,29.1,82,-15.8,64.7,-45.1,39,-49,-12,-22.5,-55.8]]],
   linggarjati:[181473.5,77387.2,1.4994,25.6,25,12,[[-12.8,-12.5,12.8,-12.5,12.8,31,-12.8,31]]],
+  linggarB:[181454.39,77384.02,1.4201,15.8,5.9,6,[[7.9,2.9,7.9,-2.9,-7.9,-2.9,-7.9,2.9]]],
+  linggarC:[181447.73,77381.12,1.4188,11.8,5.6,6,[[5.9,-2.8,-5.9,-2.8,-5.9,2.8,5.9,2.8]]],
+  linggarD:[181462.82,77366.52,3.0818,13.7,8.8,6,[[6.8,4.4,6.8,-4.4,2.9,-4.4,2.9,-.5,-6.8,-.5,-6.8,4.4]]],
   kilangBalongan:[172502.7,21748.1,.5603,1530.8,1928.8,95,[[337.6,-921.5,294.2,-927.5,-58.1,-964.4,-462.8,-960.9,-673.7,-963.4,-765.4,-666.8,-758.4,197,-717.3,366.8,-461.3,775.3,-254.1,964.4,-153.9,673.1,4,665.9,160,586.7,690,250,690,175,765.4,-634.3,583,-847.9,583.3,-906.7,358,-918.2]]]
 };
 Object.assign(footprints,plans);
@@ -365,9 +370,10 @@ const roundtree=(k,x,z,h,y=0)=>(y?raised(k,y):k).tree(x,z,h);
 const cushion=new THREE.LatheGeometry([[1,0],[1,.45],[.95,.64],[.82,.82],[.6,.95],[.42,1],[0,1]].map(([r,y])=>new THREE.Vector2(r*Math.SQRT1_2,y)),4).rotateY(pi/4);
 // Alun-alun of Sumedang: the Lingga monument of 1922 between old trees, and the
 // great mosque with its green roofs in three tiers on the west side.
-function alunSmd(k,p){
-  const {box,shape,detail}=k,stone=0xc2ab7f,rubble=0x6d6a61,lawn=0x6f974f,green=0x1f6b4a;
-  mass(k,p.path,-.3,.22,{style:'plain',wall:0xcabda4,roof:0xcdbfa6,parapet:0});
+function alunSmd(low,p){
+  // The square lies just above the grass of the map.
+  const k=raised(low,.6);const {box,shape,detail}=k,stone=0xc2ab7f,rubble=0x6d6a61,lawn=0x6f974f,green=0x1f6b4a;
+  mass(k,p.path,-.9,.22,{style:'plain',wall:0xcabda4,roof:0xcdbfa6,parapet:0});
   for(const [u,v,w,d] of [[-42,-36,34,38],[-46,22,24,18],[-44,42,28,22],[-2,-6,0,0],[52,-22,14,46],[43,36,22,22],[14,-46,56,9]])if(w)shape(drum,lawn,u,.3,v,w,.3,d);
   shape(drum,lawn,-4,.32,-2,48,.3,44);shape(drum,0xcdbfa6,-4,.42,0,25,.3,25);
   // Curved terraces in the north-east, a paved stage and flags in the south.
@@ -387,6 +393,7 @@ function alunSmd(k,p){
     if(detail){g(0xf1f0ea,0,6.2,-3.72,2.3,1.3,.14);g(0x8a7b5c,0,4.3,-3.8,5.8,.12,.1);}
   }
   shape(cushion,stone,x,2.9,z,6.4,5,6.4);box(stone,x,8,z,3.6,.9,3.6);shape(ball,0xa86f5c,x,8.4,z,2.7,2.7,2.7);
+  {const k=low,{shape}=k;
   // Great mosque: it faces east, towards the square.
   const m=spot(p,120028.5,75000.5,pi/2),g=k.frame(m.x,m.z,m.yaw),h=(w,d,y,r,c)=>hipped(k,m.x,m.z,w,d,y,r,green,{yaw:m.yaw,over:1.3,cut:c,eave:0xe9efe6});
   g(0xd9d4c8,0,.5,3,50,1,44);
@@ -401,6 +408,7 @@ function alunSmd(k,p){
   for(let i=0;i<12;i++){const u=(i-5.5)*4.1;g(0x6b3324,u,2.4,23.2,.7,2.8,.7);if(detail)g(white,u,4.3,23.2,1.1,1,.9);}
   sign(k,wall(c,e,m.yaw,46),'MASJID AGUNG SUMEDANG',6.8,1.05,'#a8783a',.4);
   for(const s of [-1,1]){const [u,v]=at(m,s*19,15.5);hipped(k,u,v,7,7,8,3.4,green,{over:.5,eave:0xe9efe6});shape(ball,0xd8a83a,u,11.6,v,.5,.8,.5);}
+  }
   // Old trees.
   for(const [u,v,t] of [[-52,-45,13],[-38,-48,14],[-28,-38,13],[-50,-28,12],[-36,-24,12],[-20,-50,10],[-24,-14,11],[-20,8,12],[-8,-20,13],[8,-18,13],[16,-4,12],[12,14,12],[-6,20,12],[-54,24,11],[-42,28,12],[-50,44,13],[-36,46,12],[50,-42,11],[36,-48,11],[20,-48,11],[4,-50,11],[53,-28,11],[52,-12,11],[53,4,10],[48,30,12],[38,42,11],[52,20,10]])if(detail||t>12)roundtree(k,u,v,t);
 }
@@ -408,7 +416,7 @@ function alunSmd(k,p){
 // Srimanganti of 1706 with its arcade under a low metal roof, and the wooden
 // Bumi Kaler behind it.
 function geusan(k,p){
-  const {box,detail}=k,metal=0x6f8f84,dadoes=0x3a3d3c;
+  const {box,detail}=k,wood=0x7b4a2f,metal=0x6f8f84,dadoes=0x3a3d3c;
   // The front, +z, looks west to the drive.
   box(white,0,2.7,3,30,5,32);box(dadoes,0,.6,3,30.3,1.2,32.3);box(white,0,2.7,-13,24,5,16);box(dadoes,0,.6,-13,24.3,1.2,16.3);
   hipped(k,0,7,29,17,5.2,6.2,clay,{over:.8});hipped(k,0,-9,24,27,5.2,5.6,0xb5532f,{over:.8});
@@ -428,12 +436,21 @@ function geusan(k,p){
   // Red and white sign at the corner of the ramp.
   k.frame(16.8,20.6,.5)(0xc8332b,0,2.6,0,1.9,4.6,.3);k.frame(16.8,20.6,.5)(0xf1efe8,-.25,2.2,.2,1.2,3.6,.2);box(0x9b9a94,13,.45,22.6,8,.5,1.8);
   sign(k,wall(0,21.8,0,32),'MUSEUM PRABU GEUSAN ULUN',4.65,.8,'#f7f3e4',.2);
+  // Pavilions and old trees of the garden, after satellite imagery.
+  for(const [X,Z,w,d,h] of [[120192,75189,11.6,18.5,3.6],[120212,75183.5,17,11.6,3.6],[120238,75207,15,8.4,3.2],[120239,75153.5,6.6,6.6,2.8],[120186.6,75131,5,19,3]]){
+    const o=spot(p,X,Z,0),g=k.frame(o.x,o.z,o.yaw);
+    g(0xa9a79c,0,.2,0,w,.4,d);
+    if(w>7){g(white,0,h/2,0,w-2,h,d-2);g(dadoes,0,.5,0,w-1.8,1,d-1.8);for(const s of [-1,1])row(k,wall(...at(o,0,s*(d/2-1)),o.yaw+(s>0?0:pi),w-2),Math.round(w/4),1.2,1.5,1.9,{color:0x4aa278,trim:wood});}
+    for(const a of [-1,1])for(const b of [-1,1])g(wood,a*(w/2-.3),h/2,b*(d/2-.3),.28,h,.28);
+    hipped(k,o.x,o.z,w,d,h,Math.min(w,d)*.3,clay,{yaw:o.yaw,over:.4,eave:0x6b4630});
+  }
+  for(const [i,[X,Z]] of [[195,132],[194,152],[196,166],[204,170],[230,162],[232,140],[246,150],[246,168],[234,176],[246,186],[232,192],[244,196],[204,197],[186,207],[192,216],[180,214],[204,222],[216,212],[222,226],[186,230],[208,234],[238,232],[250,216],[178,226]].entries())if(detail||i%3===0){const o=spot(p,120000+X,75000+Z,0);k.tree(o.x,o.z,7+i*5%4);}
   // Bumi Kaler, a teak house on short posts.
-  const o=spot(p,120213,75150.5,0),g=k.frame(o.x,o.z,0);
-  g(0xa9a79c,0,.35,0,22,.7,20);g(0xd9c39a,0,2.9,-1,18,4,15);g(0x7b4a2f,0,1.2,-1,18.3,.6,15.3);
-  hipped(k,o.x,o.z,20,18,4.9,4.6,clay,{over:.9,eave:0x6b4630});
-  for(let i=0;i<(detail?7:4);i++)g(0x7b4a2f,(i/(detail?6:3)-.5)*19,2.8,8.8,.35,4.2,.35);
-  row(k,wall(o.x,o.z+6.5,0,18),5,1.3,1.6,2.7,{color:0x4c6b57,trim:0x7b4a2f});row(k,wall(o.x,o.z-8.5,pi,18),5,1.3,1.6,2.7,{color:0x4c6b57,trim:0x7b4a2f});
+  const o=spot(p,120213,75150.5,pi),g=k.frame(o.x,o.z,o.yaw);
+  g(0xa9a79c,0,.35,0,22,.7,20);g(0xd9c39a,0,2.9,-1,18,4,15);g(wood,0,1.2,-1,18.3,.6,15.3);
+  hipped(k,o.x,o.z,20,18,4.9,4.6,clay,{yaw:o.yaw,over:.9,eave:0x6b4630});
+  for(let i=0;i<(detail?7:4);i++)g(wood,(i/(detail?6:3)-.5)*19,2.8,8.8,.35,4.2,.35);
+  for(const [v,t] of [[6.5,0],[-8.5,pi]])row(k,wall(...at(o,0,v),o.yaw+t,18),5,1.3,1.6,2.7,{color:0x4c6b57,trim:wood});
 }
 
 // Astana Gunung Sembung: white split gates, the porch below the hill where
@@ -503,6 +520,12 @@ function linggar(k,p){
   };
   part(.5,-1,18,20,4.8,4.6);part(-5,5.5,11,13,4.5,3.6);part(7.2,-5,11,10,4.5,3.4);part(-8,2,9,11,4.3,2.8);
   part(5,6,8,9,4.3,2.8);
+  // Service wings behind the house.
+  for(const [X,Z,a,w,d,e=0] of [[181454.39,77384.02,1.4201,15.2,5.3],[181447.73,77381.12,1.4188,11.2,5],[181462.82,77366.52,3.0818,13,4.4,2]]){
+    const o=spot(p,X,Z,a),g=k.frame(o.x,o.z,o.yaw),[u,v]=at(o,0,e);
+    g(white,0,1.7,e,w,3.4,d);g(stone,0,.5,e,w+.2,1,d+.2);hipped(k,u,v,w,d,3.4,1.9,roof,{yaw:o.yaw,over:.4,eave:0xe9e4d6});
+    for(const s of [-1,1]){const [m,n]=at(o,0,e+s*d/2);row(k,wall(m,n,o.yaw+(s>0?0:pi),w),4,1.4,1.2,1.4,{color:shutter,trim:0xffffff});}
+  }
   const open=(f,n,w)=>row(k,f,n,2.5,w,1.9,{color:shutter,trim:0xffffff});
   open(wall(-5,12,0,11),3,1.9);open(wall(5,10.5,0,8),2,2);open(wall(12.7,-5,pi/2,10),2,2);open(wall(9,6,pi/2,9),2,1.8);open(wall(-12.5,2,-pi/2,11),3,1.8);open(wall(-10.5,8,-pi/2,6),1,1.8);open(wall(.5,-11,pi,18),5,1.7);
   // Veranda and yellow steps in the corner between the wings.
@@ -588,9 +611,9 @@ export const rows=[
   {id:'pelabuhanPatimban',group:'Cianjur dan Subang',name:'Pelabuhan Patimban',kind:'transit',h:37,pad:30,minY:-9,draw:patimban,view:{zoom:900,bearing:200,pitch:34,scaled:false}},
   {id:'jatigede',base:250,group:crb,name:'Bendungan Jatigede',alias:['Waduk Jatigede'],kind:'landmark',h:36,pad:20,minY:-120,draw:jatigede,view:{zoom:620,bearing:158,pitch:28,scaled:false}},
   {id:'alunSumedang',group:crb,name:'Alun-Alun Sumedang · Monumen Lingga',alias:['Masjid Agung Sumedang','Monumen Lingga'],kind:'culture',h:26,pad:3,parts:['masjidSmd'],draw:alunSmd,view:{zoom:150,bearing:58,pitch:34}},
-  {id:'geusanUlun',group:crb,name:'Museum Prabu Geusan Ulun',alias:['Gedung Srimanganti'],kind:'culture',h:12.5,pad:2,parts:['bumiKaler'],draw:geusan,view:{zoom:62,bearing:-122,pitch:24}},
+  {id:'geusanUlun',group:crb,name:'Museum Prabu Geusan Ulun',alias:['Gedung Srimanganti'],kind:'culture',h:12.5,pad:2,parts:['bumiKaler','geusanTaman'],draw:geusan,view:{zoom:72,bearing:-122,pitch:24}},
   {id:'astanaGunungJati',group:crb,name:'Makam Sunan Gunung Jati',alias:['Astana Gunung Sembung'],kind:'culture',h:27,pad:3,draw:astana,view:{zoom:150,bearing:22,pitch:30}},
   {id:'kilangBalongan',group:crb,name:'Kilang Balongan',alias:['Pertamina RU VI Balongan'],kind:'landmark',h:92,pad:5,draw:kilang,view:{zoom:680,bearing:28,pitch:30,scaled:false}},
-  {id:'linggarjati',group:crb,name:'Gedung Perundingan Linggarjati',alias:['Museum Linggarjati'],kind:'culture',h:11,pad:3,draw:linggar,view:{zoom:52,bearing:62,pitch:24}}
+  {id:'linggarjati',group:crb,name:'Gedung Perundingan Linggarjati',alias:['Museum Linggarjati'],kind:'culture',h:11,pad:3,parts:['linggarB','linggarC','linggarD'],draw:linggar,view:{zoom:52,bearing:62,pitch:24}}
 ];
 export const stationSites={'ka:CN':'stasiunCrb'};
