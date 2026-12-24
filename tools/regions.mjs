@@ -11,6 +11,8 @@ const first=[
   ['data/java.','java'],
   ...regions.filter(r=>r.tiles).flatMap(r=>[['assets/metro/metro-'+r.tiles,r.id],
     ...r.overview==='metro' ? [] : [['data/'+r.overview+'.',r.id]]]),
+  // Landmark models, see build-models.mjs.
+  ...regions.map(r=>['assets/model/'+r.id+'.',r.id]).filter(([path])=>existsSync(join(new URL('../',import.meta.url).pathname,path+'js'))),
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']
 ];
 export const root=new URL('../',import.meta.url).pathname;

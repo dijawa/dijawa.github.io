@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { prepareNetwork } from '../src/transit.js';
+import { regional } from './all-models.mjs';
 import { siteCatalog,fitSites, samePlace, uncovered } from '../src/models/sites.js';
 import { districts, entrances } from '../src/models/districts.js';
 import { footprints } from '../src/models/district-plans.js';
@@ -21,6 +22,7 @@ const unpack=file=>gunzipSync(readFileSync(new URL('../'+file,import.meta.url)))
 const json=file=>JSON.parse(unpack('data/'+file+'.bin.gz'));
 const network=prepareNetwork(json('transit'));
 const {sites,jumps}=siteCatalog(network);
+await regional(sites);
 
 test('camera presets cover each site and match regional venue data',()=>{
   const names=new Set(sites.filter(s=>s.plan).map(s=>s.name));

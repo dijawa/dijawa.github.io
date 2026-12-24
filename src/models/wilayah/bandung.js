@@ -3,7 +3,7 @@ import { grow, mass, rect, vec, walls } from '../bumn/kit.js';
 import { at, glaze, local, shrub, sign, soft, trees } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
 import { gable } from '../roofs.js';
-import { circle, columns, facet, hipped, pitched, round, row, slab, spot, steps, wall } from './bogor.js';
+import { circle, columns, facet, hipped, pitched, round, row, slab, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Bandung and the Whoosh stations after photos and satellite
 // imagery. Outlines are from OpenStreetMap; most heights are estimates.
@@ -671,6 +671,7 @@ function farmhouse(k,p){
 }
 
 const bdg='Bandung',whoosh='Kereta cepat Whoosh';
+// Stops whose hall and platforms are drawn here, not by terminals.js.
 export const stationSites={'whoosh:halim':'whooshHalim','whoosh:karawang':'whooshKarawang','whoosh:padalarang':'whooshPadalarang','whoosh:tegalluar':'whooshTegalluar','bdg:bandung':'stasiunBdg'};
 export const rows=[
   {id:'gedungSate',plan:'sate',group:bdg,name:'Gedung Sate',kind:'culture',h:46,pad:92,keep:(u,v)=>v<-30&&v>-128&&Math.abs(u)<34,draw:sate,view:{zoom:180,bearing:200,pitch:28}},

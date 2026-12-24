@@ -7,7 +7,7 @@ import { buildTrains } from '../src/models/trains.js';
 import { clockText } from '../src/timetable.js';
 import { elevation, prepareNetwork, samplePath } from '../src/transit.js';
 import { footprints } from '../src/models/district-plans.js';
-import { rows, stationSites } from '../src/models/kawasan/bandung.js';
+import { rows, stationSites } from '../src/models/wilayah/bandung.js';
 
 const load=path=>{
   const buf=gunzipSync(readFileSync(new URL('../'+path,import.meta.url)));

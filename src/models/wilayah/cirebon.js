@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mass, rect, vec, walls } from '../bumn/kit.js';
 import { at, glaze, shrub, sign, trees } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, slab, spot, steps, wall } from './bogor.js';
+import { facet, hipped, pitched, round, row, slab, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Cirebon and the airport of Kertajati after photos and satellite
 // imagery. Outlines are from OpenStreetMap; most heights are estimates.

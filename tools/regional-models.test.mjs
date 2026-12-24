@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import * as THREE from 'three';
+import index from '../src/models/wilayah.json' with { type: 'json' };
+import { shared } from '../src/models/wilayah-shared.js';
+import { attach, bringLandmark, landmarksOf, regionalStops } from '../src/models/regional-models.js';
+import { fitSites, mountSites, siteCatalog } from '../src/models/sites.js';
+import { destination } from '../src/models/destinations.js';
+import { siteFiles, prefixes, regionOf } from './regions.mjs';
+import { bundle } from './build-models.mjs';
+import { regionFiles, regional } from './all-models.mjs';
+
+const root=new URL('../',import.meta.url),built=async id=>(await import(new URL('assets/model/'+id+'.js',root))).default(name=>shared[name]).rows;
+const count=index.flatMap(r=>r.landmarks).length;
+
+test('the files of the models are up to date and named after their content',async()=>{
+  assert.deepEqual(index.map(r=>r.id+'.js').sort(),regionFiles);
+  assert.deepEqual(readdirSync(new URL('assets/model/',root)).sort(),regionFiles);
+  for(const {id,file} of index){
+    const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8');
+    assert.equal(code,await bundle(new URL('src/models/wilayah/'+id+'.js',root).pathname),'jalankan npm run build');
+    assert.equal(file.split('?v=')[1],createHash('sha256').update(code).digest('hex').slice(0,10));
+    assert.equal(regionOf('assets/model/'+id+'.js',prefixes()),id);
+  }
+  assert.ok(siteFiles().some(([path])=>path==='assets/model/cirebon.js'));
+});
+
+test('app.js holds the names of regional landmarks, not their models',()=>{
+  // The build writes signs such as · as \\xb7.
+  const app=readFileSync(new URL('app.js',root),'utf8').replace(/\\x([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+  for(const {id,landmarks} of index){
+    const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8');
+    for(const l of landmarks)assert.ok(app.includes(l.name),l.name);
+    // The outlines on which they stand are only in the model.
+    const outlines=[...code.matchAll(/\[\[(-?[\d.]+(?:,-?[\d.]+){7,})/g)].map(m=>m[1]).filter(ring=>ring.length>60);
+    assert.ok(outlines.length>4,id);
+    for(const ring of outlines)assert.ok(!app.includes(ring),ring);
+  }
+});
+
+test('a built model equals its source, and the menu knows it before it loads',async()=>{
+  const a=siteCatalog({stops:{}}),b=siteCatalog({stops:{}});
+  const own=a.sites.filter(s=>s.area);
+  assert.equal(own.length,count);
+  const names=[...a.jumps].map(([id,{name,group,view}])=>[id,name,group,...view]);
+  for(const s of own)assert.ok(!s.draw&&!s.contains(s.x,s.z)&&a.jumps.has(s.id),s.id);
+  for(const {id} of index)attach(await built(id),a.sites);
+  await regional(b.sites);
+  assert.deepEqual([...a.jumps].map(([id,{name,group,view}])=>[id,name,group,...view]),names);
+  const points=site=>{const hash=createHash('sha256');destination(site,true).traverse(m=>{if(m.isMesh)for(const x of Object.values(m.geometry.attributes))hash.update(new Uint8Array(x.array.buffer));});return hash.digest('hex');};
+  for(const s of own){
+    const t=b.sites.find(t=>t.id===s.id);
+    assert.ok(s.contains(s.x,s.z),s.id);
+    assert.equal(points(s),points(t),s.id);
+  }
+});
+
+test('the models of a region load once, for a tile or a view that needs them',async()=>{
+  const {sites}=siteCatalog({stops:{}});let asked=[];
+  const load=async({id})=>{asked.push(id);return built(id);};
+  await landmarksOf({bounds:[-2000,-2000,2000,2000]},sites);
+  assert.deepEqual(asked,[]);
+  const balai=sites.find(s=>s.id==='balaiCrb'),taqwa=sites.find(s=>s.id==='taqwa');
+  await Promise.all([bringLandmark(balai,sites,load),bringLandmark(taqwa,sites,load)]);
+  assert.deepEqual(asked,['cirebon']);
+  assert.ok(balai.draw&&taqwa.draw&&!sites.find(s=>s.id==='gedungSate').draw);
+  await landmarksOf({bounds:[balai.x-9,-balai.z-9,balai.x+9,-balai.z+9]},sites);
+  // Its ground is clear by the time the tile is drawn.
+  const tile={bounds:[balai.x-100,-balai.z-100,balai.x+100,-balai.z+100],x:Math.round(balai.x),y:Math.round(-balai.z),blocks:new Int16Array([0,0,40,40,0,60])};
+  fitSites(tile,sites,()=>false);
+  assert.equal(tile.count,0);
+});
+
+test('without its model a landmark asks once and leaves the map in peace',async()=>{
+  const catalog=siteCatalog({stops:{}}),layers=[];
+  catalog.sites=catalog.sites.filter(s=>s.id==='gedungSate');catalog.jumps.clear();
+  await bringLandmark(catalog.sites[0],catalog.sites,async()=>[]);
+  const viewport={waiting:false,add:(...a)=>layers.push(a[3])};
+  mountSites(catalog,viewport,new THREE.Group(),new THREE.Group(),[],null);
+  assert.equal(layers[0].level({height:500}),0);
+  await null;await null;
+  assert.equal(viewport.waiting,true);
+  viewport.waiting=false;
+  assert.equal(layers[0].level({height:500}),0);
+  await null;await null;
+  assert.equal(viewport.waiting,false);
+});
+
+test('stops with a hall of their own point to a landmark',()=>{
+  const {sites}=siteCatalog({stops:{}});
+  for(const id of Object.values(regionalStops))assert.ok(sites.some(s=>s.id===id),id);
+  assert.equal(Object.keys(regionalStops).length,5);
+});

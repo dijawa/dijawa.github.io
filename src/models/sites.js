@@ -1,6 +1,6 @@
 ﻿import { groupJumps } from './menu-groups.js';
 import * as THREE from 'three';
-import { stationSites } from './kawasan/bandung.js';
+import { bringLandmark, regionalStops } from './regional-models.js';
 import { venueBuilding } from './venues.js';
 import { designs } from './retail.js';
 import { plans } from './mall-plans.js';
@@ -128,16 +128,19 @@ export function siteCatalog(network){
   jumps.get('sawah').view=[2122,50142,58,24,48,2];
 
   for(const district of districts){
-    const {id,name,kind,x,z,angle,w,d,h,draw,region,mask,overlay,scaled,zoom,bearing,pitch,portrait,alias}=district;
+    const {id,name,kind,x,z,angle,w,d,h,draw,region,mask,overlay,scaled,zoom,bearing,pitch,portrait,alias,area}=district;
     const s=add(id,name,x,z,angle,w,d,h,draw,kind);
     s.fixed=!scaled;
     s.alias=alias;
+    s.area=area;
     s.upgrade=!overlay;
     s.crown=overlay&&region==='Jakarta';
     if(overlay)s.contains=()=>false;
-    if(mask){
+    if(mask||area){
       const c=Math.cos(angle),sin=Math.sin(angle),within=s.contains;
-      s.contains=(a,b)=>within(a,b)&&mask((a-x)*c-(b-z)*sin,(a-x)*sin+(b-z)*c);
+      // A regional landmark takes no room before its model is there.
+      s.mask=mask;
+      s.contains=(a,b)=>!!s.mask&&within(a,b)&&s.mask((a-x)*c-(b-z)*sin,(a-x)*sin+(b-z)*c);
     }
     if(!name)continue;
     const jump=jumps.get(id);
@@ -200,9 +203,9 @@ export function siteCatalog(network){
     jump(id,name,id==='pullman'||id==='sheraton'?'hotel':'mall',x,z,height,designs[name][4]+18);
   jumps.get('bintaroPlaza').name='Bintaro Plaza · Plaza Bintaro Jaya';
   add('depoDepok','Depo KRL Depok',-2558,25970,-1.94,182,36,14,depot,'transit');
-  // Their halls and platforms are in kawasan/bandung.js.
-  for(const id of ['whoosh:halim','whoosh:karawang','whoosh:padalarang','whoosh:tegalluar','bdg:bandung']){
-    const stop=network.stops[id],site=sites.find(s=>s.id===stationSites[id]);
+  // Their halls and platforms are landmarks of a region.
+  for(const [id,own] of Object.entries(regionalStops)){
+    const stop=network.stops[id],site=sites.find(s=>s.id===own);
     if(stop)stop.customStation=true;
     if(stop&&site)site.stop=stop;
   }
@@ -326,6 +329,12 @@ export function mountSites(catalog,viewport,tall,world,places,select){
       // The roof trim must disappear with the Jakarta landmark tiles.
       if(s.crown&&view.height>=(view.eco?650:3400))return 0;
       if(view.height>15000)return 0;
+      if(!s.draw&&!s.plan){
+        // Asked for once. If it never comes, nothing keeps the map busy.
+        if(!s.asked)bringLandmark(s,catalog.sites).then(()=>{viewport.waiting=true;});
+        s.asked=true;
+        return 0;
+      }
       if(s.upgrade)return view.height<(view.eco?320:1050)?2:1;
       return view.height<(view.eco?(s.kind==='office'?540:0):2400)?2:1;
     };

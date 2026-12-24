@@ -86,6 +86,7 @@ Aturannya:
 - Kota (nama yang diawali “Kota”, dan kotak di `towns`) memakai semua denah Overture seluas 14 m² ke atas. Di luar kota hanya bangunan 80 m² ke atas. Warna atap kota dipilih dari palet tetap menurut ukuran bangunannya, bukan dari citra satelit.
 - Jalan yang masih dibangun atau direncanakan tidak ikut.
 - Satu wilayah memuat paling banyak 3.000 petak dan kisi 4.096 × 4.096. Skrip berhenti jika lebih; pecah menjadi dua nama atau perbesar `cell`. `assets/metro` sudah melewati angka petak itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah.
+- Landmark wilayah ditulis di `src/models/wilayah/<id>.js` dengan susunan yang sama seperti `src/models/kawasan/`: `plans` dan `rows`. `npm run build` membuatnya menjadi berkas sendiri di `assets/model/`, yang dimuat saat kamera melihat landmark itu atau petaknya. Nama dan letaknya masuk ke `app.js` lewat `src/models/wilayah.json`, jadi menu dan pencarian tetap lengkap sejak awal. Jangan ubah berkas hasil build itu dengan tangan.
 - Geometri yang jauh dari Monas digambar dari titik asal terdekat (`src/origin.js`), supaya koordinatnya tetap teliti sampai Banyuwangi. Model baru cukup memakai koordinat adegan biasa.
 
 ## Pencarian dan pemasangan
@@ -280,7 +281,7 @@ Enam kawasan lain dikerjakan dengan cara yang sama, satu berkas per kawasan di `
 
 ## Bandung dan Whoosh
 
-- Kelompok **Bandung** berisi 36 landmark di `src/models/kawasan/bandung.js`: Gedung Sate, Masjid Raya Al Jabbar, Masjid Raya Bandung dan alun-alunnya, Gedung Merdeka, Savoy Homann, Stasiun Bandung, Trans Studio Mall dan hotelnya, GBLA, kedua aula ITB, Monumen Perjuangan, Museum Geologi, Villa Isola, Bosscha, Pusdai, Jembatan Pasupati, Sabuga, Paris Van Java, Ciwalk, BIP, 23 Paskal, Pasar Baru, Katedral Santo Petrus, Bank Indonesia, Stadion Siliwangi, Gasibu, Unpad, Telkom University, IKEA Kota Baru Parahyangan, Farmhouse Lembang, dan beberapa mal lain. Tapaknya dari OpenStreetMap, bentuknya dari foto dan citra satelit, dan sebagian besar tingginya perkiraan.
+- Kelompok **Bandung** berisi 36 landmark di `src/models/wilayah/bandung.js`: Gedung Sate, Masjid Raya Al Jabbar, Masjid Raya Bandung dan alun-alunnya, Gedung Merdeka, Savoy Homann, Stasiun Bandung, Trans Studio Mall dan hotelnya, GBLA, kedua aula ITB, Monumen Perjuangan, Museum Geologi, Villa Isola, Bosscha, Pusdai, Jembatan Pasupati, Sabuga, Paris Van Java, Ciwalk, BIP, 23 Paskal, Pasar Baru, Katedral Santo Petrus, Bank Indonesia, Stadion Siliwangi, Gasibu, Unpad, Telkom University, IKEA Kota Baru Parahyangan, Farmhouse Lembang, dan beberapa mal lain. Tapaknya dari OpenStreetMap, bentuknya dari foto dan citra satelit, dan sebagian besar tingginya perkiraan.
 - Kelompok **Kereta cepat Whoosh** berisi empat stasiun: Halim, Karawang, Padalarang, dan Tegalluar. Jalurnya mengikuti OpenStreetMap sepanjang 141 km.
 - Jadwal Whoosh adalah perkiraan: 62 perjalanan sehari dengan jarak 30 menit, disusun dari jam kereta pertama dan terakhir. Bukan jadwal resmi. Commuter Line Bandung Raya Padalarang–Cicalengka memakai 38 perjalanan dari Gapeka 1 Februari 2025 di `tools/bandung_local.json`, disalin dari [KeretaApiKita](https://keretaapikita.com/jadwal-ka-ekonomi-lokal-bandung-raya-2015/). Waktu di Haurpugur, Cimekar, Cikudapateuh dan Gadobangkong tidak tercantum, jadi diperkirakan dari jaraknya.
 - Tanah di peta ini datar. Bukit hanya ada di atas terowongan Whoosh (`src/hills.js`), ditambah Gunung Tangkuban Parahu. Jalur Whoosh digambar sebagai jembatan di sepanjang rute, juga di dalam bukit.
@@ -296,7 +297,7 @@ python3 tools/build_whoosh.py
 ## Cirebon
 
 - Peta berlanjut dari Subang dan Bandung ke Sumedang, Majalengka, Indramayu, Cirebon, dan Kuningan. Kota Cirebon memakai denah Overture Maps dengan warna atap dari citra satelit, daerah lain memakai bangunan OpenStreetMap yang di desa masih jarang.
-- Kelompok **Cirebon** berisi delapan landmark di `src/models/kawasan/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
+- Kelompok **Cirebon** berisi delapan landmark di `src/models/wilayah/cirebon.js`: Balai Kota, Stasiun Kejaksan, Keraton Kasepuhan, Masjid Raya At-Taqwa, Gua Sunyaragi, Gedung BAT, Masjid Agung Sang Cipta Rasa, dan Bandara Kertajati dengan landasan 3.000 m. Sebagian besar tingginya perkiraan.
 - Gunung Ciremai belum ada dan belum ada kereta jarak jauh ke Cirebon.
 
 Daftar petak, jembatan, dan kisi rinci wilayah ini ada di `data/metro-cirebon.bin.gz`. Berkas itu baru dimuat saat kamera mendekat dan dilepas saat menjauh.
