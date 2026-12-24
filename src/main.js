@@ -436,6 +436,10 @@ const regionalAreas = {
   bandung:['Kota Bandung',107.60710,-6.92160,1500],
   cimahi:['Kota Cimahi',107.54220,-6.87220,1700],
   lembang:['Lembang',107.61760,-6.81170,1500],
+  cipanas:['Cipanas · Puncak',107.04100,-6.73330,1700],
+  cianjur:['Kab. Cianjur',107.13960,-6.82060,1700],
+  ciater:['Ciater',107.65480,-6.74060,1500],
+  subang:['Kab. Subang',107.76050,-6.57060,1700],
   rangkas:['Rangkasbitung',106.251525,-6.3527,1100]
 };
 const areas = {
@@ -1350,7 +1354,7 @@ function ui() {
     }
     else if (id === 'all') move(vista(-7300,-19000,Math.max(211000,137000/camera.aspect),0,84,0,false));
     else if (id === 'metro') move(vista(-7000,20600,Math.max(116000,140000/camera.aspect),0,80,0,false));
-    else if (id === 'java') move(vista(27000,45000,Math.max(182000,212000/camera.aspect),0,80,0,false));
+    else if (id === 'java') move(vista(27000,57000,Math.max(214000,214000/camera.aspect),0,80,0,false));
     else if (id === 'bandungRaya') move(vista(86000,79500,Math.max(30000,34000/camera.aspect),0,68,0,false));
     else if (id === 'tangkuban') move(vista(85900,63500,Math.max(3900,5900/camera.aspect),18,24,260,false));
     else if (id === 'cikalong') move(vista(66900,67050,900,-24,30,20));

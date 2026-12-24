@@ -200,7 +200,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
   }
   // Width in metres and centre (x, z) of each map.
   const frames={islands:[117000,-22300,-59400],city:[45000,-640,4900],suburb:[145000,-7200,19000],
-    bandung:[136000,78000,63000],all:[214000,27000,45000]};
+    bandung:[150000,72000,73000],all:[236000,27000,56000]};
   function place(name) {
     shown=name;
     islands=name==='islands';
@@ -274,7 +274,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
     last = key;
     const width = height * size.w / size.h, depth = height / Math.max(.1, Math.cos(polar));
     const north=z < -12000 && x<10000 && height<120000;
-    const name=north?'islands':height>135000?'all':x>46000&&z>4000?'bandung':
+    const name=north?'islands':height>135000?'all':x>46000&&z>4000||x>10000&&z>58000?'bandung':
       height>40000||Math.hypot(x+640,z-4900)>20000?'suburb':'city';
     if (shown!==name) redraw(name);
     out.resetTransform(); out.clearRect(0,0,W,H); out.drawImage(base,0,0);
