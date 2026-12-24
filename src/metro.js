@@ -44,6 +44,12 @@ export function restoreOutlines(meta) {
   }
 }
 
+function pairs(planes) {
+  const n=planes.length/2,out=new Uint8Array(n*2);
+  for(let i=0;i<n;i++){out[i*2]=planes[i];out[i*2+1]=planes[n+i];}
+  return out;
+}
+
 // An overview with its grid: 'java' for the whole island, 'metro' or
 // 'metro-<name>' for a region in detail.
 export async function loadOverview(name,signal) {
@@ -52,6 +58,8 @@ export async function loadOverview(name,signal) {
   const [w,h]=meta.grid;
   if(raw.byteLength!==offset+2*w*h)throw Error('Ukuran indeks '+name+' salah');
   meta.mask=new Uint8Array(raw,offset);
+  // The island has its two layers one after the other, which packs smaller.
+  if(name==='java')meta.mask=pairs(meta.mask);
   return meta;
 }
 

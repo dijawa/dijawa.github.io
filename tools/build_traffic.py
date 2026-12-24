@@ -10,6 +10,7 @@ import mercantile
 import shapely as sh
 from build_grades import attributes, roads
 from region_tiles import meters
+from squeeze import pack
 
 
 def tile_at(x, n):
@@ -99,7 +100,7 @@ def build():
     print('total', Counter(''.join(result.values())))
     result['signals'] = signal_directions()
     payload = json.dumps(result,separators=(',',':')).encode()
-    Path('data/traffic.bin.gz').write_bytes(gzip.compress(payload, mtime=0))
+    Path('data/traffic.bin.gz').write_bytes(pack(payload))
 
 
 if __name__ == '__main__':

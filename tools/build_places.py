@@ -12,6 +12,7 @@ import shapely as sh
 from shapely.geometry import Point, Polygon
 
 from walkways import walkways
+from squeeze import pack
 
 
 def project(lon, lat):
@@ -130,7 +131,7 @@ def build():
     centers = [[name, *project(lon, lat), kind, 0] for name, lon, lat, kind in anchors]
     routes = walkways(centers + places, region, data, end)
     payload = json.dumps([places, routes], ensure_ascii=False, separators=(",", ":")).encode()
-    Path("data/places.bin.gz").write_bytes(gzip.compress(payload, mtime=0))
+    Path("data/places.bin.gz").write_bytes(pack(payload))
 
 
 if __name__ == "__main__":

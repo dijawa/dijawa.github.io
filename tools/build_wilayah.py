@@ -81,6 +81,13 @@ def region(entry, before):
         if p.area>=ISLAND and p.distance(pieces[0])<=near and not p.buffer(-150).is_empty:
             keep.append(p)
     land = sh.union_all(keep)
+    # Districts leave out the middle of Waduk Kedung Ombo. The region that
+    # closes the ring takes it, so that the lake is mapped water, not sea.
+    gaps = [sh.Polygon(r) for p in sh.get_parts(land.union(old)) for r in p.interiors]
+    gaps = [g for g in gaps if g.area>=ISLAND and g.distance(land)<50]
+    if gaps:
+        land = sh.union_all([land,*[g.buffer(30) for g in gaps]]).difference(old)
+        land = sh.union_all([p for p in sh.get_parts(land) if p.area>=ISLAND])
     # The older district boundary joins Pulau Merak Besar to the ferry port.
     if entry['id']=='banten':
         coast = json.loads(Path('tools/banten.json').read_text())

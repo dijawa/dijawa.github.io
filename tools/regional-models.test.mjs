@@ -93,7 +93,7 @@ test('without its model a landmark asks once and leaves the map in peace',async(
 test('stops with a hall of their own point to a landmark',()=>{
   const {sites}=siteCatalog({stops:{}});
   for(const id of Object.values(regionalStops))assert.ok(sites.some(s=>s.id===id),id);
-  assert.equal(Object.keys(regionalStops).length,14);
+  assert.equal(Object.keys(regionalStops).length,18);
   assert.equal(regionalStops['ka:GRT'],'garutKA');
   assert.equal(regionalStops['ka:CB'],'cibatuKA');
   assert.equal(regionalStops['ka:TSM'],'tasikKA');

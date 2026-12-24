@@ -129,10 +129,10 @@ test('the coarse overview covers Java and agrees with every region',()=>{
     assert.equal(part.roads,own.tiles.reduce((n,t)=>n+t.roads,0));
   }
   const raw=gunzipSync(readFileSync(new URL('../data/java.bin.gz',import.meta.url))),start=raw.length-bytes;
-  const built=(x,n)=>raw[start+(Math.floor((n-n0)/step)*w+Math.floor((x-x0)/step))*2];
+  const built=(x,n)=>raw[start+Math.floor((n-n0)/step)*w+Math.floor((x-x0)/step)];
   // Built up in the cities, empty where the map ends.
   for(const [x,n] of [[0,0],[86000,-79500],[190645,-58130]])assert(built(x,n)>60,x+' '+built(x,n));
-  assert.equal(built(400000,-120000),0);
+  assert.equal(built(620000,-160000),0);
 });
 
 test('a fine overview comes near its region and goes far away from it',async()=>{

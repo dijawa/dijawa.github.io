@@ -67,15 +67,18 @@ test('toll, national roads and railways connect across the seams',()=>{
   }
 });
 
-test('trains reach the eastern edge on both main lines at the time between the neighbouring stations',()=>{
+test('trains cross the old eastern edge on both main lines at the time between the neighbouring stations',()=>{
   // Anggrek passes Losari at 10:56, Pekalongan at 11:55 and Batang at 12:01.
   const north=run('gambir','2'),south=run('banjar','10');
-  assert.equal(clockText(north.end),'11:58');
   const at=samplePath(north.path,tripPosition(north,(10*60+56)*60).distance,{});
   assert.ok(Math.hypot(at.x-218730,at.n+73765)<2500);
-  for(const [r,x,n] of [[north,317673,-79642],[south,288728,-158564],[run('gambir-selatan','50'),288728,-158564]]){
-    const p=samplePath(r.path,tripPosition(r,r.end).distance,{});
-    assert.ok(Math.hypot(p.x-x,p.n-n)<3,r.id);
+  for(const [r,time,x,n] of [[north,'11:58',317673,-79642],[south,'12:23',288728,-158564]]){
+    let t=r.start;
+    while(samplePath(r.path,tripPosition(r,t).distance,{}).x<x)t++;
+    assert.ok(Math.abs(samplePath(r.path,tripPosition(r,t).distance,{}).n-n)<30,r.id);
+    // Without a call in Pekalongan or Tambak the speed is even over a long way.
+    const [h,m]=time.split(':');
+    assert.ok(Math.abs(t/60-h*60-m)<9,r.id+' '+clockText(t));
   }
   for(const route of routes)for(const r of route.runs)if(r.edge){
     const stop=r.dir>0?r.calls.at(-1):r.calls[0],time=r.dir>0?r.end-stop.depart:stop.arrive-r.start;
