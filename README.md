@@ -51,6 +51,8 @@ Skrip mencatat ukuran per wilayah, unduhan dan memori saat pertama dibuka di Mon
 | Unduh ulang setelah rilis satu petak Cirebon | 21,8 MB |
 | Salinan offline peta setelah rilis itu | habis; dari 92 berkas tersisa 5 berkas halaman |
 
+Batas GitHub Pages adalah 1 GB. Rilis memberi peringatan mulai 700 MB dan gagal mulai 900 MB (`tools/site-size.mjs`).
+
 GitHub Pages memberi ETag baru untuk semua berkas pada setiap rilis, juga yang isinya tidak berubah. Karena itu peramban mengunduh ulang berkas yang dipakainya setelah tiap rilis. Skrip ukur meniru perilaku ini.
 
 ## Pencarian dan pemasangan
