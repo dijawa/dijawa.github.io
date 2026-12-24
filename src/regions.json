@@ -16,10 +16,10 @@
   },
   {
     "id": "java",
-    "name": "Merak sampai Surabaya",
-    "menu": "Merak sampai Surabaya",
-    "view": {"x": 240000, "z": 79000, "height": 390000, "width": 928000, "elevation": 80},
-    "map": {"width": 920000, "x": 240000, "z": 79000}
+    "name": "Merak sampai Madura",
+    "menu": "Merak sampai Madura",
+    "view": {"x": 305000, "z": 79000, "height": 390000, "width": 1060000, "elevation": 80},
+    "map": {"width": 1050000, "x": 305000, "z": 79000}
   },
   {
     "id": "metro",
@@ -776,5 +776,56 @@
     "view": {"x": 588500, "z": 119000, "height": 133000, "width": 185000, "elevation": 78},
     "map": {"width": 177000, "x": 588500, "z": 119000},
     "option": "surabayaRaya"
+  },
+  {
+    "id": "madura",
+    "name": "Madura",
+    "cell": 48,
+    "islands": 10,
+    "districts": {"Bangkalan": "Kab. Bangkalan", "Sampang": "Kab. Sampang", "Pamekasan": "Kab. Pamekasan", "Sumenep": "Kab. Sumenep"},
+    "towns": [
+      [651060, -96275, 657060, -90275],
+      [705843, -114846, 711843, -108846],
+      [732626, -110867, 738626, -104867],
+      [774350, -94507, 780350, -88507]
+    ],
+    "groups": [
+      {
+        "title": "Madura",
+        "options": [
+          ["maduraRaya", "Madura"],
+          ["bangkalan", "Bangkalan"],
+          ["sampang", "Sampang"],
+          ["pamekasan", "Pamekasan"],
+          ["sumenep", "Sumenep"],
+          ["poteran", "Poteran"],
+          ["giligenting", "Giligenting"],
+          ["giliraja", "Giliraja"],
+          ["mandangin", "Mandangin"],
+          ["giliIyang", "Gili Iyang"]
+        ]
+      }
+    ],
+    "places": {
+      "bangkalan": ["Bangkalan", 112.745, -7.025, 2100],
+      "sampang": ["Sampang", 113.24, -7.193, 2100],
+      "pamekasan": ["Pamekasan", 113.482, -7.157, 2100],
+      "sumenep": ["Sumenep", 113.859, -7.009, 2100],
+      "poteran": ["Poteran", 113.97, -7.08, 2100],
+      "giligenting": ["Giligenting", 113.91345, -7.19769, 2100],
+      "giliraja": ["Giliraja", 113.78152, -7.21992, 2100],
+      "mandangin": ["Mandangin", 113.213, -7.31, 2100],
+      "giliIyang": ["Gili Iyang", 114.175, -6.986, 2100]
+    },
+    "area": [
+      [646000, -104000, 814000, -75000],
+      [648000, -110000, 814000, -104000],
+      [657000, -111000, 814000, -110000],
+      [670000, -126000, 814000, -111000]
+    ],
+    "overview": "metro-madura",
+    "view": {"x": 729900, "z": 100400, "height": 57000, "width": 193000, "elevation": 78},
+    "map": {"width": 184000, "x": 729900, "z": 100400},
+    "option": "maduraRaya"
   }
 ]

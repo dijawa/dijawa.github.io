@@ -76,7 +76,12 @@ def region(entry, before):
     own = sh.union_all([*adm.values()])
     # Close the slivers between simplified borders, also those towards older regions.
     old = sh.union_all([outline(name) for name in before]) if before else sh.Polygon()
-    land = sh.union_all([own,old.intersection(own.buffer(3000))]).buffer(400).buffer(-400).difference(old)
+    if entry['id']=='madura':
+        # No shared land border. Closing a 400 m gap here would turn the
+        # ferry crossing from Kalianget to Poteran into a land bridge.
+        land = own.difference(old)
+    else:
+        land = sh.union_all([own,old.intersection(own.buffer(3000))]).buffer(400).buffer(-400).difference(old)
     pieces = sorted(sh.get_parts(land),key=lambda p:-p.area)
     near = entry.get('islands',NEAR/1000)*1000
     keep, left = pieces[:1], pieces[1:]
@@ -141,6 +146,13 @@ def tile(job):
     item, _ = scenery(t,clip,path.read_bytes(),buildings=False,keep_links=True)
     if region_id=='madiun' and (t.x,t.y)==(13249,8529):
         join_walikukun(item['roads'])
+    if region_id=='madura' and (t.x,t.y)==(13324,8518):
+        # The Suramadu model carries cars and bikes all the way to the access
+        # roads. Discard the short clipped pieces before deriving ramps.
+        ends = {(658146,-108140),(658156,-108141),(658139,-108141),(658164,-108142)}
+        item['roads'] = [(c,p) for c,p in item['roads'] if not
+                         (c in (1,3) and min(p[1::2]) < -108142 and
+                          (tuple(p[:2]) in ends or tuple(p[-2:]) in ends))]
     data = b''
     if blocks is not None:
         values = (blocks-[item['x'],item['y'],0,0,0,0])*[2,2,4,4,1000,10]

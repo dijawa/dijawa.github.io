@@ -2,7 +2,7 @@
 
 ## Lanjut dari sini
 
-Fase 0–9 sudah masuk ke `main`, terakhir lewat [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55). Fase 10 selesai diuji di `feat/surabaya`. Sebelum memulai [Fase 11](#fase-11-madura-dan-jembatan-suramadu), pastikan PR Surabaya sudah digabung, lalu buat branch Madura dari `main` terbaru.
+Fase 0–10 sudah masuk ke `main`, terakhir lewat [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56). Fase 11 ada di `feat/madura-suramadu`. Sebelum memulai [Fase 12](#fase-12-malang-dan-kediri), pastikan PR Madura sudah digabung, lalu buat branch Malang dan Kediri dari `main` terbaru.
 
 Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan PR untuk memeriksa status penggabungan ke `main`.
 
@@ -17,7 +17,7 @@ Centang di daftar ini menandai fase yang sudah selesai dan diuji. Lihat tautan P
 - [x] [8. Muria dan Blora](#fase-8-muria-dan-blora) — [PR #54](https://github.com/dijawa/dijawa.github.io/pull/54)
 - [x] [9. Madiun dan Pacitan](#fase-9-madiun-dan-pacitan) — [PR #55](https://github.com/dijawa/dijawa.github.io/pull/55)
 - [x] [10. Surabaya](#fase-10-surabaya) — [PR #56](https://github.com/dijawa/dijawa.github.io/pull/56)
-- [ ] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
+- [x] [11. Madura dan Jembatan Suramadu](#fase-11-madura-dan-jembatan-suramadu)
 - [ ] [12. Malang dan Kediri](#fase-12-malang-dan-kediri)
 - [ ] [13. Bromo dan Jember](#fase-13-bromo-dan-jember)
 - [ ] [14. Ujung timur sampai Ketapang](#fase-14-ujung-timur-sampai-ketapang)
@@ -394,11 +394,34 @@ npm run build
 
 ## Fase 11. Madura dan Jembatan Suramadu
 
-- [ ] Isi wilayah Bangkalan, Sampang, Pamekasan, dan Sumenep, dengan Pulau Poteran, Giligenting, Giliraja, Gili Iyang, dan Mandangin.
-- [ ] Buat model Jembatan Suramadu, Pelabuhan Kamal, Masjid Agung Bangkalan, Universitas Trunojoyo Madura, Alun-Alun Sampang dan Pamekasan, Stadion Gelora Ratu Pamelingan, Keraton Sumenep, Masjid Agung Sumenep, Pelabuhan Kalianget.
-- [ ] Sambungkan jalan Suramadu utuh dari Surabaya ke Bangkalan. Tidak ada kereta, sesuai cakupan rencana awal.
-- [ ] Kecualikan Sapudi, Raas, Kangean dan Masalembu dari fase ini. Jaraknya 20 sampai 150 km dari pulau utama. Isi `islands` sekitar 10 (km), karena jarak bawaan 25 km bisa ikut membawa Sapudi.
-- [ ] **Uji akhir** · Pastikan kendaraan menyeberangi Suramadu tanpa celah di kedua ujungnya, dan desa tampak terisi. Di sini OSM baru memuat 14 persen dari bangunan yang ada di Overture.
+- [x] Isi wilayah Bangkalan, Sampang, Pamekasan dan Sumenep, beserta Poteran, Giligenting, Giliraja, Gili Iyang dan Mandangin.
+- [x] Buat sepuluh model, yaitu Jembatan Suramadu, Pelabuhan Kamal, Masjid Agung Bangkalan, Universitas Trunojoyo Madura, Alun-Alun Sampang dan Pamekasan, Stadion Gelora Ratu Pamelingan, Keraton Sumenep, Masjid Agung Sumenep dan Pelabuhan Kalianget.
+- [x] Sambungkan jalan Suramadu utuh dari Surabaya ke Bangkalan tanpa menambahkan kereta.
+- [x] Kecualikan Sapudi, Raas, Kangean dan Masalembu dengan batas jarak pulau 10 km.
+- [x] Periksa sambungan di kedua ujung Suramadu, lalu lintas dua arah dan kepadatan bangunan desa.
+- [x] Tambahkan Pelabuhan Ujung di Surabaya dan simulasi KMP Jokotole dua arah dengan pilihan jadwal, pemutaran 30× dan kamera pengikut di menu Transit.
+
+### Hasil dan pengujian
+
+Peta mencakup 4.564 km², 895 petak dan 856.685 bangunan. Kisi 3.520 × 1.064 memakai sel 48 meter. Empat kotak pusat kota memuat denah Overture mulai 14 m² dan daerah lainnya mulai 80 m². Pembuat wilayah mempertahankan selat di Kalianget dengan melewati langkah penyatuan batas darat untuk Madura. Enam daratan tetap terpisah.
+
+[Uji Madura](../tools/madura.test.mjs) membaca petak asli, memeriksa isi pulau dan desa, lalu menguji perpindahan kendaraan di kedua ujung setiap lajur. Di Chrome lokal, kamera mengikuti kendaraan di sisi Surabaya, tengah jembatan dan sisi Bangkalan pada layar 900 × 550 dan 393 × 852. Jalan, marka dan kendaraan menggunakan profil ketinggian yang sama. Dua lajur mobil dan satu lajur motor per arah memakai simpul masing-masing.
+
+Ukuran situs 401,6 MB, termasuk 12,3 MB untuk Madura. Pengukuran tanpa perintah gambar WebGL di Chrome lokal mencatat unduhan pertama Monas sekitar 7,02 MB di profil Pixel 7 dan 20,24 MB di komputer. Keduanya turun dari Fase 10. Pemadatan ulang berkas cakupan landmark menghemat 28.333 byte dengan isi identik sesudah dekompresi. Peramban baru meminta petak dan model Madura saat mendekati wilayahnya.
+
+### Sumber dan batas simulasi
+
+Jalur mengikuti [Suramadu arah Madura](https://www.openstreetmap.org/way/34156658) dan [arah Surabaya](https://www.openstreetmap.org/way/34156659). Bentang utama 434 meter dan tinggi menara 146 meter mengacu pada [Konstruksi Indonesia 2011](https://binakonstruksi.pu.go.id/storage/Buku-Konstruksi-Indonesia-2011.pdf#page=112). Kemiringan jalan, jarak pilar dan kabel disederhanakan. Panjang di koordinat peta sekitar 5,45 km.
+
+Denah merujuk pada OpenStreetMap, termasuk [stadion](https://www.openstreetmap.org/way/622294636), [keraton](https://www.openstreetmap.org/way/615033890) dan [masjid di Sumenep](https://www.openstreetmap.org/way/436679558). Acuan visual meliputi [Rektorat UTM](https://spiritmahasiswa.trunojoyo.ac.id/2019/03/kebijakan-baru-penerimaan-calon.html) dan [Monumen Arek Lancor](https://commons.wikimedia.org/wiki/File:Monumen_Arek_Lancor_Pamekasan.jpg). Alun-Alun Sampang mengikuti [lokasi Trunojoyo di Jalan Wijaya Kusuma](https://sisparnas.kemenpar.go.id/p/72508). Tinggi, fasad dan tata taman merupakan perkiraan. Kampus menampilkan gedung rektorat. Pelabuhan Kalianget menampilkan feri yang bersandar.
+
+### Feri Kamal–Ujung
+
+Jadwal dasar mengikuti [pola jam genap dari Kamal dan jam ganjil dari Ujung](https://id.scribd.com/document/1070671772/Perubahan-Jadwal-Agustus-2026-1). Simulasi memakai satu KMP Jokotole, berangkat dari Kamal pukul 06.00 hingga 18.00 dan dari Ujung pukul 07.00 hingga 19.00 WIB, masing-masing dua jam sekali. Untuk keberangkatan terakhir, model mengikuti [laporan 26 September 2026 dari Ujung](https://mediaindonesia.com/nusantara/937972/suramadu-mengubah-ujung-kamal-pt-asdp-menjaga-kapal-ferry-tetap-berlayar) yang lebih baru daripada pemberitahuan Agustus. Waktu lintas sekitar 30 menit mengacu pada [BPTD Jawa Timur](https://hubdat.kemenhub.go.id/id/bptd/jatim/satpel/pelabuhan-penyeberangan-kamal/). Jam simulasi mengatur posisi kapal, termasuk saat dijeda atau digeser. Pembatalan, perubahan karena air surut dan posisi GPS tidak tersedia.
+
+Lintasan dan ramp mengikuti data OpenStreetMap di [Kamal](https://www.openstreetmap.org/#map=18/-7.1755/112.7217) dan [Ujung](https://www.openstreetmap.org/#map=18/-7.1986/112.7351). Bentuk kapal dan gerbang dermaga merujuk pada [foto penyeberangan](https://surabayapagi.com/news-213396-masuk-wilayah-aglomerasi-asdp-surabaya-tetap-layani-penumpang-kapal). Letak loket, lajur antre, penumpang dan bangunan pendukung merupakan perkiraan. Di Ujung, permukaan air tambahan menghubungkan kolam pelabuhan dengan garis pantai yang disederhanakan.
+
+Untuk membuat ulang wilayah, jalankan `python -u tools/build_wilayah.py madura`. Jika membuat ulang berkas cakupan landmark, jalankan `python tools/squeeze.py` sebelum membangun aplikasi.
 
 ## Fase 12. Malang dan Kediri
 

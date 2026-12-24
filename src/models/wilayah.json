@@ -150,5 +150,18 @@
 {"group":"Surabaya dan Sekitarnya","id":"bungTomo","name":"Stadion Gelora Bung Tomo","kind":"landmark","x":640531.9707,"z":115185.8206,"angle":1.2712,"w":147.2,"d":121.3,"h":48,"alias":["Stadion GBT"],"zoom":295,"bearing":55,"pitch":39},
 {"group":"Surabaya dan Sekitarnya","id":"juanda","name":"Bandara Internasional Juanda","kind":"transit","x":659629.3433,"z":131952.4717,"angle":-0.1606,"w":2445.0000000000427,"d":726.4999999999984,"h":32,"zoom":662,"bearing":9,"pitch":27,"scaled":false},
 {"group":"Surabaya dan Sekitarnya","id":"museumMajapahit","name":"Museum Majapahit","kind":"culture","x":613722.734,"z":152420.7667,"angle":-0.1505,"w":34,"d":32.6,"h":28,"alias":["Museum Trowulan"],"zoom":58,"bearing":11,"pitch":24}
+]},
+{"id":"madura","file":"./assets/model/madura.js?v=5d9ce27361","stops":{},"landmarks":[
+{"group":"Madura","id":"suramadu","name":"Jembatan Suramadu","kind":"landmark","x":657972,"z":110859.5,"angle":1.5050581598990778,"w":2739,"d":29,"h":154,"zoom":675,"bearing":48,"pitch":17,"portrait":[980,21,25],"scaled":false},
+{"group":"Madura","id":"kamal","name":"Pelabuhan Kamal","kind":"transit","x":651485,"z":109876,"angle":0,"w":163,"d":125,"h":24,"alias":["Feri Kamal","KMP Jokotole"],"zoom":184,"bearing":49,"pitch":30,"scaled":false,"minY":-7},
+{"group":"Madura","id":"ujung","name":"Pelabuhan Ujung Surabaya","kind":"transit","x":652966,"z":112466,"angle":3.141592653589793,"w":141,"d":357,"h":24,"alias":["Feri Ujung"],"zoom":188,"bearing":119,"pitch":33,"scaled":false,"minY":-7},
+{"group":"Madura","id":"agungBangkalan","name":"Masjid Agung Bangkalan","kind":"culture","x":654194,"z":93728,"angle":1.2105,"w":34,"d":49,"h":40,"zoom":78,"bearing":86,"pitch":25},
+{"group":"Madura","id":"trunojoyo","name":"Universitas Trunojoyo Madura","kind":"campus","x":651548.46,"z":104777.51,"angle":-0.0378,"w":42.9,"d":40.7,"h":51,"alias":["Rektorat UTM"],"zoom":92,"bearing":17,"pitch":24},
+{"group":"Madura","id":"alunSampang","name":"Alun-Alun Sampang","kind":"park","x":708939.1,"z":111336.1,"angle":1.0723,"w":101.2,"d":100.6,"h":33,"alias":["Alun-Alun Trunojoyo","Lapangan Wijaya Kusuma"],"zoom":185,"bearing":105,"pitch":24},
+{"group":"Madura","id":"alunPamekasan","name":"Alun-Alun Pamekasan","kind":"park","x":735695,"z":108261.14,"angle":-0.0949,"w":104.5,"d":102.5,"h":29,"alias":["Arek Lancor","Monumen Arek Lancor Pamekasan"],"zoom":108,"bearing":24,"pitch":36},
+{"group":"Madura","id":"pamelingan","name":"Stadion Gelora Ratu Pamelingan","kind":"landmark","x":735517.48,"z":112005.08,"angle":1.1977,"w":130,"d":82,"h":43,"alias":["Stadion Gelora Madura Ratu Pamelingan"],"zoom":228,"bearing":33,"pitch":40},
+{"group":"Madura","id":"keratonSumenep","name":"Keraton Sumenep","kind":"culture","x":777777.63,"z":91426.81,"angle":-0.155,"w":71.1,"d":60.5,"h":26,"zoom":108,"bearing":10,"pitch":30},
+{"group":"Madura","id":"agungSumenep","name":"Masjid Agung Sumenep","kind":"culture","x":777328.84,"z":91395.98,"angle":1.3987,"w":49.5,"d":39.5,"h":33,"alias":["Masjid Agung Jami' Sumenep"],"zoom":84,"bearing":92,"pitch":24},
+{"group":"Madura","id":"kalianget","name":"Pelabuhan Kalianget","kind":"transit","x":786842,"z":96680,"angle":0.81,"w":177,"d":93,"h":24,"zoom":183,"bearing":18,"pitch":28,"scaled":false}
 ]}
 ]

@@ -8,7 +8,11 @@
 |:---:|:---:|:---:|
 | ![Teka-teki berburu ikon dengan Monas di layar](docs/berburu-ikon.jpg) | ![Papan nama Warung Bu Tini di antara rumah](docs/taruh-benda.jpg) | ![Bundaran HI pada malam hari](docs/malam.jpg) |
 
-Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya, Cirebon Raya, Priangan Timur, Jawa Tengah, Daerah Istimewa Yogyakarta, serta Jawa Timur dari Ngawi sampai Surabaya dan Bangil dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Surabaya** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+Jelajahi Banten, Jabodetabek, Kepulauan Seribu, Sukabumi, Bandung Raya, Cirebon Raya, Priangan Timur, Jawa Tengah, Daerah Istimewa Yogyakarta, serta Jawa Timur dari Ngawi sampai Surabaya, Bangil dan Madura dalam diorama 3D. Klik nama kawasan di kiri atas lalu pilih **Merak sampai Madura** untuk melihat seluruh wilayah. Pilih **Banten** atau cari **Pelabuhan Merak** untuk melihat feri di dermaga eksekutif. Pintasan juga tersedia untuk kawasan di sepanjang KRL dan LRT, termasuk koridor menuju Rangkasbitung.
+
+Pilih **Madura** untuk menjelajahi empat kabupaten, lima pulau sekitar dan sebelas lokasi, termasuk Pelabuhan Ujung di sisi Surabaya. Cari **Jembatan Suramadu** untuk melihat mobil dan motor menyeberang di lajur terpisah. Dari Bangkalan, lanjutkan ke Alun-Alun Sampang, Monumen Arek Lancor di Pamekasan, Keraton Sumenep atau Pelabuhan Kalianget.
+
+Buka **Transit → Feri Ujung ⇄ Kamal**. Pilih keberangkatan dan tekan **Putar 30×** untuk melihat perjalanan KMP Jokotole selama sekitar satu menit. **Ikuti feri** mengikuti posisi kapal sesuai jam diorama. Jadwal mengikuti pola reguler 2026. Perubahan harian karena cuaca dan pasang surut belum tercakup. Untuk bepergian, [periksa jadwal operator](https://trip.ferizy.com/).
 
 Pilih **Surabaya dan Sekitarnya** untuk melihat 12 landmark, termasuk Tugu Pahlawan, Hotel Majapahit, Stasiun Gubeng, Masjid Al-Akbar, Jembatan Suroboyo, Bandara Juanda dan Museum Majapahit di Trowulan.
 

@@ -344,7 +344,7 @@ export function navigation(data, labels, controls, state, coordinates, go) {
       const d = Math.hypot(point.x - x, point.z - z);
       if (d < best) { best = d; place = label; }
     }
-    $('area').textContent = height > 5200 ? region :
+    $('area').textContent = state.followingFerry ? 'KMP Jokotole' : height > 5200 ? region :
       Math.hypot(x+561,z+1002) < 240 ? 'Gambir  ›  Medan Merdeka' :
       Math.hypot(x+4975,z+440)<1300 ? 'Barat  ›  Tanjung Duren' :
       place === 'Bundaran HI' ? 'Thamrin  ›  Bundaran HI' : place;
