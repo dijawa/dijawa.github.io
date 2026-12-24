@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { at, sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, spot, steps, wall } from '../kawasan/bogor.js';
+import { facet, hipped, pitched, raised, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Yogyakarta and Surakarta. Outlines from OpenStreetMap and satellite
 // imagery, +z is the front of each. Most heights are estimates from photographs.
@@ -408,8 +408,8 @@ function sewu(k){
 // Ratu Boko: two gates one behind the other, with three and five doorways.
 function boko(k){
   const {box}=k,pale=0x8d8576,moss=0x6f8f4a;
-  box(0x9b937f,0,1.1,3.6,16,2.2,20.4);box(moss,-19,1,3.4,22,2,20);box(moss,19,1,3.4,22,2,20);
-  both(s=>{box(pale,s*19,1.35,13.8,22,2.7,.9);box(pale,s*19,2.1,-6.8,22,4.2,.9);box(moss,s*19,1.75,-11,22,3.5,8);});
+  box(0x9b937f,0,1.1,3.6,16,2.2,20.4);box(moss,-19,0,3.4,22,4,20);box(moss,19,0,3.4,22,4,20);
+  both(s=>{box(pale,s*19,.85,13.8,22,3.7,.9);box(pale,s*19,2.1,-6.8,22,4.2,.9);box(moss,s*19,1.75,-11,22,3.5,8);});
   box(0x9b937f,0,1.9,-10.8,16,3.8,8.4);
   const door=(x,z,y,w,h,roofed,d=3)=>{
     both(s=>box(stone,x+s*(w/2+.45),y+h/2,z,.9,h,d));box(ledge,x,y+h+.3,z,w+2.4,.6,d+.5);
@@ -602,11 +602,24 @@ function zayed(k){
 // Candi Sukuh: a truncated pyramid with a steep stair, three low terraces west of it.
 function sukuh(k){
   const {box}=k,red=0x80695a,pale=0x9a8271,shade=0x64534a,lawn=0x7fa04c;
-  // Terraces rise by less than a metre; the shrine stands north of the centre line, the gate further north.
+  // Three terraces that climb east; heights count from the court of the shrine.
+  const second=-7.4,first=-11.9,low=raised(k,first),middle=raised(k,second);
   const ax=-4.7,gx=-12.4;
   for(const [z,l,w,y] of [[-26,68,46,.5],[-29,56,44,1]]){box(lawn,1,y-.25,z,w,.5,l);for(const [x,v,a,b] of [[1,z+l/2,w,.8],[1-w/2,z,.8,l],[1+w/2,z,.8,l]])box(red,x,y-.15,v,a,.9,b);}
-  box(red,ax,.62,-9.5,4,1,37);steps(k,wall(ax,9,0,3),3.4,4,1,0,.4);
-  k.frame(-10.9,29,Math.atan2(-2.9,27))(paving,0,.07,0,2.4,.14,26);
+  box(red,ax,.62,-19.5,4,1,17);
+  // The two lower terraces with their walls, and the stairs between them.
+  for(const [z,l,w,y] of [[8.5,29,46,second],[44,36,46,first]]){
+    box(lawn,1,y-3.6,z,w,7.6,l);
+    for(const s of [-1,1])box(red,1+s*w/2,y-3.4,z,.9,8.2,l);
+    box(red,1,y-3.4,z+l/2,w,8.2,.9);
+  }
+  const climb=(x,z0,z1,y0,y1,w)=>{const n=k.detail?14:5,run=(z0-z1)/n,h=y1-y0;range(n,i=>box(ledge,x,(y0+y0+h*(i+1)/n)/2-.5,z0-run*(i+.5),w,h*(i+1)/n+1,run+.02));both(s=>facet(k,pale,[[x+s*(w/2+.1),y0+.3,z0],[x+s*(w/2+.9),y0+.3,z0],[x+s*(w/2+.9),y1+.5,z1],[x+s*(w/2+.1),y1+.5,z1]]));};
+  for(const [z,y,h,x] of [[-6,1,-second,ax],[23,second+.2,second-first,-8]]){
+    both(s=>{const a=s<0?-22:x+2,b=s<0?x-2:24;range(k.detail?4:2,i=>box(i%2?red:shade,(a+b)/2,y-h*(i+.5)/(k.detail?4:2)-.2,z+.2+i*.5,b-a,h/(k.detail?4:2)+.05,1.2));});
+  }
+  climb(ax,8,-6,second+.2,1,3.4);climb(-8,34,23,first+.2,second+.2,3.2);
+  k.frame(-10,41,Math.atan2(-3,14))(paving,0,first+.25,0,2.4,.14,14);
+  k.frame(-6.4,15.5,Math.atan2(-3.3,15))(paving,0,second+.25,0,2.4,.14,15);
   // Great pyramid.
   const cz=-37.6,n=k.detail?11:4,h=6.2,y0=1;
   range(n,i=>{const t=i/n,s=16.2-7.4*t;box(i%2?red:shade,ax,y0+h*(i+.5)/n,cz,s,h/n+.02,s*.96);});
@@ -621,24 +634,28 @@ function sukuh(k){
   both(s=>{const u=ax+s*3.4;box(shade,u,1.3,-19,1.4,.6,1.4);k.shape(rock,red,u,2.6,-19,1.5,2.2,1.3);k.shape(rock,red,u,3.8,-18.9,1.1,1.1,1.1);box(red,u,2.3,-18.2,.4,1.6,.4);});
   range(3,i=>{k.shape(rock,shade,ax+(i-1)*2.1,1.5,-27.6,2.2,.9,1.9);k.shape(drum,pale,ax+(i-1)*2.1,1.95,-27.6,1.7,.24,1.7);});
   // Paduraksa gate on the first terrace, seen from the west.
-  const gz=45;range(4,i=>both(s=>box(i%2?pale:red,gx+s*(2.3-i*.12),.6+i*1,gz,2.7-i*.42,1.02,4.4-i*.4)));
-  box(shade,gx,4.4,gz,4,.8,3.2);range(3,i=>box(i%2?red:pale,gx,5.05+i*.5,gz,3.4-i*.8,.5,2.9-i*.5));box(dark,gx,2,gz,1.2,3.9,2.6);
-  steps(k,wall(gx,gz+2.2,0,2),1.6,4,.8,0,.4);
+  const gz=45;range(4,i=>both(s=>low.box(i%2?pale:red,gx+s*(2.3-i*.12),.6+i*1,gz,2.7-i*.42,1.02,4.4-i*.4)));
+  low.box(shade,gx,4.4,gz,4,.8,3.2);range(3,i=>low.box(i%2?red:pale,gx,5.05+i*.5,gz,3.4-i*.8,.5,2.9-i*.5));low.box(dark,gx,2,gz,1.2,3.9,2.6);
+  steps(low,wall(gx,gz+2.2,0,2),1.6,4,.8,0,.4);
   // Middle gate ruins and the green lawns.
-  both(s=>{box(red,ax+s*2.4,1.2,8.4,1.8,2.4,2.2);box(pale,ax+s*2.4,2.6,8.4,1.2,.6,1.5);});
+  both(s=>{middle.box(red,-8+s*2.6,1.2,21,1.8,2.4,2.2);middle.box(pale,-8+s*2.6,2.6,21,1.2,.6,1.5);});
   if(k.detail)for(const [x,z,q] of [[-18,30,6.5],[-20,19,6],[19,-4,7],[20,-50,7],[-18,-54,7],[14,22,6],[8,40,6.5]])k.tree(x,z,q);
 }
 
 // Candi Cetho: terraces in line up the slope of Lawu, split gates and a cubic shrine.
 function cetho(k){
-  const {box}=k,mossy=0x6f6d66,pale=0x8f8b80,lawn=0x7fa04c,step=.62;
+  const {box}=k,mossy=0x6f6d66,pale=0x8f8b80,lawn=0x7fa04c,step=3.6;
   const levels=[[84,68],[68,46],[46,24],[24,-2],[-2,-22],[-22,-39],[-39,-57],[-57,-71],[-71,-96]];
   const top=v=>{const i=levels.findIndex(([a,b])=>v<=a&&v>=b);return i<0?0:(i+1)*step;};
   levels.forEach(([a,b],i)=>{
     const y=(i+1)*step,l=a-b,z=(a+b)/2;
-    box(lawn,0,y/2,z,29,y,l);box(mossy,0,y/2+.12,a,29.4,y+.24,1);both(s=>box(mossy,s*14.5,y/2+.12,z,.8,y+.24,l));
+    box(lawn,0,y-2.6,z,29,5.2,l);box(mossy,0,y-2.4,a,29.4,5.04,1);both(s=>box(mossy,s*14.5,y-2.4,z,.8,5.04,l));
     box(0xa39a87,0,y+.05,z,3,.12,l-1.2);
-    range(3,j=>box(pale,0,y-step+(j+.5)*step/3,a+1.3-j*.36,2.8,step/3+.02,.5));both(s=>box(mossy,s*1.9,y-.1,a+.9,.7,1,1.4));
+    // A stair in front of every wall, its lowest step on the terrace below.
+    const n=k.detail?12:4,q=6/n;
+    range(n,j=>box(pale,0,y-step+(step*(j+1)/n-.4)/2,a+6.4-q*(j+.5),2.8,step*(j+1)/n+.4,q+.02));
+    both(s=>facet(k,mossy,[[s*1.5,y-step+.5,a+6.6],[s*2.3,y-step+.5,a+6.6],[s*2.3,y+.5,a+.4],[s*1.5,y+.5,a+.4]]));
+    both(s=>facet(k,mossy,[[s*2.3,y-step-.4,a+6.6],[s*2.3,y-step+.5,a+6.6],[s*2.3,y+.5,a+.4],[s*2.3,y-step-.4,a+.4]],[s,0,0]));
   });
   // Split gate: each half is a stepped blade with a sheer inner face.
   const split=(v,h,g)=>both(s=>{const y=top(v-1),n=k.detail?8:4;box(mossy,s*(g+1.5),y+h*.06,v,3.2,h*.12,3);range(n,i=>{const t=i/n,w=2.7*(1-t)**.8+.3,q=h*.88/n;box(i%2?pale:mossy,s*(g+w/2),y+h*.12+q*(i+.5),v,w,q+.01,2.2*(1-t*.7));if(k.detail&&i<7)box(mossy,s*(g+w+.05),y+h*.12+q*(i+.95),v,.4,.5,.5);});});
@@ -664,13 +681,13 @@ export const rows=[
   {group,id:'yogyaKA',name:'Stasiun Yogyakarta',alias:['Stasiun Tugu Yogyakarta','Stasiun Tugu'],kind:'transit',h:15.5,parts:['yogyaSelatan','yogyaPeron','yogyaUtara'],pad:3,draw:yogya,view:{zoom:88,bearing:62,pitch:20}},
   {group,id:'prambanan',name:'Candi Prambanan',alias:['Candi Rara Jonggrang','Candi Siwa'],kind:'culture',h:47.5,pad:4,draw:prambanan,view:{zoom:122,bearing:58,pitch:17}},
   {group,id:'sewu',name:'Candi Sewu',kind:'culture',h:30.5,pad:3,draw:sewu,view:{zoom:112,bearing:64,pitch:24}},
-  {group,id:'ratuBoko',name:'Gapura Ratu Boko',alias:['Keraton Ratu Boko','Kawasan Candi Ratu Boko'],kind:'culture',h:11,pad:2,draw:boko,view:{zoom:42,bearing:-72,pitch:16}},
+  {group,id:'ratuBoko',base:197.3,name:'Gapura Ratu Boko',alias:['Keraton Ratu Boko','Kawasan Candi Ratu Boko'],kind:'culture',h:11,pad:2,draw:boko,view:{zoom:42,bearing:-72,pitch:16}},
   {group,id:'yia',name:'Bandara YIA · Kulon Progo',alias:['Bandara Internasional Yogyakarta','Yogyakarta International Airport'],kind:'transit',h:25,parts:['yiaKanopi','yiaRunway'],pad:6,draw:airport,view:{zoom:330,bearing:150,pitch:26}},
   {group,id:'soloBalapan',name:'Stasiun Solo Balapan',kind:'transit',h:19,parts:['balapanPeron'],pad:3,draw:balapan,view:{zoom:66,bearing:28,pitch:18}},
   {group,id:'kratonSolo',name:'Keraton Surakarta · Sangga Buwana',alias:['Karaton Surakarta','Keraton Surakarta Hadiningrat','Panggung Sangga Buwana'],kind:'culture',h:30.5,parts:['sanggaBuwana','sewakaSolo'],pad:2,draw:kratonSolo,view:{zoom:74,bearing:178,pitch:20}},
   {group,id:'mangkunegaran',name:'Pura Mangkunegaran',alias:['Pendhapa Ageng'],kind:'culture',h:17.2,parts:['mangkuPringgitan','mangkuKiri','mangkuKanan','mangkuDalem','mangkuTaman'],pad:4,draw:mangku,view:{zoom:74,bearing:6,pitch:20}},
   {group,id:'zayedSolo',name:'Masjid Raya Sheikh Zayed',alias:['Masjid Sheikh Zayed Solo'],kind:'culture',h:66.5,pad:5,draw:zayed,view:{zoom:118,bearing:34,pitch:24}},
-  {group,id:'candiSukuh',name:'Candi Sukuh',kind:'culture',h:9,pad:1,draw:sukuh,view:{zoom:66,bearing:-64,pitch:22}},
-  {group,id:'candiCetho',name:'Candi Cetho',alias:['Candi Ceto'],kind:'culture',h:13.5,pad:1,draw:cetho,view:{zoom:100,bearing:-72,pitch:26}}
+  {group,id:'candiSukuh',base:1175.7,name:'Candi Sukuh',kind:'culture',h:9,pad:1,draw:sukuh,view:{zoom:66,bearing:-64,pitch:22}},
+  {group,id:'candiCetho',base:1452,name:'Candi Cetho',alias:['Candi Ceto'],kind:'culture',h:41,pad:1,draw:cetho,view:{zoom:100,bearing:-72,pitch:26}}
 ];
 export const stationSites={'ka:YK':'yogyaKA','ka:SLO':'soloBalapan'};

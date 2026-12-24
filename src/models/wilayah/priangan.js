@@ -134,18 +134,19 @@ function bridge(k){
     }
     box(white,0,9.45,z,202,.12,.12);
   }
-  // Centreline offsets measured from the curved approaches.
+  // Stone abutments cut into both rims, and the piers down into the gorge.
   for(const s of [-1,1]){
-    const v=s<0?[1,3,6.7,13.2,22.8,34.9,49.7]:[1.6,3.6,8.9,17.8,30.1,45.4,62.7];
-    const u=[100,124,149,173,196,218,238];
-    for(let i=0;i<6;i++){
-      const pt=(j,d,ground=false)=>{
-        const t=j/6;
-        return [s*u[j],ground ? .05:8.38-8*t*t*(3-2*t),v[j]+d];
-      };
-      facet(k,stone,[pt(i,-5),pt(i,5),pt(i+1,5),pt(i+1,-5)]);
-      for(const side of [-1,1])facet(k,0x68824d,[pt(i,side*5),pt(i,side*10,true),pt(i+1,side*10,true),pt(i+1,side*5)],[0,1,side]);
+    const x=s*100,y=Math.min(k.ground(x,-5),k.ground(x,5),k.ground(x-s*9,0));
+    box(stone,x+s*4,(y+6.9)/2-1,0,12,8.9-y,11.4);
+    for(const v of [-1,1])box(0x68824d,x+s*6,(y+7.6)/2-1,v*7.4,16,9.6-y,3.6);
+  }
+  for(const x of [-67.3,-33.7,0,33.7,67.3]){
+    const y=k.ground(x,0),h=.9-y;
+    if(h>2)for(const q of [-1,1])for(const z of [-3.6,3.6]){
+      beam(iron,[x+q*3,y-1,z*1.35],[x+q*1.2,.9,z],.3);
+      if(k.detail)for(let j=0;j<Math.floor(h/7);j++)beam(iron,[x+q*3-q*1.8*j*7/h,y+j*7,z*1.3],[x-q*3+q*1.8*(j+1)*7/h,y+j*7+7,z*1.2],.1);
     }
+    if(h>2)box(stone,x,y,0,10,3,13);
   }
   for(let j=-10;j<10;j++){
     const at=(i,z)=>[i*10.1,8.47,z+1.4*(i/10)**6];
@@ -395,7 +396,7 @@ export const rows=[
   {group,id:'garutKA',name:'Stasiun Garut',kind:'transit',h:14,pad:19,draw:station,view:{zoom:85,bearing:12,pitch:21}},
   {group,id:'cibatuKA',name:'Stasiun Cibatu',kind:'transit',h:9,pad:28,draw:station,view:{zoom:64,bearing:34,pitch:20}},
   {group,id:'tasikKA',name:'Stasiun Tasikmalaya',kind:'transit',h:13,pad:25,draw:station,view:{zoom:75,bearing:-34,pitch:21}},
-  {group,id:'cirahong',name:'Jembatan Cirahong',kind:'transit',h:10,pad:146,draw:bridge,view:{zoom:182,bearing:115,pitch:16,scaled:false}},
+  {group,id:'cirahong',base:213.6,name:'Jembatan Cirahong',kind:'transit',h:10,pad:146,draw:bridge,view:{zoom:182,bearing:115,pitch:16,scaled:false}},
   {group,id:'pantaiPgd',name:'Pantai Barat Pangandaran',alias:['Pantai Pangandaran'],kind:'park',h:13,pad:22,draw:beach,view:{scaled:false,minY:-6,zoom:213,bearing:-47,pitch:28}},
   {group,id:'nusawiru',name:'Bandara Nusawiru',kind:'transit',h:20,parts:['apronNusa'],keep:(x,z)=>z>171&&z<239&&x>-245&&x<14,pad:64,draw:airport,view:{zoom:666,bearing:179,pitch:37}},
   {group,id:'cangkuang',name:'Candi Cangkuang',kind:'culture',h:8,pad:9,draw:temple,view:{zoom:22,bearing:116,pitch:19}},

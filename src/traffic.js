@@ -1,3 +1,4 @@
+import { crossing } from './relief.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wheelWater,depthAt } from './runoff.js';
@@ -105,6 +106,11 @@ export function roadCells(roads,flyovers,fixedRise) {
   return [...cells.values()];
 }
 
+// Section 3 of the Bocimi toll road is only open for the holidays, by day.
+// Those of Bawen–Ambarawa and Paiton–Besuki carry the mark of a closed road.
+export const byDay=({cls,p})=>cls===0&&p[0]>-7080&&p[0]<5150&&p[1]<-73650&&p[1]>-80100;
+export const dayOpen=hour=>hour>=7&&hour<17;
+
 // How far a street or a helicopter shows its traffic, in metres.
 const sight=900;
 
@@ -174,10 +180,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const seen=[];
   const ground=new THREE.Vector3();
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
-  // One set of phases for each kind of flow: normal, packed and empty roads.
-  const phases=[0,1,2,3].map(()=>new Float64Array(16)), slowPhases=new Float64Array(16);
-  const loads=[0,0,0,0];
-  let mood;
+  // One set of phases for each kind of flow: normal, packed, empty and closed roads.
+  const phases=[0,1,2,3,4].map(()=>new Float64Array(16)), slowPhases=new Float64Array(16);
+  const loads=[0,0,0,0,0];
+  let mood,shut=false;
   let time=0;
   const activity=controls?.activity;
   const pose={},transfers=[];
@@ -196,9 +202,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     }
     loads[0]=level;loads[1]=level&&.84;loads[2]=level*.3;loads[3]=level&&Math.max(level,.96);
     if(mood!==events?.mood){mood=events?.mood;dirty=true;}
+    if(shut===dayOpen(hour)){shut=!shut;dirty=true;}
     for(let i=0;i<16;i++) {
       const speed=laneSpeed(level,time,i*.87);
-      for(let k=0;k<4;k++)phases[k][i]+=dt*rain*(k?laneSpeed(loads[k],time,i*.87):speed);
+      for(let k=0;k<5;k++)phases[k][i]+=dt*rain*(k?laneSpeed(loads[k],time,i*.87):speed);
       slowPhases[i]+=dt*rain*Math.min(3.2,speed);
     }
     const simulate=view.height<(view.eco?550:1250) || !!api.follow;
@@ -256,7 +263,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       }
       for(const path of nearby){
         path.baseDir??=path.dir;
-        const {flow,flip}=mood?.(path)??{flow:0,flip:false},dir=flip?-path.baseDir:path.baseDir;
+        const {flip,flow:usual}=mood?.(path)??{flow:0,flip:false},flow=shut&&byDay(path)?4:usual,dir=flip?-path.baseDir:path.baseDir;
         if((path.flow??0)===flow&&path.dir===dir)continue;
         // Start over with new vehicles, the old ones face the wrong way.
         path.flow=flow;path.dir=dir;
@@ -333,7 +340,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         const scale=path.fixed?1:view.scale;
         const base=heights ? deckHeight(heights[j],scale) : cls===5 ? .92 : roadLevel;
         const slope=heights ? (deckHeight(heights[j+1],scale)-base)/(d[j+1]-d[j]) : 0;
-        pose.y=base+(s-d[j])*slope;
+        pose.y=base+(s-d[j])*slope+(heights?0:crossing(pose.x,pose.n,true));
         pose.l=vehicle.l;pose.w=vehicle.w;
         if(!existing)vehicle.cell=undefined;
         if(!view.visible(pose.x,pose.y+.8,-pose.n,far?5+view.height*.12:5,false)){vehicle.s=s;continue;}

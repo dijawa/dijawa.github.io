@@ -174,7 +174,7 @@ export function planned(o,outline){
   p.path=p.paths[0];
   p.parts=Object.fromEntries(parts.map(key=>[key,placed(key,plan)]));
   const all=[p.path,...Object.values(p.parts)],reach=axis=>Math.max(...all.flat().map(v=>Math.abs(v[axis])))+pad;
-  return {id,name,kind,x:p.x,z:p.z,angle:p.angle,w:reach('x'),d:reach('y'),h:h+extra,minY,draw:k=>draw(k,p,o),
+  return {id,name,kind,base:o.base,x:p.x,z:p.z,angle:p.angle,w:reach('x'),d:reach('y'),h:h+extra,minY,draw:k=>draw(k,p,o),
     mask:(u,v)=>p.mask(u,v)||Math.hypot(u,v)<.5||all.some(path=>within(path,u,v))||!!keep?.(u,v)};
 }
 

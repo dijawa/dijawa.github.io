@@ -116,6 +116,7 @@ def build():
                 # Preserve both cones, the sand plain and the broken rim.
                 # Fade out the outer flanks before the villages and Semeru.
                 v,u = (np.indices(grid.shape)-radius)*step
+                measured = grid
                 r = np.hypot((u+500)/6600,v/6050)
                 grid = base+(grid-base)*np.clip((1-r)*5,0,1)
                 # Cemoro Lawang lies on the north-east lip. Taper the mesh
@@ -135,7 +136,10 @@ def build():
             heights = np.rint(rise*t*(2-t)/8).astype(int)
             if caldera:
                 # One is reserved for the flat sand sheet under Pura Poten.
-                sand = (r<.7)&((v<1250)|(u<300))&(grid<2165)
+                # The valleys outside the rim are as low, but separate.
+                parts,_ = ndimage.label(ndimage.binary_opening((r<.7)&(measured>2105)&(measured<2165),iterations=2))
+                sand = (parts==np.bincount(parts[parts>0]).argmax())|((r<.7)&(v<200))
+                sand &= grid<2165
                 heights[sand] = 1
                 rows,cols = np.where(heights)
             count = np.count_nonzero(ndimage.map_coordinates(heights.astype(float),sites,order=1))

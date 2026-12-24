@@ -55,6 +55,52 @@ export function facet(k,color,points,out=[0,1,0]){
   m.c.setHex(color);for(const p of points)m.vertex(...p);
   for(let i=2;i<points.length;i++)dot>0?m.indices.push(n,n+i-1,n+i):m.indices.push(n,n+i,n+i-1);
 }
+// The same tools, `dy` higher: for what stands on a terrace.
+export function raised(k,dy) {
+  const m=Object.create(k.m,{vertex:{value:(a,y,b,...r)=>k.m.vertex(a,y+dy,b,...r)}});
+  const lift=f=>(color,u,y,...r)=>f(color,u,y+dy,...r);
+  return {...k,m,box:lift(k.box),frame:(...at)=>lift(k.frame(...at)),
+    shape:(g,c,x,y,...r)=>k.shape(g,c,x,y+dy,...r),
+    beam:(c,a,b,...r)=>k.beam(c,[a[0],a[1]+dy,a[2]],[b[0],b[1]+dy,b[2]],...r),
+    tree(x,z,h=9){k.box(0x694839,x,h*.34+dy,z,.55,h*.68,.55);k.shape(crown,Math.sin(x)>0?0x3a7241:0x629548,x,h*.8+dy,z,h*.68,h*.8,h*.66);}};
+}
+const crown=new THREE.IcosahedronGeometry(.5,1);
+// A dam of earth or stone along u, from `from` to `to`. Its crest is level at
+// `top` and `width` wide; the sides fall until they reach the ground. `up` faces
+// -v and `down` +v, both {run, steps, colors}: metres out for each metre down.
+export function embankment(k,{from,to,top,width,up,down,road=0x727983}) {
+  const step=k.detail?12:24,n=Math.max(1,Math.round((to-from)/step)),h=width/2;
+  const u=i=>from+(to-from)*i/n;
+  const under=[...Array(n+1)].map((_,i)=>Math.min(k.ground(u(i),-h),k.ground(u(i),h)));
+  const rows=[[-1,up],[1,down]].map(([s,{run,drop=7}])=>under.map((_,i)=>{
+    const line=[[u(i),top,s*h]];
+    for(let j=1;j<24;j++){
+      const y=top-j*drop,v=s*(h+j*drop*run),g=k.ground(u(i),v);
+      const [,b,a]=line.at(-1),before=b-k.ground(u(i),a);
+      if(y<=g-.5||before<=0){
+        // Where the side meets the ground, a little below it.
+        const t=before<=0?0:Math.min(1,before/(before-y+g));
+        line.push([u(i),b+(y-b)*t-.8,a+(v-a)*t]);
+        break;
+      }
+      line.push([u(i),y,v]);
+    }
+    return line;
+  }));
+  const at=(line,j)=>line[Math.min(j,line.length-1)];
+  for(let i=0;i<n;i++){
+    if(under[i]>top&&under[i+1]>top)continue;
+    facet(k,road,[[u(i),top,-h],[u(i+1),top,-h],[u(i+1),top,h],[u(i),top,h]]);
+    rows.forEach((side,s)=>{
+      const {colors}=s?down:up,a=side[i],b=side[i+1];
+      for(let j=1;j<Math.max(a.length,b.length);j++){
+        const q=[at(a,j-1),at(b,j-1),at(b,j),at(a,j)].filter((p,x,all)=>all.findIndex(o=>o.every((c,y)=>Math.abs(c-p[y])<1e-6))===x);
+        // The four corners are seldom in one plane.
+        for(let x=2;x<q.length;x++)facet(k,colors[j%colors.length],[q[0],q[x-1],q[x]]);
+      }
+    });
+  }
+}
 // Hipped roof with a ridge along the longer side. `cut` below one leaves a flat top.
 export function hipped(k,x,z,w,d,y,rise,color,{yaw=0,over=1,cut=1,eave=white}={}){
   const a=w/2+over,b=d/2+over,r=Math.min(a,b)*cut,c=a-r,e=b-r,p=(u,v,h)=>{const [s,t]=at({x,z,yaw},u,v);return [s,h,t];};

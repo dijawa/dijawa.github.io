@@ -193,24 +193,21 @@ function bridge(k){
   }
   for(const side of [-1,1]){
     const x=side*half;
-    const ridge=(u,z)=>height*Math.max(0,1-(u<5?(u-5)**2/43**2:((u-5)/95)**1.55)-(z/43)**2);
-    const point=(u,z)=>[x+side*u,ridge(u,z)-.6,z];
-    for(let i=-5;i<13;i++)for(let j=-6;j<6;j++){
-      const u=i*8,z=j*8;
-      facet(k,[0x425f31,0x4b6c38,0x506e39][(i+j+12)%3],[point(u,z),point(u+8,z),point(u+8,z+8),point(u,z+8)]);
+    // Forest on both sides of the ravine, clear of the deck.
+    for(let i=0;i<(k.detail?150:40);i++){
+      const u=-120+i*57%165,z=(i*73%101)-50,y=k.ground(x+side*u,z),r=5+(i%5)*.9;
+      const room=u<4&&Math.abs(z)<9?deck(x+side*u)-y-2:99;
+      if(u>=0&&Math.abs(z)<6||room<4)continue;
+      const h=Math.min(r*1.5,room);
+      k.shape(leaf,[0x2c593b,0x406b37,0x57783a,0x386044][i%4],x+side*u,y+h*.45,z,r*1.42,h,r*1.4);
     }
-    for(let i=0;i<(k.detail?148:36);i++){
-      const u=-32+i*57%121,z=(i*73%75)-37;
-      if(Math.abs(z)<5)continue;
-      const y=ridge(u,z),r=4+(i%5)*.81;
-      k.shape(leaf,[0x2c593b,0x406b37,0x57783a,0x386044][i%4],x+side*u,Math.max(y+r*.39,r*.66),z,r*1.42,r*1.32,r*1.4);
-    }
-    // Follow the steep ends of the ridge without gaps between planks.
-    const path=(u,z)=>[x+side*u,ridge(u,0)+.28,z];
-    for(let i=0;i<25;i++){
+    // The path from the tower into the forest follows the ground.
+    const path=(u,z)=>[x+side*u,u<8?height+.05+(k.ground(x+side*8,0)+.4-height)*u/8:k.ground(x+side*u,z)+.4,z];
+    for(let i=0;i<13;i++){
       const u=i*4;
       facet(k,i%2?woodDark:wood,[path(u,-1.08),path(u,1.08),path(u+4,1.08),path(u+4,-1.08)]);
     }
+    for(const s of [-1,1]){const y=k.ground(x,s*2);k.box(steel,x,(height+y)/2-1,s*2,1.4,height-y+2,1);}
     k.box(wood,x,height-.21,0,7,.51,5);
     for(const s of [-1,1]){
       k.box(woodDark,x,height+4.8,s*1.63,.64,10,.64);
@@ -227,6 +224,6 @@ export const rows=[
   {group,id:'stasiunSmi',name:'Stasiun Sukabumi',kind:'transit',h:10,pad:24,draw:station,view:{zoom:79,bearing:178,pitch:23}},
   {group,id:'juangSmi',name:'Gedung Juang ’45 Sukabumi',alias:['Gedung Juang 45'],kind:'culture',h:16,pad:16,draw:juang,view:{zoom:72,bearing:-29,pitch:22}},
   {group,id:'agungRatu',name:'Masjid Agung Palabuhanratu',alias:['Masjid Agung Pelabuhan Ratu'],kind:'culture',h:38,pad:14,draw:mosque,keep:(u,v)=>Math.abs(u)<21&&Math.abs(v)<20,view:{zoom:103,bearing:45,pitch:24}},
-  {group,id:'situGunung',name:'Jembatan Gantung Situ Gunung',alias:['Situ Gunung Suspension Bridge'],kind:'park',h:48,pad:53,draw:bridge,keep:(u,v)=>Math.abs(v)<4||Math.abs(Math.abs(u)-140)<60&&Math.abs(v)<35,view:{zoom:283,bearing:55,pitch:22,scaled:false}}
+  {group,id:'situGunung',base:1031,name:'Jembatan Gantung Situ Gunung',alias:['Situ Gunung Suspension Bridge'],kind:'park',h:48,pad:53,draw:bridge,keep:(u,v)=>Math.abs(v)<4||Math.abs(Math.abs(u)-140)<60&&Math.abs(v)<35,view:{zoom:283,bearing:55,pitch:22,scaled:false}}
 ];
 export const stationSites={'ka:SI':'stasiunSmi'};

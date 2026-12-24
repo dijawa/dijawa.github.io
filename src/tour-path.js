@@ -13,7 +13,7 @@ export const tempos={lambat:.6,sedang:1,cepat:1.7};
 export function validStops(rows){
   if(!Array.isArray(rows))return [];
   return rows.filter(s=>s&&typeof s.name==='string'&&[s.x,s.y,s.z,s.height,s.bearing,s.elevation].every(Number.isFinite)&&
-    Math.abs(s.x)<5e5&&Math.abs(s.z)<5e5&&Math.abs(s.y)<2000&&s.height>=8&&s.height<=4e5&&s.elevation>=5&&s.elevation<=90)
+    Math.abs(s.x)<1.2e6&&Math.abs(s.z)<5e5&&Math.abs(s.y)<2000&&s.height>=8&&s.height<=4e5&&s.elevation>=5&&s.elevation<=90)
     .slice(0,maxStops).map(({name,x,y,z,height,bearing,elevation,thumb})=>({name:name.slice(0,60),x,y,z,height,bearing,elevation,...picture(thumb)}));
 }
 

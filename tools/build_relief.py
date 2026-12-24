@@ -4,7 +4,11 @@ and tools/build_mountains.py.
 Copernicus DEM GLO-30 on a lattice of 256 m, in whole metres. Every node takes
 the lower quarter of the surface around it, so that roofs and trees count less.
 The finer summits of data/mountains.bin.gz and the hand-made hills of src/hills.js
-stand on this ground, so it is level below them. Landmarks get a level site.
+stand on this ground, so it is level below them. Landmarks get a level site, and
+railways a bed no steeper than trains can climb.
+
+src/patches.json lists small places, such as gorges and dams, that need a finer
+ground: nodes of 32 m in quarters of a metre, which meet the lattice at their edge.
 
 data/relief.bin.gz has every fourth node of the whole island, assets/relief/ has
 squares of 128 x 128 nodes, named after their column and row from Monas.
@@ -23,6 +27,7 @@ import shapely
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage
+from scipy.spatial import cKDTree
 from build_metro import fetch
 from squeeze import pack
 
@@ -31,6 +36,11 @@ CELL, SIDE, WIDE = 256, 128, 4
 WEST, SOUTH, COLS, ROWS = -6, -9, 38, 13
 OX, OY = WEST*SIDE, SOUTH*SIDE
 FINE = 8
+DETAIL = 8
+GRADE = dict(whoosh=.03,mrt=.04,lrt=.04)      # all other railways .025
+# Structures over the sea carry their own height.
+AFLOAT = {'suramadu'}
+HARBOUR = ('pelabuhan','kalianget','kamal','ujung','batuGuluk','papuma','pantai','perak','tanjungEmas')
 
 
 def read(path):
@@ -86,6 +96,174 @@ def level(grid,mask):
         part[hole] = mean[hole]
 
 
+def height(grid,x,n,x0,n0,cell):
+    """The ground at places, with the nodes and weights of the triangles there."""
+    u,v = (x-x0)/cell,(n-n0)/cell
+    i,j = np.floor(u).astype(int),np.floor(v).astype(int)
+    a,b = u-i,v-j
+    side = a>b
+    nodes = np.stack([j*grid.shape[1]+i,np.where(side,j*grid.shape[1]+i+1,(j+1)*grid.shape[1]+i),(j+1)*grid.shape[1]+i+1],1)
+    weights = np.stack([1-np.maximum(a,b),np.abs(a-b),np.minimum(a,b)],1)
+    return (grid.ravel()[nodes]*weights).sum(1),nodes,weights
+
+
+def climb(h,step):
+    """The nearest profile to h that never climbs more than `step` a sample."""
+    k = np.arange(len(h))*step
+    up = np.maximum(np.maximum.accumulate(h+k)-k,np.maximum.accumulate((h-k)[::-1])[::-1]+k)
+    down = np.minimum(np.minimum.accumulate(h-k)+k,np.minimum.accumulate((h+k)[::-1])[::-1]-k)
+    return ndimage.gaussian_filter1d((up+down)/2,3,mode='nearest')
+
+
+def on_span(x,n,spans):
+    """How far along a bridge a place is, from 0 to 1, or -1 beside it."""
+    out = np.full(len(x),-1.)
+    for a,b,c,d in spans:
+        length = math.hypot(c-a,d-b)
+        t = ((x-a)*(c-a)+(n-b)*(d-b))/length
+        on = (t>0)&(t<length)&(np.abs((x-a)*(d-b)-(n-b)*(c-a))<9*length)
+        out[on] = t[on]/length
+    return out
+
+
+def railways(rails,ground,spans,step=32):
+    """Places along all railways and the height of their bed."""
+    rows = []
+    for rail in rails:
+        p = np.reshape(rail['points'],(-1,2))
+        s = np.concatenate([[0],np.cumsum(np.hypot(*np.diff(p,axis=0).T))])
+        at = np.arange(0,s[-1],step)
+        x,n = np.interp(at,s,p[:,0]),np.interp(at,s,p[:,1])
+        h = ground(x,n)
+        air = on_span(x,n,spans)>=0
+        if air.any():
+            # The bridge and both its ends are level.
+            near = ndimage.binary_dilation(air,iterations=3)
+            h[near] = h[near&~air].mean()
+        rows.append([rail['mode'],np.stack([x,n,climb(h,GRADE.get(rail['mode'],.025)*step),air],1)])
+    # Beside an older railway the fast one takes the height of that.
+    old = np.concatenate([r for mode,r in rows if mode in ('kai','krl')])
+    tree = cKDTree(old[:,:2])
+    for mode,r in rows:
+        if mode=='whoosh':
+            for _ in range(6):
+                gap,which = tree.query(r[:,:2])
+                r[:,2] += (old[which,2]-r[:,2])*np.clip((700-gap)/350,0,1)
+                r[:,2] = climb(r[:,2],GRADE[mode]*step)
+    rows = np.concatenate([r for _,r in rows])
+    # Services share tracks: one height for all of them.
+    _,same = np.unique(np.rint(rows[:,:2]/48).astype(int),axis=0,return_inverse=True)
+    rows[:,2] = (np.bincount(same,rows[:,2])/np.bincount(same))[same]
+    return rows
+
+
+def lay(grid,rows,x0,n0,cell):
+    """Move the ground to the railways, and what lies beside them part of the way."""
+    before,rows = grid.copy(),rows[rows[:,3]==0]
+    flat = grid.ravel()
+    for _ in range(80):
+        h,nodes,weights = height(grid,rows[:,0],rows[:,1],x0,n0,cell)
+        share = weights*(rows[:,2]-h)[:,None]
+        total = np.bincount(nodes.ravel(),(share*weights).ravel(),flat.size)
+        flat += 1.5*total/np.maximum(np.bincount(nodes.ravel(),(weights**2).ravel(),flat.size),.05)*(total!=0)
+    touched = np.bincount(nodes.ravel(),weights.ravel(),flat.size).reshape(grid.shape)>.02
+    moved = np.where(touched,grid-before,0)
+    near = ndimage.gaussian_filter(touched.astype(float),.8)
+    soft = ndimage.gaussian_filter(moved,.8)/np.maximum(near,1e-6)
+    return np.where(touched,grid,before+soft*np.clip(near*1.6,0,1)),touched
+
+
+def settle(grid,dry,sites,fixed):
+    """Level ground below landmarks. Neighbours agree on one height."""
+    parts = []
+    for ident,x,z,w,d,angle,_ in sites:
+        c,s = abs(math.cos(angle)),abs(math.sin(angle))
+        # A plan reaches from the middle to w and d.
+        rx,rn = w*c+d*s,w*s+d*c
+        if ident in AFLOAT or max(rx,rn)>4000:
+            continue
+        at = np.s_[math.floor((-z-rn)/CELL)-OY:math.floor((-z+rn)/CELL)+2-OY,math.floor((x-rx)/CELL)-OX:math.floor((x+rx)/CELL)+2-OX]
+        part,land = grid[at],dry[at]
+        if not land.any():
+            continue
+        if not land.all():
+            # A quay lies at the level of the sea, a runway on its own.
+            part[:] = 0 if ident.startswith(HARBOUR) else np.median(part[land])
+        if np.ptp(part)>.8:
+            parts.append(at)
+    for _ in range(300):
+        total,count = np.zeros_like(grid),np.zeros_like(grid)
+        for at in parts:
+            hold = fixed[at]
+            total[at] += grid[at][hold].mean() if hold.any() else grid[at].mean()
+            count[at] += 1
+        move = (count>0)&~fixed
+        grid[move] = total[move]/count[move]
+    return len(parts)
+
+
+def lakes(areas,box):
+    """Water of the tiles that touch a box."""
+    out = []
+    for name,tiles in areas:
+        for t in tiles:
+            if box.intersects(shapely.box(*t['bounds'])):
+                meta,_ = read(next(Path('assets').glob(f"metro*/metro-{t['id']}.bin.gz")))
+                out += [shapely.make_valid(shapely.Polygon(np.reshape(w,(-1,2)))) for w in meta['water']]
+    return [p for p in out if p.area>5000 and p.intersects(box)]
+
+
+def patch(item,grid,water,rows,spans,site):
+    """The finer ground of one place. Its edge lies on the lattice."""
+    size = item['size']
+    i0,j0 = (round(v/CELL-size/2) for v in item['at'])
+    cell,count = CELL/DETAIL,size*DETAIL+1
+    west,south = i0*CELL,j0*CELL
+    fine = np.arange((count+8)*4)*8.+4-(4*cell+cell/2)
+    ground = ndimage.gaussian_filter(ndimage.percentile_filter(sample(west+fine,south+fine),30,8),2)
+    ground = ground.reshape(count+8,4,count+8,4).mean((1,3))[4:-4,4:-4].astype(float)
+    axis = np.arange(count)*cell
+    x,n = np.meshgrid(west+axis,south+axis)
+    points = shapely.points(x,n)
+    if 'lake' in item:
+        for p in water:
+            inside = shapely.contains(p.buffer(12),points)
+            if inside.sum()>12:
+                h = ground[inside]
+                if item['lake'] is not True:
+                    ground[inside] = item['lake']
+                elif np.ptp(np.percentile(h,[15,85]))<4:
+                    ground[inside] = np.median(h)
+    near = rows[(np.abs(rows[:,0]-west-size*128)<size*128+200)&(np.abs(rows[:,1]-south-size*128)<size*128+200)&(rows[:,3]==0)]
+    if len(near):
+        gap,which = cKDTree(near[:,:2]).query(np.stack([x.ravel(),n.ravel()],1))
+        # Below a bridge the valley stays open.
+        free = on_span(x.ravel(),n.ravel(),spans)<0
+        t = np.clip((110-gap)/62,0,1)*free
+        t = (t*t*(3-2*t)).reshape(x.shape)
+        ground += (near[which,2].reshape(x.shape)-ground)*t
+    # Terraces cut into a slope: [u0,v0,u1,v1,height] in the axes of the landmark.
+    if 'basin' in item or 'cuts' in item:
+        _,sx,sz,_,_,angle,_ = site
+        c,s = math.cos(angle),math.sin(angle)
+        u,v = (x-sx)*c-(-n-sz)*s,(x-sx)*s+(-n-sz)*c
+        # Under water behind a dam that is newer than the measured heights.
+        if 'basin' in item:
+            u0,v0,u1,v1,bed = item['basin']
+            ground = np.where((u>u0)&(u<u1)&(v>v0)&(v<v1),np.maximum(ground,bed),ground)
+    if 'cuts' in item:
+        cuts = np.array(item['cuts'],float)
+        off = np.maximum(np.maximum(cuts[:,1,None,None]-v,v-cuts[:,3,None,None]),0)
+        which = off.argmin(0)
+        side = np.maximum(np.maximum(cuts[which,0]-u,u-cuts[which,2]),0)
+        t = np.clip((item.get('reach',80)-np.hypot(side,off.min(0)))/45,0,1)
+        ground = np.where(ground>cuts[which,4],ground+(cuts[which,4]-ground)*t,ground)
+    edge = np.minimum.reduce([x-west,west+axis[-1]-x,n-south,south+axis[-1]-n])
+    t = np.clip(edge/160,0,1)
+    around = height(grid,x.ravel(),n.ravel(),OX*CELL,OY*CELL,CELL)[0].reshape(x.shape)
+    return west,south,count,around+(ground-around)*t*t*(3-2*t)
+
+
 def encode(h):
     h = h.astype(np.int32)
     p = np.pad(h,((1,0),(1,0)))
@@ -95,7 +273,10 @@ def encode(h):
 
 
 def build():
-    areas = [read(f)[0] for f in sorted(Path('data').glob('metro*.bin.gz'))]
+    files = sorted(Path('data').glob('metro*.bin.gz'))
+    areas = [read(f)[0] for f in files]
+    tiles = [(f.name,a['tiles']) for f,a in zip(files,areas)]
+    places = json.loads(Path('src/patches.json').read_text('utf8'))
     land = [shapely.make_valid(shapely.Polygon(np.reshape(r,(-1,2)))) for a in areas for r in a['land']]
     shape = (ROWS*SIDE,COLS*SIDE)
     # Row by row from the south: node (i,j) is the centre of its pixel.
@@ -132,18 +313,26 @@ def build():
         masks.append(rasterize([(near,1)],shape,transform=turn,dtype='u1',all_touched=True).astype(bool))
     for mask in masks:
         level(grid,mask)
-    # One height below each landmark, where the ground would tilt it.
-    node = shutil.which('node')
-    count = 0
-    for ident,x,z,w,d,angle in json.loads(subprocess.check_output([node,'tools/relief_sites.mjs'])):
-        c,s = abs(math.cos(angle)),abs(math.sin(angle))
-        rx,rn = min(900,(w*c+d*s)/2),min(900,(w*s+d*c)/2)
-        i0,i1 = math.floor((x-rx)/CELL)-OX,math.floor((x+rx)/CELL)+2-OX
-        j0,j1 = math.floor((-z-rn)/CELL)-OY,math.floor((-z+rn)/CELL)+2-OY
-        part = grid[j0:j1,i0:i1]
-        if part.size and np.ptp(part)>3 and part.min()>0:
-            part[:] = np.median(part)
-            count += 1
+    known = json.loads(subprocess.check_output([shutil.which('node'),'tools/relief_sites.mjs'],text=True))
+    sites = [q for q in known['sites'] if q[0] not in places]
+    spans = [v for p in places.values() for v in p.get('spans',[])]
+    boxes = {k:shapely.box(*(v+e*p['size']*CELL/2 for e in (-1,1) for v in p['at'])) for k,p in places.items()}
+    water = {k:lakes(tiles,b) for k,b in boxes.items() if 'lake' in places[k]}
+    # Lakes that are younger than the survey fill their valley.
+    for k,p in places.items():
+        if 'lake' in p and p['lake'] is not True:
+            for lake in lakes(tiles,shapely.unary_union(water[k]).buffer(9000)):
+                if lake.area>5e5:
+                    inside = rasterize([(lake.buffer(60),1)],shape,transform=turn,dtype='u1').astype(bool)
+                    grid[inside] = np.maximum(grid[inside],p['lake'])
+    grid = grid.astype(float)
+    settle(grid,dry,sites,np.zeros(shape,bool))
+    def ground(x,n):
+        return height(grid,x,n,OX*CELL,OY*CELL,CELL)[0]
+    rows = railways(known['rails'],ground,spans)
+    grid,touched = lay(grid,rows,OX*CELL,OY*CELL,CELL)
+    count = settle(grid,dry,sites,touched)
+    grid = np.maximum(grid,0)
     heights = np.rint(grid).astype(np.int16)
     folder = Path('assets/relief')
     shutil.rmtree(folder,ignore_errors=True)
@@ -157,12 +346,26 @@ def build():
                 (folder/f'{WEST+i}_{SOUTH+j}.bin.gz').write_bytes(data)
                 names.append([WEST+i,SOUTH+j])
                 total += len(data)
+    plans = {q[0]:q for q in known['sites']}
+    details = {k:patch(p,heights.astype(float),water.get(k,[]),rows,spans,plans.get(k)) for k,p in places.items()}
+    # How far a bridge is above its valley, every 4 m, for what crosses it.
+    for k,p in places.items():
+        if 'spans' in p:
+            west,south,_,fine = details[k]
+            p['lifts'] = []
+            for a,b,c,d in p['spans']:
+                t = np.linspace(0,1,round(math.hypot(c-a,d-b)/4)+1)
+                h = height(fine,a+(c-a)*t,b+(d-b)*t,west,south,CELL/DETAIL)[0]
+                p['lifts'].append([round(float(v),1) for v in np.maximum(h[0]+(h[-1]-h[0])*t-h,0)])
+    Path('src/patches.json').write_text('{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(v) for k,v in places.items())+'\n}\n','utf8')
     wide = np.rint(np.where(dry,ndimage.gaussian_filter(grid,1.4),0))[::WIDE,::WIDE].astype(np.int16)
-    head = json.dumps(dict(west=OX*CELL,south=OY*CELL,width=wide.shape[1],height=wide.shape[0],squares=names),separators=(',',':')).encode()
+    head = json.dumps(dict(west=OX*CELL,south=OY*CELL,width=wide.shape[1],height=wide.shape[0],squares=names,
+                           patches=[[k,int(w),int(s),int(c)] for k,(w,s,c,_) in details.items()]),separators=(',',':')).encode()
     head += b' '*(-len(head)%4)
-    data = pack(len(head).to_bytes(4,'little')+head+encode(wide))
+    data = pack(len(head).to_bytes(4,'little')+head+encode(wide)+b''.join(encode(np.rint(h*4)) for _,_,_,h in details.values()))
     Path('data/relief.bin.gz').write_bytes(data)
     np.save('raw/relief.npy',heights)
+    np.savez('raw/patches.npz',**{k:v[3] for k,v in details.items()})
     print('petak',len(names),'ukuran',total,'ikhtisar',len(data),'tertinggi',heights.max(),'tapak diratakan',count)
 
 

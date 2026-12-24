@@ -42,7 +42,7 @@ export function volcanoHeight(x,n) {
 }
 
 const greens=[0x374f24,0x425a2b,0x2f4520,0x4d6432].map(c=>new THREE.Color(c));
-const rock=new THREE.Color(0x7d7666),ash=new THREE.Color(0xa7a493),sulfur=new THREE.Color(0xd9c65a),tint=new THREE.Color();
+const rock=new THREE.Color(0x7d7666),ash=new THREE.Color(0xa7a493),sulfur=new THREE.Color(0xd9c65a),tint=new THREE.Color(),soft=new THREE.Color();
 // The slopes carry the picture of the ground around them. A vertex colour lies
 // over it as far as its fourth value says: nothing at the foot, all on bare rock.
 let cover;
@@ -137,6 +137,16 @@ export function mountainGeometry(m,bytes){
     const value=bytes[offset+i+j*w];
     return tengger&&value===1 ? .8 : 8*value;
   };
+  // Share of the cells up to three steps away for which `test` holds.
+  const around=(i,j,test)=>{
+    let sum=0,all=0;
+    for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){
+      if(a*a+b*b>10)continue;
+      all++;
+      if(i+a>=0&&j+b>=0&&i+a<w&&j+b<h&&test(read(i+a,j+b)))sum++;
+    }
+    return sum/all;
+  };
   const pos=[],colors=[],indices=[];
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const a=j*w+i,y=read(i,j),x=west+i*step,n=south+j*step;
@@ -151,8 +161,12 @@ export function mountainGeometry(m,bytes){
       if(tengger){
         const crater=Math.hypot(x-677110,n+194820);
         const batok=Math.hypot(x-676448,n+193841);
-        if(y<1){tint.setHex(0xac987c).lerp(ash,.35+.35*wave(x,n));cover=1;}
-        else if(crater<1050&&batok>520){tint.lerpColors(rock,ash,.36+.34*wave(x,n));cover=1;}
+        // The sand sea has a ragged edge, and climbs a little up the slopes.
+        const share=(test,least)=>THREE.MathUtils.clamp((around(i,j,test)+.25*wave(x,n)-least)/.3,0,1);
+        const sand=y<90?share(v=>v===.8,.3)*share(v=>v>0,.72)*(1-smooth(y,24,90)):0;
+        const cone=(1-smooth(crater+220*wave(x,n),850,1250))*smooth(batok+120*wave(x,n),480,720);
+        if(cone>0){tint.lerp(soft.lerpColors(rock,ash,.36+.34*wave(x,n)),cone);cover=Math.max(cover,cone);}
+        if(sand>0){tint.lerp(soft.setHex(0xac987c).lerp(ash,.35+.35*wave(x,n)),sand);cover=Math.max(cover,sand);}
       }
       // The acid lake of Kawah Ijen between pale, bare walls.
       const lake=ijen?Math.hypot((x-819737)/500,(n+207463)/420):9;

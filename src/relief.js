@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { dataUrl } from './data-base.js';
 import { shift } from './origin.js';
+import places from './patches.json' with { type: 'json' };
 
 // The height of the ground above the sea, from data/relief.bin.gz and, around
 // the camera, assets/relief/ (tools/build_relief.py). All positions, bounds and
@@ -8,11 +9,20 @@ import { shift } from './origin.js';
 // draw by the height at that place, less the height below the point of view. So
 // the ground there always lies at zero, and the camera needs no other numbers.
 export const CELL=256, WIDE=1024, SQUARE=CELL*128;
+// Gorges, dams and temple terraces have a finer ground of their own. One of
+// these patches is in use at a time, the one that the camera is close to.
+export const DETAIL=CELL/8;
+export const patches=Object.entries(places).map(([id,{at,size}])=>{
+  const [x,n]=at.map(v=>Math.round(v/CELL-size/2)*CELL),length=size*CELL;
+  return {id,x,n,size:length,cell:DETAIL,width:size*8+1,height:size*8+1,heights:null};
+});
+const overlaps=(p,x0,n0,x1,n1)=>x0<p.x+p.size&&x1>p.x&&n0<p.n+p.size&&n1>p.n;
 // The window of nine squares ends on a line of the wide grid.
 const AROUND=3, NODES=AROUND*128-3;
 
 const grid=(x,n,cell,width,height,heights=null)=>({x,n,cell,width,height,heights});
 const wide=grid(0,0,WIDE,0,0),fine=grid(0,0,CELL,0,0);
+let patch=null;
 export const relief={version:0,base:0,ready:false};
 
 // Both grids are flat triangles between their nodes. The shader does the same
@@ -25,7 +35,20 @@ function plane(g,x,n) {
 }
 export function heightAt(x,z) {
   if(!relief.ready)return 0;
-  return plane(fine,x,-z)??plane(wide,x,-z)??0;
+  return (patch&&plane(patch,x,-z))??plane(fine,x,-z)??plane(wide,x,-z)??0;
+}
+// The patch of a landmark, and whether it is in use.
+export const patchOf=id=>patches.find(p=>p.id===id);
+export const inUse=p=>p===patch;
+export const patchAt=(p,x,z)=>plane(p,x,-z)??0;
+// Whether part of the square is drawn with the finer ground.
+export const patched=(x0,n0,size)=>!!patch&&overlaps(patch,x0,n0,x0+size,n0+size);
+export function usePatch(p) {
+  if(p===patch)return false;
+  patch=p;
+  if(typeof document!=='undefined'&&p)uniforms.uReliefSite.value=picture(p,uniforms.uReliefSite.value);
+  relief.version++;
+  return true;
 }
 // How far the picture lifts a place.
 export const liftAt=(x,z)=>heightAt(x,z)-relief.base;
@@ -46,7 +69,8 @@ export function spanOf(box) {
     if(h>s.high)s.high=h;
   }
   // Between the samples the ground may go on rising.
-  const spare=Math.min(size*.35,60)+(s.high-s.low)*.25;
+  let spare=Math.min(size*.35,60)+(s.high-s.low)*.25;
+  if(patch&&overlaps(patch,min.x,-max.z,max.x,-min.z))spare+=Math.min(size,90);
   s.low=Math.max(0,s.low-spare);s.high+=spare;
   return s;
 }
@@ -68,7 +92,7 @@ async function download(url) {
 }
 
 const blank=()=>{const t=new THREE.DataTexture(new Int16Array(4),1,1,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.needsUpdate=true;return t;};
-const uniforms={uReliefFine:{value:blank()},uReliefWide:{value:blank()},uFineAt:{value:new THREE.Vector4()},uWideAt:{value:new THREE.Vector4()},uReliefBase:{value:0}};
+const uniforms={uReliefFine:{value:blank()},uReliefWide:{value:blank()},uReliefSite:{value:blank()},uSiteAt:{value:new THREE.Vector4()},uFineAt:{value:new THREE.Vector4()},uWideAt:{value:new THREE.Vector4()},uReliefBase:{value:0}};
 // Height in eighths of a metre and the slope to the east and the north.
 function picture(g,old) {
   const {width:w,height:h,heights:a,cell}=g,data=new Int16Array(w*h*4),k=8192/(2*cell);
@@ -86,8 +110,9 @@ function picture(g,old) {
 }
 // Before each picture: the grids seen from the origin it is drawn from.
 export function drawRelief() {
-  for(const [u,g] of [[uniforms.uFineAt,fine],[uniforms.uWideAt,wide]])
-    u.value.set(g.x-shift.value.x,g.n+shift.value.y,relief.ready?g.width:0,g.height);
+  for(const [u,g] of [[uniforms.uFineAt,fine],[uniforms.uWideAt,wide],[uniforms.uSiteAt,patch]])
+    if(g)u.value.set(g.x-shift.value.x,g.n+shift.value.y,relief.ready?g.width:0,g.height);
+    else u.value.set(0,0,0,0);
   uniforms.uReliefBase.value=relief.base;
 }
 export function setWide(meta,heights) {
@@ -105,7 +130,14 @@ export function streamRelief(changed,load=download) {
   async function start() {
     const raw=await load(dataUrl('data/relief.bin.gz')),view=new DataView(raw.buffer,raw.byteOffset),length=view.getUint32(0,true);
     const meta=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+length)));
-    setWide(meta,decodeHeights(raw.subarray(4+length),meta.width,meta.height));
+    let at=4+length+meta.width*meta.height*2;
+    setWide(meta,decodeHeights(raw.subarray(4+length,at),meta.width,meta.height));
+    for(const [id,x,n,count] of meta.patches??[]){
+      const p=patchOf(id),end=at+count*count*2;
+      // A patch that this version of the app does not know, or has elsewhere.
+      if(p&&p.x===x&&p.n===n&&p.width===count)p.heights=Float32Array.from(decodeHeights(raw.subarray(at,end),count,count),h=>h/4);
+      at=end;
+    }
     known=new Set(meta.squares.map(s=>s.join('_')));
     changed();
   }
@@ -140,6 +172,12 @@ export function streamRelief(changed,load=download) {
     work.catch(error=>{console.warn(error);retry=now+15000;return true;}).then(()=>{busy=false;});
   };
   function update({x,z},size,now=performance.now()) {
+    // Keep the patch in use until another one is clearly closer.
+    const away=p=>Math.hypot(Math.max(p.x-x,0,x-p.x-p.size),Math.max(p.n+z,0,-z-p.n-p.size));
+    let near=patch,least=patch&&away(patch)<6000?away(patch)*.8:4500;
+    if(patch&&least===4500)near=null;
+    for(const p of patches)if(p.heights&&p!==near&&away(p)<least){near=p;least=away(p);}
+    if(usePatch(near))changed();
     if(busy||now<retry)return;
     if(!asked||!known){asked=true;attempt(start(),now);return;}
     if(size>60000)return;
@@ -154,8 +192,8 @@ export function streamRelief(changed,load=download) {
 // ------------------------------------------------------------------ shaders
 const HEAD=/* glsl */`
 #ifndef RELIEF_OFF
-uniform highp isampler2D uReliefFine,uReliefWide;
-uniform vec4 uFineAt,uWideAt;
+uniform highp isampler2D uReliefFine,uReliefWide,uReliefSite;
+uniform vec4 uFineAt,uWideAt,uSiteAt;
 uniform float uReliefBase;
 vec3 reliefIn(highp isampler2D grid,vec2 q){
   ivec2 c=ivec2(floor(q));vec2 f=q-vec2(c);
@@ -166,7 +204,9 @@ vec3 reliefIn(highp isampler2D grid,vec2 q){
 }
 // Height, slope to the east and slope to the north.
 vec3 reliefOf(vec2 p){
-  vec2 at=vec2(p.x,-p.y),q=(at-uFineAt.xy)/${CELL}.;
+  vec2 at=vec2(p.x,-p.y),q=(at-uSiteAt.xy)/${DETAIL}.;
+  if(q.x>=0.&&q.y>=0.&&q.x<uSiteAt.z-1.&&q.y<uSiteAt.w-1.)return reliefIn(uReliefSite,q);
+  q=(at-uFineAt.xy)/${CELL}.;
   if(q.x>=0.&&q.y>=0.&&q.x<uFineAt.z-1.&&q.y<uFineAt.w-1.)return reliefIn(uReliefFine,q);
   q=(at-uWideAt.xy)/${WIDE}.;
   if(q.x>=0.&&q.y>=0.&&q.x<uWideAt.z-1.&&q.y<uWideAt.w-1.)return reliefIn(uReliefWide,q);
@@ -293,6 +333,39 @@ export function levelRay(ray,reach=2.5e5) {
   o.y-=liftAt(lifted.x,lifted.z);
   return lifted.clone().setY(0);
 }
+// Bridges over a gorge: how far the straight line between both rims is above
+// the ground. The road runs on the lower deck, so it dips below that line.
+const bridges=Object.values(places).flatMap(({spans=[],lifts=[]})=>spans.map(([x,n,u,v],i)=>{
+  const length=Math.hypot(u-x,v-n);
+  return {x,n,length,dx:(u-x)/length,dn:(v-n)/length,lift:lifts[i],
+    west:Math.min(x,u)-9,east:Math.max(x,u)+9,south:Math.min(n,v)-9,north:Math.max(n,v)+9};
+}));
+export function crossing(x,n,road=false) {
+  for(const b of bridges){
+    if(x<b.west||x>b.east||n<b.south||n>b.north)continue;
+    const along=(x-b.x)*b.dx+(n-b.n)*b.dn,off=(n-b.n)*b.dx-(x-b.x)*b.dn;
+    if(along<=0||along>=b.length||Math.abs(off)>9)continue;
+    const f=along/b.length*(b.lift.length-1),i=Math.min(Math.floor(f),b.lift.length-2);
+    const dip=road?8.3*THREE.MathUtils.smoothstep(Math.min(along,b.length-along),2,26):0;
+    return b.lift[i]+(b.lift[i+1]-b.lift[i])*(f-i)-dip;
+  }
+  return 0;
+}
+export const nearCrossing=(x,n)=>bridges.some(b=>x>b.west-90&&x<b.east+90&&n>b.south-90&&n<b.north+90);
+// A line with more points where it crosses such a bridge.
+export function overBridges(pts) {
+  let out=pts;
+  for(const b of bridges){
+    const rows=[out[0],out[1]];
+    for(let i=2;i<out.length;i+=2){
+      const x=out[i-2],n=out[i-1],u=out[i],v=out[i+1],near=Math.max(x,u)>b.west&&Math.min(x,u)<b.east&&Math.max(n,v)>b.south&&Math.min(n,v)<b.north;
+      const parts=near?Math.ceil(Math.hypot(u-x,v-n)/6):1;
+      for(let k=1;k<=parts;k++)rows.push(x+(u-x)*k/parts,n+(v-n)*k/parts);
+    }
+    if(rows.length>out.length)out=rows;
+  }
+  return out;
+}
 // How much higher the camera must be to see its target over the slopes between.
 export function clearance(from,to) {
   if(!relief.ready)return 0;
@@ -316,7 +389,13 @@ export function drape(g,at=[1,0,g.userData.home?.x??0,g.userData.home?.z??0],low
     const x=pos.getX(i),z=pos.getZ(i);
     east[i]=(c*x+s*z+x0)/CELL;north[i]=-(c*z-s*x+z0)/CELL;
   }
+  // Patches below this mesh. What lies in them is cut to their finer ground.
+  let x1=Infinity,x2=-Infinity,n1=Infinity,n2=-Infinity;
+  for(let i=0;i<count;i++){x1=Math.min(x1,east[i]);x2=Math.max(x2,east[i]);n1=Math.min(n1,north[i]);n2=Math.max(n2,north[i]);}
+  const below=patches.filter(p=>overlaps(p,x1*CELL,n1*CELL,x2*CELL,n2*CELL)).map(p=>({x:p.x/CELL,n:p.n/CELL,size:p.size/CELL}));
+  const finer=(u1,v1,u2,v2)=>below.some(p=>overlaps(p,u1,v1,u2,v2));
   const lines=[(i)=>east[i],(i)=>north[i],(i)=>east[i]-north[i]];
+  const fits=(a,b,d)=>!below.length||!finer(Math.min(east[a],east[b],east[d]),Math.min(north[a],north[b],north[d]),Math.max(east[a],east[b],east[d]),Math.max(north[a],north[b],north[d]));
   const crosses=(a,b,d,f)=>{
     const u=f(a),v=f(b),w=f(d),low=Math.min(u,v,w),high=Math.max(u,v,w);
     return Math.floor(low+1e-5)+1<high-1e-5;
@@ -325,7 +404,7 @@ export function drape(g,at=[1,0,g.userData.home?.x??0,g.userData.home?.z??0],low
   const total=index?index.length:count,kept=[],cut=[];
   for(let i=0;i<total;i+=3){
     const t=index?[index[i],index[i+1],index[i+2]]:[i,i+1,i+2];
-    (t.every(v=>pos.getY(v)<low)&&(low===Infinity||paving(...t))&&lines.some(f=>crosses(...t,f))?cut:kept).push(t);
+    (t.every(v=>pos.getY(v)<low)&&(low===Infinity||paving(...t))&&(!fits(...t)||lines.some(f=>crosses(...t,f)))?cut:kept).push(t);
   }
   if(!cut.length)return g;
   // New corners: positions in cells and their weights in the triangle.
@@ -334,6 +413,12 @@ export function drape(g,at=[1,0,g.userData.home?.x??0,g.userData.home?.z??0],low
   for(const [a,b,d] of cut){
     let parts=[[a,b,d].map((i,k)=>({u:east[i],v:north[i],w:[+(k===0),+(k===1),+(k===2)],i}))];
     for(const f of [p=>p.u,p=>p.v,p=>p.u-p.v])parts=parts.flatMap(poly=>strips(poly,f));
+    if(below.length)parts=parts.flatMap(poly=>{
+      const u=poly.reduce((s,p)=>s+p.u,0)/poly.length,v=poly.reduce((s,p)=>s+p.v,0)/poly.length;
+      let small=[poly];
+      if(finer(u,v,u,v))for(const f of [p=>p.u*8,p=>p.v*8,p=>(p.u-p.v)*8])small=small.flatMap(q=>strips(q,f));
+      return small;
+    });
     for(const poly of parts){
       const ids=poly.map(p=>{
         if(p.i!==undefined)return p.i;
@@ -420,18 +505,23 @@ export function squaresOf(rings,size,take) {
   };
   for(const ring of rings)divide(Array.from(ring),-2097152,-2097152,4194304);
 }
-// Triangles of the ground in one square, with walls down into the sea along its shores.
+// Triangles of the ground in one square, finer in a patch, with walls down into the sea along its shores.
 export function landGeometry(rings,x0,n0,size,cell,home,depth,[top,bottom]) {
-  const pos=[],index=[],nodes=new Map(),wall=[],shade=[],count=Math.round(size/cell);
+  const near=cell===CELL&&patched(x0,n0,size)?patch:null;
+  // Counted in the smallest cells of this square.
+  const unit=near?DETAIL:cell,big=cell/unit,count=Math.round(size/unit);
+  const pos=[],index=[],nodes=new Map(),wall=[],shade=[];
   const node=(i,j)=>{
     const key=j*4096+i;
-    if(!nodes.has(key)){nodes.set(key,pos.length/3);pos.push(x0+i*cell-home.x,0,-(n0+j*cell)-home.z);}
+    if(!nodes.has(key)){nodes.set(key,pos.length/3);pos.push(x0+i*unit-home.x,0,-(n0+j*unit)-home.z);}
     return nodes.get(key);
   };
-  const piece=(ring,i,j)=>{
-    const x=x0+i*cell,n=n0+j*cell;
-    for(const s of [1,-1]){
-      const part=side(ring,1,-1,x-n,s);
+  // How large the cells are at one place.
+  const cellAt=(i,j)=>near&&overlaps(near,x0+(i+.5)*unit,n0+(j+.5)*unit,x0+(i+.5)*unit,n0+(j+.5)*unit)?1:big;
+  const piece=(ring,i,j,s)=>{
+    const x=x0+i*unit,n=n0+j*unit,edge=s*unit;
+    for(const half of [1,-1]){
+      const part=side(ring,1,-1,x-n,half);
       if(part.length<6||area(part)<.5)continue;
       const points=[];
       for(let k=0;k<part.length;k+=2)points.push(new THREE.Vector2(part[k]-x,part[k+1]-n));
@@ -443,28 +533,36 @@ export function landGeometry(rings,x0,n0,size,cell,home,depth,[top,bottom]) {
       for(let k=0;k<points.length;k++){
         const a=points[k],b=points[(k+1)%points.length],on=f=>Math.abs(f(a))<.01&&Math.abs(f(b))<.01;
         // The sides of the cell itself are no shore.
-        if(on(p=>p.x)||on(p=>p.y)||on(p=>p.x-cell)||on(p=>p.y-cell)||on(p=>p.x-p.y))continue;
+        if(on(p=>p.x)||on(p=>p.y)||on(p=>p.x-edge)||on(p=>p.y-edge)||on(p=>p.x-p.y))continue;
         const [l,r]=turned?[b,a]:[a,b],p=[l.x+x-home.x,-(l.y+n)-home.z],q=[r.x+x-home.x,-(r.y+n)-home.z];
         wall.push(p[0],-depth,p[1],q[0],-depth,q[1],q[0],0,q[1],p[0],-depth,p[1],q[0],0,q[1],p[0],0,p[1]);
         shade.push(...bottom,...bottom,...top,...bottom,...top,...top);
       }
     }
   };
+  const quad=(a,b,s)=>{
+    const p=node(a,b),q=node(a+s,b),r=node(a+s,b+s),t=node(a,b+s);
+    index.push(p,q,r,p,r,t);
+  };
   const fill=(ring,i,j,s)=>{
     const full=area(ring);
     if(ring.length<6||full<.5)return;
-    if(full>(s*cell)**2*(1-1e-9)){
-      for(let b=j;b<j+s;b++)for(let a=i;a<i+s;a++){
-        const p=node(a,b),q=node(a+1,b),r=node(a+1,b+1),t=node(a,b+1);
-        index.push(p,q,r,p,r,t);
+    if(full>(s*unit)**2*(1-1e-9)){
+      if(s<big){
+        for(let b=j;b<j+s;b++)for(let a=i;a<i+s;a++)quad(a,b,1);
+        return;
+      }
+      for(let b=j;b<j+s;b+=big)for(let a=i;a<i+s;a+=big){
+        const c=cellAt(a,b);
+        for(let v=0;v<big;v+=c)for(let u=0;u<big;u+=c)quad(a+u,b+v,c);
       }
       return;
     }
-    if(s===1)return piece(ring,i,j);
+    if(s<=cellAt(i,j))return piece(ring,i,j,s);
     const h=s/2;
     for(const right of [0,1]){
-      const half=side(ring,1,0,x0+(i+h)*cell,right?1:-1);
-      if(half.length>5)for(const up of [0,1])fill(side(half,0,1,n0+(j+h)*cell,up?1:-1),i+right*h,j+up*h,h);
+      const half=side(ring,1,0,x0+(i+h)*unit,right?1:-1);
+      if(half.length>5)for(const up of [0,1])fill(side(half,0,1,n0+(j+h)*unit,up?1:-1),i+right*h,j+up*h,h);
     }
   };
   for(const ring of rings)fill(ring,0,0,count);
@@ -483,4 +581,26 @@ export function landGeometry(rings,x0,n0,size,cell,home,depth,[top,bottom]) {
     shore.userData.home=home;
   }
   return {ground:g,shore};
+}
+
+// A landmark in a patch stands level, whatever the ground does below it. Its
+// heights count from `base`, metres above the sea. The shader adds the ground
+// again, so take that off here.
+export function standLevel(object,p,base) {
+  const v=new THREE.Vector3();
+  object.updateMatrixWorld(true);
+  object.traverse(o=>{
+    const pos=o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.position;
+    if(!pos)return;
+    const back=o.matrixWorld.clone().invert();
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+      v.y+=base-patchAt(p,v.x,v.z);
+      v.applyMatrix4(back);
+      pos.setXYZ(i,v.x,v.y,v.z);
+    }
+    o.geometry.computeBoundingSphere();
+    o.geometry.boundingBox=null;
+  });
+  return object;
 }
