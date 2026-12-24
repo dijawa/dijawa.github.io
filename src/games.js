@@ -1,9 +1,9 @@
 import { view as size } from './view-size.js';
-import { cities } from './landmark-list.js';
+import { areaName, areas, cities, first, inArea } from './landmark-list.js';
 import { ask as confirmed } from './dialog.js';
 import { shareText, toast } from './share.js';
 import { drawn, icon, label as write } from './icons.js';
-import { badges as medals, createCollection, levelOf } from './koleksi.js';
+import { badges as medals, createCollection } from './koleksi.js';
 import { encodeChallenge, seeded, site, versus } from './challenge.js';
 
 const $=id=>document.getElementById(id);
@@ -53,11 +53,11 @@ export function raised([x,z,height,bearing,pitch,y=0],aspect){
   return [x+Math.sin(b)*d,z+Math.cos(b)*d,height,bearing,pitch,y];
 }
 
-export function createGames({icons,places,move,vista,target,props,sound,onMode,tour,arcade}){
+export function createGames({icons,places,peaks,move,vista,target,props,sound,onMode,tour,arcade}){
   const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
   if(!Array.isArray(found.value))found.set([]);
   const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
-  let mode='',current=null,hints=0,album=false,queue=[],score=0,answered=false,seed=0,goal=null,roll=Math.random,city='';
+  let mode='',current=null,hints=0,album=false,queue=[],score=0,answered=false,seed=0,goal=null,roll=Math.random,city='',scope='jawa',known=places.length;
 
   const button=(label,action,name='')=>{
     const b=document.createElement('button');
@@ -106,7 +106,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     const total=found.value.filter(id=>icons.some(i=>i.id===id)).length;
     const title='Berburu ikon · '+total+' dari '+icons.length;
     if(album){
-      const rows=Object.entries(cities).map(([city,name])=>{
+      const rows=Object.entries(cities).filter(([city])=>icons.some(i=>i.city===city)).map(([city,name])=>{
         const list=icons.filter(i=>i.city===city),n=list.filter(i=>done(i.id)).length;
         const row=document.createElement('div');
         row.className='stamp'+(n===list.length?' full':'');
@@ -147,9 +147,9 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   }
 
   // ---------------------------------------------------------- collection
-  const collection=createCollection({places,store,
+  const collection=createCollection({places:[...places,...peaks],old:places.slice(0,first),store,
     onNew(p,n,all,level){
-      toast(level?cities[p.city]+' '+level+'! '+n+' dari '+all+' landmark':'Koleksi baru: '+p.name+' · '+cities[p.city]+' '+n+' dari '+all);
+      toast(level?cities[p.city]+' '+level+'! '+n+' dari '+all:'Koleksi baru: '+p.name+' · '+cities[p.city]+' '+n+' dari '+all);
       sound('bell');
       if(mode==='koleksi')drawCollection();
     },
@@ -167,38 +167,49 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
         b.setAttribute('aria-label',p.name+(on?', sudah dikunjungi':', belum dikunjungi'));
         return b;
       });
-      return paint(cities[city]+' · '+n+' dari '+list.length,'Ketuk landmark untuk pergi ke sana.',
+      return paint(cities[city]+' · '+n+' dari '+list.length,'Ketuk nama untuk pergi ke sana.',
         [button('Kembali',()=>{city='';drawCollection();},'main')],rows);
     }
-    const rows=Object.entries(cities).map(([id,name])=>{
-      const {list,n}=collection.city(id),level=levelOf(n,list.length);
+    const town=id=>{
+      const {list,n,level}=collection.city(id),name=cities[id];
       const ring=make('b','ring',String(n));
       ring.style.setProperty('--part',n/list.length*360+'deg');
       if(level)ring.style.setProperty('--tone',level[2]);
       const b=make('button','town',ring,make('span','',name,small(level?level[0]+' · '+n+' dari '+list.length:n+' dari '+list.length)));
       b.onclick=()=>{city=id;drawCollection();};
       return b;
-    });
+    };
+    const rows=[...Object.values(areas),{name:'Alam',cities:['gunung']}].flatMap(a=>[make('span','part',a.name),...a.cities.filter(id=>collection.city(id).list.length).map(town)]);
     const won=medals.map(m=>{
-      const [n,all]=m.count(collection.rows,places),row=make('div','stamp medal'+(n>=all?' full':''));
-      const mark=make('b','');mark.innerHTML=drawn(n>=all?'trophy':'star');
-      row.append(mark,make('span','',m.name,small(n>=all?m.text:m.text+' · '+Math.min(n,all)+'/'+all)));
+      const [n,all]=m.count(collection.rows,places),full=collection.has(m.id),row=make('div','stamp medal'+(full?' full':''));
+      const mark=make('b','');mark.innerHTML=drawn(full?'trophy':'star');
+      row.append(mark,make('span','',m.name,small(full?m.text:m.text+' · '+Math.min(n,all)+'/'+all)));
       return row;
     });
-    paint(title,'Dekati landmark di peta, lalu diam sebentar untuk mengumpulkannya.',collection.total?[button('Ulang dari awal',async()=>{
-      if(await confirmed({title:'Kosongkan koleksi?',text:collection.total+' landmark dan semua lencana akan dihapus dan tidak bisa dikembalikan.',yes:'Hapus koleksi',danger:true})){collection.clear();drawCollection();}
-    })]:[],[...rows,...won]);
+    paint(title,'Dekati landmark atau gunung di peta, lalu diam sebentar untuk mengumpulkannya.',collection.total?[button('Ulang dari awal',async()=>{
+      if(await confirmed({title:'Kosongkan koleksi?',text:collection.total+' tempat dan semua lencana akan dihapus dan tidak bisa dikembalikan.',yes:'Hapus koleksi',danger:true})){collection.clear();drawCollection();}
+    })]:[],[...rows,make('span','part','Lencana'),...won]);
   }
 
   // ---------------------------------------------------------------- quiz
-  // The same number asks a friend the same eight questions.
+  // The same number asks a friend the same eight questions. The link also says
+  // which part of the island and how many places there were; older links do not.
+  const pool=()=>inArea(places.slice(0,known),scope);
+  function choose(){
+    paint('Tebak tempat','Delapan foto, empat pilihan jawaban. Mau main di mana?',[],['jawa',...Object.keys(areas)].map(id=>{
+      const b=button(areaName(id),()=>{goal=null;scope=id;known=places.length;quiz();},id==='jawa'?'wide':'');
+      icon(b,id==='jawa'?'map':'pin');
+      b.append(Object.assign(document.createElement('small'),{textContent:inArea(places,id).length+' tempat'}));
+      return b;
+    }));
+  }
   function invited(){
     paint('Tantangan Tebak Tempat',goal?'Skor temanmu '+goal+' dari '+rounds+'. Jawab delapan soal yang sama dan kalahkan skornya.':'Jawab delapan soal yang sama dengan temanmu.',
-      [button('Terima tantangan',()=>quiz(seed),'main'),button('Main bebas',()=>{goal=null;quiz();})]);
+      [button('Terima tantangan',()=>quiz(seed),'main'),button('Main bebas',choose)]);
   }
   function quiz(number=Math.floor(Math.random()*2**32)){
     seed=number;roll=seeded(seed);
-    queue=shuffled(places,roll).slice(0,rounds);
+    queue=shuffled(pool(),roll).slice(0,rounds);
     score=0;
     ask();
   }
@@ -207,7 +218,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     answered=false;
     move(vista(...raised(current.view,size.w/size.h)));
     const n=rounds-queue.length;
-    const options=question(current,places,roll).map(p=>{
+    const options=question(current,pool(),roll).map(p=>{
       const b=button(p.name,()=>answer(p,b));
       icon(b,'pin');
       b.dataset.id=p.id;
@@ -236,8 +247,8 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
     const record=score>best.value;
     if(record)best.set(score);
     paint('Tebak tempat','Nilai kamu '+score+' dari '+rounds+(record?'. Rekor baru!':'. Rekor: '+best.value+'.')+(goal?' '+versus(score,goal,n=>n+' poin')+'.':''),[
-      button('Main lagi',()=>{goal=null;quiz();},'main'),
-      button(goal&&score>goal?'Balas tantangan':'Tantang teman',()=>shareText('Aku menebak '+score+' dari '+rounds+' tempat dengan benar di Tebak Tempat · Diorama Jawa.'+(score?' Bisa kalahkan?':'')+'\n'+site+encodeChallenge({id:'quiz',score,seed}))),
+      button('Main lagi',()=>{goal=null;known=places.length;quiz();},'main'),button('Ganti wilayah',choose),
+      button(goal&&score>goal?'Balas tantangan':'Tantang teman',()=>shareText('Aku menebak '+score+' dari '+rounds+' tempat dengan benar di Tebak Tempat · Diorama Jawa.'+(score?' Bisa kalahkan?':'')+'\n'+site+encodeChallenge({id:'quiz',score,seed,option:scope+'-'+known}))),
       button('Selesai',()=>set(''))]);
   }
 
@@ -277,7 +288,7 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
   }
   $('gameClose').onclick=leave;
   $('playHunt').onclick=()=>{set('hunt');next();};
-  $('playQuiz').onclick=()=>{set('quiz');goal=null;quiz();};
+  $('playQuiz').onclick=()=>{set('quiz');choose();};
   $('playKoleksi').onclick=()=>{set('koleksi');city='';drawCollection();};
   $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
   $('playBuild').onclick=()=>{set('build');build();};
@@ -309,6 +320,8 @@ export function createGames({icons,places,move,vista,target,props,sound,onMode,t
       set(id);
       if(id==='quiz'){
         goal=Math.min(rounds,challenge.score??0);seed=challenge.seed??Math.floor(Math.random()*2**32);
+        const [,part,count]=/^([a-z]+)-(\d+)$/.exec(challenge.option??'')??[];
+        scope=areas[part]?part:'jawa';known=Math.max(first,Math.min(places.length,+(count??first)));
         return invited();
       }
       if(from)move(vista(from.x,-from.n,640,20,42));

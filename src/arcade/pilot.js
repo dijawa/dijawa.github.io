@@ -1,13 +1,25 @@
 import * as THREE from 'three';
 import { airliner } from '../models/airliners.js';
 import { angle, cgkPoint } from '../cgk-layout.js';
+import { runways } from '../runways.js';
 import { metres } from './stage.js';
 
-// Pilot: bring an airliner down on runway 07L of Soekarno-Hatta. Everything is
+// Pilot: bring an airliner down on runway 07L of Soekarno-Hatta, or on the
+// runway of Juanda or Yogyakarta. Everything is
 // measured from the runway: u metres along it, v metres to its right, h above.
 const clamp=THREE.MathUtils.clamp;
 export const runway={from:-1800,to:1800,half:24,aim:-1450}, slope=Math.tan(3*Math.PI/180);
 export const glide=u=>Math.max(0,(runway.aim-u)*slope);
+// Every runway starts at the same u, so that the approach is the same.
+const strip=({x,z,angle,length})=>{
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return {angle,to:runway.from+length,point:(u,v)=>{u-=runway.from+length/2;return [x+c*u+s*v,z-s*u+c*v];}};
+};
+export const airports={
+  cgk:{name:'Soekarno-Hatta',note:'Landasan 07L',city:'Jakarta',angle,to:runway.to,point:cgkPoint},
+  juanda:{name:'Juanda',note:'Landasan 10',city:'Surabaya',...strip(runways.juanda)},
+  yia:{name:'YIA',note:'Landasan 11',city:'Yogyakarta',...strip(runways.yia)}
+};
 export const skies={
   cerah:{name:'Pagi cerah',note:'Angin tenang',icon:'sun',wind:1.5,gust:.5,scene:{weather:'sun',time:8*60}},
   malam:{name:'Malam',note:'Ikuti lampu',icon:'moon',wind:3,gust:1,scene:{weather:'sun',time:20*60}},
@@ -49,7 +61,7 @@ export function landingScore({rings,all,sink,v,u,stopped}){
 const touch=sink=>sink<1.3?'Mulus sekali':sink<2.3?'Mulus':sink<3.4?'Agak keras':'Keras';
 
 export function createPilot({stage,world,sound,aspect,dice=Math.random}){
-  let sky='cerah',plane=null,hoops=null;
+  let sky='cerah',port='cgk',plane=null,hoops=null;
   const gates=Array.from({length:12},(_,i)=>-7700+i*500);
   function build(){
     // A made-up airline, as not every landing goes well.
@@ -61,10 +73,10 @@ export function createPilot({stage,world,sound,aspect,dice=Math.random}){
   }
   function play(finish){
     if(!plane)build();
-    const {hud,signs}=stage,chosen=skies[sky],p=start(dice),matrix=new THREE.Matrix4(),paint=new THREE.Color(),eye=new THREE.Vector3(),size=new THREE.Vector3();
+    const {hud,signs}=stage,chosen=skies[sky],{angle,point,to,city,name}=airports[port],p=start(dice),matrix=new THREE.Matrix4(),paint=new THREE.Color(),eye=new THREE.Vector3(),size=new THREE.Vector3();
     const side=dice()<.5?-1:1,passed=gates.map(()=>0),windscreen=document.getElementById('windscreen');
     // The runway looks east, the model looks along negative z.
-    const at=(u,v,h,out=eye)=>{const [x,z]=cgkPoint(u,v);return out.set(x,1.55+h,z);};
+    const at=(u,v,h,out=eye)=>{const [x,z]=point(u,v);return out.set(x,1.55+h,z);};
     const width=i=>30+(gates.length-1-i)*2.2,level=angle;
     let time=0,cockpit=false,done=0,sink=0,spotU=0,spotV=0,failed='',warned=0,near=0;
     function paintGates(){
@@ -82,9 +94,9 @@ export function createPilot({stage,world,sound,aspect,dice=Math.random}){
     stage.show({
       controls:{stick:'fly',buttons:[['camera','Kamera','photo'],['action','Rem','brake']],keys:[['← →','Belok'],['↑ ↓','Naik, turun'],['Spasi','Rem di landasan'],['C','Kamera'],['P','Jeda']]},
       press(name){if(name==='camera'){cockpit=!cockpit;windscreen.hidden=!cockpit;plane.visible=!cockpit;}},
-      map:()=>{const [x,z]=cgkPoint(p.u,p.v);const line=[cgkPoint(-9000,0),cgkPoint(1800,0)];
+      map:()=>{const [x,z]=point(p.u,p.v);const line=[point(-9000,0),point(to,0)];
         return {x,n:-z,heading:-angle-p.turn+0,reach:Math.max(900,Math.min(5200,(runway.from-p.u)*1.05)),line:{p:line.flatMap(([a,b])=>[a,-b])},
-          dots:[{x:cgkPoint(runway.aim,0)[0],n:-cgkPoint(runway.aim,0)[1],color:'#f09a14'}]};},
+          dots:[{x:point(runway.aim,0)[0],n:-point(runway.aim,0)[1],color:'#f09a14'}]};},
       step(dt,input,view){
         time+=dt;
         const gust=Math.sin(time*.9)*.6+Math.sin(time*2.3+1)*.4,wind=side*(chosen.wind+chosen.gust*gust),air=clamp(p.h/60,0,1);
@@ -105,7 +117,7 @@ export function createPilot({stage,world,sound,aspect,dice=Math.random}){
         if(done>0&&failed&&!p.down){p.climb+=(11-p.climb)*Math.min(1,dt*2);p.h=Math.max(0,p.h+p.climb*dt);p.u+=p.speed*dt;}
         else if(!p.down&&!done&&p.h<24&&(p.u<runway.from-260||Math.abs(p.v)>runway.half+14&&p.h<12))
           cancel(p.u<runway.from-260?'Terlalu rendah. Pendaratan dibatalkan':'Melenceng dari landasan. Pendaratan dibatalkan');
-        else if(!p.down&&!done&&p.u>runway.to-300)cancel('Landasan terlewat. Pendaratan dibatalkan');
+        else if(!p.down&&!done&&p.u>to-300)cancel('Landasan terlewat. Pendaratan dibatalkan');
         else if(!p.down&&!done&&p.h<=0){
           sink=-p.climb;spotU=p.u;spotV=p.v;p.h=0;
           if(Math.abs(p.v)>runway.half+4||p.u<runway.from)cancel('Bukan di landasan. Pendaratan dibatalkan');
@@ -113,15 +125,15 @@ export function createPilot({stage,world,sound,aspect,dice=Math.random}){
           else{p.down=true;sound(sink<2.3?'win':'bell');hud.say(touch(sink)+'! Tahan rem dan jaga garis tengah',sink<2.3?'good':'',3.4);}
         }else if(p.down&&!done){
           if(Math.abs(p.v)>runway.half+8)cancel('Keluar dari landasan');
-          else if(p.u>runway.to)cancel('Landasan habis');
-          else if(p.speed<9){done=2;hud.say('Selamat datang di Jakarta!','good',2);sound('win');}
+          else if(p.u>to)cancel('Landasan habis');
+          else if(p.speed<9){done=2;hud.say('Selamat datang di '+city+'!','good',2);sound('win');}
         }
         if(done>0&&(done-=dt)<=0)return false;
         // --- panel
         const left=runway.aim-p.u,off=p.h-glide(p.u),low=!p.down&&left>600&&off<-28,high=!p.down&&left>600&&off>38;
         if(low&&time>warned){warned=time+3;hud.say('Terlalu rendah, tarik naik!','bad',1.6);}
         const next=near<gates.length?{u:gates[near],h:glide(gates[near])}:{u:runway.aim+250,h:0};
-        if(p.down)hud.goal('Berhenti di landasan','Rem · sisa '+metres(runway.to-p.u));
+        if(p.down)hud.goal('Berhenti di landasan','Rem · sisa '+metres(to-p.u));
         else hud.goal(near<gates.length?'Lingkaran '+(near+1)+' dari '+gates.length:p.h<16?'Tahan naik supaya mulus':'Mendarat di tanda landasan',
           metres(Math.max(0,runway.from-p.u))+' ke landasan'+(low?' · kerendahan':high?' · ketinggian':''),Math.atan2(-p.v,next.u-p.u)-p.turn);
         hud.stats([['Tinggi',Math.round(p.h)+' m',low?'bad':high?'warn':''],['Turun',(-p.climb).toFixed(1).replace('.',',')+' m/s',-p.climb>5&&p.h<40?'bad':''],['Laju',Math.round(p.speed*3.6)+''],['Lingkaran',passed.reduce((a,b)=>a+b,0)+'/'+gates.length]]);
@@ -148,7 +160,7 @@ export function createPilot({stage,world,sound,aspect,dice=Math.random}){
         const rings=passed.reduce((a,b)=>a+b,0),ok=p.down&&!failed;
         const s=ok?landingScore({rings,all:gates.length,sink,v:spotV,u:spotU,stopped:p.speed<9}):{gates:Math.round(30*rings/gates.length)};
         const score=ok?s.total:s.gates;
-        finish({score,stars:!ok?0:score>=85?3:score>=65?2:1,lines:[chosen.name,ok?touch(sink)+', '+sink.toFixed(1).replace('.',',')+' m/dtk':failed||'Belum mendarat'],
+        finish({score,stars:!ok?0:score>=85?3:score>=65?2:1,lines:[name,chosen.name,ok?touch(sink)+', '+sink.toFixed(1).replace('.',',')+' m/dtk':failed||'Belum mendarat'],
           rows:[['Lingkaran',rings+' dari '+gates.length+' · '+s.gates],...(ok?[['Kelembutan',s.soft+' dari 30'],['Garis tengah',s.middle+' dari 15'],['Titik mendarat',s.zone+' dari 15'],['Berhenti aman',s.stop+' dari 10']]:[])]});
       }
     });
@@ -156,12 +168,19 @@ export function createPilot({stage,world,sound,aspect,dice=Math.random}){
   }
   return {
     title:'Pilot Mendarat',
-    text:'Bawa pesawat turun ke landasan 07L Soekarno-Hatta.',
+    text:'Bawa pesawat turun di Soekarno-Hatta, Juanda, atau YIA.',
     how:[['pin','Lewati lingkaran sampai ke landasan'],['up','Dekat tanah, tahan naik supaya mendarat mulus'],['brake','Rem sampai berhenti di garis tengah']],
     goal:'85 poin untuk 3 bintang',pick:'Cuaca',
     format:n=>n+' poin',
     options:()=>Object.entries(skies).map(([id,s])=>({id,name:s.name,icon:s.icon,note:s.note,on:id===sky})),
-    choose(id){sky=id;},
+    places:{title:'Bandara',list:()=>Object.entries(airports).map(([id,a])=>({id,name:a.name,icon:'plane',note:a.note,on:id===port}))},
+    // Older links only name the weather, which meant Soekarno-Hatta.
+    option:()=>port==='cgk'?sky:port+'-'+sky,
+    adopt(id){
+      const [,a='cgk',b]=/^(?:([a-z]+)-)?([a-z]+)$/.exec(id)??[];
+      if(airports[a]&&skies[b]){port=a;sky=b;}
+    },
+    choose(id){if(airports[id])port=id;else sky=id;},
     scene:()=>skies[sky].scene,
     play
   };

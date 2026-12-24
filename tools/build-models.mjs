@@ -80,6 +80,12 @@ async function main() {
   table.sort((a,b)=>at(a.id)-at(b.id));
   write(index,'[\n'+table.map(({landmarks,...head})=>JSON.stringify(head).slice(0,-1)+',"landmarks":[\n'+landmarks.map(l=>JSON.stringify(l)).join(',\n')+'\n]}').join(',\n')+'\n]\n');
   for(const f of readdirSync(out))if(!table.some(r=>r.id+'.js'===f))rmSync(join(out,f));
+  // New places go to the end of the register, and take part in the daily place
+  // from the day after tomorrow, when every visitor has them.
+  const {hunt,extras}=await import('../src/landmark-list.js'),{today}=await import('../src/arcade/harian.js');
+  const list=join(root,'src/places.json'),known=JSON.parse(readFileSync(list,'utf8')),ids=new Set(known.map(([id])=>id));
+  const fresh=[...new Set([...hunt,...extras].map(([id])=>id).concat(table.flatMap(r=>r.landmarks.map(l=>l.id))))].filter(id=>!ids.has(id)).map(id=>[id,today()+2]);
+  if(fresh.length)write(list,'[\n'+[...known,...fresh].map(r=>JSON.stringify(r)).join(',\n')+'\n]\n');
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url))await main();

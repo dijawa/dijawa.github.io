@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { hunt, extras, cities, resolveLandmarks } from '../src/landmark-list.js';
+import { hunt, extras, others, cities, areas, first, inArea, launch, ordered, peaks, registered, resolveLandmarks } from '../src/landmark-list.js';
 import { direction, question, shuffled, raised } from '../src/games.js';
 import { validProps, shapes, types, limit } from '../src/props.js';
 import { siteCatalog } from '../src/models/sites.js';
@@ -9,12 +10,14 @@ import { icons } from '../src/models/regional-icons.js';
 import { badges, createCollection, levelOf } from '../src/koleksi.js';
 import { decodeChallenge, encodeChallenge, seeded } from '../src/challenge.js';
 import { venueViews } from '../src/models/venues.js';
+import regional from '../src/models/wilayah.json' with { type: 'json' };
+import register from '../src/places.json' with { type: 'json' };
 
 const catalog=siteCatalog({stops:{},routes:[]});
-const all=resolveLandmarks([...hunt,...extras],catalog,icons,venueViews);
+const all=ordered(resolveLandmarks(registered(),catalog,icons,venueViews));
 
 test('every game location still has a model and a camera view',()=>{
-  const missing=[...hunt,...extras].filter(([id])=>!all.some(p=>p.id===id)).map(([id])=>id);
+  const missing=[...hunt,...extras,...others].filter(([id])=>!all.some(p=>p.id===id)).map(([id])=>id);
   assert.deepEqual(missing,[]);
   assert.equal(new Set(all.map(p=>p.id)).size,all.length);
   assert.equal(new Set(all.map(p=>p.name)).size,all.length);
@@ -27,7 +30,7 @@ test('every game location still has a model and a camera view',()=>{
 });
 
 test('hunt targets never overlap',()=>{
-  const icon=all.slice(0,hunt.length);
+  const icon=all.filter(p=>hunt.some(h=>h[0]===p.id));
   for(const a of icon)for(const b of icon)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>40,a.id+' '+b.id);
 });
 
@@ -80,9 +83,10 @@ test('the page has every element the games use',()=>{
     assert.ok(html.includes('id="'+id+'"'),id);
 });
 
+const keep=(data={})=>(key,first)=>({get value(){return data[key]??first;},set(x){data[key]=x;}});
 test('a landmark joins the collection when the map rests on it',()=>{
-  const places=all,news=[],medals=[],saved={value:{},set(v){saved.value=v;}};
-  const c=createCollection({places,store:()=>saved,onNew:(p,n,m,level)=>news.push([p.id,n,level]),onBadge:b=>medals.push(b.id)});
+  const places=[...all,...peaks],news=[],medals=[];
+  const c=createCollection({places,store:keep(),onNew:(p,n,m,level)=>news.push([p.id,n,level]),onBadge:b=>medals.push(b.id)});
   let time=0;
   const rest=(p,more={},s=2)=>{for(let i=0;i<s*2;i++)c.look({x:p.x,z:p.z,height:p.view[2],time:time+=500,...more});};
   const monas=places[0];
@@ -92,15 +96,15 @@ test('a landmark joins the collection when the map rests on it',()=>{
   assert.equal(c.total,0,'too far away');
   rest(places[1]);rest(monas,{},.5);
   assert.deepEqual(news.map(r=>r[0]),[places[1].id]);
-  for(const id of Object.keys(cities))rest(places.find(p=>p.city===id));
-  assert.ok(medals.includes('keliling')&&!medals.includes('malam'));
+  for(const id of Object.keys(cities)){const p=places.find(p=>p.city===id);if(p)rest(p);}
+  assert.ok(medals.includes('keliling')&&medals.includes('jawa')&&!medals.includes('malam'));
   for(const p of places)rest(p,{night:true,rain:true},3);
   assert.equal(c.total,places.length);
   assert.deepEqual(new Set(medals),new Set(badges.map(b=>b.id)));
   assert.ok(news.some(r=>r[2]==='Emas'));
   // Every place can be reached with its own camera, also on a phone.
   for(const aspect of [.5,1.7])for(const p of places){
-    const v=raised(p.view,aspect),one=createCollection({places:[p],store:()=>({value:{},set(x){this.value=x;}})});
+    const v=raised(p.view,aspect),one=createCollection({places:[p],store:keep()});
     one.look({x:0,z:0,height:1,time:0});
     for(let i=0;i<4;i++)one.look({x:v[0],z:v[1],height:v[2]*Math.max(1,1.35/aspect),time:i*600,aspect});
     assert.equal(one.total,1,p.id+' '+aspect);
@@ -116,4 +120,41 @@ test('a quiz from a link has the same questions and answers',()=>{
   const round=()=>{const roll=seeded(99),q=shuffled(all,roll).slice(0,8);return q.map(p=>[p.id,...question(p,all,roll).map(o=>o.id)]);};
   assert.deepEqual(round(),round());
   assert.deepEqual(decodeChallenge(encodeChallenge({id:'quiz',score:6,seed:99})),{id:'quiz',score:6,seed:99});
+});
+
+test('links from before the whole island took part ask the same questions',()=>{
+  const old=all.slice(0,first),ids=[];
+  for(let s=0;s<40;s++){const roll=seeded(s),q=shuffled(old,roll).slice(0,8);ids.push(...q.flatMap(p=>[p.id,...question(p,old,roll).map(o=>o.id)]));}
+  assert.equal(createHash('sha256').update(ids.join()).digest('hex').slice(0,16),'f64144d80e02b7d3');
+});
+
+test('every landmark of every region takes part, and each part of the island has enough',()=>{
+  const ids=register.map(r=>r[0]);
+  assert.equal(new Set(ids).size,ids.length);
+  assert.ok(ids.every(id=>all.some(p=>p.id===id)),'a place in a link must stay');
+  for(const r of regional)for(const l of r.landmarks)assert.ok(ids.includes(l.id),l.id+' is not in places.json, run npm run build');
+  assert.ok(register.every(([,since],i)=>i<first?since===0:since>=launch&&since>=register[i-1][1]));
+  const used=Object.values(areas).flatMap(a=>a.cities);
+  assert.equal(new Set(used).size,used.length);
+  for(const p of all)assert.ok(used.includes(p.city),p.id);
+  for(const id of Object.keys(areas)){
+    const list=inArea(all,id);
+    assert.ok(list.length>=20,id);
+    assert.ok(hunt.filter(h=>areas[id].cities.includes(h[1])).length>=3);
+    for(const p of list)assert.equal(question(p,list).length,4,p.id);
+  }
+  for(const c of Object.values(areas).flatMap(a=>a.cities)){
+    const n=all.filter(p=>p.city===c).length;
+    assert.ok(hunt.filter(h=>h[1]===c).length>=Math.min(3,n),c);
+  }
+});
+
+test('a level or badge that was won stays when more places arrive',()=>{
+  const data={'jabodetabek.koleksi.v1':Object.fromEntries(all.slice(0,first).map(p=>[p.id,1]))};
+  const store=(k,v)=>({get value(){return data[k]??v;},set(x){data[k]=x;}});
+  const c=createCollection({places:[...all,...peaks],old:all.slice(0,first),store});
+  assert.equal(c.city('bandung').level[0],'Emas');
+  assert.ok(c.city('bandung').n<c.city('bandung').list.length);
+  assert.ok(c.has('lengkap')&&c.has('keliling')&&!c.has('jawa')&&!c.has('candi'));
+  assert.equal(c.total,first);
 });

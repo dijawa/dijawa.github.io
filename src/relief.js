@@ -321,11 +321,11 @@ export function projectOn(point,camera) {
 }
 // Move a ray down or up so that it meets level ground where the picture shows
 // it on the slope. Returns that place, or null in the sky.
-export function levelRay(ray,reach=2.5e5) {
+export function levelRay(ray,reach=2e7) {
   const {origin:o,direction:d}=ray;
   if(!relief.ready){
     const t=-o.y/d.y;
-    return t>0&&t<reach*40 ? o.clone().addScaledVector(d,t).setY(0) : null;
+    return t>0&&t<reach ? o.clone().addScaledVector(d,t).setY(0) : null;
   }
   const above=t=>o.y+d.y*t-liftAt(o.x+d.x*t,o.z+d.z*t);
   let a=0,t=0,hit=false;

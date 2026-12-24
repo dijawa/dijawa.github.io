@@ -12,7 +12,8 @@ export const lines={
   bogor:{name:'Lin Bogor',route:'krl:bogor',stops:['Juanda','Gondangdia','Cikini','Manggarai']},
   tangerang:{name:'Lin Tangerang',route:'krl:tangerang',stops:['Duri','Grogol','Pesing','Taman Kota']},
   priok:{name:'Lin Tanjung Priok',route:'krl:priok',stops:['Jakarta Kota','Kampung Bandan','Ancol','Jakarta International Stadium']},
-  rangkas:{name:'Lin Rangkasbitung',route:'krl:rangkas',stops:['Serpong','Cisauk','Cicayur','Jatake']}
+  rangkas:{name:'Lin Rangkasbitung',route:'krl:rangkas',stops:['Serpong','Cisauk','Cicayur','Jatake']},
+  palur:{name:'Lin Yogyakarta–Palur',route:'kai:palur',stops:['Purwosari','Solo Balapan','Solo Jebres','Palur']}
 };
 // The high-speed line, with real speeds but without the long way in between.
 export const fastLines={
