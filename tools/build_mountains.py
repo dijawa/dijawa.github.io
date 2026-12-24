@@ -1,6 +1,6 @@
 ﻿"""Upper slopes only. Run after building the regional tiles, from the repo root.
 
-Copernicus DEM GLO-30, sampled on a 90 m grid (45 m at Tengger). Choose the lowest
+Copernicus DEM GLO-30, sampled on a 90 m grid (45 m at Tengger and Ijen). Choose the lowest
 50 m contour with at most 150 mapped buildings, excluding unrelated ridges.
 """
 import gzip
@@ -49,10 +49,16 @@ PEAKS = [
     ('penanggungan','Penanggungan',112.62,-7.615,700),
     ('semeru','Semeru',112.922,-8.1073,2050),
     ('lemongan','Lemongan',113.347,-7.9755,600),
+    ('raung','Raung',114.045,-8.119,1000),
+    ('ijenMerapi','Ijen–Merapi',114.242,-8.058,1300),
+    ('argopuro','Argopuro',113.567,-7.964,1100),
+    ('baluran','Baluran',114.362,-7.846,150),
     ('bromo','Bromo dan Batok · Kaldera Tengger',112.953,-7.942,2150),
 ]
 X0, Y0, KX, KY = 106.83514670871315, -6.181184035345233, 110672.82753326274, 110540
 CELL, R = 90, 120
+# Finer around the craters, wider around the two broad ranges.
+WINDOWS = dict(bromo=(45,180),ijenMerapi=(45,180),raung=(90,170),argopuro=(90,170))
 
 
 def terrain(x,n,step=CELL,radius=R):
@@ -81,7 +87,7 @@ def read(path):
 def nearby(tiles,x,n,step=CELL,radius=R):
     points = []
     for path,(a,b,c,d) in tiles:
-        if x+R*CELL<a or x-R*CELL>c or n+R*CELL<b or n-R*CELL>d:
+        if x+radius*step<a or x-radius*step>c or n+radius*step<b or n-radius*step>d:
             continue
         info,raw = read(path)
         xy = np.frombuffer(raw,'<i2').reshape(-1,6)[:,:2]/2
@@ -100,10 +106,10 @@ def build():
     for ident,name,lon,lat,start in PEAKS:
         x,n = round((lon-X0)*KX),round((lat-Y0)*KY)
         caldera = ident=='bromo'
-        step,radius = (45,180) if caldera else (CELL,R)
+        step,radius = WINDOWS.get(ident,(CELL,R))
         grid = terrain(x,n,step,radius)
         sites = nearby(tiles,x,n,step,radius)
-        for base in ([start] if caldera else range(start,int(grid[R,R]),50)):
+        for base in ([start] if caldera else range(start,int(grid[radius,radius]),50)):
             if caldera:
                 # Preserve both cones, the sand plain and the broken rim.
                 # Fade out the outer flanks before the villages and Semeru.
@@ -117,7 +123,7 @@ def build():
                 mask = (grid>base) & (r<1)
             else:
                 labels,_ = ndimage.label(grid>base)
-                mask = labels==labels[R,R]
+                mask = labels==labels[radius,radius]
             rows,cols = np.where(mask)
             if min(rows.min(),cols.min())<2 or max(rows.max(),cols.max())>radius*2-2:
                 continue

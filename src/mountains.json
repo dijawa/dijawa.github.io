@@ -462,6 +462,63 @@
     "buildings": 20
   },
   {
+    "id": "raung",
+    "name": "Raung",
+    "x": 797935,
+    "n": -214206,
+    "base": 1600,
+    "west": 792175,
+    "south": -220056,
+    "width": 221,
+    "height": 164,
+    "rise": 1664,
+    "offset": 346625,
+    "buildings": 10
+  },
+  {
+    "id": "ijenMerapi",
+    "name": "Ijen–Merapi",
+    "x": 819737,
+    "n": -207463,
+    "base": 1600,
+    "west": 812447,
+    "south": -214033,
+    "width": 271,
+    "height": 235,
+    "rise": 1192,
+    "offset": 382869,
+    "buildings": 36,
+    "step": 45
+  },
+  {
+    "id": "argopuro",
+    "name": "Argopuro",
+    "x": 745033,
+    "n": -197072,
+    "base": 1850,
+    "west": 740533,
+    "south": -205712,
+    "width": 218,
+    "height": 221,
+    "rise": 1224,
+    "offset": 446554,
+    "buildings": 5
+  },
+  {
+    "id": "baluran",
+    "name": "Baluran",
+    "x": 833018,
+    "n": -184029,
+    "base": 250,
+    "west": 828068,
+    "south": -189069,
+    "width": 109,
+    "height": 108,
+    "rise": 992,
+    "offset": 494732,
+    "buildings": 6
+  },
+  {
     "id": "bromo",
     "name": "Bromo dan Batok · Kaldera Tengger",
     "x": 677080,
@@ -472,7 +529,7 @@
     "width": 286,
     "height": 268,
     "rise": 616,
-    "offset": 346625,
+    "offset": 506504,
     "buildings": 96,
     "step": 45
   }

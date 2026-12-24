@@ -38,7 +38,7 @@ test('the region at the far end of Java has everything the app reads',()=>withFa
     assert.equal(raw.length-end,count*12,id);
   }
   assert.equal(regionOf('assets/metro-uji/metro-uj1.bin.gz',prefixes(dir)),'uji');
-  assert.equal(mapOf(FAKE.x,-FAKE.n,900),regions.some(r=>r.area?.some(([a,b,c,d])=>FAKE.x>a&&FAKE.x<c&&FAKE.n>b&&FAKE.n<d))?mapOf(FAKE.x,-FAKE.n,900):'jawa');
+  assert.equal(mapOf(FAKE.x,-FAKE.n,900),regions.some(r=>r.area?.some(([a,b,c,d])=>FAKE.x>a&&FAKE.x<c&&FAKE.n>b&&FAKE.n<d))?'ujungtimur':'java');
 }));
 
 test('streets at x = 860,000 keep their shape to the centimetre',()=>withFake((dir,{tiles})=>{

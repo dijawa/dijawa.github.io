@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { Group, Line3, PerspectiveCamera, Vector3 } from 'three';
+import { Group, Line3, PerspectiveCamera, ShaderLib, Vector3 } from 'three';
 import { ll, monasView } from '../src/jakpus.js';
 import { mapOf, mountains, mountainView, regions } from '../src/regions.js';
-import { createMountains, mountainGeometry } from '../src/hills.js';
+import { createMountains, mountainGeometry, slopeOf } from '../src/hills.js';
+import { texGroundMaterial } from '../src/shaders.js';
 import { mapBounds, Viewport } from '../src/viewport.js';
 import { selectTiles, streamOverviews } from '../src/metro.js';
 import { plans, rows } from '../src/models/wilayah/sukabumi.js';
@@ -123,7 +124,7 @@ test('phone and desktop stream detailed tiles on both sides of the Bogor boundar
 
 test('all summit meshes close below ground around the entire perimeter',()=>{
   let offset=0;
-  assert.equal(mountains.length,34);
+  assert.equal(mountains.length,38);
   for(const m of mountains){
     assert.equal(m.offset,offset);
     assert.ok(m.base%50===0&&m.buildings<=150&&m.rise>0);
@@ -152,7 +153,7 @@ test('the Bromo panorama frames both cones and Semeru above the controls',()=>{
       const m=mountains.find(m=>m.id===id),mesh=mountainGeometry(m,heights);
       const point=new Vector3(),peak=new Vector3();
       for(let i=0;i<mesh.attributes.position.count;i++){
-        point.fromBufferAttribute(mesh.attributes.position,i);
+        point.fromBufferAttribute(mesh.attributes.position,i).add(new Vector3(mesh.userData.home.x,0,mesh.userData.home.z));
         if(Math.hypot(point.x-x,point.z-z)<350&&point.y>peak.y)peak.copy(point);
       }
       assert.ok(peak.y>130&&viewport.world.containsPoint(peak),id);
@@ -176,7 +177,7 @@ test('no terrain or Sukabumi download at Monas, Ciremai visible from Cirebon',as
   for(const phone of [true,false]){
     const world=new Group(),{viewport}=viewAt(phone,x,-n,height,bearing,elevation);
     let calls=0;
-    createMountains(world,viewport,undefined,async()=>{calls++;return heights;});
+    createMountains(world,viewport,()=>undefined,async()=>{calls++;return heights;});
     viewport.update();
     assert.equal(calls,0);
     const {camera}=viewAt(phone,...mountainView('ciremai'));
@@ -189,12 +190,36 @@ test('no terrain or Sukabumi download at Monas, Ciremai visible from Cirebon',as
     viewport.update();
     assert.equal(calls,1);
     assert.equal(world.children.length,1);
-    const {position}=world.children[0].geometry.attributes;
+    const {position:at,geometry:{attributes:{position}}}=world.children[0];
     const peak=mountains.find(m=>m.id==='ciremai').rise;
     let visible=false;
     for(let i=0;i<position.count;i++)if(position.getY(i)===peak)
-      visible ||= viewport.world.containsPoint(new Vector3().fromBufferAttribute(position,i));
+      visible ||= viewport.world.containsPoint(new Vector3().fromBufferAttribute(position,i).add(at));
     assert.ok(visible);
     viewport.clear();
   }
+});
+
+test('a mountain carries the colour and light of the ground at its foot',()=>{
+  for(const m of mountains){
+    const mesh=mountainGeometry(m,heights),{position,color,normal}=mesh.attributes;
+    assert.equal(color.itemSize,4);
+    let water=0;
+    for(let i=0;i<position.count;i++){
+      const y=position.getY(i),cover=color.getW(i);
+      assert.ok(cover>=0&&cover<=1);
+      if(y<0)assert.ok(cover===0&&normal.getY(i)===1,m.id);
+      if(m.id==='ijenMerapi'&&color.getZ(i)>.4&&color.getX(i)<.05){assert.equal(y,544);water++;}
+    }
+    // The lake of Kawah Ijen is about 1 km long and 45 ha large.
+    if(m.id==='ijenMerapi')assert.ok(water*m.step**2>3e5&&water*m.step**2<6e5,String(water));
+    mesh.dispose();
+  }
+  const ground=()=>texGroundMaterial(null,'#8f8a80','land'),slope=slopeOf(ground());
+  const {vertexShader,fragmentShader}=ShaderLib.lambert,shader={uniforms:{},vertexShader,fragmentShader};
+  slope.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader,/mix\(c,vColor\.rgb,vColor\.a\)/);
+  assert.match(shader.fragmentShader,/float fwP=away/);
+  assert.match(shader.fragmentShader,/sLawn\*1\.1,uWoods/);
+  assert.notEqual(slope.customProgramCacheKey(),ground().customProgramCacheKey());
 });

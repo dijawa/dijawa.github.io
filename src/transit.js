@@ -5,7 +5,7 @@ import { buildTransitLayer } from './transit-layer.js';
 import { deckHeight } from './flyovers.js';
 import { distances, roundTrack, steer } from './lanes.js';
 import { passengers } from './boarding.js';
-import { calendarDays, compileTrips, timetable, tripPosition } from './timetable.js';
+import { calendarDays, compileTrips, joinServices, timetable, tripPosition } from './timetable.js';
 import { dataUrl } from './data-base.js';
 
 export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta'};
@@ -91,6 +91,7 @@ export function prepareNetwork(data,flyovers=[]) {
       route.runs.push(...compileTrips(route,path,data.stops));
     }
   }
+  joinServices(data.routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs));
   return data;
 }
 
@@ -214,7 +215,15 @@ export function createTransit(world,view,data) {
       for(let i=running.length;i--;)if(guest.clears(running[i]))running.splice(i,1);
       running.push(guest);
     }
-    if(state.tracked && !running.includes(state.tracked))track(null);
+    if(state.tracked && !running.includes(state.tracked)){
+      const {next}=state.tracked;
+      if(!running.includes(next))track(null);
+      else {
+        // Same train under its next number, on a route of its own.
+        if(state.route)panel.choose?.(next);
+        track(next);
+      }
+    }
     panel.tick?.(Math.floor(now),days[0]);
   }
   function current(route,direction) {

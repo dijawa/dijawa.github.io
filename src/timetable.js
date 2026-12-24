@@ -38,7 +38,7 @@ function absoluteTimes(row) {
 
 export function compileTrips(route,path,stops) {
   const runs=[];
-  for(const [id,day,row,service,beyond,wait] of path.trips) {
+  for(const [id,day,row,service] of path.trips) {
     const times=path.relative?absoluteTimes(row):row;
     const calls=times.map(([index,a,d],i)=>{
       const [key,at]=path.calls[index];
@@ -54,15 +54,6 @@ export function compileTrips(route,path,stops) {
     function add(shift) {
       const run={route,path,id,day,calls,dir,direction,shift,service,
         start:first.arrive+shift,end:last.depart+shift,from:first.name,to:last.name};
-      if(beyond){
-        // The map ends between stations. The data has the seconds from the
-        // last platform to the edge. Without them assume 90 km/h with a ramp.
-        const gap=path.length-(dir>0?last:first).at;
-        const duration=wait??Math.round(gap/25)+10;
-        if(dir>0){run.end+=duration;run.to=beyond;}
-        else {run.start-=duration;run.from=beyond;}
-        run.edge={name:'Batas peta',scheduledArrival:run.end,at:path.length};
-      }
       runs.push(run);
     }
     if(path.frequencies) {
@@ -71,6 +62,21 @@ export function compileTrips(route,path,stops) {
     } else add(0);
   }
   return runs;
+}
+
+// A long-distance train that carries on beyond Surabaya does so under another
+// number. Link the two and let the train wait at the platform in between.
+export function joinServices(runs) {
+  for(const run of runs) {
+    if(!run.service||run.service.startsWith('CL ')||!run.to.startsWith('Surabaya'))continue;
+    let best=3600;
+    for(const next of runs) {
+      if(next.service!==run.service||next.from!==run.to||next.to===run.from)continue;
+      const wait=((next.start-run.end)%DAY+DAY)%DAY;
+      if(wait<best){best=wait;run.next=next;}
+    }
+  }
+  for(const {end,next} of runs)if(next)next.start-=((next.start-end)%DAY+DAY)%DAY;
 }
 
 // Index once so a frame only visits trips in the current quarter-hour.
@@ -95,18 +101,6 @@ export function timetable(routes) {
 // between calls, even for express patterns or decreasing chainage.
 export function tripPosition(run,time,out={}) {
   const t=time-run.shift, calls=run.calls;
-  if(run.edge && (t<calls[0].arrive || t>calls.at(-1).depart)){
-    const inbound=run.dir<0,stop=inbound?calls[0]:calls.at(-1);
-    const elapsed=inbound?stop.arrive-t:t-stop.depart;
-    const duration=inbound?stop.arrive+run.shift-run.start:run.end-run.shift-stop.depart;
-    const ramp=Math.min(20,duration/2);
-    const v=(run.edge.at-stop.at)/(duration-ramp/2);
-    out.call=inbound?stop:run.edge;
-    out.distance=stop.at+v*(elapsed<ramp?elapsed**2/(2*ramp):elapsed-ramp/2);
-    out.speed=3.6*v*Math.min(1,elapsed/ramp);
-    out.stopped=false;
-    return out;
-  }
   for(let i=0;i<calls.length;i++) {
     const next=calls[i];
     if(t>next.depart && i<calls.length-1)continue;

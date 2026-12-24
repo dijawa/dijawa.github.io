@@ -80,11 +80,7 @@ test('trains cross the old eastern edge on both main lines at the time between t
     const [h,m]=time.split(':');
     assert.ok(Math.abs(t/60-h*60-m)<9,r.id+' '+clockText(t));
   }
-  for(const route of routes)for(const r of route.runs)if(r.edge){
-    const stop=r.dir>0?r.calls.at(-1):r.calls[0],time=r.dir>0?r.end-stop.depart:stop.arrive-r.start;
-    const speed=3.6*(r.edge.at-stop.at)/time;
-    assert.ok(speed>45&&speed<120,r.id+' '+speed);
-  }
+  assert.ok(routes.every(route=>route.runs.every(r=>!r.edge)));
 });
 
 test('routes that share a railway share its pieces, in both directions',()=>{

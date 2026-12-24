@@ -16,10 +16,10 @@
   },
   {
     "id": "java",
-    "name": "Merak sampai Madura",
-    "menu": "Merak sampai Madura",
-    "view": {"x": 305000, "z": 79000, "height": 390000, "width": 1060000, "elevation": 80},
-    "map": {"width": 1050000, "x": 305000, "z": 79000}
+    "name": "Merak sampai Ketapang",
+    "menu": "Merak sampai Ketapang",
+    "view": {"x": 334000, "z": 79000, "height": 390000, "width": 1120000, "elevation": 80},
+    "map": {"width": 1100000, "x": 334000, "z": 79000}
   },
   {
     "id": "metro",
@@ -983,5 +983,87 @@
     "view": {"x": 734500, "z": 215300, "height": 109000, "width": 146000, "elevation": 78},
     "map": {"width": 139000, "x": 734500, "z": 215300},
     "option": "jemberRaya"
+  },
+  {
+    "id": "ujungtimur",
+    "name": "Banyuwangi dan Ijen",
+    "cell": 48,
+    "districts": {"Bondowoso": "Kab. Bondowoso", "Situbondo": "Kab. Situbondo", "Banyuwangi": "Kab. Banyuwangi"},
+    "towns": [
+      [830193, -229376, 837393, -219376],
+      [790351, -171553, 797551, -165553],
+      [769755, -194935, 776755, -187935],
+      [756146, -174059, 761146, -169459],
+      [815024, -175938, 820024, -171338],
+      [806555, -244420, 812555, -238820],
+      [822782, -237588, 827982, -232388],
+      [827319, -251626, 832519, -246426],
+      [789426, -235219, 793826, -231219],
+      [800947, -264370, 805547, -259770],
+      [787192, -180281, 791192, -176281]
+    ],
+    "groups": [
+      {
+        "title": "Banyuwangi dan Ijen",
+        "options": [
+          ["banyuwangiRaya", "Banyuwangi dan Ijen"],
+          ["banyuwangi", "Banyuwangi"],
+          ["ketapang", "Ketapang"],
+          ["situbondo", "Situbondo"],
+          ["bondowoso", "Bondowoso"],
+          ["besuki", "Besuki"],
+          ["asembagus", "Asembagus"],
+          ["genteng", "Genteng"],
+          ["rogojampi", "Rogojampi"],
+          ["muncar", "Muncar"],
+          ["kalibaru", "Kalibaru"],
+          ["pesanggaran", "Pesanggaran"],
+          ["prajekan", "Prajekan"],
+          ["pancer", "Pulau Merah"],
+          ["alasPurwo", "Alas Purwo"]
+        ]
+      }
+    ],
+    "places": {
+      "banyuwangi": ["Banyuwangi", 114.369, -8.211, 2600],
+      "ketapang": ["Ketapang", 114.4, -8.143, 1900],
+      "situbondo": ["Situbondo", 114.009, -7.706, 2200],
+      "bondowoso": ["Bondowoso", 113.822, -7.913, 2200],
+      "besuki": ["Besuki", 113.69, -7.735, 1800],
+      "asembagus": ["Asembagus", 114.222, -7.752, 1800],
+      "genteng": ["Genteng", 114.15, -8.367, 1900],
+      "rogojampi": ["Rogojampi", 114.293, -8.307, 1900],
+      "muncar": ["Muncar", 114.334, -8.434, 1900],
+      "kalibaru": ["Kalibaru", 113.988, -8.291, 1800],
+      "pesanggaran": ["Pesanggaran", 114.093, -8.552, 1900],
+      "prajekan": ["Prajekan", 113.966, -7.794, 1700],
+      "pancer": ["Pulau Merah", 114.027, -8.603, 2400],
+      "alasPurwo": ["Alas Purwo", 114.37, -8.66, 14000]
+    },
+    "option": "banyuwangiRaya",
+    "overview": "metro-ujungtimur",
+    "area": [
+      [845000, -290000, 855000, -285000],
+      [830000, -285000, 855000, -275000],
+      [795000, -275000, 805000, -270000],
+      [810000, -275000, 820000, -270000],
+      [825000, -275000, 855000, -270000],
+      [780000, -270000, 850000, -265000],
+      [775000, -265000, 840000, -250000],
+      [785000, -250000, 835000, -230000],
+      [790000, -230000, 840000, -220000],
+      [795000, -220000, 845000, -210000],
+      [790000, -210000, 845000, -205000],
+      [760000, -205000, 845000, -200000],
+      [755000, -200000, 845000, -195000],
+      [750000, -195000, 845000, -175000],
+      [745000, -175000, 840000, -170000],
+      [760000, -170000, 765000, -165000],
+      [770000, -170000, 825000, -165000],
+      [785000, -165000, 805000, -160000],
+      [790000, -160000, 800000, -155000]
+    ],
+    "view": {"x": 802800, "z": 222300, "height": 149000, "width": 131000, "elevation": 78},
+    "map": {"width": 169000, "x": 802800, "z": 222300}
   }
 ]

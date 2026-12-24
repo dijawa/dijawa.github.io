@@ -14,14 +14,14 @@ import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
 import { setupTransitPanel } from './transit-panel.js';
-import { setupFerry, ferryAt, vesselPose } from './feri.js';
+import { setupFerry } from './feri.js';
 import { icons } from './models/regional-icons.js';
 import { venueViews } from './models/venues.js';
 import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './models/sites.js';
 import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces, fuelPlaces } from './infrastructure.js';
 import { loadOverview, loadRegion, streamOverviews } from './metro.js';
-import { createHills } from './hills.js';
+import { createHills, createMountains, slopeOf } from './hills.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
 import { createPedestrians } from './pedestrians.js';
@@ -593,7 +593,7 @@ function gridTexture({mask,grid:[width,height]}) {
   grid.needsUpdate=true;
   return uploadOnce(grid);
 }
-let firstGrid;
+let firstGrid, slopes;
 const gridFrame=({grid:[width,height,west,south,step]})=>new THREE.Vector4(west,south,width*step,height*step);
 
 // West, south, east and north of these outlines.
@@ -660,9 +660,11 @@ async function extendMap() {
   // The start has brought the first map in detail.
   const regions=[{file:'metro',bounds:limits(region.land),open:data=>fineGrid(SURF,data,coarse),
     close:()=>{SURF.uMetro.value=coarse.uMetro;SURF.uMetroXf.value=coarse.uMetroXf;firstGrid.dispose();firstGrid=null;}}];
+  const grounds=[];
   for(const part of java.regions) {
     const uniforms={uMetro:{value:coarse.uMetro},uMetroXf:{value:coarse.uMetroXf}};
     landBase(part.land,cutGround(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),uniforms)));
+    grounds.push([part.land,uniforms]);
     region.land.push(...part.land);
     B_COUNT+=part.count;
     moreRoads+=part.roads;
@@ -674,6 +676,11 @@ async function extendMap() {
       return ()=>{districts.drop(data.tiles);back();};
     }});
   }
+  createMountains(world,viewport,({x,n})=>{
+    const ground=grounds.find(([land])=>land.some(ring=>inPoly(ring,x,n)));
+    if(!ground)return slopes;
+    return ground[2]??=slopeOf(landOf(texGroundMaterial(groundTex,'#8f8a80','land'),ground[1]));
+  });
   updateMap.extend(java);
   java.mask=null;
   overviews=streamOverviews(regions);
@@ -693,7 +700,8 @@ async function buildLand(texture) {
   if(groundTex)mats.land=cutGround(texGroundMaterial(groundTex,'#8f8a80','land'));
   mats.soil=new THREE.MeshLambertMaterial({vertexColors:true});
   landBase(region.land,mats.land);
-  createHills(world,viewport,region.hills);
+  slopes=slopeOf(texGroundMaterial(groundTex,'#8f8a80','land'));
+  createHills(world,viewport,region.hills,slopes);
   meadow.removeFromParent();
   meadow.geometry.dispose();
   meadow=null;
@@ -1202,14 +1210,14 @@ function ui() {
   });
   cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
-  updateFerry=setupFerry(viewport,world,mats.water,departure=>{
+  updateFerry=setupFerry(viewport,world,mats.water,(departure,at)=>{
     if(state.mode||state.route)$('exitTransit').click();
     if(!$('transitSheet').hidden)$('network').click();
     if(departure!==undefined){
       minutes=departure;
       document.querySelector('#speeds [data-speed="30"]').click();
     }
-    const target=()=>vesselPose(ferryAt(minutes).progress).p.add(new THREE.Vector3(0,5,0));
+    const target=()=>at(minutes).add(new THREE.Vector3(0,5,0));
     const p=target();
     move(vista(p.x,p.z,89,119,23,p.y));
     Object.assign(fly,{ferry:true,follow:target,elapsed:0});

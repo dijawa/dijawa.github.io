@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"Diorama Jawa","alternateName":["DIJAWA","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"Diorama Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=30fae202f7">
+<link rel="modulepreload" href="./app.js?v=c8cbeede9b">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -266,14 +266,14 @@
   #findVehicle:disabled{opacity:.45;cursor:default}
   #serviceSummary:not(:empty){margin:4px 0 6px;padding:10px 12px;border-radius:11px;background:var(--well)}
   #transitSheet small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
-  #ferry{margin:8px 0 12px;border-radius:14px;background:var(--well);padding:11px 12px}
-  #ferry summary{cursor:pointer;color:var(--accent);font-weight:700}
-  #ferryStatus{display:block;margin-top:9px;font-size:13px}
-  #ferryTrip{width:100%;height:40px;margin:9px 0;background:var(--raised);color:inherit;font:inherit;border:1px solid var(--edge);border-radius:10px;padding:0 7px}
-  #ferry div{display:flex;gap:8px;margin-bottom:8px}
-  #ferry button{flex:1;min-height:40px;background:var(--raised);border-radius:10px;font-weight:650;padding:5px}
-  #ferry #playFerry{background:var(--deep);color:var(--lime)}
-  #ferry a{color:inherit}
+  .ferry{margin:8px 0 12px;border-radius:14px;background:var(--well);padding:11px 12px}
+  .ferry summary{cursor:pointer;color:var(--accent);font-weight:700}
+  .ferry output{display:block;margin-top:9px;font-size:13px}
+  .ferry select{width:100%;height:40px;margin:9px 0;background:var(--raised);color:inherit;font:inherit;border:1px solid var(--edge);border-radius:10px;padding:0 7px}
+  .ferry div{display:flex;gap:8px;margin-bottom:8px}
+  .ferry button{flex:1;min-height:40px;background:var(--raised);border-radius:10px;font-weight:650;padding:5px}
+  .ferry button:first-child{background:var(--deep);color:var(--lime)}
+  .ferry a{color:inherit}
   #stopList time{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--accent)}
   #stopList button:has(time):after{margin-left:0}
   #stopList{max-height:min(calc(29*var(--dvh)),230px);overflow:auto;scrollbar-width:thin}
@@ -810,7 +810,7 @@
     <!-- wilayah: utama -->
     <option value="all">Jabodetabek &amp; Kepulauan Seribu</option>
     <option value="jawa">Jawa dan Madura</option>
-    <option value="java">Merak sampai Madura</option>
+    <option value="java">Merak sampai Ketapang</option>
     <option value="metro">Jabodetabek · Daratan</option>
     <!-- /wilayah -->
     <optgroup label="Jakarta">
@@ -1011,6 +1011,23 @@
       <option value="ambulu">Ambulu</option>
       <option value="nusaBarung">Nusa Barung</option>
     </optgroup>
+    <optgroup label="Banyuwangi dan Ijen">
+      <option value="banyuwangiRaya">Banyuwangi dan Ijen</option>
+      <option value="banyuwangi">Banyuwangi</option>
+      <option value="ketapang">Ketapang</option>
+      <option value="situbondo">Situbondo</option>
+      <option value="bondowoso">Bondowoso</option>
+      <option value="besuki">Besuki</option>
+      <option value="asembagus">Asembagus</option>
+      <option value="genteng">Genteng</option>
+      <option value="rogojampi">Rogojampi</option>
+      <option value="muncar">Muncar</option>
+      <option value="kalibaru">Kalibaru</option>
+      <option value="pesanggaran">Pesanggaran</option>
+      <option value="prajekan">Prajekan</option>
+      <option value="pancer">Pulau Merah</option>
+      <option value="alasPurwo">Alas Purwo</option>
+    </optgroup>
     <optgroup label="Gunung">
       <option value="ciremai">Gunung Ciremai · dari Cirebon</option>
       <option value="gedePangrango">Gunung Gede–Pangrango</option>
@@ -1045,6 +1062,10 @@
       <option value="penanggungan">Gunung Penanggungan</option>
       <option value="semeru">Gunung Semeru</option>
       <option value="lemongan">Gunung Lemongan</option>
+      <option value="raung">Gunung Raung</option>
+      <option value="ijenMerapi">Gunung Ijen–Merapi</option>
+      <option value="argopuro">Gunung Argopuro</option>
+      <option value="baluran">Gunung Baluran</option>
       <option value="bromo">Gunung Bromo dan Batok · Kaldera Tengger</option>
     </optgroup>
     <!-- /wilayah -->
@@ -1243,12 +1264,19 @@
   </section>
   <section class="sheet" id="transitSheet" aria-labelledby="transitTitle" hidden>
     <h2 id="transitTitle">Transportasi umum</h2>
-    <details id="ferry">
+    <details id="ferry" class="ferry">
       <summary>Feri Ujung ⇄ Kamal · KMP Jokotole</summary>
-      <output id="ferryStatus"></output>
-      <select id="ferryTrip" aria-label="Keberangkatan feri dalam WIB"></select>
-      <div><button id="playFerry" data-icon="play">Putar 30×</button><button id="followFerry" data-icon="ferry">Ikuti feri</button></div>
+      <output></output>
+      <select aria-label="Keberangkatan feri dalam WIB"></select>
+      <div><button data-icon="play">Putar 30×</button><button data-icon="ferry">Ikuti feri</button></div>
       <small>Jadwal reguler 2026 · WIB · Waktu lintas ±30 menit. Posisi kapal disimulasikan. Perubahan karena air surut atau cuaca belum tercakup. <a href="https://trip.ferizy.com/" target="_blank" rel="noopener noreferrer">Cek operator</a></small>
+    </details>
+    <details id="ferryBali" class="ferry">
+      <summary>Feri Ketapang ⇄ Gilimanuk</summary>
+      <output></output>
+      <select aria-label="Keberangkatan feri dari Ketapang dalam WIB"></select>
+      <div><button data-icon="play">Putar 30×</button><button data-icon="ferry">Ikuti feri</button></div>
+      <small>Beroperasi 24 jam · WIB · Waktu lintas ±45 menit. Keberangkatan tiap 30 menit dan nama kapal merupakan perkiraan. Gilimanuk dan Pulau Bali berada di luar peta. <a href="https://trip.ferizy.com/" target="_blank" rel="noopener noreferrer">Cek operator</a></small>
     </details>
     <div class="choices" id="modes" role="group" aria-label="Moda transportasi">
       <button data-icon="layers" data-mode="" class="on">Semua</button>
@@ -1374,7 +1402,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=30fae202f7');
+    const app = await import('./app.js?v=c8cbeede9b');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

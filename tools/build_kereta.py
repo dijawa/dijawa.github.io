@@ -2,9 +2,7 @@
 
 gapeka_2026.json contains train number, service, and station calls in WIB.
 A single time is a departure (arrival at the terminus), a/b is arrival and
-departure, ? is an untimed halt. Optional fourth and fifth fields name the
-terminus outside the map and give the time at the edge of the land, from the
-timetable of the stations on both sides. OSM data is cached in raw/ by
+departure, ? is an untimed halt. OSM data is cached in raw/ by
 build_transit. Track shared by several routes is stored once.
 """
 import gzip
@@ -32,6 +30,7 @@ BOUNDS = {
     'probolinggo': '(-8.06,113.1,-7.66,113.32)',
     'lumajang': '(-8.25,113.19,-8.01,113.53)',
     'jember': '(-8.28,113.42,-8.08,113.96)',
+    'banyuwangi': '(-8.45,113.80,-8.05,114.45)',
     'madiun': '(-7.75,111.0,-7.28,112.35)',
     'jateng': '(-8.05,109.4,-6.6,111.75)',
 }
@@ -48,17 +47,6 @@ MADIUN = ' WK KG NGW GG MAG MN BBD CRB SRD BGR NJ SKM BRN KTS'
 KEDIRI = ' PWA PPR MGN SS KD NDL KRS NJG TA SBL NT RJ BL GRM TAL WG KSB PGJ SBP NB KPN PSI MLK ML'
 JOGJA = ' KYA SPH GB KA KM KWN PRB BTH KTA JN WJ KDG WT YK LPN MGW BBN SWT KT CE DL GW PWS SLO SK PL SR KDB'+MADIUN
 FILE = Path('data/transit.bin.gz')
-
-
-def border(line, region):
-    # Stop the track exactly where it leaves the mapped land.
-    raw = gzip.decompress(Path(f'data/metro-{region}.bin.gz').read_bytes())
-    end = 4+int.from_bytes(raw[:4], 'little')
-    rings = json.loads(raw[4:end])['land']
-    land = sh.union_all([sh.Polygon(list(zip(r[::2], r[1::2]))).buffer(0) for r in rings])
-    part = min(sh.get_parts(land.intersection(line)), key=lambda p: p.distance(sh.Point(line.coords[0])))
-    assert part.distance(sh.Point(line.coords[0])) < 1 and part.length < line.length
-    return list(part.coords)
 
 
 def railways(data, stations):
@@ -163,16 +151,16 @@ def railways(data, stations):
     yield 'malang', 'Dhoho / Penataran · Kertosono – Kediri – Blitar – Malang – Surabaya Kota', (
         'KTS'+KEDIRI+' BMG SGS LW WN BG PR TGA SDA GDG WR WO SGU SB'), (
         via_kediri + walk(east_java,'ML LW BG PR SDA WO SGU SB')[1:])
-    tapal_kuda = segment('pasuruan','probolinggo','lumajang','jember')
+    tapal_kuda = segment('pasuruan','probolinggo','lumajang','jember','banyuwangi')
     coast = walk(east_java,'SGU WO SDA PR BG PS') + walk(tapal_kuda,'PS PB')[1:]
     trunk = ' SGU WO WR GDG SDA TGA PR BG PS RO GI BYM PB'
     kota = walk(east_java,'SB SGU')[:-1]
     yield 'supas', 'Supas · Surabaya Kota – Pasuruan – Probolinggo', 'SB'+trunk, kota+coast
-    tail = border(sh.LineString(walk(tapal_kuda,'KLT KBR')),'jember')
-    track = coast + walk(tapal_kuda,'PB LMJ JR KLT')[1:] + tail[1:]
-    order = trunk+' LEC MLS RN LMJ RDA JTR TGL BSS RBP MI JR AJ KTK KLT'
-    yield 'jember', 'Surabaya Kota – Jember – arah Ketapang', 'SB'+order, kota+track
-    yield 'pandalungan', 'Surabaya Pasarturi – Jember – arah Ketapang', 'SBI'+order, (
+    track = coast + walk(tapal_kuda,'PB LMJ JR KLT KBR RGP KTG')[1:]
+    order = trunk+(' LEC MLS RN LMJ RDA JTR TGL BSS RBP MI JR AJ KTK KLT'
+                     ' LDO SPL GRN MRW KBR GLM SWD KSL TGR SGJ RGP BWI AGO KTG')
+    yield 'jember', 'Surabaya Kota – Jember – Ketapang', 'SB'+order, kota+track
+    yield 'pandalungan', 'Surabaya Pasarturi – Jember – Ketapang', 'SBI'+order, (
         walk(surabaya,'SBI SGU')[:-1]+track)
     yield 'palur', 'KRL Yogyakarta – Palur', JOGJA[JOGJA.index('YK'):JOGJA.index(' SR')], walk(jateng,'YK LPN KT PWS SLO SK PL')
     yield 'prameks', 'Prameks · Kebumen – Kutoarjo – Yogyakarta', JOGJA[JOGJA.index('KM'):JOGJA.index(' LPN')], walk(jateng,'KM KTA WT YK')
@@ -314,6 +302,7 @@ def main(data=None):
         nodes += osm(f'ka-surabaya-stops-{i}.json','node[railway=station]'+bounds+';out;')
     nodes += osm('ka-malang-stops.json','node[railway~"^(station|halt)$"](-8.25,111.92,-7.56,113.18);out;')
     nodes += osm('ka-ta-stops.json','node[railway=station]'+BOUNDS['kediri']+';out;')
+    nodes += osm('ka-banyuwangi-stops.json','node[railway~"^(station|halt)$"]'+BOUNDS['banyuwangi']+';out;')
     nodes += osm('ka-jember-stops.json','node[railway~"^(station|halt)$"](-8.3,113.12,-7.68,113.99);out;')
     # OSM station points from the same z14 vector tiles as the scenery.
     stations.update(BJ=('Bojonegoro',xy(111.886579,-7.164395)),
@@ -321,8 +310,9 @@ def main(data=None):
                     LMG=('Lamongan',xy(112.420226,-7.112439)))
     for node in nodes:
         tag = node.get('tags',{})
-        if tag.get('name')=='Rejotangan':
-            stations['RJ'] = tag['name'],xy(node['lon'],node['lat'])
+        # Tegalluar and Temuguruh share a code, Rejotangan has another's.
+        if tag.get('name') in ('Rejotangan','Temuguruh'):
+            stations['RJ' if tag['name']=='Rejotangan' else 'TGR'] = tag['name'],xy(node['lon'],node['lat'])
         if tag.get('name') in ('Pasirjengkol','Kadipiro') and 'railway:ref' not in tag:
             stations['PJ' if tag['name']=='Pasirjengkol' else 'KDO'] = tag['name'],xy(node['lon'],node['lat'])
         if 'railway:ref' in tag:
@@ -334,12 +324,12 @@ def main(data=None):
         if key.startswith(('ka:','bdg:')):
             del stops[key]
     services = {}
-    for number,service,pattern,*beyond in json.loads(Path('tools/gapeka_2026.json').read_text('utf8')):
+    for number,service,pattern in json.loads(Path('tools/gapeka_2026.json').read_text('utf8')):
         row = [pair.split() for pair in pattern.split(',')]
         rid = route_id(service,[k for k,_ in row])
         if 'KD' in dict(row) and rid not in ('malang','gambir-gundih','senen-gundih'):
             rid += '-kediri'
-        services.setdefault(rid,[]).append((number,service,row,beyond))
+        services.setdefault(rid,[]).append((number,service,row))
     routing = list(railways(data,stations))
     pieces, tracks = share({rid:points for rid,_,_,points in routing})
     data['tracks'] = [deltas([v for p in piece for v in p]) for piece in pieces]
@@ -359,14 +349,9 @@ def main(data=None):
         pts = path.pop('points')
         assert sh.LineString(zip(pts[::2],pts[1::2])).is_simple, rid
         path.update(direction=0,shapeId='kai:'+rid,trips=[],tracks=tracks[rid])
-        for number,service,row,beyond in services.pop(rid):
+        for number,service,row in services.pop(rid):
             times = schedule(path,indices,row)
-            if len(beyond)>1:
-                h,m,s = map(int,beyond[1].split(':'))
-                edge = h*3600+m*60+s
-                # Whole seconds after the last call, or before the first one.
-                beyond[1] = (edge-times[-1][2])%86400 if times[-1][0]>times[0][0] else (times[0][1]-edge)%86400
-            path['trips'].append([number,'daily',times,service,*beyond])
+            path['trips'].append([number,'daily',times,service])
         print(rid,len(path['trips']),round(sh.LineString(points).length))
         color = {'merak':'#c24738','pangrango':'#308570','bandung':'#ffac38','parahyangan':'#386da9',
                  'garut':'#9e447b','banjar':'#147a86','tegal':'#6b7f1f','cilacap':'#7a5bb0',
