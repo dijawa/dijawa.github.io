@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mass, vec } from '../bumn/kit.js';
 import { footprints } from '../district-plans.js';
 import { local, sign } from '../bsd-landmarks.js';
 import { facet, hipped, pitched, row, wall } from '../kawasan/bogor.js';
@@ -25,7 +26,11 @@ export const plans={
   gandrung:[838949,211265,-1.9208,21.7,21.7,14,[[-3.8,-10.3,1.9,-10.8,7.1,-8.4,10.3,-3.8,10.8,1.9,8.4,7.1,3.8,10.3,-1.9,10.8,-7.1,8.4,-10.3,3.8,-10.8,-1.9,-8.4,-7.1]]],
   blimbingsari:[830690.4,235635.5,.145,131.8,50.7,20,[[-3.7,-12.2,-3.8,-25.4,65.9,-25.3,64.8,17,-4.7,14.9,-20.6,13.6,-21.2,24.6,-64.8,25.4,-65.9,19.1,-65.5,-25.3,-20.1,-24.7,-19.8,-12.5]]],
   pantaiBoom:[835371.5,224126.5,0,37,23,16,[[6.7,-4.1,18.7,-3.9,18.7,1.4,6.4,1.2,6.2,11.3,-18.3,11,-18,-11.6,6.8,-11.2]]],
-  alunSitubondo:[793552.3,168644.3,3.3536,152.9,156.9,18,[[74.8,67.5,76.4,-59,64.3,-73.8,-61.6,-78.4,-76.4,-66.3,-76.2,65.7,-64.6,78.4,68.4,78.4]]]
+  alunSitubondo:[793552.3,168644.3,3.3536,152.9,156.9,18,[[74.8,67.5,76.4,-59,64.3,-73.8,-61.6,-78.4,-76.4,-66.3,-76.2,65.7,-64.6,78.4,68.4,78.4]]],
+  gerbongMaut:[773256,191551,2.77,51.6,25,10,[[24.5,2.1,19.8,8.8,16.4,11.4,-16.7,11.8,-26.7,2,-27.1,-1.6,-22.5,-8.8,-17.9,-12.3,17.4,-13.2,21.4,-9.5,23,-6.2,24.5,-3]]],
+  ketapangKA:[836923.17,216660.23,1.6459,97.4,21,12,[[-14.5,6,-10,10.5,-2.3,10.3,5.4,10.1,11.2,5.1,48.7,5.1,48.7,-10.5,-46.9,-10.5,-46.9,-5.9,-48.7,-5.9,-48.7,6]]],
+  atapKetapang:[836904.4,216658.56,-1.4968,77.6,13.6,9,[[-38.8,-6.8,38.8,-6.8,38.8,6.8,-38.8,6.8]]],
+  peronKetapang:[836910.16,216733.6,-1.5057,72.2,10.7,9,[[-36.1,-5.3,36.1,-5.3,36.1,5.3,-36.1,5.3]]]
 };
 Object.assign(footprints,plans);
 
@@ -334,6 +339,127 @@ function square(k,p){
   for(let i=0;i<8;i++)tree(-52+i*7,16+i%2*4,9+i%3);
 }
 
+// One bronze fighter of the monument; `arms` are [elbow, hand] on both sides.
+function fighter(k,x,y,z,yaw,{arms,kneel=0,hat,bow,gun}){
+  const {beam,shape}=k,ink=0x26282a,c=Math.cos(yaw),s=Math.sin(yaw),h=kneel?.62:1;
+  const at=([u,b,v])=>[x+u*c+v*s,y+b,z-u*s+v*c];
+  for(const t of sides){
+    beam(ink,at([t*.16,.95*h,0]),at([t*.24,.5*h,kneel&&t>0?.45:.08]),.13);beam(ink,at([t*.24,.5*h,kneel&&t>0?.45:.08]),at([t*.27,0,kneel&&t>0?.4:-.05]),.1);
+    const [e,w]=arms[t<0?0:1];beam(ink,at([t*.27,1.5-1+h,0]),at(e.map((v,i)=>i===1?v-1+h:v)),.08);beam(ink,at(e.map((v,i)=>i===1?v-1+h:v)),at(w.map((v,i)=>i===1?v-1+h:v)),.07);
+  }
+  beam(0x303336,at([0,.85*h,0]),at([0,h+.55,.04]),.25);
+  const [a,b,d]=at([0,h+.78,.06]);shape(bead,0x303336,a,b,d,.3,.36,.32);
+  if(hat)shape(cone,ink,a,b+.2,d,hat,.26,hat);
+  if(bow)for(let i=0;i<6;i++){const q=t=>at([-.75+.32*Math.cos(t),h+.4+Math.sin(t)*.85,.5]);beam(ink,q(-1.3+i*.43),q(-.87+i*.43),.035);}
+  if(gun)beam(ink,at(gun[0]),at(gun[1]),.05);
+}
+// Monumen Gerbong Maut: a black goods van above a group of fighters, on a small
+// island in the road north of the regent's office. The front faces the square.
+function deathWagon(k,p){
+  const {box,beam,detail,tree}=k,lite=new Map([[drum,crown],[ball,bead]]),shape=(g,...a)=>k.shape(detail?g:lite.get(g),...a),black=0x2a2d30,coal=0x3b3e40,marble=0xddd0b0,ash=0xb9b4aa,X=2.4;
+  mass(k,p.path,0,.3,{style:'plain',wall:0xe9ecee,roof:0xb9a084,parapet:0});
+  p.path.forEach((a,i)=>{
+    const b=p.path[(i+1)%p.path.length],len=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.round(len/(detail?1.6:4))),yaw=Math.atan2(a.y-b.y,b.x-a.x);
+    for(let j=0;j<n;j++){
+      const t=(j+.5)/n,x=a.x+(b.x-a.x)*t,z=a.y+(b.y-a.y)*t;
+      k.frame(x*.985,z*.97,yaw)(j%2?white:0x2a62b4,0,.28,0,len/n,.5,.36);
+      // Sharpened bamboo along a black rail.
+      if(detail)for(let m=0;m<4;m++){const e=(j+(m+.5)/4)/n,u=(a.x+(b.x-a.x)*e)*.92,v=(a.y+(b.y-a.y)*e)*.87,h=1.1+.35*Math.sin(e*len*1.1);beam(0xd58a34,[u,.3,v],[u,.3+h,v],.07);}
+      k.frame(x*.92,z*.87,yaw)(0x202224,0,.6,0,len/n*.93,detail?.12:.8,.08);
+    }
+  });
+  // Plinth: marble front, maroon band, grey flanks that lean outwards.
+  box(marble,X,1.45,1,8.2,2.3,7);box(0x7c3a30,X,2.95,.7,7.6,.75,6.6);
+  for(const s of sides){
+    const q=(u,y,v)=>[X+s*u,y,v],a=[q(3.9,.3,4.2),q(7,.3,4.2),q(5.9,3.4,3.4),q(3.7,3.4,3.4)],b=a.map(([x,y,v])=>[x,y,1-(v-1)]);
+    facet(k,ash,a,[0,0,1]);facet(k,ash,b,[0,0,-1]);facet(k,0xa7a299,[a[1],b[1],b[2],a[2]],[s,.3,0]);facet(k,0xc6c1b6,[a[3],a[2],b[2],b[3]]);facet(k,0xa7a299,[a[0],b[0],b[3],a[3]],[-s,0,0]);
+  }
+  shape(ball,black,X-2.2,1.5,4.5,2.1,2.1,.25);box(0x9aa0a4,X-2.2,1.5,4.7,1.4,.8,.12);
+  box(white,X+1.5,1.75,4.6,4.1,.65,.14);box(white,X+2.5,2.25,4.6,2.1,.42,.14);
+  sign(k,wall(X,4.68,0,8),'GERBONG MAUT',1.74,.45,'#17191a',.05,1.5);sign(k,wall(X,4.68,0,8),'MONUMEN',2.24,.34,'#17191a',.05,2.5);
+  // Rock, van with its ribbed barrel roof, and the fighters in front.
+  for(const [x,z,w,h,d] of [[0,1.8,7,1,4],[-2,2.6,3,1.1,2.4],[1.8,2.4,3.4,1.2,2.6]])shape(ball,0x35332f,X+x,3.4,z,w,h,d);
+  box(black,X,5.35,-.8,6,2.3,2.5);box(coal,X,4.15,-.8,6.3,.22,2.2);
+  for(let i=0;i<8;i++){
+    const f=j=>[Math.cos(j*pi/8)*1.45,6.45+Math.sin(j*pi/8)*.75],[a,b]=f(i),[c,d]=f(i+1);
+    facet(k,i%2?0x45484a:0x35383a,[[X-3.15,b,a-.8],[X+3.15,b,a-.8],[X+3.15,d,c-.8],[X-3.15,d,c-.8]],[0,1,a+c]);
+  }
+  for(const s of sides){
+    const e=[...Array(9)].map((_,j)=>[X+s*3.12,6.45+Math.sin(j*pi/8)*.75,Math.cos(j*pi/8)*1.45-.8]);facet(k,black,e,[s,0,0]);
+    if(detail)for(const v of [-1.5,-.1]){beam(coal,[X+s*3,4.15,v],[X+s*3.55,4.15,v],.09);shape(ball,black,X+s*3.55,4.15,v,.12,.36,.36);}
+    for(const v of [-1.6,0])beam(black,[X+s*1.9,3.75,v-.08],[X+s*1.9,3.75,v+.08],.42);
+  }
+  if(detail){
+    for(let i=0;i<22;i++)box(0x2d3032,X-3+i*.286,6.86,.33,.09,.1,.5);
+    for(const u of [-3,-.85,.85,3])box(coal,X+u,5.35,.5,.14,2.3,.1);box(coal,X,6.45,.5,6.1,.12,.12);
+    beam(0x55595b,[X+.2,7.1,-.8],[X+.2,8.7,-.8],.03);
+    const hold=[[-.5,1.15,.2],[-.1,1.1,.5]],aim=[[.5,1.3,.2],[.8,1.2,.5]],up=[[.5,1.85,.1],[.6,2.4,.2]],wide=[[-.6,1.45,.1],[-.95,1.45,.3]];
+    [[-2.7,2.7,-.3,{kneel:1,arms:[wide,aim]}],[-2,2.1,.1,{arms:[hold,aim],hat:.6}],[-1.2,2.9,-.1,{arms:[hold,aim],gun:[[-.7,.7,.5],[.8,1.7,.5]]}],[-.1,3.2,0,{kneel:1,arms:[wide,aim],bow:1}],
+      [.5,2,.2,{arms:[wide,up],hat:.7,gun:[[.6,2.2,.2],[.9,3,.2]]}],[-.4,1.8,0,{arms:[[[-.5,1.8,0],[-.6,2.3,.1]],aim],gun:[[-.6,1.2,.1],[-.6,3.1,.1]]}],[1.3,2.9,.3,{arms:[wide,up],hat:.45}],[2.3,2.8,.4,{arms:[hold,aim],gun:[[-.5,.9,.5],[1.4,1.3,.5]]}]]
+      .forEach(([x,z,yaw,o])=>fighter(k,X+x,3.8,z,yaw,o));
+  }else for(let i=0;i<6;i++)box(black,X-2.6+i,4.7,2.6,.55,1.8,.5);
+  // Gate, palm in its round bed and shrubs.
+  for(const s of sides){box(0x202224,X+s*2.2,1,9.6,.16,1.4,.16);box(0x202224,X+s*1.1,1.65,9.6,2.2,.12,.12);}
+  shape(drum,0xa9a496,13,.7,.3,6,.8,6);shape(drum,0x6f8f47,13,.85,.3,5.4,.8,5.4);
+  beam(0x8f8068,[13,1,.3],[13,5.6,.3],.2);
+  for(let i=0;i<8;i+=detail?1:2){const a=i*pi/4,q=(r,y)=>[13+Math.sin(a)*r,y,.3+Math.cos(a)*r];beam(0x5d8a3c,q(0,5.6),q(1.4,6.4),.16);beam(0x4f7d38,q(1.4,6.4),q(2.8,5.3),.1);}
+  shape(drum,0xcdbfa6,-10.8,.36,0,9,.24,9);
+  for(const [x,z] of [[-19,-2],[-17,4],[19,-3]])tree(x,z,3.4);
+}
+
+// Stasiun Ketapang: a long white hall, its canopy with a salmon edge bends out
+// over the entrance. The big roof behind spans the track.
+function railwayEnd(k,p){
+  const {box,shape,detail}=k,salmon=0xd08263,clay=0x9c4433,lawnGreen=0x6da556,cream=0xf1efe6,pane=0x2b3a42;
+  const ring=[[-48.4,5.9],[-14.4,5.9],[-10,10.3],[5.4,10],[11.1,5],[48.4,5],[48.4,-10.3],[-48.4,-10.3]];
+  box(0xc9c2b2,0,.3,-3,96,.6,14);box(0xc9c2b2,-2,.3,6.4,20,.6,6);
+  for(let i=0;i<3;i++)box(lawnGreen,-1.8,.12+i*.18,10.4-i*.5,16+i,.24,.6);
+  box(lawnGreen,-31,.3,5.2,33,.5,.8);box(lawnGreen,30,.3,4.4,36,.5,.8);
+  // Ground floor: glass, brick panels and white bays.
+  box(cream,0,2.6,-4.3,95,4.2,11);
+  for(let i=0;i<19;i++){
+    const u=(i-9)*5,mid=Math.abs(i-8.6)<2.2,brickBay=i===5||i===6||i===12||i===13;
+    box(brickBay?clay:pane,u,mid?2.5:brickBay?2.5:2.9,1.25,4,mid||brickBay?3.8:2.2,.24);
+    if(detail&&!brickBay)for(const s of [-1,0,1])box(white,u+s*1.4,mid?2.5:2.9,1.42,.12,mid?3.8:2.2,.12);
+    if(detail)box(brickBay?clay:pane,u,2.9,-9.9,4,2.4,.24);
+  }
+  mass(k,vec(ring),4.7,5.8,{style:'plain',wall:salmon,roof:0xb7b3a8,parapet:0});
+  const posts=[[-9.4,9.2],[-2.2,9.2],[5,9],[-13.6,5.2],[10.2,4.4]];for(let i=0;i<4;i++)posts.push([-45+i*9.4,5],[18+i*9.4,4.2]);
+  for(const [u,v] of posts){box(salmon,u,2.6,v,.9,4.2,.9);if(detail)box(0xb5694d,u,2.6,v,.3,4.2,1);}
+  // Upper floor behind tall fins, with a higher block over the entrance.
+  box(white,-3,8.2,-3.4,62,4.8,9);box(pane,-3,7.4,1.2,60,2.2,.2);
+  for(let i=0,n=detail?40:16;i<=n;i++)box(white,-33.5+i*61/n,7.4,1.6,.35,2.9,1);
+  box(white,-3,9.8,1.6,62,1.8,1.1);box(white,-3,6.05,1.6,62,.5,1.1);
+  box(white,2,8.6,-2.6,25,6,10.6);box(pane,2,7.4,2.75,23.6,2,.2);
+  for(let i=0;i<=9;i++)box(white,-10+i*2.67,7.3,3,.35,2.9,.8);
+  box(white,2,10.2,3,25,2.8,.9);
+  box(0xc8372e,1,10.2,3.55,12.6,1.5,.24);box(0x4a5fa0,1,10.2,3.72,8.6,1.05,.12);
+  sign(k,wall(1,3.8,0,16),'STASIUN KETAPANG',10.2,.72,'#ffffff',.06);
+  pitched(k,33,-3.4,28,10,5.8,1.6,0x7f8485);pitched(k,-41,-3.4,13,10,5.8,1.6,0x7f8485);
+  // Platform beside the track and the roof across it; the rails keep their height free.
+  box(0xb3ada0,0,.45,-14.3,97,.9,7.6);box(yellow,0,.95,-17.8,97,.1,.4);
+  const a=p.parts.atapKetapang,b=p.parts.peronKetapang,roof=(q,y,c,posts)=>{
+    const us=q.map(v=>v.x),vs=q.map(v=>v.y),u0=Math.min(...us)+.3,u1=Math.max(...us)-.3,v0=Math.min(...vs)+.4,v1=Math.max(...vs)-.4,len=u1-u0,w=v1-v0,m=(u0+u1)/2,n=(v0+v1)/2;
+    const s=(t,d)=>[[u0,y+d,v0],[u1,y+d,v0],[u1,y+1.3+d,v1],[u0,y+1.3+d,v1]].map(e=>[e[0],e[1],e[2]]);
+    facet(k,c,s(0,.2));facet(k,0xd9dad6,s(0,0),[0,-1,0]);
+    for(const [v,h] of [[v0,y],[v1,y+1.3]])box(0x4a5560,m,h+.1,v,len,.5,.2);
+    for(let i=0,c2=detail?posts:4;i<=c2;i++){
+      const u=u0+1+i*(len-2)/c2;
+      for(const [v,h] of [[v0+.4,y],[v1-.4,y+1.2]])box(0x7a8a94,u,h/2,v,.34,h,.34);
+      if(detail)k.beam(0x7a8a94,[u,y-.15,v0],[u,y+1.1,v1],.13);
+    }
+    return [m,len];
+  };
+  roof(a,7.6,0x4d5b6b,10);
+  const [m,len]=roof(b,7.2,0x59666f,9);
+  box(0xb3ada0,m,.45,-15.9,len+3,.9,4.4);
+  for(let i=0;i<(detail?14:0);i++)box(0x3f6fa8,(i-6.5)*6.4,1.3,-13,2.4,.5,.6);
+  // Flag and name board on the forecourt.
+  box(white,-18,.4,9,1.6,.8,1.6);box(0xc9ced0,-18,5,9,.14,9,.14);box(red,-17.1,9,9,1.7,.55,.06);box(white,-17.1,8.45,9,1.7,.55,.06);
+  for(const s of sides)box(0x3a7db5,17+s*3.2,1.4,8.6,.22,2.8,.22);
+  box(0x2f6f9f,17,3.4,8.6,7.6,2,.24);sign(k,wall(17,8.6,0,8),'KETAPANG',3.2,1,'#ffffff',.2);
+}
+
 export const rows=[
   {group,id:'pelabuhanKetapang',name:'Pelabuhan Ketapang',alias:['ASDP Ketapang','Pelabuhan Ferry Ketapang Gilimanuk'],kind:'transit',h:14,pad:250,extra:12,minY:-9,
     keep:(u,v)=>v>46,draw:port,view:{zoom:300,bearing:140,pitch:27,scaled:false}},
@@ -342,6 +468,8 @@ export const rows=[
     keep:(u,v)=>Math.abs(u+82)<19&&Math.abs(v-3)<22||Math.hypot(u,v)<2,draw:airport,view:{zoom:150,bearing:-22,pitch:21,scaled:false}},
   {group,id:'pantaiBoom',name:'Pantai Boom · Marina Boom',alias:['Pantai Boom Banyuwangi','Banyuwangi International Yacht Club'],kind:'park',h:22,pad:320,keep:(u,v)=>Math.abs(u+5)<11&&Math.abs(v+15.7)<4,
     draw:marina,view:{zoom:135,bearing:-28,pitch:26,scaled:false}},
-  {group,id:'alunSitubondo',name:'Alun-Alun Situbondo',alias:['Alun-alun Situbondo Kota Santri'],kind:'park',h:17.4,draw:square,view:{zoom:120,bearing:190,pitch:24,scaled:false}}
+  {group,id:'alunSitubondo',name:'Alun-Alun Situbondo',alias:['Alun-alun Situbondo Kota Santri'],kind:'park',h:17.4,draw:square,view:{zoom:120,bearing:190,pitch:24,scaled:false}},
+  {group,id:'gerbongMaut',name:'Monumen Gerbong Maut',alias:['Gerbong Maut Bondowoso','Tugu Gerbong Maut'],kind:'landmark',h:9,draw:deathWagon,view:{zoom:27,bearing:150,pitch:13,scaled:false}},
+  {group,id:'ketapangKA',name:'Stasiun Ketapang',alias:['Stasiun Banyuwangi Baru','Stasiun Ketapang Banyuwangi'],kind:'transit',h:12,parts:['atapKetapang','peronKetapang'],pad:8,draw:railwayEnd,view:{zoom:92,bearing:72,pitch:18,scaled:false}}
 ];
-export const stationSites={};
+export const stationSites={'ka:KTG':'ketapangKA'};
