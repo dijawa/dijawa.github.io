@@ -249,12 +249,12 @@
   body[data-ride] #heliWatch,body[data-start] #heliWatch{visibility:hidden}
   #exitTransit:not([hidden])+#releaseCamera{top:106px}
   .tag:hover:before{background:#143d38}
-  #modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
-  #modes [data-mode=""]{grid-column:1/-1;height:32px}
-  /* Logo asli tiap operator di atas nama modanya. Latarnya selalu putih supaya warnanya tepat. */
-  #modes [data-mode]:not([data-mode=""]){flex-direction:column;gap:3px;height:38px;padding:0 4px;background:#fff;color:var(--text);font-size:11.5px;line-height:14px;white-space:nowrap}
-  #modes [data-mode]:not([data-mode=""]) svg{width:auto;height:var(--logo,11px);margin:calc((11px - var(--logo,11px))/2) 0;max-width:100%;stroke:none}
-  #modes [data-mode=krl]{--logo:13px}#modes [data-mode=whoosh]{--logo:8px}#modes [data-mode=kai]{--logo:9px}
+  #modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px}
+  #modes [data-mode=""]{grid-column:1/-1;height:30px}
+  /* Logo asli tiap operator di kiri nama modanya. Latarnya selalu putih supaya warnanya tepat. */
+  #modes [data-mode]:not([data-mode=""]){justify-content:flex-start;gap:8px;height:30px;padding:0 10px;background:#fff;color:var(--text);font-size:12.5px;white-space:nowrap}
+  #modes [data-mode]:not([data-mode=""]) svg{width:24px;height:var(--logo,11px);stroke:none}
+  #modes [data-mode=krl]{--logo:9px}#modes [data-mode=mrt]{--logo:10px}#modes [data-mode=whoosh]{--logo:7.5px}#modes [data-mode=kai]{--logo:8.5px}
   #modes [data-mode]:not([data-mode=""]).on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
   #route{width:100%;height:46px;font:inherit;font-weight:600;color:inherit;background:var(--well);border:1px solid var(--edge);padding:0 10px;border-radius:12px}
   #routeSummary{display:flex;align-items:center;justify-content:space-between;min-height:42px;font-weight:600}
