@@ -60,7 +60,7 @@ function vehicleLabels(wrap,transit,places) {
       const p=air?run.pose:run;
       const following=air?run.id===flight?.id:run===tracked;
       if(air&&!following){
-        if(focused&&focused!=='air'||transit.state.route&&transit.state.route!==run.routeId)return;
+        if(focused&&focused!=='air'||transit.state.route&&transit.state.route!==run.routeId&&transit.state.route!==run.toId)return;
         if(!focused&&category&&category!=='transit')return;
       }
       point.set(p.x,air?p.y+5+liftAt(p.x,p.z):p.y,p.z).applyMatrix4(view.previous);
@@ -68,7 +68,7 @@ function vehicleLabels(wrap,transit,places) {
       if(Math.abs(point.z)>1 || x<12 || x>w-12 || y<92 || y>h-(w<=980?142:96))return;
       const width=Math.min(w-16,302);
       const left=Math.max(8,Math.min(w-8-width,x-width/2));
-      if(air&&run.routeId==='air:cgk'&&left+width>w-360&&(!cgkBody.hidden||y<190))return;
+      if(air&&!following&&run.routeId==='air:cgk'&&left+width>w-360&&(!cgkBody.hidden||y<190))return;
       if(y<(focused?173:134) && (left<320 || left+width>w-180))return;
       candidates.push({run,x,y,left,width,air,following,score:following?-1:point.x**2+point.y**2});
     }
@@ -123,10 +123,12 @@ function vehicleLabels(wrap,transit,places) {
       const speed=value==null?'':Math.round(value)+(document.documentElement.lang==='en'?' km/h':' km/jam');
       if(info.lastChild.textContent!==speed)info.lastChild.textContent=speed;
       if(air){
-        if(el.call!==r||el.phase!==r.pose.phase){
+        const altitude=r.pose.altitudeFt!=null&&r.pose.height>5?' '+Math.round(r.pose.altitudeFt/100)*100+' ft':'';
+        if(el.call!==r||el.phase!==r.pose.phase||el.altitude!==altitude){
+          el.altitude=altitude;
           el.call=r;el.phase=r.pose.phase;
           info.firstChild.textContent=r.time;
-          info.children[1].textContent=r.pose.phase;
+          info.children[1].textContent=r.pose.phase+altitude;
         }
       }else if(el.call!==r.call || el.stopped!==r.stopped) {
         el.call=r.call; el.stopped=r.stopped;

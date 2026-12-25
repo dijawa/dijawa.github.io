@@ -1,3 +1,4 @@
+import { builder } from '../venues.js';
 import * as THREE from 'three';
 import { airliner } from '../airliners.js';
 import { heightAt } from '../../relief.js';
@@ -36,7 +37,7 @@ export function movements(a) {
 }
 
 // A line of points with the distance along it.
-class Line {
+export class Line {
   constructor(points){
     this.p=points.filter((q,i)=>!i||Math.hypot(q[0]-points[i-1][0],q[1]-points[i-1][1])>.05);
     this.d=[0];
@@ -53,7 +54,7 @@ class Line {
 }
 const pairs=v=>Array.from({length:v.length/2},(_,i)=>[v[2*i],v[2*i+1]]);
 // Legs of steady acceleration: [distance, speed at the start and at the end, phase].
-function legs(rows,start=0) {
+export function legs(rows,start=0) {
   let t=start,s=0;
   return rows.map(([way,v0,v1,phase,wait])=>{
     const time=wait??2*way/(v0+v1),leg={t,s,time,way,v0,v1,phase};
@@ -61,13 +62,14 @@ function legs(rows,start=0) {
     return leg;
   });
 }
-function along(list,t) {
+export function along(list,t) {
   const leg=list.find(l=>t<l.t+l.time)??list.at(-1),u=Math.min(leg.time,Math.max(0,t-leg.t));
   return {s:leg.s+leg.v0*u+(leg.time?(leg.v1-leg.v0)*u*u/leg.time/2:0),speed:leg.v0+(leg.time?(leg.v1-leg.v0)*u/leg.time:0),phase:leg.phase};
 }
 
 // Both ways of one stand, counted from the touchdown and from the push back.
 const courses=new Map();
+export const wheelbase=type=>base[type]??14;
 export function course(a,stand) {
   if(courses.has(stand))return courses.get(stand);
   const c=Math.cos(a.angle),n=-Math.sin(a.angle),end=side=>[a.x+side*c*a.length/2,a.z+side*n*a.length/2];
@@ -89,7 +91,7 @@ export function course(a,stand) {
 // Where an aircraft is at a minute of the day, or null while it is elsewhere.
 // `ground` gives the height above sea level, y counts from the ground below.
 export function aircraftPose(row,minutes,ground=heightAt) {
-  const {airport:a,stand,type}=row,c=course(a,stand),wheel=base[type]??14;
+  const {airport:a,stand,type}=row,c=course(a,stand),wheel=wheelbase(type);
   const t=(minutes-row.land)*60,off=(minutes-row.leave)*60;
   if(t<c.landing[0].t||off>c.gone)return null;
   let nose,tail,height=0,pitch=0,state;
@@ -124,18 +126,38 @@ export const spanOf=row=>{const c=course(row.airport,row.stand);return [row.land
 // Landings and take-offs in the order of the day.
 export const board=a=>movements(a).flatMap(row=>[{row,arrival:true,time:row.land},{row,arrival:false,time:row.leave}]).sort((p,q)=>p.time-q.time);
 
+// All twelve ATR blades share a draw call. Slow the apparent rotation so
+// the six blades remain legible even at high simulation speeds.
+const blade=new THREE.BoxGeometry(.23,1.9,.07).translate(0,1,0);
+const paint=new THREE.MeshStandardMaterial({color:0x24343e});
 const templates=new Map();
-function shell(type,code) {
+export function shell(type,code) {
   const key=type+code;
   if(!templates.has(key)){
-    const meshes=[];
-    airliner(type,code).traverse(o=>{if(o.isMesh)meshes.push(o);});
-    templates.set(key,meshes);
+    const meshes=[],rotors=[],gear=builder(0,0);
+    airliner(type,code,rotors,gear.shape).traverse(o=>{if(o.isMesh)meshes.push(o);});
+    templates.set(key,{meshes,rotors,gear:gear.finish().children[0]});
   }
   // One instance, so that the ground lifts the aircraft as a whole.
   const group=new THREE.Group(),still=new THREE.Matrix4();
-  for(const {geometry,material} of templates.get(key)){
-    const mesh=new THREE.InstancedMesh(geometry,material,1);
+  const {meshes,rotors,gear}=templates.get(key);
+  if(rotors.length){
+    const blades=new THREE.InstancedMesh(blade,paint,rotors.length*6);
+    blades.frustumCulled=false;
+    group.add(blades);
+    group.userData.spin=angle=>{
+      let i=0;
+      for(const [x,y,z] of rotors)for(let k=0;k<6;k++){
+        blades.setMatrixAt(i++,still.makeRotationZ(angle+k*Math.PI/3).setPosition(x,y,z));
+      }
+      blades.instanceMatrix.needsUpdate=true;
+    };
+    group.userData.spin(0);
+    still.identity();
+  }
+  for(const part of [...meshes,gear]){
+    const mesh=new THREE.InstancedMesh(part.geometry,part.material,1);
+    if(part===gear)group.userData.gear=mesh;
     mesh.setMatrixAt(0,still);
     mesh.castShadow=true;mesh.frustumCulled=false;
     group.add(mesh);
@@ -152,9 +174,12 @@ export function regionalLabel(row,p,departing){
     time:[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')};
 }
 
+// Java city pairs are handled end to end by penerbangan.js.
+export const localMovement=row=>!['Jakarta','Surabaya','Banyuwangi'].includes(row.other);
+
 export function mountAirports(viewport,world,markers=[],follow) {
   const parts=airports.map(a=>{
-    const rows=movements(a),bounds=new THREE.Box3();
+    const rows=movements(a).filter(localMovement),bounds=new THREE.Box3();
     for(const s of a.stands){
       const c=course(a,s);
       for(const p of [c.arrive.at(0),c.arrive.at(c.arrive.length),c.depart.at(c.line+1500+CLIMB)])bounds.expandByPoint(new THREE.Vector3(p[0],0,p[1]));
@@ -183,6 +208,8 @@ export function mountAirports(viewport,world,markers=[],follow) {
         markers.push(plane.userData.label);
         plane.position.set(p.x,p.y,p.z);
         plane.rotation.set(p.pitch,p.yaw,0);
+        plane.userData.gear.visible=p.height<150;
+        if(p.phase!=='Parkir')plane.userData.spin?.(minutes*12);
       }
     }
   };

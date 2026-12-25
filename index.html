@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"DIJAWA","alternateName":["Diorama Jawa","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"DIJAWA — Diorama Interaktif Pulau Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=72fd338ca9">
+<link rel="modulepreload" href="./app.js?v=b58f998dc2">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -237,19 +237,20 @@
     font:600 calc(11px * var(--type,1)) system-ui;background:#102322de;box-shadow:0 1px 4px #0005;border-radius:12px;padding:2px 9px}
   .tag:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--dot)}
   .tag span{overflow:hidden;text-overflow:ellipsis}
-  .vehicle-label{position:absolute;left:0;top:0;padding:6px 61px 6px 9px;border-radius:10px;
+  .vehicle-label{position:absolute;left:0;top:0;padding:3px 4px 3px 9px;border-radius:10px;
+    display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:repeat(2,20px);column-gap:8px;
     background:#102322f2;border:1px solid #ffffff38;box-shadow:0 2px 8px #0005;
     font:600 calc(11px * var(--type,1))/17px system-ui;font-variant-numeric:tabular-nums}
   .vehicle-label:after{content:"";position:absolute;top:100%;left:var(--pin);height:18px;border-left:2px solid var(--route)}
   .vehicle-label:before{content:"";position:absolute;top:calc(100% + 15px);left:calc(var(--pin) - 3px);
     width:6px;height:6px;background:var(--route);border:1px solid white;border-radius:50%}
-  .vehicle-label div{display:flex;align-items:center;gap:6px}
+  .vehicle-label div{display:flex;align-items:center;gap:6px;align-self:end;min-width:0}
   .vehicle-label b{border-left:4px solid var(--route);padding-left:5px;flex:none}
   .vehicle-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .vehicle-label div+div{color:#c4d9d5;font-weight:500}
+  .vehicle-label div+div{align-self:start;color:#c4d9d5;font-weight:500}
   .vehicle-label time,.vehicle-label strong{flex:none;color:var(--lime)}
   .vehicle-label strong{margin-left:auto;color:white}
-  .vehicle-label button{pointer-events:auto;position:absolute;right:4px;top:3px;width:48px;height:40px;
+  .vehicle-label button{pointer-events:auto;grid-column:2;grid-row:1 / 3;min-width:48px;padding:0 4px;
     flex-direction:column;gap:1px;line-height:14px;border-radius:7px;background:#d6ef571c;color:var(--lime)}
   .vehicle-label button svg{width:16px;height:16px}
   .vehicle-label.following{border-color:var(--lime)}
@@ -1591,7 +1592,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=72fd338ca9');
+    const app = await import('./app.js?v=b58f998dc2');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
