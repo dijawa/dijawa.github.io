@@ -426,6 +426,12 @@ export function fitSites(tile,sites,inside,inLot){
     }
     tile.count=tile.blocks.length/6;
   }
-  if(tile.places)tile.places=tile.places.filter(([name,x,z,kind])=>!nearby.some(s=>samePlace(s,name,x,z,kind)));
+  if(tile.places){
+    tile.places=tile.places.filter(([name,x,z,kind])=>!nearby.some(s=>samePlace(s,name,x,z,kind)));
+    // The regional POI marks the west hall. Label the sculpted entrance instead.
+    const park=nearby.find(s=>s.id==='jatimPark'&&s.draw);
+    const museum=park&&tile.places.find(([name])=>name==='The Bagong Adventure Museum Tubuh');
+    if(museum){museum[1]=park.x+38;museum[2]=park.z-91;museum[5]=23;}
+  }
   return blocked;
 }
