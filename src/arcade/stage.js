@@ -48,8 +48,13 @@ function guide(world){
       for(let d=6+shift;marks.count<26&&s+d<line.length;d+=gap){
         at(line,s+d,p);
         const size=Math.min(1,(d-5)/9),road=graph?.nearest(p.x,p.n,30);
-        if(road){const side=leftLane(road.s);p.x-=p.dn*side;p.n+=p.dx*side;}
-        marks.setMatrixAt(marks.count++,m.makeRotationY(Math.atan2(p.dn,p.dx)).scale({x:size,y:1,z:size}).setPosition(p.x,y+.32,-p.n));
+        let rise=0;
+        if(road){
+          const side=leftLane(road.s),{s:way}=road;
+          p.x-=p.dn*side;p.n+=p.dx*side;
+          if(way.y0!==undefined)rise=way.y0+(way.y1-way.y0)*road.t/way.length;
+        }
+        marks.setMatrixAt(marks.count++,m.makeRotationY(Math.atan2(p.dn,p.dx)).scale({x:size,y:1,z:size}).setPosition(p.x,y+rise+.32,-p.n));
       }
       marks.instanceMatrix.needsUpdate=true;
     },

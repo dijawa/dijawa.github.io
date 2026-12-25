@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { continuations, markJunctions } from './ribbons.js';
 import { roadMaterial } from './shaders.js';
 import { place, settle } from './origin.js';
 import { motorwayEdges } from './models/utilities.js';
@@ -81,20 +82,89 @@ const guarded=[...slab,[.96,0],[.96,.68],[.96,.68],[1,.68],[1,.68],[1,0],
   [-1,0],[-1,.68],[-1,.68],[-.96,.68],[-.96,.68],[-.96,0]];
 const surface=slab.slice(0,2);
 
+// Work before viewport batching, while both sides of a junction are known.
+// Keep the traffic centre lines intact. Only the drawable deck gets extra cuts.
+export function joinDecks(paths,roads=[]) {
+  paths=paths.map(path=>({...path,sections:path.sections.map(p=>p.slice())}));
+  const ends=new Map();
+  const rows=paths.map(({sections})=>{
+    for(const p of [sections[0],sections.at(-1)]){
+      const k=p[0]+','+p[1];
+      if(!ends.has(k))ends.set(k,[]);
+      ends.get(k).push(p);
+    }
+    return {pts:sections.flatMap(p=>[p[0],p[1]]),high:sections.map(p=>p[2]),
+      w:2*Math.hypot(sections[0][3],sections[0][4])};
+  });
+  const all=rows.concat(roads);
+  for(const {pts,w,high} of continuations(all,10)){
+    const len=Math.hypot(pts[2]-pts[0],pts[3]-pts[1]);
+    const deck=regionalDeck(pts,[Math.max(1,Math.round((w-1)/3.5)),0,[0,high[0],len,high[1]]]);
+    paths.push(deck);
+    rows.push({pts,w,high});
+    for(const p of [deck.sections[0],deck.sections.at(-1)])ends.get(p[0]+','+p[1])?.push(p);
+  }
+  markJunctions(rows.concat(roads));
+  const corners=new Set();
+  for(const group of ends.values()){
+    if(group.length>2)corners.add(group[0]);
+    if(group.length!==2)continue;
+    const [a,b]=group;
+    if(Math.abs(a[2]-b[2])>.1)continue;
+    // Two consecutive pieces share a cross section, even at a change of width.
+    const r=Math.hypot(a[3],a[4]),s=Math.hypot(b[3],b[4]);
+    const dot=(a[3]*b[3]+a[4]*b[4])/(r*s),sign=Math.sign(dot);
+    if(Math.abs(dot)<.5){corners.add(a);continue;}
+    for(const j of [3,4]){
+      a[j]=(a[j]/r+sign*b[j]/s)*(r+s)/2/(1+Math.abs(dot));
+      b[j]=sign*a[j];
+    }
+  }
+  return paths.map((path,i)=>{
+    const joints=[path.sections[0],path.sections.at(-1)].filter(p=>corners.has(p));
+    if(joints.length)path.joints=joints;
+    const gaps=rows[i].gaps;
+    if(!gaps)return path;
+    const cuts=gaps.flatMap(([a,b])=>[a-.3,a,b,b+.3]),sections=[];
+    let prev,d=0,k=0;
+    for(const p of path.sections){
+      const len=prev?Math.hypot(p[0]-prev[0],p[1]-prev[1]):0;
+      while(k<cuts.length&&cuts[k]<=d+len){
+        const t=cuts[k++];
+        if(t>d&&t<d+len)sections.push([...p.map((v,j)=>prev[j]+(v-prev[j])*(t-d)/len),k%4<2?1:0]);
+      }
+      sections.push([...p,k%4<2?1:0]);
+      d+=len;
+      prev=p;
+    }
+    return {...path,sections};
+  });
+}
+
 export function deckGeometry(paths,scale=1,detail=true) {
-  const pos=[],rd=[],idx=[];
+  const pos=[],rd=[],idx=[],paint=[];
   function pier(x,n,y) {
     const start=pos.length/3;
     for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
       pos.push(x+u,0,-n+v,x+u,y-.5,-n+v);
-      rd.push(0,0,0,0,0,0);
+      rd.push(0,0,0,0,0,0);paint.push(0,0);
     }
     for(let i=0;i<8;i+=2) {
       const a=start+i,b=start+(i+2)%8;
       idx.push(a,a+1,b,b,a+1,b+1);
     }
   }
-  for(const {sections,lanes,regional,outer,blocked=[]} of paths) {
+  for(const {sections,lanes,regional,outer,blocked=[],joints=[]} of paths) {
+    // A small unpainted apron closes the outside wedges at multi-arm turns.
+    for(const [x,n,h,dx,dn] of joints){
+      const start=pos.length/3,r=Math.hypot(dx,dn),y=deckHeight(h,scale);
+      for(let j=0;j<12;j++){
+        const t=j*Math.PI/6;
+        pos.push(x+r*Math.cos(t),y,-n-r*Math.sin(t));
+        rd.push(0,0,1);paint.push(0);
+        if(j>1)idx.push(start,start+j-1,start+j);
+      }
+    }
     let distance=0,prev,nextPier=20,back,exclusion=0;
     const flat=outer && sections.every(p=>p[2]===0);
     const profile=!detail || flat ? surface : regional ? guarded : slab;
@@ -109,7 +179,9 @@ export function deckGeometry(paths,scale=1,detail=true) {
           side=j<=4 ? 1 : j<=7 ? -1 : side;
           offset=j===3 || j===6 ? roadLevel-y : 0;
         }
+        if(j>=8&&p[5]===0){offset=0;side=Math.sign(side);} // open the guardrail at the turn
         pos.push(x+side*dx,y+offset,-n-side*dn);
+        paint.push(p[5]??1);
         rd.push(distance,side,j<2 ? Math.max(1,lanes) : 0);
         if(prev && j%2===0) {
           if(outer && j>=2 && h<=0 && prev[2]<=0 && (j!==2 && j!==6 || !h && !prev[2]))continue;
@@ -130,6 +202,7 @@ export function deckGeometry(paths,scale=1,detail=true) {
   const geometry=new THREE.BufferGeometry();
   geometry.userData.home=settle(pos);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('aPaint',new THREE.Uint8BufferAttribute(paint,1));
   geometry.setAttribute('aRd',new THREE.Float32BufferAttribute(rd,3));
   geometry.setIndex(idx);
   geometry.computeVertexNormals();

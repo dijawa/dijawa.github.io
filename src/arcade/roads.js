@@ -14,7 +14,7 @@ export function roadGraph(roads,covered=()=>false){
     if(id===undefined){ids.set(key,id=nodes.length);nodes.push({x,n,links:[]});}
     return id;
   };
-  for(const {pts,cls,flow} of roads){
+  for(const {pts,cls,flow,high} of roads){
     if(!cls||cls>6||flow==='x')continue;
     const oneWay=flow==='+'||flow==='>'?1:flow==='-'||flow==='<'?-1:0;
     for(let i=2;i<pts.length;i+=2){
@@ -26,6 +26,8 @@ export function roadGraph(roads,covered=()=>false){
       // Alleys take longer than a street, and a ramp under a deck is hard to see.
       const slow=(cls===6?1.7:cls===5?1.2:1)*(covered(x+dx*length/2,n+dn*length/2,dx,dn)?3:1);
       const s={a,b,x,n,dx,dn,length,half:roadWidths[cls]/2,cls,oneWay,slow};
+      // Metres above the ground at both ends, on a bridge.
+      if(high){s.y0=high[i/2-1];s.y1=high[i/2];}
       segments.push(s);
       nodes[a].links.push({to:b,s,cost:length*slow*(oneWay<0?wrong:1)});
       nodes[b].links.push({to:a,s,cost:length*slow*(oneWay>0?wrong:1)});

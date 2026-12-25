@@ -1,13 +1,15 @@
 import { sections, stitchLines } from './ribbons.js';
 import { roadWidths } from './jakpus.js';
 import { suramaduLane } from './models/suramadu.js';
+import { inCourt } from './carriage-areas.js';
 
 // Keep a single speed per lane, including across tile cuts. Use only the
 // outer lane of tertiary roads or a neighbourhood street for slow traffic.
-export function slowLane(cls,lane,seed) {
-  if(cls!==5 && !(cls===4 && lane>=2))return false;
+// Around the two palaces of Central Java more lanes belong to carriages.
+export function slowLane(cls,lane,seed,court=false) {
+  if(cls!==5 && !((cls===4 || court && cls===3) && lane>=2))return false;
   const hash=Math.imul(seed^(seed>>>16)^Math.imul(lane,3812015801),2654435761)>>>0;
-  return hash%100<(cls===5?32:18);
+  return hash%100<(cls===5?32:court?42:18);
 }
 
 // Keep directions and ramp widths separate while joining road fragments.
@@ -54,14 +56,15 @@ function* lanesFor(row,oneWay,ramp){
   const bike=oneWay && !ramp && cls>0 && cls<5 && separate!=='car';
   const lanes=oneWay ? cars+Number(bike) : ramp ? 2 : cls===0 ? 4 : cls<=2 ? 6 : cls<=4 ? 4 : 2;
   const radius=oneWay ? (cars*3.6+(bike?1.8:0))/2 : ramp ? 3.5 : w/2;
+  const court=inCourt(pts[0],pts[1]);
   const paths=Array.from({length:lanes},(_,lane)=>{
     const dir=oneWay || lane%2===0 ? 1 : -1;
-    const slow=slowLane(cls,lane,seed);
+    const slow=slowLane(cls,lane,seed,court);
     const moto=oneWay ? lane===cars : !slow && cls!==0 && lane>=2 && lane<4;
     const off=oneWay ? (moto?radius-.9:(lane-(cars-1)/2)*3.6-(bike ? .9 : 0)) :
       ramp ? dir*1.75 :
       cls===0 ? dir*(lane<2 ? 1.8 : 5.4) :
-      dir*w*(lane>=4 ? .087 : moto ? .424 : slow && cls===4 ? .405 : cls<=2 ? .267 : .215);
+      dir*w*(lane>=4 ? .087 : moto ? .424 : slow && cls>=3 && cls<5 ? .405 : cls<=2 ? .267 : .215);
     return {dir,cls,seed,lane,slow,moto,off,side:off/radius,p:[],axis:pts,ramp,oneWay,carsPerDirection:cars};
   });
   // Use the same rounded cross sections as the pavement, without end caps.

@@ -10,6 +10,7 @@ import { arrive, drive, driver, position as steerVehicle, vehicleDetails } from 
 import { home, roaming } from './origin.js';
 import { mapBounds, commitInstances } from './viewport.js';
 import { createFleet, roadModel } from './models/fleet.js';
+import { localCarriage } from './carriage-areas.js';
 import { deckHeight, roadLevel } from './flyovers.js';
 
 const capacity = 12000;
@@ -20,6 +21,7 @@ const jackets=colors('#273344','#474849','#16356c','#bd3430','#dec393','#6381a2'
 const liveries={
   taxi:colors('#54b9eb'),motoOjol:colors('#13a34d','#00a923','#ff6024'),
   andong:colors('#147051','#892823','#294784'),becak:colors('#159274','#258acb','#f5bc20'),
+  dokar:colors('#8a2f24','#1f6a54','#2b4b86','#c88a22'),becakJogja:colors('#1f7fc4','#d8392c','#1d9a63','#f2b61c'),
   bajaj:colors('#175cc2'),bajajOrg:colors('#df5015'),
   boxvan:colors('#24559d','#bd2c39','#e45034'),ambulance:colors('#faf7ef'),patwal:colors('#ededed')
 };
@@ -315,7 +317,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       for(const vehicle of vehicles){
         const {id}=vehicle;
         const existing=vehicle.drawn===frame-1;
-        if(!vehicle.type)driver(vehicle,kind===1&&id%13===5?'busCoach':roadModel(id,cls,moto,slow));
+        if(!vehicle.type)driver(vehicle,kind===1&&id%13===5?'busCoach':slow?localCarriage(roadModel(id,cls,moto,slow),p[0],p[1]):roadModel(id,cls,moto,slow));
         const type=vehicle.type;
         let advance=step;
         vehicle.nextShift=vehicle.shift;
@@ -350,7 +352,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           onDeck?.(pose.x+pose.un*path.off,pose.n-pose.ux*path.off,pose.ux,pose.un) ||
           onDeck?.(pose.x,pose.n,pose.ux,pose.un))){vehicle.s=s;continue;}
         if(day==='cfd' && Math.abs(pose.x+1340)<75 && -pose.n>-250 && -pose.n<3300){vehicle.s=s;continue;}
-        if(activity && !heights && view.height<650 && activity.covers(pose.x,-pose.n)){vehicle.s=s;continue;}
+        if(activity && (!heights||pose.y<2) && view.height<650 && activity.covers(pose.x,-pose.n)){vehicle.s=s;continue;}
         let blocked=space.blocker(pose,vehicle,!simulate);
         if(blocked && existing && simulate && vehicle.wait>.6 && advance>0 && !heights &&
           !vehicle.change && !vehicle.stop && !path.ramp){
@@ -407,7 +409,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         if(controls && view.height<1250){
           const stop=controls.vehicle(x,-z,ux*dir,un*dir,y,!!activity);
           if(stop===false){vehicle.s=s;continue;}
-          if(!heights){
+          // A road with a bridge further on still stops at a light on the ground.
+          if(!heights||y<2){
             vehicle.signal=typeof stop==='object'?stop:null;
             vehicle.stopDistance=typeof stop==='number'?stop:null;
           }
@@ -471,7 +474,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         v.color=vehicle.paint??=(type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length]);
         if(close && detail<detailLimit && !(view.eye && view.beyond(x,z,320)) && fleet.draw(v,matrix)) detail++;
         else {
-          const im=moto || type==='becak' || bajaj ? bike : car;
+          const im=moto || type.startsWith('becak') || bajaj ? bike : car;
           im.setColorAt(im.count,v.color);
           im.setMatrixAt(im.count++,matrix);
         }

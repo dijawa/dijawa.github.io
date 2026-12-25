@@ -2,7 +2,7 @@ import { roaming } from '../origin.js';
 import { commitInstances } from '../viewport.js';
 import * as THREE from 'three';
 import { buildVehicleGeometries } from './traffic-models.js';
-import { carriageMotion } from './carriages.js';
+import { carriageMotion, carriages } from './carriages.js';
 import { buildTrains } from './trains.js';
 import * as paint from './paint.js';
 
@@ -56,7 +56,7 @@ export function createFleet(parent) {
         meshes.set(id,mesh);
       }
       if(mesh.count>=mesh.instanceMatrix.count)return false;
-      if(id==='andong'||id==='becak') {
+      if(carriages.has(id)) {
         motion??=carriageMotion(parent,limit);
         motion.draw(id,matrix,v.travel);
       }

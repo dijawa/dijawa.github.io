@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
-import { addFlyovers, deckGeometry, deckHeight, regionalDeck } from '../src/flyovers.js';
+import { addFlyovers, joinDecks, deckGeometry, deckHeight, regionalDeck } from '../src/flyovers.js';
 import { createTraffic } from '../src/traffic.js';
 import { Viewport } from '../src/viewport.js';
+import { railLines } from '../src/ribbons.js';
 import { restoreGrades } from '../src/metro.js';
 
 function read(file) {
@@ -115,4 +116,42 @@ test('bridge supports stay clear of a lower crossing',()=>{
   const bases=[];
   for(let i=0;i<pos.count;i++)if(pos.getY(i)===0)bases.push(pos.getX(i));
   assert(bases.length && bases.every(x=>x>44));
+});
+
+test('regional junctions interrupt paint at grade but not above another road',()=>{
+  const deck=(pts,h=0)=>regionalDeck(pts,[2,0,[0,h,100,h]]);
+  const a=deck([-50,0,50,0]),b=deck([0,-50,0,50]);
+  const before=structuredClone(a);
+  const joined=joinDecks([a,b]);
+  assert.deepEqual(a,before);
+  for(const path of joined){
+    assert(path.sections.some(p=>p[5]===0));
+    const geo=deckGeometry([path]);
+    assert.equal(geo.attributes.aPaint.count,geo.attributes.position.count);
+    assert.equal(geo.attributes.aPaint.getX(0),1);
+    assert(geo.attributes.aPaint.array.includes(0));
+  }
+  assert(joinDecks([a,deck([0,-50,0,50],7)]).every(p=>p.sections.every(s=>s[5]!==0)));
+});
+
+test('regional bends meet on the same edges and a short facing gap gets asphalt',()=>{
+  const deck=pts=>regionalDeck(pts,[2,0,[0,0,100,0]]);
+  const a=deck([0,0,100,0]),b=deck([100,0,180,60]);
+  const [left,right]=joinDecks([a,b]);
+  assert.deepEqual(left.sections.at(-1).slice(0,5),right.sections[0].slice(0,5));
+  assert.equal(joinDecks([a,deck([108,0,208,0])]).length,3);
+});
+
+test('Gubeng junctions have clear asphalt and the paired track ends south of the station meet',()=>{
+  const {tiles}=unpack('data/metro-surabaya.bin.gz');
+  const {id,grades}=tiles.find(({bounds:[x,n,u,v]})=>x<654759&&u>654759&&n< -119960&&v> -119960);
+  const {roads}=unpack('assets/metro-surabaya/metro-'+id+'.bin.gz');
+  const decks=Object.entries(grades).map(([i,profile])=>regionalDeck(roads[i][1],profile));
+  const paths=joinDecks(decks);
+  const atJunction=paths.flatMap(p=>p.sections).filter(([x,n])=>Math.hypot(x-654765,n+119951)<3);
+  assert(atJunction.length>=3);
+  assert(atJunction.every(s=>s[5]===0));
+  const tracks=railLines(roads.filter(([cls])=>cls===7).map(([,pts])=>({pts,w:4.2})));
+  assert(tracks.some(({pts})=>pts.some((x,i)=>i%2===0&&x===654838&&pts[i+1]===-120016&&
+    [i-2,i+2].some(j=>pts[j]===654835&&pts[j+1]===-120040))));
 });

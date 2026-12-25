@@ -54,7 +54,7 @@ export function step(v,input,dt,graph,{grip=1,pace=1}={}){
       if(Math.abs(target)<1)v.heading=wrap(v.heading+target*Math.min(1,dt*5*(1-Math.abs(v.steer))));
       if(v.speed>2.5)v.speed*=1-Math.min(1,dt*(1.2+Math.abs(Math.sin(target))*7));
     }
-    const y=near.s.cls>=5?1:1.2;
+    const {s}=near,y=(s.cls>=5?1:1.2)+(s.y0===undefined?0:s.y0+(s.y1-s.y0)*near.t/s.length);
     v.y+=(y-v.y)*Math.min(1,dt*8);
   }
   return v;

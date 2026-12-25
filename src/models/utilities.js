@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mapBounds } from '../viewport.js';
 import { place, roaming, settle } from '../origin.js';
 import { streetLampPositions, sections } from '../ribbons.js';
+import { heightAt, relief } from '../relief.js';
 
 const grey=0x79878b, dark=0x38444a, concrete=0xb9b6a9;
 const cube=new THREE.BoxGeometry(), steel=new THREE.MeshLambertMaterial();
@@ -167,7 +168,21 @@ export function catenary(rows,elevation,stops){
   return finish();
 }
 
-export function powerGrid(world,viewport,spans){
+// Between two towers a wire hangs from both, not along the hills below. The
+// picture lifts each of its points by the ground there, so take that off.
+export const LOWEST=9;
+export function hang([x,n,h],[u,v,y],height=heightAt) {
+  const from=h+height(x,-n),to=y+height(u,-v),points=[[x,n,h]];
+  for(let k=1;k<8;k++){
+    const t=k/8,a=x+(u-x)*t,b=n+(v-n)*t;
+    points.push([a,b,Math.max(LOWEST,from+(to-from)*t-30*t*(1-t)-height(a,-b))]);
+  }
+  points.push([u,v,y]);
+  return points;
+}
+
+// `hidden` tells where a landmark stands in the place of a tower.
+export function powerGrid(world,viewport,spans,hidden){
   const poles=new Map(), rows=[];
   for(const [x,n,u,v,high] of spans){
     const ends=[];
@@ -186,11 +201,13 @@ export function powerGrid(world,viewport,spans){
     const d=side*(j===1?.18:.145)*h;
     return [x-d*Math.sin(angle),n+d*Math.cos(angle),h*(.62+j*.15)];
   }
-  viewport.batch(world,rows,r=>mapBounds(r.pts,56,12),(items,mode)=>{
+  viewport.batch(world,rows,r=>mapBounds(r.pts,56,12),(items,level)=>{
+    const mode=level%4;
     const {box,beam,wire,finish}=batch();
     for(const {tower,ends} of items){
       if(tower){
         const {x,n,h,angle}=tower;
+        if(hidden?.('tower',[x,n]))continue;
         const foot=(s,t,y)=>[x+s*(h-y)*.09,n+t*(h-y)*.09,y];
         for(const s of [-1,1])for(const t of [-1,1]){
           beam(grey,...foot(s,t,0),x,n,h,.43);
@@ -210,15 +227,11 @@ export function powerGrid(world,viewport,spans){
         const [x,n,h]=arm(ends[0],side,j);
         const reverse=Math.cos(ends[0].angle-ends[1].angle)<0;
         const [u,v,y]=arm(ends[1],reverse?-side:side,j);
-        let prev=[x,n,h];
-        for(let k=1;k<=8;k++){
-          const t=k/8,next=[x+(u-x)*t,n+(v-n)*t,h+(y-h)*t-30*t*(1-t)];
-          wire(...prev,...next);
-          prev=next;
-        }
+        hang([x,n,h],[u,v,y]).reduce((prev,next)=>{wire(...prev,...next);return next;});
       }
     }
     return finish();
-  },{level:v=>v.height>(v.eco?950:2600)?0:v.height<750?2:1},1400);
+    // Made again when the ground below has more or less detail.
+  },{level:v=>v.height>(v.eco?950:2600)?0:(v.height<750?2:1)+relief.version*4},1400);
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions, lampSpacing } from '../src/ribbons.js';
+import { continuations, railLines, ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions, lampSpacing } from '../src/ribbons.js';
 
 const row=(pts,w=10)=>({pts,w});
 const geometry=(line,kind='major')=>ribbonGeometry([line],1,kind);
@@ -80,4 +80,16 @@ test('segments drawn in separate cells have identical edges, height and marking 
     const a=parts[i-1].attributes[name],b=parts[i].attributes[name];
     assert.deepEqual(a.array.slice(-3*a.itemSize),b.array.slice(0,3*b.itemSize));
   }
+});
+
+test('facing track fragments join without merging parallel or elevated lines',()=>{
+  const track=pts=>row(pts,4.2);
+  const a=track([0,0,10,0]),b=track([25,0,50,0]),c=track([25,4,50,4]);
+  assert.equal(railLines([a,b,c]).length,2);
+  assert.equal(continuations([a,c],28).length,0);
+  assert.equal(continuations([a,{...b,high:[7,7]}],28).length,0);
+  const turnout=railLines([track([0,0,100,0]),track([0,7,30,4])]);
+  assert(Math.abs(turnout[1].pts.at(-1))<.01);
+  const {position}=geometry(a,'rail').attributes;
+  assert(position.getY(1)>position.getY(0));
 });

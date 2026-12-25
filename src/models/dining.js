@@ -3,6 +3,7 @@ import { onGrid } from '../outage.js';
 import { builder } from './venues.js';
 import { motorcycle } from './shops.js';
 import { designs, brands } from './dining-designs.js';
+import { daerah } from './dining-daerah.js';
 import { gable, hip, horns, sails, trapeze } from './roofs.js';
 
 const white=0xf8f3e8,cream=0xefe2c6,coal=0x2b3036,glass=0x35596a,wood=0x8c5a37,dark=0x4a3527;
@@ -98,6 +99,7 @@ function gonjong(k,color,w,y,v,d,rise){
 function freestanding(k,style,sign,seed){
   const [,,,wall,accent,form]=style,{box,light,shape,detail}=k;
   box(0xa9a499,0,.78,0,14,.7,12);
+  if(daerah[form])return daerah[form](k,style,sign,seed,true);
   if(form==='tent'){
     // Street stall under a tarpaulin with a printed cloth.
     for(const s of [-1,1])for(const v of [-4,2.6])box(coal,s*4.8,2.6,v,.12,3.2,.12);
@@ -232,6 +234,7 @@ function shophouse(k,style,sign,seed){
   const [,,,wall,accent,form]=style,{box,light,shape,detail}=k;
   const paint=[wall,wall,0xe7dcc6,0xd9dfde][seed%4],h=7.2+(seed%3)*.4;
   box(0xaaa59a,0,.75,0,7.2,.6,10);
+  if(daerah[form])return daerah[form](k,style,sign,seed,false);
   box(paint,0,1+h/2,-1.1,6.9,h,7.6);
   box(0x868b8c,0,1.15+h,-1.1,7.1,.3,7.8);
   box(form==='warung'||form==='tent'?dark:glass,0,2.4,2.75,6.2,2.7,.12);

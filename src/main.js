@@ -21,6 +21,7 @@ import { siteCatalog, mountSites, uncovered, clearCore, coreSite } from './model
 import { streets } from './models/utilities.js';
 import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces, fuelPlaces } from './infrastructure.js';
 import { loadOverview, loadRegion, streamOverviews } from './metro.js';
+import { restLots, streamInfra } from './infra-regions.js';
 import { createHills, createMountains, slopeOf } from './hills.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
@@ -521,7 +522,7 @@ const surfaces={
 const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: layer > 0, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2, ...extra });
 
 let gameData, modelled=[];
-let D, region, districts, overviews, updateRelief, updateCover, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
+let D, region, districts, overviews, updateRelief, updateCover, updateInfra, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain, sea;
@@ -611,7 +612,7 @@ function limits(rings) {
 }
 
 // Is part of the map in view still on its way?
-const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy()||!!updateRelief?.busy()||!!updateCover?.busy();
+const loading=()=>districts.busy()||updateDetails.busy()||!!overviews?.busy()||!!updateRelief?.busy()||!!updateCover?.busy()||!!updateInfra?.busy();
 const updateLogo=logoLoading(document.querySelector('header h1'));
 
 // The ground in squares of 16 km that follow its slopes, and larger ones for the
@@ -692,6 +693,7 @@ async function extendMap() {
   updateMap.extend(java);
   updateCover=streamCover(()=>{viewport.scale=null;});
   updateRelief=streamRelief(()=>{lastShadow=null;viewport.scale=null;});
+  updateInfra=streamInfra({world,network:transit.data,sites:destinations.sites,controls:controlsRoad});
   java.mask=null;
   overviews=streamOverviews(regions);
   lastShadow=null;
@@ -737,7 +739,7 @@ async function buildMap() {
   ]);
   addFlyovers(world,viewport,flyovers);
   Object.assign(G,masonryTextures(renderer));
-  const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel)]);
+  const inLot=lotIndex([...props.lots,...props.life,...diningLots(props.dining),...fuelLots(props.fuel),...restLots]);
   Object.assign(clearings,{lots:fuelLots(props.fuel),old:props.cleared});
   // The landmarks need the cleared lots above. They load while the trees grow.
   updateDetails = details;
@@ -1387,7 +1389,7 @@ function ui() {
     return vista((west+east)/2,(north+south)/2+(camera.aspect<1?height*.24:0),height,0,62,0,false);
   };
   const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
-    dining:gameData.dining,places:gameData.places,
+    dining:gameData.dining,places:gameData.places,tiles:()=>region.tiles,
     move,vista,overview:partView,picture,landmarks:()=>spots,
     explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
@@ -1786,6 +1788,7 @@ function loop(now, first=false) {
   updateCover?.(controls.target,height*Math.max(1,camera.aspect));
   const tilesChanged=districts(viewport,controls.target,changed,traveling || defer,due);
   if(tilesChanged)lastShadow=null;
+  if(updateInfra?.(viewport,controls.target,changed,due,fly?.t1))lastShadow=null;
   updateDetails(controls.target,viewport,changed,defer);
   const sound=cityAudio.sample();
   controlsRoad.begin(minutes*60,transit.running);

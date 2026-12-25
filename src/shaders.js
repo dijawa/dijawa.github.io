@@ -286,7 +286,7 @@ export function roadMaterial(color, kind, layer) {
         float aa = max(.001, fwidth(lane) * .55);
         float paint = 1. - smoothstep(.022-aa, .022+aa, edge < .22 ? abs(edge-.13) : stripe);
         if (edge >= .22) paint *= step(fract(vRd.x / 9.), .47);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82), paint * .75);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82), paint * .75 * vPaint);
       }`,
     major: /* glsl */`
   diffuseColor.rgb *= 0.78 + 0.36 * fbm(vWPos.xz * 0.6);
@@ -341,11 +341,12 @@ export function roadMaterial(color, kind, layer) {
     transformed.y+=vDepth;`:'';
   const depth=street?'varying float vDepth;':'';
   if(kind==='minor')return patch(m,{vHead:depth,vBegin:lift,fHead:depth,color:body,emissive:water});
-  const vary='varying vec3 vRd;'+(major?'varying float vPaint;':'');
+  const marked=major||kind==='flyover';
+  const vary='varying vec3 vRd;'+(marked?'varying float vPaint;':'');
   return patch(m, {
     vBegin:lift,
-    vHead:depth+'attribute vec3 aRd;'+(major?'attribute float aPaint;':'')+vary,
-    vBody:'vRd = aRd;'+(major?'vPaint = aPaint;':''),
+    vHead:depth+'attribute vec3 aRd;'+(marked?'attribute float aPaint;':'')+vary,
+    vBody:'vRd = aRd;'+(marked?'vPaint = aPaint;':''),
     fHead:depth+vary, color:body,
     emissive:major ? /* glsl */`
       // Alternate kerbs every half period. Modulate the painted asphalt so

@@ -18,8 +18,8 @@ export function reaction(name){
   if(name==='kereta')return {reach:11,lift:5.5,text:['Tuuut!'],sound:'train'};
   if(/^(bus|truck)/.test(name)&&name!=='truckFire')return {reach:5,lift:4.2,text:['Teeet!'],sound:'bus'};
   if(['ambulance','patwal','truckFire'].includes(name))return {reach:3.4,lift:3.6,text:['Niu niu niu!'],sound:'siren'};
-  if(name==='becak')return {reach:2.2,lift:2.6,text:['Kring kring!'],sound:'bell'};
-  if(name==='andong')return {reach:3,lift:3.2,text:['Kring kring!'],sound:'bell'};
+  if(/^becak/.test(name))return {reach:2.2,lift:2.6,text:['Kring kring!'],sound:'bell'};
+  if(name==='andong'||name==='dokar')return {reach:3,lift:3.2,text:['Kring kring!'],sound:'bell'};
   if(/^(moto|bebek)/.test(name))return {reach:1.5,lift:2.4,text:['Bip bip!'],sound:'moto'};
   return {reach:2.8,lift:2.6,text:['Tin tin!'],sound:'car'};
 }

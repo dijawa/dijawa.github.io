@@ -13,8 +13,12 @@ const first=[
   ['data/java.','java'],
   ...regions.filter(r=>r.tiles).flatMap(r=>[['assets/metro/metro-'+r.tiles,r.id],
     ...r.overview==='metro' ? [] : [['data/'+r.overview+'.',r.id]]]),
+  // Traffic lights, crossings and power lines, see build_infra_wilayah.py.
+  ...regions.map(r=>['data/infra-'+r.id+'.',r.id]),
   // Landmark models, see build-models.mjs.
   ...regions.map(r=>['assets/model/'+r.id+'.',r.id]).filter(([path])=>existsSync(join(root,path+'js'))),
+  // Shops and restaurants, see build_kota.py.
+  ...regions.map(r=>r.id==='metro'?'jabodetabek':r.id).map(id=>['data/kota-'+id+'.',id]).filter(([path])=>existsSync(join(root,path+'bin.gz'))),
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']
 ];
 
