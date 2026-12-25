@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"DIJAWA","alternateName":["Diorama Jawa","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"DIJAWA — Diorama Interaktif Pulau Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=b58f998dc2">
+<link rel="modulepreload" href="./app.js?v=ce8826343e">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -752,6 +752,27 @@
   #about a:not(.link){color:var(--accent);text-underline-offset:2px}
   #aboutCities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
   #aboutCities button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;overflow:hidden;border-radius:14px;background:var(--well);text-align:left;white-space:normal}
+  #recordDialog{margin:auto;border:0;padding:20px;width:min(410px,94vw);max-height:92dvh;overflow:auto;
+    border-radius:22px;background:var(--panel);color:var(--text);font-size:14px;box-shadow:0 12px 60px #0004}
+  #recordDialog::backdrop{background:#081b2166}
+  #recordTitle{display:block;font-size:19px;margin-bottom:8px}
+  #recordDialog p{font-size:13px;line-height:1.45;color:var(--muted);margin:8px 0 12px}
+  #recordDialog label{display:flex;justify-content:space-between;align-items:center;min-height:39px;font-weight:600}
+  #recordDialog input{width:20px;height:20px;accent-color:var(--accent)}
+  #recordDialog video{display:block;width:100%;max-height:48dvh;background:#102322;border-radius:13px}
+  .recordActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .recordActions button,#recordBar button{padding:0 10px;gap:5px;background:var(--well);color:var(--text);min-height:40px;font-weight:650}
+  .recordActions button{flex:1}
+  .recordActions .main{background:var(--text);color:var(--lime)}
+  #recordBar{position:fixed;z-index:100;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:5px;padding:5px 5px 5px 12px;background:#102322f5;border-radius:17px;
+    color:white;font:650 12px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 3px 16px #0004}
+  #recordBar strong{padding-right:6px}
+  #recordBar strong:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff5656;margin-right:6px}
+  #recordBar button:last-child{background:#ffd7d3;color:#801e18}
+  #recordDialog button:disabled{opacity:.5;cursor:default}
+  @media(max-width:760px){#recordBar{top:max(58px,calc(env(safe-area-inset-top) + 48px))}}
+  body[data-record-no-places] #labels-layer .tag,body[data-record-no-vehicles] #labels-layer .vehicle-label{visibility:hidden}
   #aboutCities img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
   #aboutCities span{display:block;padding:7px 9px 9px;font-size:calc(14px * var(--type,1));line-height:1.3}
   #aboutCities b{font-weight:800;color:var(--accent)}
@@ -1292,6 +1313,7 @@
   <div class="games" role="group" aria-label="Membuat">
     <button id="playTema" data-icon="tour"><span>Tur bertema<small>Enam perjalanan dengan cerita</small></span></button>
     <button id="playTour" data-icon="film"><span>Tur sendiri<small>Tandai lokasi, putar, jadikan video</small></span></button>
+    <button id="playRecord" data-icon="film"><span>Rekam video<small>Rekam aktivitas di peta dengan atau tanpa panel</small></span></button>
     <button id="playBuild" data-icon="build"><span>Taruh benda<small>Pohon, gerobak, balon, papan nama</small></span></button>
   </div>
   <h3>Lokasi favorit</h3>
@@ -1539,6 +1561,8 @@
     <div id="stats"></div>
   </section>
 </section>
+<dialog id="recordDialog" aria-labelledby="recordTitle"></dialog>
+<div id="recordBar" hidden></div>
 <dialog id="about" aria-labelledby="aboutTitle">
   <button id="aboutClose" data-icon="close" title="Tutup"></button>
   <img id="aboutPicture" src="assets/about/bundaran-hi.jpg" width="1120" height="460" loading="lazy" alt="Bundaran HI dan gedung di sekitarnya dalam diorama">
@@ -1592,7 +1616,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=b58f998dc2');
+    const app = await import('./app.js?v=ce8826343e');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

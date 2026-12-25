@@ -13,13 +13,30 @@ export function videoSize(width,height){
 
 // Copy the map to a canvas of the chosen shape. Panels and labels are page
 // elements, so they never end up in the video.
-function picture(source,shape,width,height){
+function picture(source,shape,width,height,overlay){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   Object.assign(canvas,{width,height});
   return {canvas,draw(){
-    const f=cropFrame(view.w,view.h,shape),k=source.width/view.w;
-    ctx.drawImage(source,f.x*k,f.y*k,f.w*k,f.h*k,0,0,width,height);
-    credit(ctx,width,height);
+    // Keep the entire tab, including controls at its edges, when the
+    // requested aspect differs from the screen or the device rotates.
+    if(source.videoWidth){
+      const scale=Math.min(width/source.videoWidth,height/source.videoHeight);
+      const w=source.videoWidth*scale,h=source.videoHeight*scale;
+      ctx.fillStyle='#102322';ctx.fillRect(0,0,width,height);
+      ctx.drawImage(source,(width-w)/2,(height-h)/2,w,h);
+      return;
+    }
+    const f=cropFrame(source.width,source.height,shape);
+    ctx.drawImage(source,f.x,f.y,f.w,f.h,0,0,width,height);
+    if(overlay){
+      ctx.save();
+      const frame=cropFrame(view.w,view.h,shape);
+      ctx.scale(width/frame.w,height/frame.h);
+      ctx.translate(-frame.x,-frame.y);
+      overlay(ctx);
+      ctx.restore();
+    }
+    ctx.save();credit(ctx,width,height);ctx.restore();
   }};
 }
 
@@ -74,35 +91,44 @@ export async function createRenderer(source,ratio,fps,phone){
 }
 
 // Record the canvas live, at the pace of the screen.
-export function createRecorder(source,ratio,sound){
+export function createRecorder(source,ratio,sound,options={}){
   const shape=ratio||view.w/view.h,first=cropFrame(view.w,view.h,shape),scale=source.width/view.w;
-  const {canvas,draw}=picture(source,shape,...videoSize(first.w*scale,first.h*scale));
+  const dimensions=options.size??videoSize(first.w*scale,first.h*scale);
+  const {canvas,draw}=picture(source,shape,...dimensions,options.overlay);
   const stream=canvas.captureStream(30);
   if(sound)stream.addTrack(sound.track);
   const type=videoType(!!sound)||videoType(false);
-  const recorder=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:128000,
-    videoBitsPerSecond:Math.round(Math.max(5e6,canvas.width*canvas.height*6))});
+  let recorder;
+  try{recorder=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:128000,
+    videoBitsPerSecond:Math.round(Math.max(5e6,canvas.width*canvas.height*6))});}
+  catch(error){stream.getVideoTracks().forEach(t=>t.stop());throw error;}
   const chunks=[];
   let failure=null,last=0,seconds=0;
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   recorder.onerror=e=>{failure=e.error??Error('Perekam berhenti');};
   // A hidden tab draws nothing. Leave that time out of the video.
+  let paused=false,started=false;
   const hide=()=>{
-    if(document.hidden&&recorder.state==='recording')recorder.pause();
-    else if(!document.hidden&&recorder.state==='paused'){last=performance.now();recorder.resume();}
+    if((document.hidden||paused)&&recorder.state==='recording')recorder.pause();
+    else if(!document.hidden&&!paused&&recorder.state==='paused'){last=performance.now();recorder.resume();}
   };
   document.addEventListener('visibilitychange',hide);
   return {
     width:canvas.width,height:canvas.height,
     // Real time, which is longer than the tour on a machine that falls behind.
     get seconds(){return seconds;},
+    get failed(){return failure;},
+    pause(value){paused=value;hide();},
     // Call right after drawing: the browser clears the WebGL canvas later.
     frame(){
-      draw();
+      if(paused||document.hidden||failure)return;
+      if(started&&recorder.state==='inactive'){failure=Error('Perekam berhenti');return;}
       const now=performance.now();
+      if(options.size&&started&&now-last<32)return;
+      draw();
       if(recorder.state==='recording')seconds+=(now-last)/1000;
       last=now;
-      if(recorder.state==='inactive'&&!failure)recorder.start(1000);
+      if(!started){recorder.start(1000);started=true;}
     },
     stop:()=>new Promise((resolve,reject)=>{
       const end=()=>{

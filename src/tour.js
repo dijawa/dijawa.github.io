@@ -19,7 +19,7 @@ function element(tag,className,...children){
   return el;
 }
 // Buttons of which one is always on.
-function choice(title,options,current,pick){
+export function choice(title,options,current,pick){
   const group=element('div','choice',...Object.entries(options).map(([value,name])=>{
     const b=element('button',value===current?'on':'');
     label(b,name);
@@ -159,26 +159,10 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
   }
 
   function drawResult(){
-    const {file,url,seconds,width,height}=result;
-    const video=document.createElement('video');
-    Object.assign(video,{src:url,controls:true,loop:true,muted:true,autoplay:true,playsInline:true});
-    video.setAttribute('aria-label','Pratinjau video tur');
-    const actions=[button('prev','Kembali',async()=>{
+    const back=button('prev','Kembali',async()=>{
       if(await ask({title:'Tutup video ini?',text:'Kalau belum disimpan, video ini akan hilang.',yes:'Tutup video',no:'Belum'})){drop();draw();}
-    })];
-    let share=false;
-    try{share=!!navigator.canShare?.({files:[file]});}catch{}
-    if(share)actions.push(button('share','Bagikan',()=>navigator.share({files:[file]}).catch(e=>{
-      if(e.name!=='AbortError')toast('Video belum bisa dibagikan. Simpan dulu.');
-    })));
-    actions.push(button('install','Simpan video',()=>{
-      const a=document.createElement('a');
-      a.href=url;a.download=file.name;
-      a.click();
-      toast('Video disimpan');
-    },'main'));
-    const name=file.name.split('.').pop().toUpperCase();
-    panel.paint('Video siap',clock(seconds)+' · '+width+' × '+height+' · '+(file.size/1e6).toFixed(1).replace('.',',')+' MB · '+name,actions,[video]);
+    });
+    panel.paint('Video siap',...videoPreview(result,button,back));
   }
 
   // Fly along the stops. begin() makes the recorder when the first place is
@@ -275,4 +259,25 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
     }
   };
   return api;
+}
+
+export function videoPreview(result,button,back){
+  const {file,url,seconds,width,height}=result;
+  const video=document.createElement('video');
+  Object.assign(video,{src:url,controls:true,loop:true,muted:true,autoplay:true,playsInline:true});
+  video.setAttribute('aria-label','Pratinjau video');
+  const actions=[back];
+  let share=false;
+  try{share=!!navigator.canShare?.({files:[file]});}catch{}
+  if(share)actions.push(button('share','Bagikan',()=>navigator.share({files:[file]}).catch(e=>{
+    if(e.name!=='AbortError')toast('Video belum bisa dibagikan. Simpan dulu.');
+  })));
+  actions.push(button('install','Simpan video',()=>{
+    const a=document.createElement('a');
+    a.href=url;a.download=file.name;
+    a.click();
+    toast('Video disimpan');
+  },'main'));
+  const name=file.name.split('.').pop().toUpperCase();
+  return [clock(seconds)+' · '+width+' × '+height+' · '+(file.size/1e6).toFixed(1).replace('.',',')+' MB · '+name,actions,[video]];
 }
