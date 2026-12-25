@@ -405,7 +405,7 @@ const fov = monasView.fov;
 let reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
 const camera = new THREE.PerspectiveCamera(fov, size.w / size.h, 5, 160000);
 function syncZoom() {
-  fly = null;
+  manualCamera();
   const prev = reach;
   reach = Math.tan(THREE.MathUtils.degToRad(17.5)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   camera.position.sub(controls.target).multiplyScalar(reach / prev).add(controls.target);
@@ -1219,6 +1219,16 @@ function applyTime(cloud,haze=0) {
 const glide = createGlide({calm:matchMedia('(prefers-reduced-motion: reduce)').matches}), arm = new THREE.Vector3();
 // The panel "Jawa hari ini" and its data, see hari-ini.js.
 let today = null, wantToday;
+// Keep the plane as the pivot when the user takes over the camera angle.
+function manualCamera(){
+  if(fly?.aircraft)fly.manual=true;
+  else fly=null;
+}
+function vehicleOrbit(on){
+  controls.zoomToCursor=controls.enablePan=!on;
+  controls.mouseButtons.LEFT=on?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;
+  controls.touches.ONE=on?THREE.TOUCH.ROTATE:THREE.TOUCH.PAN;
+}
 let fly = null, interacting = false, tour, explore, cgk, helicopter, speedTest;
 const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
@@ -1283,18 +1293,25 @@ function ui() {
         // Clicking a map label keeps the current clock and simulation speed.
         if(time!=null){
           minutes=time;
-          document.querySelector('#speeds [data-speed="30"]').click();
+          document.querySelector('#speeds [data-speed="1"]').click();
         }
         const target=()=>{
           const p=pose(minutes);
           if(!p||minutes>end){fly.aircraft=false;fly.elapsed=16;return fly.t1.clone();}
+          if(row.track&&!fly.manual){
+            const angle=28+26*THREE.MathUtils.smoothstep(p.height,500,6500);
+            const offset=movieOffset.setFromSphericalCoords(distance,(90-angle)*Math.PI/180,-26*Math.PI/180);
+            fly.p1.copy(fly.t1).add(offset);
+          }
           return new THREE.Vector3(p.x,p.y+3,p.z);
         };
+        const movieOffset=new THREE.Vector3();
         const initial=pose(minutes);
         if(!initial)return;
         const p=new THREE.Vector3(initial.x,initial.y+3,initial.z);
-        move(vista(p.x,p.z,160,-26,28,p.y));
-        Object.assign(fly,{follow:target,elapsed:0,aircraft:true,flight:{id:row.key,number:row.number}});
+        move(vista(p.x,p.z,row.track?(row.type==='AT72'?120:150):160,-26,28,p.y));
+        const distance=fly.p1.distanceTo(fly.t1);
+        Object.assign(fly,{follow:target,elapsed:0,aircraft:true,flight:{id:row.key,number:row.number,intercity:!!row.track}});
       });
     }).catch(error=>{
       console.warn('Transportasi Jawa belum tersedia',error);
@@ -1319,9 +1336,7 @@ function ui() {
   // Orbit and zoom around the vehicle until the user releases the camera.
   transit.onTrack = run => {
     if (!run) fly = null;
-    controls.zoomToCursor = controls.enablePan = !run;
-    controls.mouseButtons.LEFT = run ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
-    controls.touches.ONE = run ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+    vehicleOrbit(!!run);
   };
   $('real').onclick = () => {
     const real = $('real').classList.toggle('on');
@@ -1332,7 +1347,7 @@ function ui() {
     syncZoom();
   };
   for (const [id,turn,zoom] of [['left',-1,0], ['right',1,0], ['plus',0,-1], ['minus',0,1]])
-    glideButton($(id),glide,[turn*.32,zoom*.33],[turn*1.1,zoom*1.5],() => { fly = null; });
+    glideButton($(id),glide,[turn*.32,zoom*.33],[turn*1.1,zoom*1.5],manualCamera);
   $('density').addEventListener('input', e => { density = e.target.value / 100; });
   $('pedestrians').addEventListener('input', e => {
     pedestrianDensity = e.target.value / 100;
@@ -1635,7 +1650,7 @@ function ui() {
     }
     e.target.value = '';
   };
-  controls.addEventListener('start', () => { fly = null; glide.stop(); interacting = true; });
+  controls.addEventListener('start', () => { manualCamera(); glide.stop(); interacting = true; });
   controls.addEventListener('end', () => { interacting = false; });
   const areasForHud = labels.slice();
   for(const m of mountains)areasForHud.push(['Gunung '+m.name,new THREE.Vector3(m.x,m.rise,-m.n)]);
@@ -1693,6 +1708,7 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
   camera.near = Math.max(3, dist * .19); camera.far = dist * 6 + 20000; camera.updateProjectionMatrix();
   scene.fog.near = reading?.fog ? dist*.9 : dist*1.4+2000;
   scene.fog.far = reading?.fog ? dist*1.5+800 : dist*4+16000;
+  if(fly?.flight?.intercity)scene.fog.far+=controls.target.y*2;
   if(haze){
     scene.fog.near=lerp(scene.fog.near,dist*.5,haze);
     scene.fog.far=lerp(scene.fog.far,dist*2+750,haze);
@@ -1746,7 +1762,7 @@ function paintScene(active,height,lens,focus) {
     // Keep distant summits in focus in the panoramas above the caldera.
     const distance=Math.hypot(controls.target.x-bromoX,controls.target.z-bromoZ);
     const blur=1-.88*THREE.MathUtils.smoothstep(height,3500,7500)*(1-THREE.MathUtils.smoothstep(distance,1500,5500));
-    finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : blur);
+    finish.draw(active, focus, height, night, lit ? 1 : 0, photo?.active ? photo.blur : fly?.flight?.intercity ? blur*(1-THREE.MathUtils.smoothstep(controls.target.y,100,1600)) : blur);
   } else if (!phone) finish.drawPlain(scene, active);
   else {
     renderer.setRenderTarget(null);
@@ -1865,8 +1881,11 @@ function loop(now, first=false) {
   const lens=explore.update(dt);
   speedTest?.frame(ms,now);
   helicopter.update(dt);
-  if(!updateTransport && !retryTransport && loadTransport && (controls.target.x>45000||controls.target.x< -85000))loadTransport();
-  updateTransport?.(minutes);
+  if(!updateTransport && !retryTransport && loadTransport){
+    const {x,z}=controls.target;
+    if(x>45000||x< -85000||Math.hypot(x+20060,z+7310)<13000||Math.hypot(x-6228,z-9426)<9000)loadTransport();
+  }
+  updateTransport?.(minutes,controls.target);
   if(fly?.flight?.routeId!=='air:cgk')cgk.release();
   cgk.update(controls.target,minutes,time,fly?.strip||games?.mode==='pilot');
   if(transit.state.tracked) {
@@ -1879,6 +1898,12 @@ function loop(now, first=false) {
   if (fly) {
     if(fly.follow){
       fly.elapsed+=dt;
+      if(fly.manual){
+        // OrbitControls and the zoom buttons change the live offset. Preserve
+        // it instead of restoring the preset on every simulation frame.
+        fly.p1.subVectors(camera.position,controls.target).add(fly.t1);
+        fly.t=1;
+      }
       const delta=fly.follow(fly.elapsed).sub(fly.t1);
       fly.t1.add(delta);
       fly.p1.add(delta);
@@ -1888,7 +1913,8 @@ function loop(now, first=false) {
     if (fly.t >= 1 && !fly.aircraft && !fly.ferry && (fly.helicopter?helicopter.ended:!fly.follow||fly.elapsed>=16)) fly = null;
   }
   // Any other movement of the camera takes over from the buttons.
-  if(fly||lens||clip)glide.stop();
+  vehicleOrbit(!!(transit.state.tracked||fly?.aircraft));
+  if((fly&&!fly.manual)||lens||clip)glide.stop();
   else if(glide.step(dt,arm.subVectors(camera.position,controls.target),YA,controls.minDistance,controls.maxDistance))
     camera.position.addVectors(controls.target,arm);
   const quality=automatic(ms,phone&&eco&&!clip&&!fineScale&&!photo?.active&&!document.hidden);

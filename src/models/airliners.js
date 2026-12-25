@@ -85,7 +85,7 @@ const art={
 };
 
 /** Draw an aircraft through any kit with shape(geometry, colour, x, y, z, w, h, d), nose towards -z and wheels on y = 0. */
-export function drawAirliner(shape,type,code,{detail=true,light}={}){
+export function drawAirliner(shape,type,code,{detail=true,light,rotors,gear}={}){
   const [l,w,d,sweep]=types[type],prop=type==='AT72',wide=d>5,look=art[code],s2=[-1,1];
   const part=(geo,color,x=0,y=0,z=0,a=1,b=1,c=1)=>shape(geo,color,x,y,z,a,b,c);
   const own=(geo,color)=>{part(geo,color);geo.dispose();};
@@ -154,19 +154,21 @@ export function drawAirliner(shape,type,code,{detail=true,light}={}){
     part(fan,dark,x,ey,ez-long*.44,ed*.84,ed*.84,.12);
     if(!prop&&look.engine===white&&look.title)part(fan,look.title[1],x,ey,ez-long*.2,ed*1.012,ed*1.012,long*.1);
     part(cone,prop?white:metal,x,ey,ez-long*(prop?.52:.46),ed*.4,ed*.4,-ed*.45);
-    if(prop)for(let k=0;k<6;k++){const g=new THREE.BoxGeometry(.24,1.9,.07).translate(0,.98,0).rotateZ(k*PI/3).translate(x,ey,ez-long*.52);own(g,k%6?dark:0x2b3b45);}
+    if(prop&&rotors)rotors.push([x,ey,ez-long*.52]);
+    else if(prop)for(let k=0;k<6;k++){const g=new THREE.BoxGeometry(.24,1.9,.07).translate(0,.98,0).rotateZ(k*PI/3).translate(x,ey,ez-long*.52);own(g,k%6?dark:0x2b3b45);}
     light?.(s<0?0xff3833:0x31fea1,s*(w/2-.4),wingY+rise+.14,root+sweep+.2,.45,.35,.5);
   }
+  const undercarriage=gear??shape;
   for(const [x,z] of [[0,-.36*l],[-d*(prop?.55:.72),.06*l],[d*(prop?.55:.72),.06*l]]){
-    box(metal,x,1.39,z,.22,2.5,.26);
-    for(const o of x&&!wide?[-.4,.4]:[-.32,.32]){part(wheel,dark,x+o,.53,z,.36,1.06,1.06);if(wide&&x)part(wheel,dark,x+o,.53,z+1.3,.36,1.06,1.06);}
+    undercarriage(block,metal,x,1.39,z,.22,2.5,.26);
+    for(const o of x&&!wide?[-.4,.4]:[-.32,.32]){undercarriage(wheel,dark,x+o,.53,z,.36,1.06,1.06);if(wide&&x)undercarriage(wheel,dark,x+o,.53,z+1.3,.36,1.06,1.06);}
   }
   light?.(0xff5944,0,y+.52*d,0,.42,.32,.42);
   block.dispose();
 }
 
-export function airliner(type,code){
+export function airliner(type,code,rotors,gear){
   const m=builder(0,0);
-  drawAirliner(m.shape,type,code,{light:m.frame(0,0,0,true)});
+  drawAirliner(m.shape,type,code,{rotors,gear,light:m.frame(0,0,0,true)});
   return m.finish();
 }

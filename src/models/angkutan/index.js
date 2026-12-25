@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
-import { airports, aircraftPose, board, mountAirports, spanOf } from './bandara.js';
+import { fields, flightBoard, flightPose, mountFlights, clock } from './penerbangan.js';
+import { localMovement, aircraftPose, board, mountAirports, spanOf } from './bandara.js';
 import { playRute } from '../../arcade/rute.js';
 import { mountShips } from './laut.js';
 import bus from './bus.json' with {type:'json'};
@@ -55,24 +56,30 @@ export function services(){
   return {routes:[...rail.routes,...bus.routes],stops:{...rail.stops,...bus.stops}};
 }
 
-const clock=t=>[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
+
 export function mount(view,world,transit,labels,now,follow){
   const planes=mountAirports(view,world,transit.regionalPlanes,row=>
     follow(null,t=>aircraftPose(row,t),spanOf(row)[1],row)),ships=mountShips(view,world);
+  const java=mountFlights(view,world,transit.regionalPlanes,follow);
   transit.playRute=playRute;
-  transit.flights=airports.map(field=>({id:'air:'+field.id,mode:'air',name:field.name,field}));
+  transit.flights=fields.map(field=>({id:'air:'+field.id,mode:'air',name:field.iata+' '+field.name,field}));
   transit.board=({field},list,info,summary)=>{
-    const rows=board(field);
+    const local=field.flights?board(field).filter(({row})=>localMovement(row)):[];
+    const rows=[...flightBoard(field),...local].sort((a,b)=>a.time-b.time);
     document.getElementById('stopCount').textContent=rows.length+' pergerakan';
     summary.textContent=field.name+' · Simulasi';
-    info.textContent='Pilih penerbangan untuk mengatur waktu dan mengikuti pesawat. Jadwal simulasi WIB.';
+    info.textContent='Simulasi WIB. Pilih rute berkode bandara untuk mengikuti pesawat dari awal sampai parkir.';
     let first;
     for(const {row,arrival,time} of rows){
       const button=document.createElement('button'),at=document.createElement('time');
-      button.textContent=row.number+(arrival?' dari ':' ke ')+row.other;
+      if(row.track){
+        button.textContent=row.number+' '+row.from.iata+' \u2192 '+row.to.iata+' '+(row.type==='AT72'?'ATR 72':row.type);
+        button.title=row.from.name+' \u2192 '+row.to.name+' '+clock(row.leave)+' - '+clock(row.park);
+      }else button.textContent=row.number+(arrival?' dari ':' ke ')+row.other;
       at.textContent=clock(time);
       button.append(at);
       button.onclick=()=>{
+        if(row.track)return follow(row.leave,t=>flightPose(row,t),row.end,row);
         const [,end]=spanOf(row);
         follow(arrival?time-1:time,t=>aircraftPose(row,t),arrival?row.land+10:end,row);
       };
@@ -82,5 +89,5 @@ export function mount(view,world,transit,labels,now,follow){
     list.scrollTop=first?first.offsetTop-list.firstElementChild.offsetTop:0;
   };
   labels.addStops(transit.extend(services()));
-  return time=>{planes(time);ships(time);};
+  return (time,target)=>{planes(time);java(time,target);ships(time);};
 }

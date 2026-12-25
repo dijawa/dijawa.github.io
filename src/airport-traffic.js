@@ -4,10 +4,10 @@ import { angle,cgkPoint,strips } from './cgk-layout.js';
 import { liveries } from './models/airliners.js';
 
 const service=[
-  ['JT','B737','Surabaya'],['GA','A330','Denpasar'],['SQ','B787','Singapura'],
+  ['JT','B737','Balikpapan'],['GA','A330','Denpasar'],['SQ','B787','Singapura'],
   ['IU','A320','Medan'],['ID','B737','Makassar'],['EK','B777','Dubai'],
   ['IW','AT72','Lampung'],['QZ','A320','Kuala Lumpur'],['CX','A350','Hong Kong'],
-  ['QG','A320','Yogyakarta'],['GA','B777','Tokyo'],['GA','A330','Seoul']
+  ['QG','A320','Palembang'],['GA','B777','Tokyo'],['GA','A330','Seoul']
 ];
 const day=86400000;
 export function simulation(now){

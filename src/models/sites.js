@@ -1,3 +1,4 @@
+import { airfields } from './java-airfields.js';
 ﻿import { inUse, patchOf } from '../relief.js';
 import { groupJumps } from './menu-groups.js';
 import * as THREE from 'three';
@@ -386,8 +387,10 @@ export function mountSites(catalog,viewport,tall,world,places,select,addRoads){
 export function fitSites(tile,sites,inside,inLot){
   const [x0,n0,x1,n1]=tile.bounds;
   const nearby=sites.filter(({bounds:b})=>b.max.x>=x0-160 && b.min.x<=x1+160 && b.max.z>=-n1-160 && b.min.z<=-n0+160);
-  if(!nearby.length && !inLot)return ()=>false;
-  const blocked=(x,z)=>inLot?.(x,-z,4,4)||nearby.some(s=>{
+  const strips=airfields.filter(a=>a.x+1500>=x0&&a.x-1500<=x1&&a.z+1500>=-n1&&a.z-1500<=-n0);
+  if(!nearby.length && !inLot && !strips.length)return ()=>false;
+  const paved=(x,z)=>strips.length>0&&strips.some(a=>a.contains(x,z));
+  const blocked=(x,z)=>paved(x,z)||inLot?.(x,-z,4,4)||nearby.some(s=>{
     if(s.plan)return inside(s.plan[4][0],x,-z);
     if(!s.contains(x,z,s.fixed?5:0))return false;
     // Ancol trees already avoid mapped paths, pools and buildings. Also
@@ -408,7 +411,7 @@ export function fitSites(tile,sites,inside,inLot){
   for(let i=0;i<tile.blocks.length;i+=6){
     const x=tile.x+tile.blocks[i]/2,z=-tile.y-tile.blocks[i+1]/2;
     offset=i;
-    if(nearby.some(s=>{
+    if(paved(x,z)||nearby.some(s=>{
       if(s.plan || s.id==='novotel')return x===s.x && z===s.z;
       // A mapped podium can contain the centres of separate high rises.
       if(s.upgrade && tile.blocks[i+5]>10*(s.h+5) && Math.hypot(x-s.x,z-s.z)>.5)return false;
