@@ -5,6 +5,7 @@ import { roaming } from './origin.js';
 import { commitInstances } from './viewport.js';
 import { umbrellas } from './street-props.js';
 import { G } from './shaders.js';
+import { marketDay } from './desa.js';
 import {
   createHumanGeometry, createMesoHumanGeometry, createHumanMaterials, createPedContactShadowResources, deterministicSeedHash,
   generateContinuousHumanTraits, packAgeBuildRain, CLIP_IDLE, CLIP_WALK, CLIP_JOG,
@@ -20,6 +21,8 @@ export function activity(kind, hour, day) {
   const peak = (at, span) => Math.max(0, 1 - Math.abs(hour-at)/span);
   const open = hour >= 5 && hour < 22;
   const off = day==='cfd' || day==='weekend';
+  // Full on its own day of the old week, quiet on the others.
+  if (kind.startsWith('pasardesa:')) return marketDay(kind.slice(10)) ? .06 + .94*peak(7.3,3.4) : .1*peak(7.3,2.4);
   switch (kind) {
     case 'gbk': return open ? .2+.8*Math.max(peak(7,3.5),peak(17.5,3.2),day==='cfd' ? peak(8,4) : 0) : .015;
     case 'office': return off ? .09 : .04 + .96*Math.max(peak(8,3),peak(12.5,2)*.82,peak(17,3));
@@ -28,6 +31,9 @@ export function activity(kind, hour, day) {
     case 'mall': return .20 + .80*Math.max(peak(13,5)*.82,peak(19,4));
     case 'hotel': return .34 + .6*Math.max(peak(9,5),peak(15,4),peak(19,4)*.7);
     case 'campus': return off ? .08 : .04 + .83*peak(12,7);
+    // Villages, from src/desa.js: to school and home, and to the paddies early.
+    case 'sekolah': return off ? 0 : Math.max(peak(6.7,.75),peak(12.2,.9)*.85);
+    case 'sawah': return Math.max(peak(7.5,2.8),peak(15.8,1.6)*.6);
     default: return open ? .4 + .6*Math.max(peak(7,4),peak(16,4),day==='cfd' ? peak(9,6) : 0) : .06;
   }
 }
@@ -115,7 +121,7 @@ function population(r, friday) {
     const idle = i%7<2 && (i-i%7)+1<count && count>=5;
     const jog = !idle && (plaza || r.kind==='park') && random()<.24;
     const profile = jog ? PROFILE_JOGGER : r.kind==='office' ? PROFILE_OFFICE :
-      r.kind==='campus' ? PROFILE_STUDENT : plaza ? PROFILE_TOURIST : PROFILE_RESIDENT;
+      r.kind==='campus'||r.kind==='sekolah' ? PROFILE_STUDENT : plaza ? PROFILE_TOURIST : PROFILE_RESIDENT;
     const t = generateContinuousHumanTraits(seed++,0,profile,.5,friday);
     const clip = idle ? CLIP_IDLE : jog ? CLIP_JOG : CLIP_WALK;
     const scale = t.scaleY;

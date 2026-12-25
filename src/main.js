@@ -1,6 +1,7 @@
 /*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
 // Diorama Jabodetabek — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
+import { addBeaches } from './pantai.js';
 import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
@@ -702,6 +703,7 @@ async function extendMap() {
       return ()=>{districts.drop(data.tiles);back();};
     }});
   }
+  addBeaches(region.land,viewport,world,()=>{viewport.scale=null;});
   createMountains(world,viewport,({x,n})=>{
     const ground=grounds.find(([land])=>land.some(ring=>inPoly(ring,x,n)));
     if(!ground)return slopes;

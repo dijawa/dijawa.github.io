@@ -885,14 +885,14 @@ const range2=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 // Strip of sand from `inland` to `sea` that slopes down to the sea, five metres below.
 function strand(k,list,dry,wet){
   range(list.length-1,i=>{const [u,a,b]=list[i],[x,c,d]=list[i+1];
-    for(const [p,q,h,t,s] of [[null,-14,.3,.26,dry],[-14,0,.26,.18,wet],[0,7,.18,-4.7,wet],[4.6,9,-3,-4.9,0xeef2ee]]){const z=(v,e)=>e===null?v[0]:v[1]+e;facet(k,s,[[u,h,z([a,b],p)],[x,h,z([c,d],p)],[x,t,z([c,d],q)],[u,t,z([a,b],q)]]);}});
+    for(const [p,q,h,t,s] of [[null,-14,.3,.26,dry],[-14,0,.26,.18,wet],[0,5,.18,-1.7,wet],[5,11,-1.7,-4.7,wet],[10.4,12.8,-4.66,-4.95,0xeef2ee]]){const z=(v,e)=>e===null?v[0]:v[1]+e;facet(k,s,[[u,h,z([a,b],p)],[x,h,z([c,d],p)],[x,t,z([c,d],q)],[u,t,z([a,b],q)]]);}});
 }
 // Parangtritis: grey volcanic sand, long rows of umbrellas, blue stalls below the
 // casuarinas, pony carts at the water. +v is the sea.
 function parangtritis(k){
-  const {box,beam}=k,sand=0xa79a86,shore=[[-250,4],[-215,58],[-105,86],[0,69],[75,40],[135,34],[200,46],[235,30],[255,3]],sea=u=>{const i=Math.max(1,shore.findIndex(q=>q[0]>=u)),[a,b]=[shore[i-1],shore[i]];return a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);};
+  const {box,beam}=k,sand=0xa79a86,shore=[[-250,2],[-233,18],[-215,33],[-180,55],[-140,72],[-105,82],[0,69],[75,40],[135,34],[165,35],[195,27],[225,14],[255,1]],sea=u=>{const i=Math.max(1,shore.findIndex(q=>q[0]>=u)),[a,b]=[shore[i-1],shore[i]];return a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);};
   const us=[-250,-233,-215,-180,-140,-105,-85,-70,-50,-28,-15,0,25,50,75,105,135,170,200,220,235,248,255],inner=u=>u<-240||u>250?-1:u>-80&&u<-20?-2:u<-80?-34:-30;
-  strand(k,us.map(u=>[u,inner(u),Math.max(sea(u),inner(u)+15)]),sand,0x776d62);
+  strand(k,us.map(u=>[u,inner(u),Math.max(sea(u),inner(u)+3)]),sand,0x776d62);
   // Umbrellas with mats, as they stand in rows on the photograph from above.
   const hues=[0xf2e8cf,0xe8c84a,0xd8573f,0x3f8fc0,0xf0ead8],cap=k.detail?cone:pyramid;
   for(const [a,b,c,d,n] of [[-104,66,-58,66,17],[-56,66,-1,55,19],[2,44,27,34,9],[35,25,59,22,9],[69,22,135,12,20]])range(k.detail?n:n/3|0,i=>{const t=i/(k.detail?n-1:(n/3|0)-1),u=a+(c-a)*t,v=b+(d-b)*t+Math.sin(i*2.4)*.5;

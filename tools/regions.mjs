@@ -20,6 +20,8 @@ const first=[
   ...regions.map(r=>['assets/model/'+r.id+'.',r.id]).filter(([path])=>existsSync(join(root,path+'js'))),
   // Shops and restaurants, see build_kota.py.
   ...regions.map(r=>r.id==='metro'?'jabodetabek':r.id).map(id=>['data/kota-'+id+'.',id]).filter(([path])=>existsSync(join(root,path+'bin.gz'))),
+  // Village mosques, schools and mills, see build_desa.py.
+  ...regions.map(r=>r.id==='metro'?'jabodetabek':r.id).map(id=>['data/desa-'+id+'.',id]).filter(([path])=>existsSync(join(root,path+'bin.gz'))),
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']
 ];
 
