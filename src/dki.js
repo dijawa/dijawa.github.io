@@ -18,6 +18,8 @@ import { addVenues } from './models/venues.js';
 import { addPgn, replacePgnBlocks } from './models/pgn.js';
 import { planYards, yardLayer } from './models/yards.js';
 import { commitInstances } from './viewport.js';
+import { PLAIN as PLAIN_TREE, treeDetail, treeGroup } from './trees.js';
+import { addMedians, addYards, medianSpots, paved, walkLines, yardsOf } from './pavements.js';
 import * as THREE from 'three';
 import { fallbackMaterial, fallbackDepth } from './details.js';
 import { districtMaterial, groundMaterial } from './shaders.js';
@@ -261,6 +263,12 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     surfaces.lines(...level(lines[0],1.1,true),mats.major,false,viewport);
     surfaces.lines(...level(lines[1],.9,true),mats.minor,false,viewport,local);
     surfaces.lines(...level(railLines(lines[2]).map(r=>({...r,pts:lengthen(r.pts,2)})),1.3),rail,false,viewport);
+    if(mats.walk){
+      const near=view=>slot.tier===1&&paved(view);
+      surfaces.lines(...level(walkLines(lines[0]),.8,true),mats.walk,false,viewport,{level:view=>near(view)?1:0});
+      addMedians(world,viewport,medianSpots(lines[0],onDeck),near);
+      addYards(world,viewport,yardsOf(blocks,x,y),near);
+    }
     // Keep stream centrelines below the mapped water polygons.
     surfaces.lines(lines[3],.5,mats.river,false,viewport);
     surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
@@ -277,21 +285,19 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const detach=()=>{removeRoads();removePlaces?.();removeKota();removeWalks?.();removeDesa();removeMouths();gone=true;};
     const [x0,y0,x1,y1]=tile.bounds;
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
-    const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
+    const treeKinds=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
     viewport.add(world,forestBox,()=>{
       const trees=a?.trees ?? districtTrees(region,tile,inside,land);
-      const mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length);
+      const mesh=treeGroup(treeKinds,mats.tree,trees.length);
       const footprints=slot.entry.venues?.map(row=>row[4]) ?? [];
       mesh.userData.trees=trees.filter(([x,n])=>!onDeck(x,n) && !inIcon(x,-n) && !inSite(x,-n) &&
         !footprints.some(([outer,...holes])=>inside(outer,x,-n) && !holes.some(h=>inside(h,x,-n))));
       mesh.position.set(x,0,-y);
-      mesh.receiveShadow=true;
       return mesh;
     },{
       level:view=>a ? (view.height<6200 ? 1 : 0) : slot.tier===1 ? 1 : 0,
       update(mesh,view){
-        mesh.castShadow=view.height<6000;
-        mesh.count=0;
+        mesh.begin();
         const trees=mesh.userData.trees;
         let step=tile.landscape && view.height>2500 ? 3 : 1;
         if(view.eco)step=!view.phone || view.height>=2450 ? 3 : view.height<1400 ? 1 : 2;
@@ -299,32 +305,30 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
           const [e,n]=trees[i];
           if(!view.visible(e,10,-n,24,false)||inHut(e,n))continue;
           const s=.8+(i%7)*.08;
-          mesh.setMatrixAt(mesh.count++,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
+          mesh.put(matrix.makeScale(s,s,s).setPosition(e-x,0,y-n),view.eco?PLAIN_TREE:treeDetail(view.span(e,6,-n)));
         }
-        commitInstances(mesh);
+        mesh.end(view.height<6000);
       }
     });
 
     if(!a){
       viewport.add(world,forestBox,()=>{
-        const trees=groveTrees(tile,inside,land,kindAt),mesh=new THREE.InstancedMesh(treeGeo,mats.tree,trees.length/2);
+        const trees=groveTrees(tile,inside,land,kindAt),mesh=treeGroup(treeKinds,mats.tree,trees.length/2);
         mesh.userData.trees=trees;
         mesh.position.set(x,0,-y);
-        mesh.receiveShadow=true;
         return mesh;
       },{
         level:view=>slot.tier===1 && view.height<(view.eco?1500:3400) && covers(tile.bounds) ? 1 : 0,
         update(mesh,view){
-          mesh.castShadow=view.height<1800;
-          mesh.count=0;
+          mesh.begin();
           const trees=mesh.userData.trees,step=view.eco||view.height>1700?4:2;
           for(let i=0;i<trees.length;i+=step){
             const e=trees[i],n=trees[i+1];
             if(!view.visible(e,10,-n,24,false)||onDeck(e,n)||inIcon(e,-n)||inSite(e,-n)||inHut(e,n))continue;
             const s=.85+(i%14)*.045;
-            mesh.setMatrixAt(mesh.count++,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
+            mesh.put(matrix.makeScale(s,s,s).setPosition(e-x,0,y-n),view.eco?PLAIN_TREE:treeDetail(view.span(e,6,-n)));
           }
-          commitInstances(mesh);
+          mesh.end(view.height<1800);
         }
       });
     }

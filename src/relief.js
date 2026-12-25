@@ -239,7 +239,7 @@ varying vec2 vRise;
 #endif
 `;
 const NORMAL=/* glsl */`
-#if !defined(RELIEF_OFF) && !defined(RELIEF_SEA) && !defined(USE_INSTANCING)
+#if defined(RELIEF_READY) && !defined(RELIEF_OFF) && !defined(RELIEF_SEA) && !defined(USE_INSTANCING)
 {
   // What faces the sky follows the slope, walls stay upright. The light tells
   // a little more than the true slope, as on a printed relief map.
@@ -255,7 +255,7 @@ const NORMAL=/* glsl */`
 #endif
 `;
 const LIFT=/* glsl */`
-#ifndef RELIEF_OFF
+#if defined(RELIEF_READY) && !defined(RELIEF_OFF)
 {
 #ifdef RELIEF_SEA
   reliefY=0.;
@@ -291,7 +291,7 @@ const LIFT=/* glsl */`
 #endif
 `;
 const SHADOW=/* glsl */`
-#if !defined(RELIEF_OFF) && (defined(USE_ENVMAP)||defined(DISTANCE)||defined(USE_SHADOWMAP)||defined(USE_TRANSMISSION)||NUM_SPOT_LIGHT_COORDS>0)
+#if defined(RELIEF_READY) && !defined(RELIEF_OFF) && (defined(USE_ENVMAP)||defined(DISTANCE)||defined(USE_SHADOWMAP)||defined(USE_TRANSMISSION)||NUM_SPOT_LIGHT_COORDS>0)
   worldPosition.y+=reliefY;
 #endif
 `;
@@ -308,7 +308,9 @@ const wrap=compile=>{
 const own=new WeakMap(),usual=THREE.Material.prototype.onBeforeCompile;
 Object.defineProperty(THREE.Material.prototype,'onBeforeCompile',{configurable:true,
   get(){return wrap(own.get(this)??usual);},set(f){own.set(this,f);}});
-for(const [chunk,code] of [['logdepthbuf_pars_vertex',HEAD],['defaultnormal_vertex',NORMAL],['project_vertex',LIFT],['worldpos_vertex',SHADOW]])
+// Shaders inside Three.js that leave out the first chunk, like those for
+// reflections, stay as they are.
+for(const [chunk,code] of [['logdepthbuf_pars_vertex','\n#define RELIEF_READY\n'+HEAD],['defaultnormal_vertex',NORMAL],['project_vertex',LIFT],['worldpos_vertex',SHADOW]])
   THREE.ShaderChunk[chunk]+=code;
 
 // A shader of its own, in a group that stands at one place: all of it is lifted

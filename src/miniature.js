@@ -3,6 +3,9 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FinishShader } from './shaders.js';
 
+// Both looks of the finish: a model under a lens, or the city as the eye sees it.
+const CREASES={model:4,real:10};
+
 // Straight copy of finished pixels.
 const CopyShader={
   uniforms:{tDiffuse:{value:null}},
@@ -49,10 +52,10 @@ export function createFinish(renderer,eco){
   const bloom=eco?null:new UnrealBloomPass(new THREE.Vector2(size.x/2,size.y/2),.4,.35,.92);
   bloom?.setSize(size.x,size.y);
   const material=new THREE.ShaderMaterial({...FinishShader,uniforms:THREE.UniformsUtils.clone(FinishShader.uniforms),
-    defines:{TAPS:eco?10:24,CREASES:eco?2:4},depthTest:false,depthWrite:false});
+    defines:{TAPS:eco?10:24,CREASES:eco?2:CREASES.model},depthTest:false,depthWrite:false});
   const quad=new FullScreenQuad(material),u=material.uniforms;
   const direct=createDirect(renderer);
-  let glowing=false,plain=false;
+  let glowing=false,plain=false,real=false;
   u.tDiffuse.value=target.texture; u.tDepth.value=target.depthTexture;
   return {
     target,uniforms:u,
@@ -60,6 +63,19 @@ export function createFinish(renderer,eco){
       renderer.getDrawingBufferSize(size);
       target.setSize(size.x,size.y);
       bloom?.setSize(size.x,size.y);
+    },
+    // Without the blur the edges have to be smooth themselves. Packed floats keep
+    // four samples as small as those of the plain picture.
+    look(wanted){
+      if(eco||real===wanted)return;
+      real=wanted;
+      target.dispose();
+      target.samples=real?4:0;
+      target.texture.type=real?THREE.UnsignedInt101111Type:THREE.HalfFloatType;
+      target.texture.format=real?THREE.RGBFormat:THREE.RGBAFormat;
+      material.defines.CREASES=real?CREASES.real:CREASES.model;
+      material.needsUpdate=true;
+      u.uReal.value=real?1:0;
     },
     // The scene without the lens effect. Only one of the two targets is kept.
     drawPlain(scene,camera){

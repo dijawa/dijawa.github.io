@@ -56,6 +56,14 @@ export class Viewport {
   eye = null;
   anchor = {position:new THREE.Vector3(), turn:new THREE.Quaternion(), fov:0, aspect:0, far:0, height:1};
   waiting = false;
+  // How far a point is along the line of sight, and how much of it one unit shows.
+  depth = {x:0,y:0,z:0,w:1,scale:0};
+
+  // Metres from the bottom to the top of the screen at the depth of this place.
+  span(x,y,z) {
+    const d=this.depth;
+    return Math.max(0,x*d.x+y*d.y+z*d.z+d.w)*d.scale;
+  }
 
   // Perbarui sebelum simulasi dan render, juga saat beralih kamera ortografis.
   // Kamera yang ikut bergerak di jalan memakai bidang pandang yang sedikit lebih
@@ -66,6 +74,8 @@ export class Viewport {
     if (this.previous.equals(this.matrix) && this.base===relief.base && this.scale===scale && this.height===height &&
         this.eco===eco && this.lights===lights && !!this.eye===riding) return false;
     this.previous.copy(this.matrix);
+    const m=this.matrix.elements;
+    Object.assign(this.depth,{x:m[3],y:m[7],z:m[11],w:m[15],scale:2/Math.abs(camera.projectionMatrix.elements[5])});
     this.base=relief.base;
     if (riding) {
       const a=this.anchor,{position,quaternion,fov,aspect,far}=camera;

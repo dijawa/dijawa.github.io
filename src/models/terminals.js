@@ -91,6 +91,17 @@ function lrtStation(k,name,accent,length,side,{at=0,bend}){
     }
     shape(barrel,0xd9dee0,x,19.1,z,bend?len+1.6:len,6.6,18.4,yaw);
     f(glass,0,22.35,0,len*.94,.3,3);
+    // Broad bands in the colour of the line across the silver roof, lower
+    // edges in the same colour, and dark louvres under them.
+    const bands=Math.max(3,Math.round(len/17));
+    for(let i=0;i<bands;i++){
+      const u=((i+.5)/bands-.5)*(len-6);
+      shape(barrel,0xd8602f,x+u*Math.cos(yaw),19.1,z-u*Math.sin(yaw),6.2,6.76,18.62,yaw);
+    }
+    for(const s of [-1,1]){
+      f(0xd8602f,0,19.2,s*9.15,len+.8,.75,.5);
+      if(detail)f(0x4b5257,0,18.45,s*8.7,len,.7,.2);
+    }
     if(detail)for(let u=-len/2+4;u<len/2;u+=11)
       for(const s of [-1,1])f(accent,u,19.3,s*9.2,1.2,1,.4);
   });

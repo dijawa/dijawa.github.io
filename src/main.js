@@ -7,7 +7,10 @@ import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as 
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
 import { regions, regionView, mountainView, mountains } from './regions.js';
 import { drawNearby, home, originMoved, place, settle } from './origin.js';
-import { Viewport, mapBounds, commitInstances } from './viewport.js';
+import { Viewport, mapBounds } from './viewport.js';
+import { PLAIN as PLAIN_TREE, treeDetail, treeGroup } from './trees.js';
+import { addMedians, addYards, medianSpots, paved, walkLines, walkMaterial, yardAround } from './pavements.js';
+import { createSkylight } from './skylight.js';
 import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
 import { phoneProfile, renderRatio, frameShare, ridingShare, adaptiveQuality, createEase } from './performance.js';
@@ -468,6 +471,8 @@ scene.add(sky,clouds.layer);
 const lightning = createLightning(scene,{calm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 const showAir = airBoards(scene);
 const ortho = new THREE.OrthographicCamera();
+// `realistic` is the button of that name: a wide lens, no blur.
+let realistic = false;
 let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 // A video is drawn at its own size, whatever the screen and power saving say.
 let fineScale = 0, resolution = 1;
@@ -495,11 +500,22 @@ addEventListener('resize', () => {
 const hemi = new THREE.HemisphereLight(0xcfe2f5, 0x6b604c, 1.3);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
+sun.shadow.mapSize.setScalar(phone ? 1024 : 4096);
 sun.shadow.radius = 1.1;
 sun.shadow.bias = -0.000055;
 sun.shadow.normalBias = .55;
 scene.add(hemi, sun, sun.target);
+const skylight = createSkylight(renderer,scene);
+// Reflections, sharp shadows and the finish of the realistic view need a computer.
+const rich = () => !phone && !eco;
+function syncShadowSize() {
+  const wanted=phone ? 1024 : eco ? 2048 : 4096;
+  if(sun.shadow.mapSize.x===wanted)return;
+  sun.shadow.mapSize.setScalar(wanted);
+  sun.shadow.map?.dispose();
+  sun.shadow.map=null;
+  lastShadow=null;
+}
 
 // ------------------------------------------------------------------ dunia
 const world = new THREE.Group(), tall = new THREE.Group();   // `tall` diskalakan tingginya
@@ -530,7 +546,7 @@ const surfaces={
       chunk=>surfaceMesh(drape(flatGeometry(chunk,y)),mat),{},1100);
   },
   lines(rows,y,mat,cast=false,scope=viewport,options={}){
-    const kind=mat===mats.major?'major':mat===mats.minor?'minor':mat===mats.river?'river':'rail';
+    const kind=options.kind??(mat===mats.major?'major':mat===mats.minor?'minor':mat===mats.river?'river':'rail');
     rows=stitchLines(rows);
     if(kind==='major') markJunctions(rows);
     const parts=splitLines(rows);
@@ -566,6 +582,8 @@ async function buildStreets() {
   surfaces.lines(tracks,trackHeight,roadMaterial('#645a51','rail',5));
   surfaces.lines(rivers,.65,mats.river);
   surfaces.lines(major,1.1,mats.major);
+  mats.walk=phone?null:cutRoad(walkMaterial());
+  if(mats.walk)surfaces.lines(walkLines(major),.8,mats.walk,false,viewport,{level:view=>paved(view)?1:0});
   surfaces.lines(minor,.9,mats.minor);
 
   $('stage').textContent = 'Membentuk daratan dan taman…';
@@ -785,6 +803,7 @@ async function buildMap() {
   $('stage').textContent = 'Menyusun gedung dan jembatan…';
   await show();
   B_COUNT=D.buildings.length;
+  if(!phone)addCentreGrounds(onDeck);
   const facade=fallbackMaterial(buildingMaterial());
   viewport.batch(tall,D.buildings,b=>mapBounds(b.rings[0],b.h+7,2),(items,mode)=>{
     const mesh=surfaceMesh(buildingGeometry(items,mode),facade,true);
@@ -800,6 +819,22 @@ async function buildMap() {
   await show();
   $('stage').textContent = 'Menyiapkan lalu lintas…';
   return {flyovers,props,inLot,onDeck};
+}
+
+// Medians and paved yards of the centre, see pavements.js. Squares of 1.1 km.
+function addCentreGrounds(onDeck) {
+  const split=rows=>{
+    const cells=new Map();
+    for(const r of rows){
+      const key=Math.floor(r[0]/1100)+':'+Math.floor(r[1]/1100);
+      if(!cells.has(key))cells.set(key,[]);
+      cells.get(key).push(r);
+    }
+    return cells.values();
+  };
+  for(const rows of split(D.buildings.map(b=>yardAround(b.rings[0],b.h)).filter(Boolean)))addYards(world,viewport,rows);
+  const major=D.roads.filter(r=>r.cls<5).map(r=>({pts:r.pts,w:RW[r.cls]}));
+  for(const rows of split(medianSpots(major,onDeck)))addMedians(world,viewport,rows);
 }
 
 async function build() {
@@ -940,9 +975,15 @@ function plantTrees(onDeck) {
   const botany = createBotany(renderer);
   const material = treeMaterial(botany.leafAtlas);
   const variants = [0,1,7,6,4,5,11,2,8,9,10,12,13,14,15,3].map(id => {
-    const {wood,leaf} = botany.tree(id,2);
-    for (let j=0; j<wood.attributes.uv.count; j++) wood.attributes.uv.setXY(j,-1,0);
-    return leaf ? mergeGeometries([wood,leaf]) : wood;
+    const made=[];
+    // From all branches to a few cards of leaves, see trees.js. The finer ones
+    // are only made once a tree is that close.
+    const detail = step => {
+      const {wood,leaf} = botany.tree(id,...[[0],[0,true],[1],[2]][step]);
+      for (let j=0; j<wood.attributes.uv.count; j++) wood.attributes.uv.setXY(j,-1,0);
+      return leaf ? mergeGeometries([wood,leaf]) : wood;
+    };
+    return Object.defineProperties({},Object.fromEntries([0,1,2,3].map(step=>[step,{get:()=>made[step]??=detail(step)}])));
   });
   const treeTiles = new Map();
   const yAxis = new THREE.Vector3(0,1,0), q = new THREE.Quaternion(), size = new THREE.Vector3();
@@ -956,9 +997,9 @@ function plantTrees(onDeck) {
     treeTiles.get(id).push([x,y,k]);
   });
   for (const [key,trees] of treeTiles) {
-    const geometry=variants[(key%variants.length+variants.length)%variants.length];
-    geometry.computeBoundingSphere();
-    const bound=geometry.boundingSphere;
+    const kinds=variants[(key%variants.length+variants.length)%variants.length];
+    if(!kinds[PLAIN_TREE].boundingSphere)kinds[PLAIN_TREE].computeBoundingSphere();
+    const bound=kinds[PLAIN_TREE].boundingSphere;
     const data=new Float32Array(trees.length*5);
     let count=0;
     const box=new THREE.Box3();
@@ -973,14 +1014,10 @@ function plantTrees(onDeck) {
       box.expandByPoint(pos.set(x+r,r,-y+r));
     });
     if(!count)continue;
-    viewport.add(tall,box,()=>{
-      const im=new THREE.InstancedMesh(geometry,material,count);
-      im.castShadow=im.receiveShadow=true;
-      return im;
-    },{
+    viewport.add(tall,box,()=>treeGroup(kinds,material,count),{
       scaled:true,level:view=>view.height<6200 ? 1 : 0,
       update(im,view){
-        im.count=0;
+        im.begin();
         const limit=(view.eco ? Math.ceil(count*.28) : count)*5;
         for(let i=0;i<limit;i+=5){
           const x=data[i],z=data[i+1],k=data[i+2],h=data[i+4];
@@ -988,9 +1025,9 @@ function plantTrees(onDeck) {
           if(!view.visible(x,bound.center.y*h,z,radius))continue;
           q.setFromAxisAngle(yAxis,data[i+3]);
           matrix.compose(pos.set(x,0,z),q,size.set(k,h,k));
-          im.setMatrixAt(im.count++,matrix);
+          im.put(matrix,view.eco?PLAIN_TREE:treeDetail(view.span(x,h*6,z)));
         }
-        commitInstances(im);
+        im.end(true);
       }
     });
   }
@@ -1344,6 +1381,7 @@ function ui() {
   };
   $('real').onclick = () => {
     const real = $('real').classList.toggle('on');
+    realistic = real;
     tiltOn = !real;
     sizeAll();
     syncTilt();
@@ -1360,7 +1398,7 @@ function ui() {
   $('hscale').addEventListener('input', e => { U.uHScale.value = +e.target.value; tall.scale.y = +e.target.value; $('hval').textContent = (+e.target.value).toFixed(1) + '×'; lastShadow = null; });
   $('labels').onclick = e => { showLabels = !showLabels; $('labelCategory').disabled = !showLabels; e.currentTarget.classList.toggle('on', showLabels); };
   $('shadow').onclick = e => { shadows = !shadows; sun.castShadow = shadows; renderer.shadowMap.needsUpdate = true; scene.traverse(o => { if(Array.isArray(o.material))o.material.forEach(m=>m.needsUpdate=true); else if(o.material)o.material.needsUpdate=true; }); e.currentTarget.classList.toggle('on', shadows); };
-  $('eco').onclick = e => { eco = !eco; sizeAll(); syncTilt(); e.currentTarget.classList.toggle('on', eco); };
+  $('eco').onclick = e => { eco = !eco; syncShadowSize(); sizeAll(); syncTilt(); e.currentTarget.classList.toggle('on', eco); };
   $('tilt').onclick = () => { tiltOn = !tiltOn; sizeAll(); syncTilt(); };
   function move({pos, tgt}) {
     transit.track(null);
@@ -1680,7 +1718,7 @@ function shadowCam(now,riding) {
   // While driving or flying something enters the view in almost every frame.
   if(!shadows || (eco || riding) && now-shadowTime<(eco ? 180 : 120))return;
   // kotak bayangan mengikuti area yang sedang dilihat; peta hanya dirender ulang bila perlu
-  const dist = viewDistance(), R = clamp(dist * .56 * Math.max(1, camera.aspect / 1.55), 260, riding ? 700 : 7000);
+  const dist = viewDistance(), R = clamp(dist * (realistic ? .84 : .56) * Math.max(1, camera.aspect / 1.55), 260, riding ? 700 : 7000);
   const key = [Math.round(controls.target.x / (R * .1)), Math.round(controls.target.z / (R * .1)), Math.round(Math.log(R) * 8), Math.round(minutes / 4), sun.castShadow, tall.scale.y].join();
   if (key === lastShadow) return;
   shadowTime=now;
@@ -1719,6 +1757,18 @@ function prepareView(now,lens,reading,storm,cover=0,haze=0,flash=0) {
     scene.fog.far=lerp(scene.fog.far,dist*2+750,haze);
   }
   applyTime(cover,haze);
+  G.uFine.value=rich()?1:0;
+  if(rich()){
+    // The sky lights the walls from all sides now, so the flat fill can go down.
+    const day=1-G.uNight.value;
+    skylight.update(.30+.28*day);
+    hemi.intensity*=1-.34*day;
+    sun.intensity*=1+.22*day;
+    if(realistic&&!lens&&!reading?.fog&&!haze){
+      scene.fog.near=dist*.75+150;
+      scene.fog.far=dist*3.2+11000;
+    }
+  } else skylight.update(0);
   if (storm) { sun.intensity *= .32; hemi.intensity *= .56; }
   // The flash lights everything from the clouds, also between two minutes.
   G.uFlash.value = flash;
@@ -1760,8 +1810,10 @@ function drawScene(now,active,height,lens) {
 }
 function paintScene(active,height,lens,focus) {
   const night = G.uNight.value;
-  const lit = tiltOn || !!photo?.active;
+  const real = realistic && rich() && !photo?.active, lit = tiltOn || real || !!photo?.active;
   if (!lens && finish && (lit || night > .05)) {
+    finish.look(real);
+    finish.uniforms.uHaze.value.set(scene.fog.near,scene.fog.far);
     renderer.setRenderTarget(finish.target);
     renderer.render(scene, active);
     // Keep distant summits in focus in the panoramas above the caldera.

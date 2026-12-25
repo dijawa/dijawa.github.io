@@ -11,7 +11,7 @@ export function mulberry(a) {
 export function createBotany(renderer) {
 const ATLAS_N = 10, CELL = Math.min(128, Math.floor((renderer.capabilities.maxTextureSize || 4096) / ATLAS_N)), C0 = 256; // 10 sel atlas botani ringan (1280x128 -> L2 cache-friendly, gugus daun bersih tanpa noise urat mikro!)
 const leafAtlas = (() => {
-  const cv = document.createElement('canvas'); cv.width = CELL * ATLAS_N; cv.height = CELL; const g = cv.getContext('2d', { willReadFrequently: true }), rnd = mulberry(4242); g.scale(CELL / C0, CELL / C0);
+  const cv = document.createElement('canvas'); cv.width = CELL * ATLAS_N; cv.height = CELL * 2; const g = cv.getContext('2d', { willReadFrequently: true }), rnd = mulberry(4242); g.scale(CELL / C0, CELL / C0);
   const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
   // gugus daun tropis Jakarta bersih & lembut — palet zaitun-rimba dalam 2 lapis (bayangan dalam + pucuk lembut) selaras 100% dengan AgX & diurnal world!
   const leaf = (x, y, len, wid, ang, H, S, Lt, opt = {}) => {
@@ -68,6 +68,22 @@ const leafAtlas = (() => {
     for (let i = 0; i < 32; i++) { const [x, y] = disk(ox + 128, 120, 102); leaf(x, y, 26 + rnd() * 12, 11 + rnd() * 4, rnd() * 6.28, 96, 30, 17 + rnd() * 7, { under: 0.12 }); }
     for (let i = 0; i < 38; i++) { const [x, y] = disk(ox + 128, 112, 96), R = 10.5 + rnd() * 4.5;
       g.fillStyle = hsl(10 + rnd() * 14, 60 + rnd() * 8, 38 + (i / 38) * 14); g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill(); } });
+  /* Baris kedua: gugus yang sama dalam ukuran kecil, untuk kartu besar LOD1 dan LOD2.
+     Tanpa ini satu daun di pohon jauh tampak selebar satu meter. */
+  const twigs = document.createElement('canvas'); twigs.width = CELL * ATLAS_N; twigs.height = CELL; twigs.getContext('2d').drawImage(cv, 0, 0);
+  for (let c = 0; c < ATLAS_N; c++) {
+    const ox = C0 * c;
+    if (c === 3) { g.drawImage(twigs, CELL * c, 0, CELL, CELL, ox, C0, C0, C0); continue; } // pelepah palem tetap utuh
+    g.save(); g.beginPath(); g.rect(ox + 6, C0 + 6, C0 - 12, C0 - 12); g.clip();
+    for (let i = 0; i < 34; i++) {
+      // dari tepi ke tengah, supaya gugus di tengah berada paling depan
+      const a = i * 2.39996 + rnd(), r = 92 * Math.sqrt(1 - i / 34) * (0.86 + rnd() * 0.22), size = 78 + rnd() * 26;
+      g.save(); g.translate(ox + 128 + Math.cos(a) * r, C0 + 128 + Math.sin(a) * r * 0.94); g.rotate(rnd() * 6.283);
+      g.globalAlpha = 1; g.drawImage(twigs, CELL * c, 0, CELL, CELL * 0.86, -size / 2, -size / 2, size, size); g.restore();
+    }
+    g.restore();
+  }
+  twigs.width = twigs.height = 0;
   /* Fast 4-pass per-cell RGB alpha-dilation -> zero dark fringe & zero inter-species mip bleed */
   const W = cv.width, H = cv.height;
   const src = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer);
@@ -155,10 +171,12 @@ const SPEC = [
 ];
 const SPEC_CR = [5.0, 7.0, 1.6, 3.0, 3.5, 3.8, 8.0, 4.5, 4.5, 1.8, 10.5, 4.2, 3.4, 3.8, 6.4, 2.3];
 const SPEC_TH = [0.38, 0.30, 0.10, 0.90, 0.40, 0.38, 0.24, 0.42, 0.10, 0.50, 0.28, 0.36, 0.15, 0.40, 0.34, 0.12];
-function genTree(S, seed, lod) {
+// `slim`: tajuk yang sama persis dengan LOD0, tanpa ranting halus dan dengan lebih sedikit kartu daun.
+function genTree(S, seed, lod, slim = false) {
   const rnd = mulberry(seed * 7919 + 17), V = (x, y, z) => new THREE.Vector3(x, y, z);
   const W = { P: [], N: [], C: [], UV: [], WI: [], PH: [], LF: [], I: [] }, L = { P: [], N: [], C: [], UV: [], WI: [], PH: [], LF: [], I: [] };
   const bark = new THREE.Color().setRGB(...S.bark, THREE.SRGBColorSpace), H = S.H * (0.85 + rnd() * 0.3);
+  const cellV = v => (v + (lod === 0 ? 1 : 0)) / 2;   // baris atas: daun rinci, baris bawah: gugus kecil
   function tube(pts, radii, rad, wts, ph1, ph2, root) {
     const base = W.P.length / 3; let len = 0;
     for (let i = 0; i < pts.length; i++) {
@@ -170,6 +188,9 @@ function genTree(S, seed, lod) {
         const sh = 0.82 + rnd() * 0.3; W.C.push(bark.r * sh, bark.g * sh, bark.b * sh); W.UV.push(th * radii[i] * 2, len); W.WI.push(...wts[i]); W.PH.push(ph1, ph2); W.LF.push(pts[0].x, pts[0].y, pts[0].z, -1); }
       if (i) { const r0 = base + (i - 1) * (rad + 1), r1 = base + i * (rad + 1); for (let k = 0; k < rad; k++) W.I.push(r0 + k, r0 + k + 1, r1 + k, r0 + k + 1, r1 + k + 1, r1 + k); }
     }
+    // ranting tetap dihitung agar urutan acaknya sama, lalu dibuang
+    if (slim && radii[0] < 0.075 * Math.max(1, S.r * 2)) for (const [list, size] of [[W.P, 3], [W.N, 3], [W.C, 3], [W.UV, 2], [W.WI, 3], [W.PH, 2], [W.LF, 4]]) list.length = base * size;
+    if (slim && W.P.length / 3 === base) while (W.I.length && W.I[W.I.length - 1] >= base) W.I.pop();
   }
   function grow(start, dir, len, segs, droop, jit) { const pts = [start.clone()]; let p = start.clone(); const d = dir.clone().normalize();
     for (let i = 1; i <= segs; i++) { d.y -= droop / segs * 1.3; d.x += (rnd() - 0.5) * jit; d.z += (rnd() - 0.5) * jit; d.normalize(); p = p.clone().addScaledVector(d, len / segs); pts.push(p); } return pts; }
@@ -187,7 +208,7 @@ function genTree(S, seed, lod) {
       const dropStep = lod === 2 ? 0.68 : (lod === 1 ? 0.62 : 0.32);
       for (let i = 0; i <= segs; i++) { const t = i / segs, wd = (S.fw || 0.9) * Math.sin(Math.PI * (0.12 + 0.88 * t)) + 0.08;
         for (const sd of [-1, 1]) { const q = p.clone().addScaledVector(side, sd * wd); L.P.push(q.x, q.y, q.z); const nn = V(0, 1, 0).addScaledVector(d, -0.3).normalize(); L.N.push(nn.x, nn.y, nn.z);
-          L.C.push(1, 1, 1); L.UV.push((3 + (sd < 0 ? 0.04 : 0.96)) / ATLAS_N, t); L.WI.push(0.08 * S.flex, 0.08 + 0.34 * t * t, 0.28 * t, 0); L.PH.push(ph, ph * 1.7); L.LF.push(top.x, top.y, top.z, -2); }
+          L.C.push(1, 1, 1); L.UV.push((3 + (sd < 0 ? 0.04 : 0.96)) / ATLAS_N, cellV(THREE.MathUtils.lerp(0.02, 0.98, t))); L.WI.push(0.08 * S.flex, 0.08 + 0.34 * t * t, 0.28 * t, 0); L.PH.push(ph, ph * 1.7); L.LF.push(top.x, top.y, top.z, -2); }
         if (i < segs) { d.y -= dropStep; d.normalize(); p = p.clone().addScaledVector(d, fl / segs); if (i) { const a = base + (i - 1) * 2; L.I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
       const a = base + (segs - 1) * 2; L.I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   } else if (S.bamboo) { // rumpun bambu tropis rimbun: batang melengkung halus & berdaun lebat
@@ -210,7 +231,7 @@ function genTree(S, seed, lod) {
     let cr = 1; clusters.forEach(q => cr = Math.max(cr, q.c.distanceTo(cc)));
     const T = L, nC = [3, 2, 2][lod], cU0 = S.cell / ATLAS_N, cU1 = (S.cell + 1) / ATLAS_N, pad = 6 / (C0 * ATLAS_N), vPad = 6 / C0;
     for (const q of clusters) { const out = q.c.clone().sub(cc).normalize(), rel = q.c.distanceTo(cc) / cr, ao = 0.68 + 0.32 * THREE.MathUtils.clamp(rel * 0.72 + (q.c.y - cc.y) / cr * 0.38 + 0.24, 0, 1);
-      for (let k = 0; k < nC; k++) {
+      for (let k = 0; k < (slim ? Math.min(nC, 2) : nC); k++) {
         const nrm = lod === 2
           ? (k === 0 ? V(out.x * 0.55, 0.72, out.z * 0.55).normalize() : V(-out.z, 0.28, out.x).normalize())
           : out.clone().lerp(V(rnd() - 0.5, 0.45 + rnd() * 0.4, rnd() - 0.5).normalize(), 0.55).normalize();
@@ -218,7 +239,7 @@ function genTree(S, seed, lod) {
         const sz = q.r * [2.1, 2.45, 2.25][lod], ctr = q.c.clone(), base = T.P.length / 3, shN = out.clone().lerp(V(0, 0.5, 0), 0.32).normalize(), lph = rnd(), tint = 0.88 + rnd() * 0.24;
         [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([u, v, uu, vv]) => { const pp = ctr.clone().addScaledVector(ta, u * sz / 2).addScaledVector(tb, v * sz / 2);
           T.P.push(pp.x, pp.y, pp.z); T.N.push(shN.x, shN.y, shN.z); const lb = lod === 2 ? 1.08 : 1; T.C.push(ao * tint * S.tint[0] * lb, ao * tint * S.tint[1] * lb, ao * tint * S.tint[2] * lb);
-          T.UV.push(THREE.MathUtils.lerp(cU0 + pad, cU1 - pad, uu), THREE.MathUtils.lerp(vPad, 1 - vPad, vv)); T.WI.push(...q.w); T.PH.push(q.ph1, q.ph2); T.LF.push(ctr.x, ctr.y, ctr.z, lph); });
+          T.UV.push(THREE.MathUtils.lerp(cU0 + pad, cU1 - pad, uu), cellV(THREE.MathUtils.lerp(vPad, 1 - vPad, vv))); T.WI.push(...q.w); T.PH.push(q.ph1, q.ph2); T.LF.push(ctr.x, ctr.y, ctr.z, lph); });
         T.I.push(base, base + 1, base + 2, base, base + 2, base + 3); } }
   } else if (S.tiered) { // Ketapang Kencana sejati: batang ramping tegak + 4 lapisan cakram cabang horizontal bertingkat pagoda!
     const tSegs = lod === 2 ? 2 : (lod === 1 ? 4 : 6);
@@ -246,13 +267,13 @@ function genTree(S, seed, lod) {
     let cr = 1; clusters.forEach(q => cr = Math.max(cr, q.c.distanceTo(cc)));
     const T = L, nC = [3, 2, 2][lod], cU0 = S.cell / ATLAS_N, cU1 = (S.cell + 1) / ATLAS_N, pad = 6 / (C0 * ATLAS_N), vPad = 6 / C0;
     for (const q of clusters) { const out = q.c.clone().sub(cc).normalize(), rel = q.c.distanceTo(cc) / cr, ao = 0.62 + 0.38 * THREE.MathUtils.clamp(rel * 0.68 + (q.c.y - cc.y) / cr * 0.48 + 0.26, 0, 1);
-      for (let k = 0; k < nC; k++) { /* Cakram datar bertingkat pagoda + rok miring 3D agar punya ketebalan dari samping! */
+      for (let k = 0; k < (slim ? Math.min(nC, 2) : nC); k++) { /* Cakram datar bertingkat pagoda + rok miring 3D agar punya ketebalan dari samping! */
         const nrm = k === 0 ? V((rnd() - 0.5) * 0.22, 0.94, (rnd() - 0.5) * 0.22).normalize() : out.clone().lerp(V(0, 0.42, 0), 0.45).normalize();
         const up = Math.abs(nrm.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), ta = new THREE.Vector3().crossVectors(nrm, up).normalize().applyAxisAngle(nrm, rnd() * 6.28), tb = new THREE.Vector3().crossVectors(nrm, ta).normalize();
         const sz = q.r * [2.05, 2.38, 1.92][lod], ctr = q.c.clone(), base = T.P.length / 3, shN = out.clone().lerp(V(0, 1, 0), 0.45).normalize(), lph = rnd(), tint = 0.88 + rnd() * 0.24;
         [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([u, v, uu, vv]) => { const pp = ctr.clone().addScaledVector(ta, u * sz / 2).addScaledVector(tb, v * sz / 2);
           T.P.push(pp.x, pp.y, pp.z); T.N.push(shN.x, shN.y, shN.z); const lb = lod === 2 ? 1.08 : 1; T.C.push(ao * tint * S.tint[0] * lb, ao * tint * S.tint[1] * lb, ao * tint * S.tint[2] * lb);
-          T.UV.push(THREE.MathUtils.lerp(cU0 + pad, cU1 - pad, uu), THREE.MathUtils.lerp(vPad, 1 - vPad, vv)); T.WI.push(...q.w); T.PH.push(q.ph1, q.ph2); T.LF.push(ctr.x, ctr.y, ctr.z, lph); });
+          T.UV.push(THREE.MathUtils.lerp(cU0 + pad, cU1 - pad, uu), cellV(THREE.MathUtils.lerp(vPad, 1 - vPad, vv))); T.WI.push(...q.w); T.PH.push(q.ph1, q.ph2); T.LF.push(ctr.x, ctr.y, ctr.z, lph); });
         T.I.push(base, base + 1, base + 2, base, base + 2, base + 3); } }
   } else {
     const trunkH = H * (S.column ? 0.92 : S.trunk + 0.15); const tPts = []; let p = V(0, 0, 0), lean = V((rnd() - 0.5) * 0.18, 1, (rnd() - 0.5) * 0.18).normalize();
@@ -328,7 +349,7 @@ function genTree(S, seed, lod) {
         ? (0.56 + 0.44 * THREE.MathUtils.clamp(rel * 0.62 + (q.c.y - cc.y) / cr * 0.56 + 0.34, 0, 1))
         : (0.66 + 0.34 * THREE.MathUtils.clamp(rel * 0.8 + (q.c.y - cc.y) / cr * 0.35 + 0.2, 0, 1));
       const baseAz = Math.atan2(out.z, out.x) + (rnd() - 0.5) * 0.35;
-      for (let k = 0; k < nC; k++) {
+      for (let k = 0; k < (slim ? Math.min(nC, 2) : nC); k++) {
         let nrm;
         if (lod === 2) {
           /* Dual 45°-pitched orthogonal dome-cross (ny ~0.55..0.65, azimuth ±90°): tidak pernah rata pancake & tidak pernah tipis edge-on dari kamera iso 35°! */
@@ -349,7 +370,7 @@ function genTree(S, seed, lod) {
           : out.clone().lerp(nrm, 0.3).normalize();
         const lph = rnd(), tint = 0.85 + rnd() * 0.28;
         [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([u, v, uu, vv]) => { const pp = ctr.clone().addScaledVector(ta, u * sz / 2).addScaledVector(tb, v * sz / 2);
-          T.P.push(pp.x, pp.y, pp.z); T.N.push(shN.x, shN.y, shN.z); const lb = lod === 2 ? 1.10 : 1; T.C.push(ao * tint * S.tint[0] * lb, ao * tint * S.tint[1] * lb, ao * tint * S.tint[2] * lb); T.UV.push(THREE.MathUtils.lerp(cU0 + pad, cU1 - pad, uu), THREE.MathUtils.lerp(vPad, 1 - vPad, vv));
+          T.P.push(pp.x, pp.y, pp.z); T.N.push(shN.x, shN.y, shN.z); const lb = lod === 2 ? 1.10 : 1; T.C.push(ao * tint * S.tint[0] * lb, ao * tint * S.tint[1] * lb, ao * tint * S.tint[2] * lb); T.UV.push(THREE.MathUtils.lerp(cU0 + pad, cU1 - pad, uu), cellV(THREE.MathUtils.lerp(vPad, 1 - vPad, vv)));
           T.WI.push(...q.w); T.PH.push(q.ph1, q.ph2); T.LF.push(ctr.x, ctr.y, ctr.z, lph); });
         T.I.push(base, base + 1, base + 2, base, base + 2, base + 3); } }
   }
@@ -358,5 +379,5 @@ function genTree(S, seed, lod) {
     g.setAttribute('aPh', new THREE.Float32BufferAttribute(B.PH, 2)); g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(B.LF, 4)); g.setIndex(B.I); g.computeBoundingSphere(); return g; };
   return { wood: mk(W), leaf: L.P.length ? mk(L) : null };
 }
-return { leafAtlas, tree: (i, lod) => genTree(SPEC[i], 17 + i, lod) };
+return { leafAtlas, tree: (i, lod, slim) => genTree(SPEC[i], 17 + i, lod, slim) };
 }

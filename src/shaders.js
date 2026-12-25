@@ -26,10 +26,12 @@ export const G = {
   // Where the moon stands, and the sun that lights it, also below the horizon.
   uMoonDir: { value: new THREE.Vector3(0,-1,0) }, uMoonSun: { value: new THREE.Vector3(0,1,0) },
   uHaze: { value: 0 },
+  // 1 on a computer outside power saving: recessed windows and mirrored sky.
+  uFine: { value: 0 },
 };
 
 const UNI = `flat varying vec4 vHome; uniform vec2 uShift; uniform float uFlood; uniform float uHour; uniform float uWet; uniform float uWind; uniform float uTime; uniform float uNight; uniform float uHScale; uniform vec3 uHorizon; uniform vec3 uZenith;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt;\n${POWER}`;
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uSunAmt; uniform float uFine;\n${POWER}`;
 // pantulan langit + kilau matahari untuk permukaan mengilap (kaca, air)
 const REFLECT = /* glsl */`
 vec3 eye(){return cameraPosition+vec3(vHome.z,0.,vHome.w);}
@@ -77,6 +79,21 @@ uniform sampler2D uWallPBR, uTilePBR;
 ` + BLD_ALBEDO_GLSL + /* glsl */ `
 float winMask, glassLevel, roofAO, rough, bump, metal, zinc, seed, storeys;
 vec2 windowCell;
+// Glass lies a hand's width behind the wall. x is the side of the opening that
+// shows from this angle, y the shade that the edge throws on the glass.
+vec2 recess(vec2 wall, vec2 cell, vec2 size, vec2 fw, vec3 N) {
+  vec3 T = vec3(-N.z,0.,N.x);
+  T *= sign(dFdx(wall.x)*dot(dFdx(vWPos),T) + dFdy(wall.x)*dot(dFdy(vWPos),T) + 1e-9);
+  const float deep = .30;
+  vec3 V = normalize(vWPos - eye());
+  vec2 at = wall + clamp(vec2(dot(V,T),V.y)*deep/max(.12,-dot(V,N)),-1.2,1.2);
+  vec2 q = at/cell;
+  float seen = bldBoxPulse(q.x,size.x,fw.x/cell.x)*bldBoxPulse(q.y-.08,size.y,fw.y/cell.y);
+  float facing = dot(uSunDir,N);
+  vec2 s = (at + clamp(vec2(dot(uSunDir,T),uSunDir.y)*deep/max(.12,facing),-1.4,1.4))/cell;
+  float sun = bldBoxPulse(s.x,size.x,fw.x/cell.x)*bldBoxPulse(s.y-.08,size.y,fw.y/cell.y);
+  return vec2(1.-seen,(1.-sun)*smoothstep(0.,.12,facing)*uSunAmt);
+}
 vec3 facade(float id, float H, float kind, vec2 wall, vec3 N, float roof, float style) {
   seed = id; storeys = H;
   vec4 win;
@@ -106,6 +123,18 @@ vec3 facade(float id, float H, float kind, vec2 wall, vec3 N, float roof, float 
   vec4 plaster = texture2D(uWallPBR, wall * .135 + id);
   base *= mix(.98, (.86 + .27 * plaster.r) * plaster.b,detail);
   vec3 pane = bldGlassTint(id,win.w) * (.74 + .38 * hash12(windowCell + id));
+  if (uFine > .5) {
+    // Real glass shows the sky, some panes a curtain.
+    pane = pane * 1.7 + vec3(.055,.066,.075);
+    pane = mix(pane,vec3(.42,.40,.35),.5*step(.86,hash12(windowCell*1.31 + id)) * (1.-win.w));
+    float close = (1. - smoothstep(.10,.42,max(fw.x,fw.y))) * step(kind,3.5) * step(.05,win.y) * panel * (H > 14. ? smoothstep(4.8,4.9,y) : 1.);
+    if (close > .01) {
+      vec2 r = recess(wall,vec2(win.x,level),win.yz,fw,N) * close;
+      base *= 1. - .42 * r.x;
+      pane *= 1. - .55 * r.y;
+      winMask *= 1. - r.x;
+    }
+  }
   return mix(base,pane,winMask) * mix(.48,1.,smoothstep(0.,5.,y));
 }
 vec3 illumination(vec3 N) {
@@ -118,7 +147,7 @@ vec3 illumination(vec3 N) {
     supply = .8; lit *= step(hash12(windowCell*1.7 + seed),.34);
   }
   vec3 nightColor = mix(vec3(1.,.68,.34),vec3(.79,.89,1.),step(.7,hash11(seed)));
-  return winMask * (reflection * (.026 + .24*fres) * (1.-.9*uNight)
+  return winMask * (reflection * (.026 + .24*fres) * (1.-.9*uNight) * (1.-.55*uFine)
     + nightColor * lit * uNight * supply * .94) + reflection * zinc * .045 * (1.-uNight);
 }
 float roofType(float h) {
@@ -130,8 +159,10 @@ float roofType(float h) {
 function architectureMaterial(vHead, vBody, fHead, color, vBegin = '') {
   return patch(new THREE.MeshStandardMaterial({roughness:.78}), {
     vHead, vBody, vBegin, fHead: fHead + architecture, color,
-    emissive: 'totalEmissiveRadiance += illumination(normalize(vFacadeN));',
-    surface: 'roughnessFactor = clamp(mix(rough,.28,winMask),.16,1.); metalnessFactor = clamp(metal + zinc*.15,0.,1.);',
+    // Every pane hangs a little differently, so a tower mirrors the sky in pieces.
+    emissive: `totalEmissiveRadiance += illumination(normalize(vFacadeN));
+      normal = normalize(normal + uFine*winMask*.05*(vec3(hash12(windowCell+seed),hash12(windowCell+seed+3.1),.5)-.5));`,
+    surface: 'roughnessFactor = clamp(mix(rough,mix(.28,.09,uFine),winMask),.07,1.); metalnessFactor = clamp(mix(metal + zinc*.15,.82,winMask*uFine),0.,1.);',
   });
 }
 
@@ -161,6 +192,12 @@ export function parcelMaterial() {
       float style=vParcel.y/25.;
       float h=vParcel.w/128.;
       float roof=vParcel.z;
+      // The data gives some 190 plain towers the marble of a monument, without
+      // a single window. They get one of the usual fronts.
+      if(roof<.5 && h>14. && abs(style-4.)<.3){
+        float t=hash11(vParcel.x*5.3+2.7);
+        style=t<.30 ? 0. : t<.55 ? 2. : t<.80 ? 5. : 3.;
+      }
       diffuseColor.rgb=facade(vParcel.x+.1,h,0.,vec2(vU,vWPos.y/uHScale-1.17),vFacadeN,roof,style);
     `);
 }
@@ -286,6 +323,25 @@ export function roadMaterial(color, kind, layer) {
   const m = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
   if(kind==='rail')m.defines={...m.defines,RELIEF_RAIL:''};
   const body = {
+    walk: /* glsl */`
+  {
+    // Inner edge: the asphalt ends here, but often another road covers it.
+    float out_ = abs(vRd.y) - (vRd.z - 3.4), px = max(.001,fwidth(vRd.y)), run = fwidth(vRd.x);
+    float fine = 1. - smoothstep(.12,.5,max(px,run));
+    vec2 slab = vec2(vRd.x/.6,out_/.6);
+    vec2 cell = fract(slab);
+    float joint = min(min(cell.x,1.-cell.x),min(cell.y,1.-cell.y));
+    vec3 stone = vec3(.40,.385,.365)*(.86+.2*fbm(vWPos.xz*.35));
+    stone *= 1. - fine*(.26*(1.-smoothstep(.0,.07,joint)) - .10*(h21(floor(slab))-.5));
+    // Yellow guiding tiles for blind walkers.
+    stone = mix(stone,vec3(.62,.43,.08),.8*(1.-smoothstep(.16,.16+px,abs(out_-1.7))));
+    // Black and white kerb, one plain tone from further away.
+    float block = mix(step(.5,fract(vRd.x/2.)),.6,smoothstep(.25,.9,run));
+    vec3 kerb = mix(vec3(.05),vec3(.68),block);
+    stone = mix(kerb,stone,smoothstep(.34,.34+px,out_));
+    stone *= 1. - .35*smoothstep(3.1,3.4,out_);
+    diffuseColor.rgb = stone*(1.-.3*uWet);
+  }`,
     minor: /* glsl */`diffuseColor.rgb *= 0.9 + 0.2 * fbm(vWPos.xz * 0.5);`,
     flyover: /* glsl */`
       if (vRd.z < .5) {
@@ -374,6 +430,50 @@ export function roadMaterial(color, kind, layer) {
       totalEmissiveRadiance+=uNight*supply*uWet*vec3(.69,.4,.14)*dot(exp2(-.065*along*along-.24*side*side),vec2(1.));
       ${water}
     ` : '',
+  });
+}
+
+// ------------------------------------------------------------------ halaman kota
+// Yards of offices and malls: concrete near the walls, asphalt with marked bays
+// further out. The tone follows the ground, not the yard, so two yards that
+// overlap look like one.
+export function apronMaterial() {
+  const vary='varying vec2 vYard; flat varying vec2 vHalf;';
+  return patch(new THREE.MeshLambertMaterial({color:'#ffffff',polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),{
+    vHead:vary,
+    vBody:'vHalf=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)); vYard=position.xz*vHalf;',
+    fHead:vary,
+    color:/* glsl */`
+      vec2 p=vWPos.xz, edge=vHalf-abs(vYard);
+      float rim=min(edge.x,edge.y), px=max(fwidth(p.x),fwidth(p.y));
+      float close=1.-smoothstep(.15,.7,px);
+      float tar=smoothstep(.40,.60,vnoise(p*.017+3.7));
+      float worn=.84+.30*fbm(p*.22);
+      vec2 slab=fract(vYard/3.);
+      float joint=min(min(slab.x,1.-slab.x),min(slab.y,1.-slab.y));
+      vec3 concrete=vec3(.30,.295,.28)*worn*(1.-.22*close*(1.-smoothstep(.0,.03,joint)));
+      vec3 asphalt=vec3(.082,.086,.092)*worn;
+      // Bays of 2.5 by 5 m along the two long sides.
+      float aa=max(.02,px*.6), bay=abs(fract(vYard.x/2.5)-.5)*2.5;
+      float line=(1.-smoothstep(.05,.05+aa,1.25-bay))*step(.8,edge.y)*step(edge.y,5.4)*step(3.,edge.x);
+      asphalt=mix(asphalt,vec3(.62),line*.7*close);
+      vec3 ground=mix(concrete,asphalt,tar);
+      // A kerb and a narrow bed of grass close the yard.
+      vec3 turf=vec3(.055,.105,.03)*(.8+.5*vnoise(p*.6));
+      ground=mix(vec3(.42,.41,.39),ground,smoothstep(.75,.75+px,rim));
+      ground=mix(turf,ground,smoothstep(.55,.55+px,rim));
+      diffuseColor.rgb=ground*(1.-.3*uWet);
+    `
+  });
+}
+export function hedgeMaterial() {
+  return patch(new THREE.MeshLambertMaterial({color:'#ffffff'}),{
+    color:`
+      float tuft=vnoise(vWPos.xz*2.3+vWPos.y*1.7);
+      diffuseColor.rgb=mix(vec3(.022,.058,.014),vec3(.085,.17,.035),tuft)*mix(.55,1.1,smoothstep(.8,1.6,vWPos.y/uHScale));
+      // Some beds flower, such as bougainvillea and ixora.
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.06,.13),step(.70,vnoise(vWPos.xz*.03))*smoothstep(.58,.8,vnoise(vWPos.xz*4.1)));
+    `
   });
 }
 
@@ -495,6 +595,9 @@ export function texGroundMaterial(tex, color, mode, layer = 0) {
     float vergeG = smoothstep(0.12, 0.3, road) * (1.0 - smoothstep(0.42, 0.7, road)) * (1.0 - wCBD * 0.76) * smoothstep(0.26, 0.68, nZoneA * 0.58 + lotIdA * 0.42) * 0.75;
     float shadeG = smoothstep(0.12, 0.55, tree) * (1.0 - smoothstep(0.45, 0.85, road)) * (1.0 - wCBD * 0.5) * 0.85;
     float wGrass = clamp(max(yardG, max(vergeG, shadeG)), 0.0, 1.0);
+    // Hardly any lawn is left between the towers and shops of a dense district.
+    float dense = max(smoothstep(.62,.90,metro.r)*outside, wCBD*(1.-outside));
+    wGrass *= 1. - uFine * .72 * dense * (1.-smoothstep(.45,.8,tree));
     float wSoil = clamp(max(wGrass * (1.0 - wGrass) * 1.45, smoothstep(0.35, 0.85, tree) * 0.55) * (1.0 - smoothstep(0.5, 0.9, road)), 0.0, 1.0);
     float wGravel = clamp(rail * 1.3, 0.0, 1.0);
     float wAsph = clamp(max(smoothstep(0.45, 0.85, road) * 0.86, smoothstep(0.5, 0.92, lotIdB) * smoothstep(0.15, 0.5, bld) * (1.0 - wGrass * 0.82) * 0.84), 0.0, 1.0);
@@ -594,7 +697,9 @@ export function treeMaterial(atlas) {
       float height = smoothstep(1.4,8.8,vWPos.y/uHScale);
       vec3 tint = mix(vec3(.88,1.04,.86),vec3(.92,1.08,.94),morning*.35);
       diffuseColor.rgb *= tint*(.82+.30*leafNoise)*(.72+.34*height)*mix(1.,.7,uWet);
-    `
+    `,
+    // Thin leaves let some sun through, so the far side of a crown is not black.
+    emissive: 'if (leafU >= 0.) totalEmissiveRadiance += diffuseColor.rgb*uSunCol*uSunAmt*vec3(.24,.27,.10)*uFine*(1.-uNight);'
   });
   const patchTree = m.onBeforeCompile;
   m.onBeforeCompile = s => {
@@ -611,28 +716,57 @@ export function landmarkMaterial() {
   return patch(new THREE.MeshStandardMaterial({vertexColors:true, side:THREE.DoubleSide,roughness:.7}), {
     vHead:'attribute float aRole; varying float vRole;',
     vBody:'vRole = aRole;',
-    fHead:'varying float vRole;\n' + PAINT + BLD_ALBEDO_GLSL.slice(0, BLD_ALBEDO_GLSL.indexOf('void bldMacroBands')),
+    fHead:'varying float vRole; float blank,blankPane;\n' + PAINT + BLD_ALBEDO_GLSL.slice(0, BLD_ALBEDO_GLSL.indexOf('void bldMacroBands')),
     color:`
       float role = floor(vRole+.5);
+      // Some thirty towers south of the centre came in as bare blocks, all in
+      // this one colour. Give them bands of windows.
+      vec2 city = vWPos.xz+vHome.xy;
+      vec3 face = inverseTransformDirection(vNormal,viewMatrix);
+      blank = role==0. && all(lessThan(abs(diffuseColor.rgb-vec3(232.,230.,220.)/255.),vec3(.003)))
+        && city.y>600. && city.x>-2300. ? 1. : 0.;
+      blankPane = 0.;
       diffuseColor.rgb = srgb(diffuseColor.rgb);
       vec2 uv = vec2(vWPos.x+vWPos.z, vWPos.y/uHScale);
       if (role == 2.) { diffuseColor.rgb=vec3(.016,.063,.087); }
       else if (role == 1. || role == 5.) {
         vec2 grid = uv / vec2(2.55,3.7);
         float paneCoverage = bldBoxPulse(grid.x,.87,fwidth(grid.x))*bldBoxPulse(grid.y,.75,fwidth(grid.y));
-        diffuseColor.rgb = mix(role == 5. ? vec3(.67) : vec3(.21,.28,.33),vec3(.025,.051,.094),paneCoverage);
+        vec3 glass = mix(vec3(.025,.051,.094),vec3(.115,.17,.215)*(.82+.36*hash12(floor(grid))),uFine);
+        diffuseColor.rgb = mix(role == 5. ? vec3(.67) : vec3(.21,.28,.33),glass,paneCoverage);
       } else {
         diffuseColor.rgb *= (.92 + .13*vnoise(uv*.65)) * paint(vWPos);
+        if (blank>.5) {
+          // Slow noise, so that neighbours differ and one tower stays whole.
+          float kind = smoothstep(.2,.8,vnoise(city*.008)), y = uv.y-1.;
+          vec3 tone = mix(vec3(.50,.47,.42),vec3(.62,.63,.63),kind);
+          if (abs(face.y)<.5) {
+            vec2 grid = vec2(dot(vWPos.xz,normalize(vec2(-face.z,face.x)+vec2(1e-5))),y)/vec2(3.,3.75);
+            vec2 fw = fwidth(grid);
+            blankPane = bldBoxPulse(grid.x,mix(.95,.58,kind),fw.x)*bldBoxPulse(grid.y-.06,.60,fw.y)*step(1.,y);
+            float pier = bldBoxPulse(grid.x/6.,.95,fw.x/6.);
+            blankPane *= pier;
+            tone *= mix(1.12,1.,pier)*mix(.62,1.,smoothstep(0.,5.,y));
+            vec3 glass = mix(vec3(.030,.055,.085),vec3(.10,.15,.19)*(.8+.4*hash12(floor(grid))),uFine);
+            diffuseColor.rgb = mix(tone*(.93+.1*vnoise(uv*.4)),glass,blankPane);
+          } else diffuseColor.rgb = tone*.72*(.86+.2*vnoise(vWPos.xz*.35));
+        }
       }
     `,
-    surface:'if (role == 1. || role == 3.) { roughnessFactor=.23; metalnessFactor=.38; }',
+    surface:'if (role == 1. || role == 3.) { roughnessFactor=role==1.?mix(.23,.09,uFine):.23; metalnessFactor=role==1.?mix(.38,.78,uFine):.38; }\nif (blankPane>0.) { roughnessFactor=mix(.7,mix(.23,.09,uFine),blankPane); metalnessFactor=mix(0.,mix(.3,.78,uFine),blankPane); }',
     emissive:`
       float supply = power(vWPos.xz+vHome.xy);
       if (role == 1.) {
         float f;
-        totalEmissiveRadiance += skyReflect(inverseTransformDirection(normal,viewMatrix),f) * .064 * (1.-uNight);
+        totalEmissiveRadiance += skyReflect(inverseTransformDirection(normal,viewMatrix),f) * .064 * (1.-uNight) * (1.-.6*uFine);
+        vec2 leaf=floor(uv/vec2(2.55,3.7));
+        normal=normalize(normal+uFine*.045*(vec3(hash12(leaf),hash12(leaf+5.7),.5)-.5));
         totalEmissiveRadiance += vec3(.96,.70,.36)*uNight*step(.71,hash12(floor(uv/vec2(2.55,3.7))))
           *(supply<.5 && uOutage.w>${GENERATORS.toFixed(1)}+2. ? .8*step(.6,hash12(floor(uv/vec2(2.55,3.7))+7.3)) : supply);
+      }
+      if (blankPane>0.) {
+        vec2 room=floor(vec2(dot(vWPos.xz,normalize(vec2(-face.z,face.x)+vec2(1e-5)))/2.9,uv.y/3.75));
+        totalEmissiveRadiance += blankPane*vec3(.96,.74,.44)*uNight*step(.66,hash12(room))*supply*.8;
       }
       if (role == 3.) totalEmissiveRadiance += vec3(.55,.32,.022)*(.36+uNight*supply);
       if (role == 4.) totalEmissiveRadiance += diffuseColor.rgb * .37 * uNight * supply;
@@ -647,14 +781,14 @@ export const FinishShader = {
   uniforms: {
     tDiffuse:{value:null}, tDepth:{value:null}, uRes:{value:new THREE.Vector2(1,1)},
     uRange:{value:new THREE.Vector2(1,2)}, uOrtho:{value:0}, uFocus:{value:1}, uView:{value:1},
-    uNight:{value:0}, uAmt:{value:1}, uBlur:{value:1}
+    uNight:{value:0}, uAmt:{value:1}, uBlur:{value:1}, uReal:{value:0}, uHaze:{value:new THREE.Vector2(1e6,2e6)}
   },
   vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: /* glsl */`
 uniform sampler2D tDiffuse;
 uniform highp sampler2D tDepth;
-uniform vec2 uRes, uRange;
-uniform float uOrtho, uFocus, uView, uNight, uAmt, uBlur;
+uniform vec2 uRes, uRange, uHaze;
+uniform float uOrtho, uFocus, uView, uNight, uAmt, uBlur, uReal;
 varying vec2 vUv;
 float metres(vec2 uv){
   float d = texture2D(tDepth, uv).r;
@@ -664,8 +798,8 @@ float metres(vec2 uv){
 float blurAt(float z){ return smoothstep(.09, .72, abs(z - uFocus) / uView); }
 void main(){
   float z = metres(vUv), focus = blurAt(z);
-  float scrim = smoothstep(.77, 1.0, vUv.y);
-  float coc = max(focus, scrim * .8) * uAmt;
+  float scrim = smoothstep(.77, 1.0, vUv.y) * (1.0 - uReal);
+  float coc = max(focus, scrim * .8) * uAmt * (1.0 - uReal);
   vec3 col = texture2D(tDiffuse, vUv).rgb;
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
   if (coc > .02) {
@@ -685,37 +819,43 @@ void main(){
   }
   // Opposite depth samples cancel out on flat surfaces. What remains is an
   // inner corner, which gets shade, or an outer edge, which catches light.
-  float detail = uAmt * (1.0 - smoothstep(1800.0, 6000.0, uView)) * (1.0 - coc);
+  // One screen pixel shows more land further away. Haze takes the shade with it.
+  float shown = uReal > .5 && uOrtho < .5 ? uView * z / uFocus : uView;
+  float detail = uAmt * (1.0 - smoothstep(1800.0, 6000.0, shown)) * (1.0 - coc);
+  detail *= 1.0 - uReal * smoothstep(uHaze.x, mix(uHaze.x, uHaze.y, .5), z);
   if (detail > .02) {
     float shade = 0.0, rim = 0.0;
     for (int i = 0; i < CREASES; i++) {
       float a = (float(i) + jit / 6.2832) * 3.14159 / float(CREASES);
-      float px = uRes.y * mix(.006, .021, fract(float(i) * .618 + jit * .7));
+      float px = uRes.y * mix(.006, mix(.021, .040, uReal), fract(float(i) * .618 + jit * .7));
       vec2 o = vec2(cos(a), sin(a)) * px / uRes;
-      float reach = px * uView / uRes.y;
+      float reach = px * shown / uRes.y;
       float p = metres(vUv + o) - z, q = metres(vUv - o) - z;
       float near = 1.0 - smoothstep(2.0, 5.0, -min(p, q) / reach);
       shade += near * clamp(-(clamp(p, -3. * reach, 3. * reach) + clamp(q, -3. * reach, 3. * reach)) / reach - .06, 0.0, 1.0);
     }
     vec2 e = vec2(1.4, 0.0) / uRes;
-    float fine = 1.4 * uView / uRes.y;
+    float fine = 1.4 * shown / uRes.y;
     for (int i = 0; i < 2; i++) {
       vec2 o = i == 0 ? e.xy * vec2(1., 0.) : vec2(0., 1.4 / uRes.y);
       float p = metres(vUv + o) - z, q = metres(vUv - o) - z;
       rim = max(rim, clamp((clamp(p, -4. * fine, 4. * fine) + clamp(q, -4. * fine, 4. * fine)) / fine * .3 - .25, 0.0, 1.0));
     }
     col *= 1.0 - .62 * detail * min(1.0, shade * 1.25 / float(CREASES));
-    col += (col * .30 + .012) * rim * detail * (1.0 - .8 * uNight);
+    // Worn edges belong to a model.
+    col += (col * .30 + .012) * rim * detail * (1.0 - .8 * uNight) * (1.0 - .85 * uReal);
   }
   col *= 1.0 - .62 * scrim * scrim * uAmt;
   vec2 v = vUv - .5;
-  col *= 1.0 - .20 * smoothstep(.42, .95, length(v * vec2(uRes.x / uRes.y, 1.0) * .9));
+  col *= 1.0 - .20 * (1.0 - .6 * uReal) * smoothstep(.42, .95, length(v * vec2(uRes.x / uRes.y, 1.0) * .9));
   // Warm lamp light by day. Night keeps its cooler grade.
   float l = dot(col, vec3(.2126, .7152, .0722));
   col *= mix(vec3(1.045, 1.0, .935), vec3(.88, .9, .96), uNight);
   col = max(mix(vec3(l), col, mix(1.0, mix(1.26, 1.09, uNight), uAmt)), 0.0);
+  // AgX alone looks flat without the blur: a little more light and contrast.
+  col = mix(col, 1.12 * col * mix(.86, 1.10, smoothstep(.0, .45, l)), uReal * (1.0 - uNight));
   float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) - .5;
-  gl_FragColor = vec4(col * (1.0 + grain * .03), 1.0);
+  gl_FragColor = vec4(col * (1.0 + grain * mix(.03, .012, uReal)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
