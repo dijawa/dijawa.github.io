@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"DIJAWA","alternateName":["Diorama Jawa","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"DIJAWA — Diorama Interaktif Pulau Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=4e2a693885">
+<link rel="modulepreload" href="./app.js?v=080ea3fd26">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -120,20 +120,20 @@
   .sheet h2{position:sticky;top:0;z-index:2;background:var(--panel);font-size:calc(18px * var(--type,1));line-height:34px;letter-spacing:-.015em;margin:0 -18px;padding:12px 18px 10px;font-weight:700}
   .dismiss{float:right;position:sticky;top:12px;z-index:3;width:34px;height:34px;margin:12px -6px 0 0;border-radius:10px;color:var(--muted)}
   .dismiss svg,#closeExplore svg,#placeClose svg,#gameClose svg{width:18px;height:18px}
-  #regionMenu{position:fixed;z-index:6;width:min(344px,calc(100*var(--vw)) - 24px);display:flex;flex-direction:column;
+  #regionMenu{position:fixed;z-index:10;width:min(344px,calc(100*var(--vw)) - 24px);display:flex;flex-direction:column;
     background:var(--panel);color:var(--text);padding:10px;border:1px solid var(--edge);border-radius:20px;
     font:500 calc(14px * var(--type,1))/1.35 "Segoe UI",system-ui,sans-serif;box-shadow:var(--panel-shadow)}
   #regionMenu label{display:flex;align-items:center;gap:9px;padding:0 13px;border-radius:12px;background:var(--well);border:1px solid var(--edge)}
-  #regionMenu label:focus-within{border-color:var(--accent)}
+  #regionMenu label:focus-within{border-color:#08736b;outline:2px solid #08736b;outline-offset:-2px}
   #regionMenu svg{width:17px;height:17px;flex:none;stroke:var(--accent);stroke-width:2;fill:none}
-  #regionMenu #regionSearch{width:100%;min-width:0;height:44px;outline:none;border:0;background:none;color:inherit;font:inherit}
+  #regionMenu #regionSearch{flex:1;min-width:0;height:44px;padding:0;outline:none;border:0;background:none;color:inherit;font:inherit}
   #regionSearch::placeholder,#saveView input::placeholder,#gameExtra input::placeholder{color:var(--muted);opacity:1}
   #regionOptions{margin-top:8px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
   #regionOptions [role=group]>span{display:block;padding:14px 11px 5px;color:var(--muted);font-size:calc(12px * var(--type,1));font-weight:600}
   #regionOptions [role=option]{padding:9px 11px;cursor:pointer;border-radius:10px}
   #regionOptions [aria-selected=true]{background:var(--text);color:var(--lime)}
   #regionEmpty{text-align:center;padding:16px 6px;color:var(--muted)}
-  @media(pointer:coarse){#regionSearch{font-size:calc(16px * var(--type,1))}#regionOptions [role=option]{padding-block:13px}}
+  @media(pointer:coarse){#regionMenu #regionSearch{font-size:max(16px,calc(16px * var(--type,1)))}#regionOptions [role=option]{padding-block:13px}}
   .choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;margin:0 0 10px;border-radius:14px}
   .choices button{height:40px;font-size:calc(13px * var(--type,1));font-weight:600;border-radius:11px}
   #weather,#days,#modes{grid-auto-flow:row}
@@ -869,7 +869,7 @@
 
   :root[data-text-size=small]{--type:.92}
   :root[data-text-size=large]{--type:1.2}
-  :is(button,select,input,summary,a,[tabindex]):focus-visible{outline:3px solid #08736b!important;outline-offset:-3px;box-shadow:0 0 0 2px white}
+  :is(button,select,input,summary,a,[tabindex]):not(:where(#regionSearch)):focus-visible{outline:3px solid #08736b!important;outline-offset:-3px;box-shadow:0 0 0 2px white}
   :is(.sheet,#gameBar,#explorePanel,#about,#regionMenu){overflow-wrap:anywhere;scroll-padding-block:60px 12px}
   :is(.sheet,#gameBar,#explorePanel) button{min-width:0;white-space:normal}
   .sheet .choices button{height:auto;min-height:40px}
@@ -1616,7 +1616,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=4e2a693885');
+    const app = await import('./app.js?v=080ea3fd26');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

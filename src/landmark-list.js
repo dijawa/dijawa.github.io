@@ -150,7 +150,7 @@ export const hunt=[
   ['klayar','madiun','Pantai Klayar','Di pantai Pacitan ini ombak meniup celah karang sampai bersiul seperti alat musik.'],
   ['jembatanLama','malang','Jembatan Lama Kediri','Sejak 1869 kaki-kaki besinya berdiri di Brantas, di kota tahu.'],
   ['candiJawi','malang','Candi Jawi','Ramping, dikelilingi parit teratai, memadukan Siwa dan Buddha, dan terkait Raja Kertanegara.'],
-  ['safariPrigen','malang','Taman Safari Prigen','Dua gading raksasa bersilang di tepi jalan raya; ikuti jalannya untuk bertemu satwa di kaki Arjuno.'],
+  ['safariPrigen','malang','Taman Safari Prigen','Ikuti jalan berkelok di kaki Arjuno untuk melihat zebra, jerapah dan gajah dari kendaraan.'],
   ['alunPasuruan','malang','Alun-Alun Kota Pasuruan','Dua belas payung raksasa mekar di antara masjid dan lapangan berjalur delapan.'],
   ['tumpakSewu','jember','Air Terjun Tumpak Sewu','Airnya turun seperti tirai setengah lingkaran di selatan Semeru.'],
   ['masjidTuban','surabaya','Masjid Agung Tuban','Kubah biru berjaring kuning dijaga enam menara, di kota pesisir utara.'],
