@@ -117,6 +117,7 @@ Aturannya:
 - Jalan yang masih dibangun atau direncanakan tidak ikut.
 - Satu wilayah memuat paling banyak 3.000 petak dan kisi 4.096 × 4.096. Skrip berhenti jika lebih; pecah menjadi dua nama atau perbesar `cell`. `assets/metro` sudah melewati angka petak itu sebelum aturan ini; petaknya tidak dipindah, tetapi tidak boleh bertambah.
 - Landmark wilayah ditulis di `src/models/wilayah/<id>.js` dengan susunan yang sama seperti `src/models/kawasan/`: `plans` dan `rows`. `npm run build` membuatnya menjadi berkas sendiri di `assets/model/`, yang dimuat saat kamera melihat landmark itu atau petaknya. Nama dan letaknya masuk ke `app.js` lewat `src/models/wilayah.json`, jadi menu dan pencarian tetap lengkap sejak awal. Jangan ubah berkas hasil build itu dengan tangan.
+- Landmark di lereng, seperti Gereja Ayam, memakai tanah halus dari `src/patches.json`. `python3 tools/build_relief.py gerejaAyam` membuat ulang hanya tempat itu; tanpa nama, relief seluruh pulau dibuat ulang.
 - Geometri yang jauh dari Monas digambar dari titik asal terdekat (`src/origin.js`), supaya koordinatnya tetap teliti sampai Banyuwangi. Model baru cukup memakai koordinat adegan biasa.
 
 Ujung timur Jawa bisa dicoba sebelum petanya ada. `node tools/fake-region.mjs FOLDER` menaruh wilayah tiruan kecil di x = 860.000, yaitu pusat Kota Cirebon yang digeser, ke salinan situs di `FOLDER`. Skrip menolak menulis ke repo, dan `tools/fake-region.test.mjs` memastikan wilayah itu tidak ikut terbit.
