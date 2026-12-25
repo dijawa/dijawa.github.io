@@ -536,7 +536,7 @@ export function eventScene(site,module=shows[site.kind]){
   }
   if(sky)group.add(sky);
   update(0);
-  if(own)return {group,update,sounds:module.sounds,cue:own.cue,hear:own.hear,stage(dt,view){
+  if(own)return {group,update,sounds:module.sounds,cue:own.cue,hear:own.hear,queue:own.queue,stage(dt,view){
     own.stage?.(dt,view);
     brighten(own.glow?.(view.night)??1+1.2*view.night);
   }};

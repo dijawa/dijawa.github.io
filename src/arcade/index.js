@@ -8,12 +8,13 @@ import { encodeChallenge, seeded, site, versus } from '../challenge.js';
 import { createHarian, today, tries } from './harian.js';
 import { createHeli } from './heli.js';
 import { createMasinis, busway, whoosh } from './masinis.js';
+import { createMudik } from './mudik.js';
 import { createPilot } from './pilot.js';
 import { createRute } from './rute.js';
 
 // The games that need their own rules. Each one offers a title, a short text,
 // optional choices and play(finish); this file draws the start and the result.
-const makers={ojol:createOjol,masinis:createMasinis,whoosh:tools=>createMasinis(tools,whoosh),busway:tools=>createMasinis(tools,busway),pilot:createPilot,angkot:createAngkot,heli:createHeli,rute:createRute,harian:createHarian};
+const makers={ojol:createOjol,masinis:createMasinis,whoosh:tools=>createMasinis(tools,whoosh),busway:tools=>createMasinis(tools,busway),pilot:createPilot,angkot:createAngkot,heli:createHeli,rute:createRute,mudik:createMudik,harian:createHarian};
 const money=['ojol','angkot'];
 const make=(tag,name,...inside)=>{
   const e=document.createElement(tag);
@@ -61,9 +62,10 @@ export function createArcade(world){
     },options=(current.options?.()??[]).map(choice);
     // A challenge is only fair with the same choice.
     if(options.length&&!invite)middle.push(make('span','pick',current.pick),...options);
-    // A second choice under its own heading.
-    if(!invite&&current.places)middle.push(make('span','pick',current.places.title),...current.places.list().map(choice));
-    const same=invite&&[...current.options?.()??[],...current.places?.list()??[]].filter(o=>o.on).map(o=>o.name).join(' · ');
+    // More choices under headings of their own.
+    const more=[current.places??[]].flat();
+    if(!invite)for(const group of more)middle.push(make('span','pick',group.title),...group.list().map(choice));
+    const same=invite&&[...current.options?.()??[],...more.flatMap(group=>group.list())].filter(o=>o.on).map(o=>o.name).join(' · ');
     middle.push(make('p','aim',make('span','',same?(current.pick??'Pilihan')+': '+same:'Target: '+current.goal),...(best?[make('b','','Rekor '+current.format(best))]:[])));
     if(invite)return paint('Tantangan '+current.title,'Mainkan soal yang sama dan kalahkan skornya.',[button('Terima tantangan',begin,'main'),button('Main bebas',free),button('Nanti saja',close)],middle);
     paint(current.title,current.text,[button('Mulai',begin,'main')],middle);

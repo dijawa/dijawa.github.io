@@ -20,7 +20,7 @@ test('the calendar counts down to Lebaran and picks the events of the day',()=>{
   assert.equal(daysToLebaran(wib('2027-03-09T00:01')),1);
   assert.equal(daysToLebaran(wib('2027-03-03T12:00')),7);
   assert.equal(daysToLebaran(wib('2027-03-02T12:00')),null);
-  assert.equal(daysToLebaran(wib('2027-03-11T12:00')),null);
+  assert.equal(daysToLebaran(wib('2027-03-11T12:00')),-1);
   const on=(id,text,h)=>seasons[id](calendarDay(wib(text)),h);
   assert.ok(on('mudik','2027-03-05T12:00',12));
   assert.ok(!on('mudik','2027-03-10T12:00',12));

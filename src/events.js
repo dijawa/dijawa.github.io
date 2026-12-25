@@ -31,7 +31,7 @@ export const eventSites=[
   ['newyear','newyear','Tahun Baru di Monas',-946,-640,1.406,270,12.4,15,30,20,22,'Panggung dan kembang api',
     {monument:[62,0],reach:320,far:3200,view:[-884,-640,340,24,12,122],start:23.75+14.75/60}],
   // The rest area at Cibitung lies along the toll road, local +Z faces it.
-  ['mudik','mudik','Mudik Lebaran',22614.6,9957.7,1.14,160.26,33,36,60,20,30,'Tol Cikampek, Cibitung',
+  ['mudik','mudik','Mudik se-Jawa',22614.6,9957.7,1.14,160.26,33,36,60,20,30,'Tol Merak sampai Probolinggo, pantura',
     {road:true,reach:330,view:[22590,9893,128,-50,27,3],start:7.5}],
   // One-way street between the mosque and the cathedral, local +X follows the traffic.
   ['takbiran','takbiran','Malam Takbiran',-262,-1277,1.23,115.4,96,9,34,20,24,'Antara Istiqlal dan Katedral',
@@ -75,6 +75,7 @@ export function setupEvents(scene, focusSite) {
   const screen = new THREE.Vector3();
   const placed = [], sites = [];
   const incidentList=document.getElementById('incidentSites'),regionList=document.getElementById('regionSites');
+  const lebaranList=document.getElementById('lebaranSites')??regionList;
   for (const config of [...eventSites,...(regionList?regionEvents:[]),...(incidentList?incidents:[])]) {
     const {kind,name,x,z,base,angle,color,location}=config;
     const point=new THREE.Vector3(x,base+.025,z);
@@ -99,7 +100,7 @@ export function setupEvents(scene, focusSite) {
       focusSite(site);
     };
     row.append(toggle, focus);
-    const container=kind==='incident'?incidentList:config.region?regionList:document.getElementById(kind === 'demo' ? 'demoSites' : 'otherSites');
+    const container=kind==='incident'?incidentList:config.group==='lebaran'?lebaranList:config.region?regionList:document.getElementById(kind === 'demo' ? 'demoSites' : 'otherSites');
     container.append(row);
 
     const marker = document.createElement('span');
@@ -119,6 +120,7 @@ export function setupEvents(scene, focusSite) {
       if (enabled) {
         if(kind==='incident')site.model??=incidentScene(site);
         else if(!site.region&&!site.model)bring(site);
+        if(['mudik','satuarah','arusbalik'].includes(site.id)||site.scene===null)learn();
         if (site.model) start(site);
         active.add(site);
         marker.hidden = true;
@@ -135,11 +137,17 @@ export function setupEvents(scene, focusSite) {
     site.model.group.position.copy(site.point);
     scene.add(site.model.group);
   }
+  // The roads of the whole island and the lines on the map come with the first
+  // event that needs them.
+  let ways,learning;
+  function learn() {
+    learning??=import('./mudik.js').then(module=>{ways=module;}).catch(error=>{learning=null;console.warn('Gagal memuat arus mudik',error);});
+  }
   // The scene of a far region is a file of its own. It comes when the camera
   // goes there, not when a holiday switches the event on.
   function bring(site) {
-    if(site.retryAt>performance.now())return;
-    site.coming ??= Promise.all([import('./models/event-scenes.js'),site.region?bringScene(site.id):undefined]).then(([{eventScene},module])=>{
+    if(site.scene===null||site.retryAt>performance.now())return;
+    site.coming ??= Promise.all([import('./models/event-scenes.js'),site.region?bringScene(site.scene??site.id):undefined]).then(([{eventScene},module])=>{
       site.coming=null;
       if ((site.region&&!module)||!active.has(site)||site.model) return;
       site.model=eventScene(site,module);
@@ -170,7 +178,9 @@ export function setupEvents(scene, focusSite) {
     active,
     open(id) { sites.find(s=>s.id===id).open(true); },
     // Roads ask this during the exodus how busy they are.
-    get mood() { for(const site of active){if(site.id==='mudik')return exodus;if(site.id==='laga'&&laga.traffic)return laga.traffic;} },
+    get mood() { for(const site of active){if(site.id==='mudik'||site.id==='satuarah')return ways?.outward??exodus;if(site.id==='arusbalik'&&ways)return ways.homeward;if(site.id==='laga'&&laga.traffic)return laga.traffic;} },
+    // Lines on the map: the module that draws them, and whether people travel back.
+    get flow() { for(const site of active)if(site.scene===null)return ways&&{ways,back:![...active].some(s=>s.id==='mudik'||s.id==='satuarah')&&(day?.lebaran<=-1||[...active].some(s=>s.id==='arusbalik'))}; },
     get revision() { return revision; },
     occupied(x,z) {
       for(const site of active){
@@ -189,6 +199,7 @@ export function setupEvents(scene, focusSite) {
         const {point,marker,model}=site;
         if(!model&&view.height<3000&&view.visible(point.x,point.y+5,point.z,1500,false))bring(site);
         site.elapsed=(site.elapsed??0)+dt;
+        if(minutes!==undefined)site.hour=minutes/60;
         if(site.kind==='padam'){
           dark=site;
           // The bang and the cheers carry further than the generator.
@@ -219,7 +230,7 @@ export function setupEvents(scene, focusSite) {
           if(cue)port?.(cue,Math.max(0,1-view.height/1100));
         }
         }
-        marker.hidden = !labels;
+        marker.hidden = !labels||site.scene===null;
         if (!labels) continue;
         const close=view.height<45;
         projectOn(screen.copy(point).setY(point.y+Math.min(13,view.height*.36)),camera);
