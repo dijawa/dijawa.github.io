@@ -63,14 +63,15 @@ export const codeAt=angle=>CODES.indexOf(Math.round(angle/2000/Math.PI));
 // Rows of the blocks in a tile that get the form of their region: [block, form].
 // Only low houses of a usual size, and hardly any where a village turns to town.
 const CELL=250, TOWN=170;
-export function typicalHouses(tile,name) {
+// `small` houses are those below 80 m2, see src/kecil.js.
+export function typicalHouses(tile,name,small=false) {
   const look=looks[name],{blocks,x,y}=tile,out=[];
   if(!look)return out;
   const counts=new Map(),key=j=>Math.floor((x+blocks[j]/2)/CELL)*65536+Math.floor((y+blocks[j+1]/2)/CELL);
   for(let j=0;j<blocks.length;j+=6)counts.set(key(j),(counts.get(key(j))??0)+1);
   for(let j=0;j<blocks.length;j+=6){
     const w=blocks[j+2]/4,d=blocks[j+3]/4,long=Math.max(w,d),short=Math.min(w,d);
-    if(blocks[j+5]>90||long<7||long>27||short<5.4||short>17||long>short*3.2)continue;
+    if(blocks[j+5]>90||long<(small?6:7)||long>27||short<(small?4.4:5.4)||short>17||long>short*3.2)continue;
     const near=counts.get(key(j));
     if(near>TOWN)continue;
     const e=x+blocks[j]/2,n=y+blocks[j+1]/2;
@@ -78,7 +79,7 @@ export function typicalHouses(tile,name) {
     for(const [form,share] of look.forms){
       // A joglo is wide in both directions.
       if((at-=share)<0){
-        out.push([j,form==='joglo'&&long>short*1.7?'limasan':form]);
+        out.push([j,form==='joglo'&&(small||long>short*1.7)?'limasan':form]);
         break;
       }
     }
@@ -128,4 +129,13 @@ export function plotFinder(tile,widths,taken) {
       return true;
     }
   };
+}
+
+// The colour that Palette in tools/build_wilayah.py gives a small building here,
+// as a roof code. A block keeps it as whole turns of its angle.
+const SHARES=[[-1,.4],[5,.2],[3,.23],[4,.07],[1,.05],[-2,.03],[2,.02]];
+export function codeOf(x,n) {
+  let at=chance(x,n,5);
+  for(const [code,part] of SHARES)if((at-=part)<0)return code;
+  return -1;
 }

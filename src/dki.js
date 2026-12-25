@@ -10,6 +10,7 @@ import { desaOf, desaTile, mountDesa } from './desa.js';
 import { chance, codeAt, lookOf, looks, plotFinder, typicalHouses } from './rumah.js';
 import { houseLayer, houseRows } from './models/rumah.js';
 import { annexes, gardenPlan, saltWorks } from './models/desa.js';
+import { smallBlocks, smallOf } from './kecil.js';
 import { addMouths } from './pantai.js';
 import { landmarksOf } from './models/regional-models.js';
 import { addShore } from './models/ancol.js';
@@ -200,6 +201,8 @@ const ROOFS=new Map([[1,[.8,.8,.78]],[2,[.5,.52,.55]],[3,[.2,.21,.23]],[4,[.075,
 const PLAIN=[-1,-1,-1];
 export const roofOf=angle=>ROOFS.get(Math.round(angle/2000/Math.PI));
 
+const joinBlocks=(a,b)=>{const out=new Int16Array(a.length+b.length);out.set(a);out.set(b,a.length);return out;};
+
 export function addDistricts(region, root, world, tall, mats, {surfaces,rail,inside,onDeck,traffic,addPlaces,addWalks,sites,inLot}) {
   const yard=sites.find(s=>s.id==='depoDepok');
   addPgn(root, tall);
@@ -225,7 +228,12 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const inIcon=addIcons(tile,slot,viewport,tall);
     const city=kotaTile(tile.kota,{id:slot.entry.id,bounds:tile.bounds},sites);
     const desa=desaTile(tile.desa,{id:slot.entry.id,bounds:tile.bounds},sites),look=a?null:lookOf({id:slot.entry.id,bounds:tile.bounds});
-    const inSite=fitSites(tile,sites,inside,city||desa?(...lot)=>inLot(...lot)||city?.lots(...lot)||desa?.lots(...lot):inLot);
+    const lots=city||desa?(...lot)=>inLot(...lot)||city?.lots(...lot)||desa?.lots(...lot):inLot;
+    const inSite=fitSites(tile,sites,inside,lots);
+    // Houses below 80 m2, see src/kecil.js, and the places they cover.
+    let small=null,huts=null;
+    const hutKey=(e,n)=>Math.floor(e/4)*1048576+Math.floor(n/4),inHut=(e,n)=>!!huts?.has(hutKey(e,n));
+    const closeBy=view=>slot.tier===1&&view.height<(view.eco?1800:4000);
     replacePgnBlocks(tile);
     const roads=[], lines=[[],[],[],[]], decks=[];
     const hasYard=yard && yard.bounds.intersectsBox(new THREE.Box3(
@@ -265,7 +273,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const removeWalks=tile.walks && addWalks(tile.walks);
     const removeMouths=addMouths(slot.entry.id,tile.bounds,tile.water);
     const removeDesa=mountDesa(desa,look??undefined,viewport,world,addWalks);
-    const detach=()=>{removeRoads();removePlaces?.();removeKota();removeWalks?.();removeDesa();removeMouths();};
+    let gone=false;
+    const detach=()=>{removeRoads();removePlaces?.();removeKota();removeWalks?.();removeDesa();removeMouths();gone=true;};
     const [x0,y0,x1,y1]=tile.bounds;
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
     const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
@@ -288,7 +297,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
         if(view.eco)step=!view.phone || view.height>=2450 ? 3 : view.height<1400 ? 1 : 2;
         for(let i=0;i<trees.length;i+=step){
           const [e,n]=trees[i];
-          if(!view.visible(e,10,-n,24,false))continue;
+          if(!view.visible(e,10,-n,24,false)||inHut(e,n))continue;
           const s=.8+(i%7)*.08;
           mesh.setMatrixAt(mesh.count++,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
         }
@@ -311,7 +320,7 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
           const trees=mesh.userData.trees,step=view.eco||view.height>1700?4:2;
           for(let i=0;i<trees.length;i+=step){
             const e=trees[i],n=trees[i+1];
-            if(!view.visible(e,10,-n,24,false)||onDeck(e,n)||inIcon(e,-n)||inSite(e,-n))continue;
+            if(!view.visible(e,10,-n,24,false)||onDeck(e,n)||inIcon(e,-n)||inSite(e,-n)||inHut(e,n))continue;
             const s=.85+(i%14)*.045;
             mesh.setMatrixAt(mesh.count++,matrix.makeScale(s,s,s).setPosition(e-x,0,y-n));
           }
@@ -327,81 +336,115 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
         return yardLayer(x,y,plan);
       },{level:view=>slot.tier===1&&view.height<(view.eco?700:1700)&&covers(tile.bounds)?1:0,update:(group,view)=>group.userData.update(view)});
     }
-    if (!count)return detach;
+    if(!count&&!look)return detach;
     // The form of the houses in this region, see src/rumah.js.
-    const typical=look?typicalHouses(tile,look):[],special=new Set(typical.map(([j])=>j));
+    const typical=look?typicalHouses(tile,look):[];
     let homes;
     const settle=()=>homes??=(()=>{
       const plots=plotFinder(tile,widths,(e,z)=>!land(e,-z)||onDeck(e,-z)||inSite(e,z)),rows=houseRows(tile,typical,look,plots.side);
       const {out,yards}=annexes(rows,look,plots.open,chance);
-      return {rows:[...rows,...out],yards,annex:out};
+      return {rows:[...rows,...out],yards,annex:out,plots};
     })();
+    const besideHouse=(e,z,more=0)=>settle().annex.some(([,p,n,,w,d])=>Math.abs(p-e)<w+more&&Math.abs(n+z)<d+more);
     // Central Jakarta has mapped parcels with their own grounds.
     if(!a && !tile.island && Math.hypot(x,y)>9000){
       let plan;
-      const near=(e,z)=>settle().annex.some(([,p,n,,w,d])=>Math.abs(p-e)<w&&Math.abs(n+z)<d);
-      const taken=(e,z)=>!land(e,-z)||onDeck(e,-z)||inIcon(e,z)||inSite(e,z)||look&&near(e,z);
+      const taken=(e,z)=>!land(e,-z)||onDeck(e,-z)||inIcon(e,z)||inSite(e,z)||look&&besideHouse(e,z);
       const garden=(place,free,rand)=>{
         const more=gardenPlan(place,look,free,rand,monthOf());
         more.boxes.push(...settle().yards);
         return more;
       };
-      viewport.add(world,forestBox,()=>yardLayer(x,y,plan??=planYards(tile,widths,inside,taken,look&&garden,look==='baduy')),{
-        level:view=>slot.tier===1 && view.height<(view.eco?430:950) ? 1 : 0,
+      viewport.add(world,forestBox,()=>yardLayer(x,y,plan??=planYards(small?{...tile,blocks:joinBlocks(blocks,small.blocks)}:tile,widths,inside,taken,look&&garden,look==='baduy')),{
+        level:view=>slot.tier===1 && (!look||small) && view.height<(view.eco?430:950) ? 1 : 0,
         update:(group,view)=>group.userData.update(view)
       });
     }
-    // Batas mencakup sudut bangunan yang menjorok melewati petak dan puncak atap.
-    const box=new THREE.Box3(),roofs=look&&looks[look].roofs;
-    // Halls and offices keep the plain colour of their roof.
-    const colorOf=j=>roofs&&blocks[j+5]<110&&blocks[j+2]*blocks[j+3]<9600&&roofs[codeAt(blocks[j+4])]||roofOf(blocks[j+4]);
-    const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;
-    const large=j=>blocks[j+5]>190 || blocks[j+2]*blocks[j+3]>18000;
-    let farCount=0,largeCount=0,painted=false;
-    for(let j=0;j<blocks.length;j+=6){
-      const e=x+blocks[j]/2,z=-y-blocks[j+1]/2;
-      const radius=Math.hypot(blocks[j+2],blocks[j+3])/8;
-      box.expandByPoint(size.set(e-radius,0,z-radius));
-      box.expandByPoint(size.set(e+radius,blocks[j+5]/10+4,z+radius));
-      if(farBlock(j))farCount++;
-      if(large(j))largeCount++;
-      painted||=!!roofOf(blocks[j+4]);
-    }
-    // Before the plain blocks, which leave out these houses while they stand.
-    const houses=typical.length?viewport.add(tall,box.clone().expandByScalar(6),()=>houseLayer(x,y,settle().rows),{
-      scaled:true,level:view=>slot.tier===1&&view.height<(view.eco?850:1700)?1:0,update:(group,view)=>group.userData.update(view)
-    }):null;
-    viewport.add(tall,box,mode=>{
-      const mesh=new THREE.InstancedMesh(geo,material,mode===3 ? largeCount : mode===2 ? farCount : count);
-      mesh.position.set(x,0,-y);
-      if(painted)mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
-      mesh.customDepthMaterial=fallbackDepth;
-      mesh.receiveShadow=true;
-      mesh.userData.mode=mode;
-      return mesh;
-    },{
-      scaled:true, level:()=>slot.tier,
-      update(mesh,view){
-        mesh.castShadow=view.height<6000;
-        const full=view.contains(box),drawn=!!houses?.object;
-        if(mesh.userData.full && full && mesh.userData.drawn===drawn)return;
-        mesh.userData.drawn=drawn;
-        mesh.userData.full=full;
-        mesh.count=0;
-        for(let j=0;j<blocks.length;j+=6){
-          if(mesh.userData.mode===3 ? !large(j) : mesh.userData.mode===2 && !farBlock(j))continue;
-          if(drawn && special.has(j))continue;
-          const e=blocks[j]/2,z=-blocks[j+1]/2,h=blocks[j+5]/10;
-          let w=blocks[j+2]/4, d=blocks[j+3]/4, angle=blocks[j+4]/1000;
-          if(!full&&!view.visible(x+e,h/2,z-y,.5*Math.sqrt(w*w+d*d+h*h)+4))continue;
-          if(d>w){[w,d]=[d,w];angle+=Math.PI/2;}
-          matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(e,0,z);
-          mesh.instanceColor?.set(colorOf(j) ?? PLAIN,mesh.count*3);
-          mesh.setMatrixAt(mesh.count++,matrix);
-        }
-        commitInstances(mesh);
+    const roofs=look&&looks[look].roofs;
+    // Blocks and the houses among them that have the form of their region.
+    const build=(blocks,typical,rows,{level=()=>slot.tier}={})=>{
+      const special=new Set(typical.map(([j])=>j)),count=blocks.length/6;
+      // Batas mencakup sudut bangunan yang menjorok melewati petak dan puncak atap.
+      const box=new THREE.Box3();
+      // Halls and offices keep the plain colour of their roof.
+      const colorOf=j=>roofs&&blocks[j+5]<110&&blocks[j+2]*blocks[j+3]<9600&&roofs[codeAt(blocks[j+4])]||roofOf(blocks[j+4]);
+      const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;
+      const large=j=>blocks[j+5]>190 || blocks[j+2]*blocks[j+3]>18000;
+      let farCount=0,largeCount=0,painted=false;
+      for(let j=0;j<blocks.length;j+=6){
+        const e=x+blocks[j]/2,z=-y-blocks[j+1]/2;
+        const radius=Math.hypot(blocks[j+2],blocks[j+3])/8;
+        box.expandByPoint(size.set(e-radius,0,z-radius));
+        box.expandByPoint(size.set(e+radius,blocks[j+5]/10+4,z+radius));
+        if(farBlock(j))farCount++;
+        if(large(j))largeCount++;
+        painted||=!!roofOf(blocks[j+4]);
       }
-    });
+      // Before the plain blocks, which leave out these houses while they stand.
+      const houses=typical.length?viewport.add(tall,box.clone().expandByScalar(6),()=>houseLayer(x,y,rows()),{
+        scaled:true,level:view=>slot.tier===1&&view.height<(view.eco?850:1700)?1:0,update:(group,view)=>group.userData.update(view)
+      }):null;
+      viewport.add(tall,box,mode=>{
+        const mesh=new THREE.InstancedMesh(geo,material,mode===3 ? largeCount : mode===2 ? farCount : count);
+        mesh.position.set(x,0,-y);
+        if(painted)mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
+        mesh.customDepthMaterial=fallbackDepth;
+        mesh.receiveShadow=true;
+        mesh.userData.mode=mode;
+        return mesh;
+      },{
+        scaled:true, level,
+        update(mesh,view){
+          mesh.castShadow=view.height<6000;
+          const full=view.contains(box),drawn=!!houses?.object;
+          if(mesh.userData.full && full && mesh.userData.drawn===drawn)return;
+          mesh.userData.drawn=drawn;
+          mesh.userData.full=full;
+          mesh.count=0;
+          for(let j=0;j<blocks.length;j+=6){
+            if(mesh.userData.mode===3 ? !large(j) : mesh.userData.mode===2 && !farBlock(j))continue;
+            if(drawn && special.has(j))continue;
+            const e=blocks[j]/2,z=-blocks[j+1]/2,h=blocks[j+5]/10;
+            let w=blocks[j+2]/4, d=blocks[j+3]/4, angle=blocks[j+4]/1000;
+            if(!full&&!view.visible(x+e,h/2,z-y,.5*Math.sqrt(w*w+d*d+h*h)+4))continue;
+            if(d>w){[w,d]=[d,w];angle+=Math.PI/2;}
+            matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(e,0,z);
+            mesh.instanceColor?.set(colorOf(j) ?? PLAIN,mesh.count*3);
+            mesh.setMatrixAt(mesh.count++,matrix);
+          }
+          commitInstances(mesh);
+        }
+      });
+    };
+    if(count)build(blocks,typical,()=>settle().rows);
+    if(look){
+      // The small houses come once the camera is close, and fit around the rest.
+      let asked=false;
+      viewport.add(world,forestBox,()=>new THREE.Group(),{level(view){
+        if(!asked&&closeBy(view)){
+          asked=true;
+          smallOf(slot.entry).then(bytes=>{
+            if(gone)return;
+            const own={...tile,blocks:bytes?smallBlocks(bytes,slot.entry,tile):new Int16Array(0),places:null};
+            own.count=own.blocks.length/6;
+            fitSites(own,sites,inside,lots);
+            own.blocks=own.blocks.filter((_,i)=>{
+              const j=i-i%6;
+              return !besideHouse(x+own.blocks[j]/2,-y-own.blocks[j+1]/2,4);
+            });
+            small=own;
+            huts=new Set();
+            for(let j=0;j<own.blocks.length;j+=6)for(const u of [-4,0,4])for(const v of [-4,0,4])huts.add(hutKey(x+own.blocks[j]/2+u,y+own.blocks[j+1]/2+v));
+            if(own.blocks.length){
+              const forms=typicalHouses(own,look,true);
+              build(own.blocks,forms,()=>houseRows(own,forms,look,settle().plots.side),{level:view=>closeBy(view)?1:0});
+            }
+            viewport.waiting=true;
+          });
+        }
+        return 0;
+      }});
+    }
     return detach;
   },async(entry,signal)=>{
     // The landmarks come first: they decide which buildings of the tile stay.
