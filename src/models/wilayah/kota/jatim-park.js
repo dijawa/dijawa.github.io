@@ -7,13 +7,14 @@ import { hipped, wall } from '../../kawasan/bogor.js';
 // northern access road. Keep the parking area and Jalan Kartika outside.
 export const parkPlan=[629676.2,188268,0,306,308,36,[[
   -114,91,-77,106,21,125,87,133,139,136,146,51,147,13,138,-4,
-  121,-19,119,-35,126,-57,163,-114,192,-158,191,-168,112,-168,
+  121,-19,119,-35,126,-57,163,-114,174,-158,174,-168,112,-168,
   95,-162,68,-131,46,-116,33,-112,33,-107,10,-106,-4,-103,
   -25,-92,-34,-89,-60,-93,-79,-91,-100,-83,-108,-76,-114,-15
 ]]];
 
 const tau=Math.PI*2,cream=0xffefcd,gold=0xffc329,red=0xd43230,blue=0x2472bb,
   teal=0x159d9e,purple=0x7544a5,steel=0x586574,clay=0xb45432;
+const distantDrum=new THREE.CylinderGeometry(.5,.5,1,8);
 const drum=new THREE.CylinderGeometry(.5,.5,1,20),ball=new THREE.SphereGeometry(.5,12,8),
   cone=new THREE.ConeGeometry(.5,1,12),leaf=new THREE.IcosahedronGeometry(.5,0);
 const around=(x,z,r,a)=>[x+r*Math.cos(a),z+r*Math.sin(a)];
@@ -34,6 +35,7 @@ function entrance(k){
   f(gold,0,5.6,3.4,34,.35,.5);
   for(let i=-3;i<=3;i++)f(cream,i*2,1.2,4,.15,2.4,3);
   sign(k,wall(0,-87,yaw,34),'Jawa Timur Park I',7.6,3.25,'#ffdc34',3.65);
+  if(!k.detail)return;
   // Decorative rails and stars above the ticket gates.
   for(let i=0;i<32;i++){
     const rail=(j,h)=>point(j-16,10.4+h+1.45*Math.sin(j*.38),.2);
@@ -47,10 +49,10 @@ function entrance(k){
       k.beam(gold,point(u,y,3),point(u+1.7*Math.sin(a),y+1.7*Math.cos(a),3),.38);
     }
   }
-  k.shape(drum,cream,-5,.65,-97,7,.8,7);
-  k.shape(drum,teal,-5,1.1,-97,6,.2,6);
-  k.shape(drum,clay,-5,2,-97,1,3,1);
-  k.shape(drum,gold,-5,3,-97,3,.4,3);
+  k.shape(k.detail?drum:distantDrum,cream,-5,.65,-97,7,.8,7);
+  k.shape(k.detail?drum:distantDrum,teal,-5,1.1,-97,6,.2,6);
+  k.shape(k.detail?drum:distantDrum,clay,-5,2,-97,1,3,1);
+  k.shape(k.detail?drum:distantDrum,gold,-5,3,-97,3,.4,3);
 }
 
 // Museum Tubuh, with its entrance through the mouth facing the plaza.
@@ -58,10 +60,10 @@ function museum(k){
   const yaw=-1.95,skin=0xb96b46,hair=0x27313b;
   const f=k.frame(38,-91,yaw);
   function oval(color,u,y,v,w,h,d){
-    k.shape(ball,color,38+Math.cos(yaw)*u+Math.sin(yaw)*v,y,-91-Math.sin(yaw)*u+Math.cos(yaw)*v,w,h,d,yaw);
+    k.shape(k.detail?ball:leaf,color,38+Math.cos(yaw)*u+Math.sin(yaw)*v,y,-91-Math.sin(yaw)*u+Math.cos(yaw)*v,w,h,d,yaw);
   }
   f(0xc9ac8f,0,.31,10,31,.6,18);
-  oval(hair,0,9,-1,25,23,23);
+  oval(hair,0,10,-1,25,21,23);
   oval(cream,0,9,4,21,19,15);
   oval(gold,0,17,1,23,2,21);
   oval(hair,0,19,0,16,6,15);
@@ -72,7 +74,7 @@ function museum(k){
     oval(red,s*3.7,12,10,5,5.6,1.8);
     oval(cream,s*3.7,12,10.6,3.8,4,1.5);
     oval(hair,s*3.6,12,11.4,2,2.8,.9);
-    for(let i=0;i<4;i++)oval(skin,s*(7+i*1.5),3,10-i,2,9-i,3);
+    for(let i=0;i<4;i++)oval(skin,s*(7+i*1.5),4,10-i,2,9-i,3);
   }
   f(red,0,3,10,11,6,3);
   f(hair,0,2.4,11.6,9,4.8,.5);
@@ -82,7 +84,7 @@ function museum(k){
 // Closed tubular track with paired rails, sleepers, and a bank of cars.
 function coaster(k,points,color){
   const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),true);
-  const count=k.detail?96:40;
+  const count=k.detail?96:20;
   const path=curve.getSpacedPoints(count);
   for(let i=0;i<count;i++){
     const p=path[i];
@@ -110,15 +112,16 @@ function waterPark(k){
   const {shape,box}=k;
   // Two lobes of the waterboom and the smaller eastern pool.
   for(const [x,z,w,d] of [[-22,64,65,41],[-19,40,36,26],[34,70,43,18]]){
-    shape(drum,0xe3cfac,x,.55,z,w+5,.8,d+5);
+    shape(k.detail?drum:distantDrum,0xe3cfac,x,.55,z,w+5,.8,d+5);
   }
   for(const [x,z,w,d,y] of [[-22,64,65,41,1],[-19,40,36,26,1.06],[34,70,43,18,1]]){
-    k.m.shape(drum,0x34c6d4,x,y,z,w,.35,d,0,true);
+    k.m.shape(k.detail?drum:distantDrum,0x34c6d4,x,y,z,w,.35,d,0,true);
   }
   for(const [x,z] of [[-34,69],[-23,35]]){
     for(const s of [-1,1])box(cream,x+s*2,5,z,1,10,4);
     box(clay,x,10,z,7,1,6);
     shape(cone,red,x,12,z,9,4,8);
+    if(!k.detail)continue;
     const points=Array.from({length:19},(_,i)=>{
       const a=i*tau/14;
       return new THREE.Vector3(x+7*Math.sin(a),10-i*.45,z+5*Math.cos(a));
@@ -129,18 +132,18 @@ function waterPark(k){
   for(let i=0;i<11;i++){
     const x=-33+i*3.8,z=49+Math.sin(i*.5)*3;
     box(cream,x,1.4,z,4,1,3);
-    shape(drum,steel,x,3,z,.18,3,.18);
+    shape(k.detail?drum:distantDrum,steel,x,3,z,.18,3,.18);
     shape(cone,i%2?red:cream,x,4.5,z,3.6,1.2,3.6);
   }
 }
 
 function skySwing(k,x,z){
-  k.shape(drum,red,x,1,z,20,2,20);
-  k.shape(drum,gold,x,15,z,3,30,3);
+  k.shape(k.detail?drum:distantDrum,red,x,1,z,20,2,20);
+  k.shape(k.detail?drum:distantDrum,gold,x,15,z,3,30,3);
   k.shape(cone,red,x,32,z,22,6,22);
   k.shape(ball,gold,x,35,z,2,2,2);
   const ride=g=>{
-    g.shape(drum,blue,0,29,0,22,2,22);
+    g.shape(k.detail?drum:distantDrum,blue,0,29,0,22,2,22);
     for(let i=0;i<16;i++){
       const a=i*tau/16,[u,v]=around(0,0,13,a);
       g.beam(cream,[u*.76,28,v*.76],[u,18,v],.095);
@@ -149,7 +152,7 @@ function skySwing(k,x,z){
     }
   };
   if(k.detail)k.actor(ride,(obj,t)=>{obj.position.set(x,0,z);obj.rotation.y=t*.48;});
-  else k.shape(drum,blue,x,29,z,22,2,22);
+  else k.shape(k.detail?drum:distantDrum,blue,x,29,z,22,2,22);
 }
 
 // Layout from the park's visitor map (jtp.id/jatimpark1/peta/) and OSM.
@@ -185,16 +188,16 @@ export function park(k){
     shape(cone,steel,x,12,z,5,5,5);
   }
   // Round gallery and arcade roofs.
-  shape(drum,0xc77b4a,-23,2,-3,38,4,38);
+  shape(k.detail?drum:distantDrum,0xc77b4a,-23,2,-3,38,4,38);
   shape(cone,0x6c514a,-23,10,-3,38,15,38);
   for(let i=0;i<16;i++){
     const [x,z]=around(-23,-3,19,i*tau/16);
     k.beam(0x916043,[x,4,z],[-23,17,-3],.58);
   }
-  shape(drum,0x482d24,-23,15,-3,9,2,9);
-  shape(drum,0xf36921,-23,16,-3,7,.4,7);
+  shape(k.detail?drum:distantDrum,0x482d24,-23,15,-3,9,2,9);
+  shape(k.detail?drum:distantDrum,0xf36921,-23,16,-3,7,.4,7);
   for(const [x,z] of [[58,-11],[43,19],[7,9],[-63,41],[-44,8]]){
-    shape(drum,0xffce75,x,3,z,16,6,16);
+    shape(k.detail?drum:distantDrum,0xffce75,x,3,z,16,6,16);
     shape(cone,teal,x,9,z,19,6,19);
   }
   hall(-38,20,22,10,6,clay,.6);
@@ -216,8 +219,9 @@ export function park(k){
   k.beam(steel,[-59,11,101],[-29,11,101],1);
   for(let i=0;i<14;i++)box(i%2?red:gold,-57+i*2,12,101,1.7,3,3);
   for(const [x,z,r] of [[63,22,13],[-67,9,9],[65,72,8],[10,-7,10]]){
-    shape(drum,blue,x,.8,z,2*r,1.5,2*r);
+    shape(k.detail?drum:distantDrum,blue,x,.8,z,2*r,1.5,2*r);
     shape(cone,x===63?red:x<0?gold:purple,x,8,z,2*r,6,2*r);
+    if(!k.detail)continue;
     for(let i=0;i<12;i++){
       const [u,v]=around(x,z,r*.83,i*tau/12);
       box(cream,u,3.4,v,.4,5,.4);
@@ -231,7 +235,7 @@ export function park(k){
     [-1,18,6,-10,-1],[74,-24,7,0,9],[-80,3,6,0,8],[51,38,5,7,-1],
     [-48,-31,6,8,-2],[23,-58,5,2,7],[47,-32,6,7,2],
     [-57,80,8,8,1],[52,82,5,9,1],[95,55,5,0,8],[88,-74,7,2,-8]]){
-    for(let i=0;i<n;i++){
+    for(let i=0;i<n;i+=k.detail?1:2){
       const u=x+i*dx+Math.sin(i*13)*2,v=z+i*dz+Math.cos(i*7)*2;
       tree(u,v,9+3*Math.cos(i*2));
       if(k.detail)shape(leaf,0x679943,u+2,2,v+2,6,5,6);
