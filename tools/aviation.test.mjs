@@ -6,7 +6,7 @@ import { estimates, flightHistory, observation } from './cgk-history.mjs';
 import { parked, pose, prepare, simulation, wib } from '../src/airport-traffic.js';
 import { airliner, identify, types } from '../src/models/airliners.js';
 import { strips } from '../src/cgk-layout.js';
-import { airport } from '../src/airport.js';
+import { airport, flightLabel } from '../src/airport.js';
 
 test('CGK aircraft fit all seven family dimensions and have valid geometry',()=>{
   assert.deepEqual(Object.values(strips).map(s=>s.length),[3600,3660,3000]);
@@ -173,10 +173,19 @@ test('flight board follows aircraft, labels estimates, handles empty feeds and c
     const state={clock:'play'},scheduleButton=new Element();
     scheduleButton.dataset.feed='schedule';
     get('cgkModes').append(scheduleButton);
-    const app=airport(world,{addEventListener(){}},state,fn=>{follow=fn;});
+    const markers=[];
+    const app=airport(world,{addEventListener(){}},state,fn=>{follow=fn;},markers);
     app.show();
     app.update({x:-20000,z:-6200},461,Date.now());
     assert(world.children.length>parked().length);
+    assert.equal(markers.length,world.children.length);
+    const parkedLabel=markers.find(m=>m.id.startsWith('cgk:park'));
+    assert.match(parkedLabel.time,/Gate/);
+    assert.equal(parkedLabel.pose.phase,'Parkir');
+    parkedLabel.follow();
+    assert.equal(follow().x,parkedLabel.pose.x);
+    get('cgkToggle').onclick();
+    app.show();
     get('cgkList').children[0].onclick();
     assert.equal(get('cgkFollow').hidden,false);
     get('cgkFollow').onclick();
@@ -206,4 +215,15 @@ test('flight board follows aircraft, labels estimates, handles empty feeds and c
     app.update({x:0,z:0},461,Date.now());
     assert.equal(world.children.length,0);
   }finally{delete globalThis.document;globalThis.fetch=originalFetch;}
+});
+
+test('CGK labels distinguish arrival, departure and unscheduled aircraft',()=>{
+  const row={number:'GA 123',code:'GA',model:'B737',other:'Bali',time:90*60000};
+  assert.equal(flightLabel(row,true).summary,'CGK → Bali');
+  assert.equal(flightLabel({...row,arrival:true},true).summary,'Bali → CGK');
+  assert.equal(flightLabel(row,true).time,'01:30');
+  assert.equal(flightLabel(row,false).time,'08:30');
+  const live=flightLabel({number:'GIA123',lat:-6});
+  assert.equal(live.summary,'Garuda Indonesia');
+  assert.equal(live.time,'');
 });

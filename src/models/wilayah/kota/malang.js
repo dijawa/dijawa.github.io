@@ -1,3 +1,4 @@
+import { dinoPark, dinoPlan } from './jatim-park-3.js';
 import { park, parkPlan } from './jatim-park.js';
 import { secretZoo, zooPlan } from './jatim-park-2.js';
 import * as THREE from 'three';
@@ -16,6 +17,7 @@ export const plans={
   rektoratUb:[639462.5,195783.1,1.388,38,38,33,[[-19,-18,19,-18,19,18,11,18,11,19,-11,19,-11,18,-19,18]]],
   jatimPark:parkPlan,
   jatimPark2:zooPlan,
+  jatimPark3:dinoPlan,
   kacaNgalam:[642207.3,199187.1,.75,23,3,15,[[-12,-2,12,-2,12,2,-12,2]]]
 };
 Object.assign(footprints,plans);
@@ -165,5 +167,6 @@ export const rows=[
   {group,id:'rektoratUb',name:'Rektorat Universitas Brawijaya',alias:['Rektorat UB'],kind:'campus',h:34,draw:campus,view:{zoom:71,bearing:61,pitch:21}},
   {group,id:'jatimPark',name:'Jawa Timur Park 1',alias:['Jatim Park 1'],kind:'park',h:36,pad:5,draw:park,view:{zoom:305,bearing:194,pitch:43,scaled:false,portrait:[385,188,52]}},
   {group,id:'jatimPark2',name:'Jawa Timur Park 2',alias:['Jatim Park 2','Jatim Park II','Batu Secret Zoo','Museum Satwa','Hotel Pohon Inn'],kind:'park',h:45,pad:6,draw:secretZoo,view:{zoom:375,bearing:123,pitch:34,scaled:false,portrait:[615,95,40]}},
+  {group,id:'jatimPark3',name:'Jawa Timur Park 3',alias:['Jatim Park 3','Jatim Park III','Dino Park','Dino Mall','The Legend Star','Senyum World Hotel'],kind:'park',h:45,pad:6,draw:dinoPark,view:{zoom:480,bearing:153,pitch:44,scaled:false,portrait:[1030,208,52]}},
   {group,id:'alunBatu',name:'Alun-Alun Batu',alias:['Bianglala Batu'],kind:'park',h:29,draw:batu,view:{zoom:90,bearing:22,pitch:21}}
 ];

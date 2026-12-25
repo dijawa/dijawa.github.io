@@ -48,25 +48,42 @@ const regionalNames=new Set(['Jakarta','Kota Bogor','Kota Tangerang','Serpong','
 function vehicleLabels(wrap,transit,places) {
   const pool=[], point=new THREE.Vector3();
   const release=document.getElementById('releaseCamera');
-  release.onclick=()=>transit.track(null);
+  const cgkBody=document.getElementById('cgkBody');
+  const stop=()=>transit.trackedFlight?.()?transit.releaseFlight():transit.track(null);
+  release.onclick=stop;
   const compact=s=>s.replace(/ (Bank Syariah Indonesia|Bank Jakarta|Summarecon Mall|Headquarters|Indomaret|Mastercard|BCA|TUKU|VISA)$/,'');
   return (view,enabled,category)=>{
     const w=size.w,h=size.h, {mode:focused,tracked}=transit.state;
+    const flight=transit.trackedFlight?.();
     const candidates=[], placed=[];
-    if(enabled && view.height<(focused?6500:1700))for(const run of transit.markers) {
-      if(!focused && category && category!==(run.cars?'station':'busway'))continue;
-      point.set(run.x,run.y,run.z).applyMatrix4(view.previous);
+    function offer(run,air){
+      const p=air?run.pose:run;
+      const following=air?run.id===flight?.id:run===tracked;
+      if(air&&!following){
+        if(focused&&focused!=='air'||transit.state.route&&transit.state.route!==run.routeId)return;
+        if(!focused&&category&&category!=='transit')return;
+      }
+      point.set(p.x,air?p.y+5+liftAt(p.x,p.z):p.y,p.z).applyMatrix4(view.previous);
       const x=Math.round((1+point.x)*w/2),y=Math.round((1-point.y)*h/2);
-      if(Math.abs(point.z)>1 || x<12 || x>w-12 || y<92 || y>h-(w<=980?142:96))continue;
+      if(Math.abs(point.z)>1 || x<12 || x>w-12 || y<92 || y>h-(w<=980?142:96))return;
       const width=Math.min(w-16,302);
       const left=Math.max(8,Math.min(w-8-width,x-width/2));
-      if(y<(focused?173:134) && (left<320 || left+width>w-180))continue;
-      candidates.push({run,x,y,left,width,score:run===tracked?-1:point.x**2+point.y**2});
+      if(air&&run.routeId==='air:cgk'&&left+width>w-360&&(!cgkBody.hidden||y<190))return;
+      if(y<(focused?173:134) && (left<320 || left+width>w-180))return;
+      candidates.push({run,x,y,left,width,air,following,score:following?-1:point.x**2+point.y**2});
+    }
+    if(enabled && view.height<(focused?6500:1700)){
+      for(const run of transit.markers){
+        if(!focused && category && category!==(run.cars?'station':'busway'))continue;
+        offer(run,false);
+      }
+      for(const run of transit.cgkPlanes)offer(run,true);
+      for(const run of transit.regionalPlanes)offer(run,true);
     }
     candidates.sort((a,b)=>a.score-b.score);
     for(const c of candidates) {
       if(placed.some(p=>p.left<c.left+c.width+8 && c.left<p.left+p.width+8 && Math.abs(p.y-c.y)<72))continue;
-      const {run:r,x,y,left,width}=c, i=placed.length;
+      const {run:r,x,y,left,width,air,following}=c, i=placed.length;
       placed.push(c);
       if(!pool[i]) {
         const el=document.createElement('div');
@@ -74,7 +91,8 @@ function vehicleLabels(wrap,transit,places) {
         el.innerHTML='<div><b></b><span></span></div><div><time></time><span></span><strong></strong></div>'+
           '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg><span></span></button>';
         el.lastChild.onclick=()=>{
-          if(el.run===transit.state.tracked)transit.track(null);
+          if(el.following)stop();
+          else if(el.run.follow)el.run.follow();
           else transit.follow(el.run);
         };
         wrap.append(el);
@@ -88,22 +106,29 @@ function vehicleLabels(wrap,transit,places) {
       el.style.width=width+'px';
       el.style.transform='translate('+left+'px,'+(y-66)+'px)';
       el.style.setProperty('--pin',x-left+'px');
-      const following=r===tracked;
       if(el.run!==r || el.following!==following) {
         el.following=following;
         el.classList.toggle('following',following);
         button.lastChild.textContent=following?'Lepas':'Ikuti';
-        button.setAttribute('aria-label',button.lastChild.textContent+' '+serviceName(r)+' ke '+r.to);
+        const name=air?r.number:serviceName(r);
+        button.setAttribute('aria-label',button.lastChild.textContent+' '+name+(air?'':' ke '+r.to));
         el.run=r;
         el.dataset.tripId=r.id;
-        el.dataset.routeId=r.route.id;
-        el.style.setProperty('--route',r.route.color);
-        top.firstChild.textContent=serviceName(r);
-        top.lastChild.textContent=compact(r.from)+' → '+compact(r.to);
+        el.dataset.routeId=air?r.routeId:r.route.id;
+        el.style.setProperty('--route',air?r.color:r.route.color);
+        top.firstChild.textContent=name;
+        top.lastChild.textContent=air?r.summary:compact(r.from)+' → '+compact(r.to);
       }
-      const speed=Math.round(r.speed)+' km/jam';
+      const value=air?r.pose.speed:r.speed;
+      const speed=value==null?'':Math.round(value)+(document.documentElement.lang==='en'?' km/h':' km/jam');
       if(info.lastChild.textContent!==speed)info.lastChild.textContent=speed;
-      if(el.call!==r.call || el.stopped!==r.stopped) {
+      if(air){
+        if(el.call!==r||el.phase!==r.pose.phase){
+          el.call=r;el.phase=r.pose.phase;
+          info.firstChild.textContent=r.time;
+          info.children[1].textContent=r.pose.phase;
+        }
+      }else if(el.call!==r.call || el.stopped!==r.stopped) {
         el.call=r.call; el.stopped=r.stopped;
         const t=r.stopped?r.call.depart:r.call.scheduledArrival;
         info.firstChild.textContent=(r.cars?'':'≈ ')+clockText(t+r.shift);
@@ -113,10 +138,11 @@ function vehicleLabels(wrap,transit,places) {
     }
     for(let i=placed.length;i<pool.length;i++)pool[i].hidden=true;
     // Keep the exit reachable even underground, zoomed out or with labels off.
-    release.hidden=!tracked || placed.some(p=>p.run===tracked);
-    if(!release.hidden && release.run!==tracked) {
-      release.run=tracked;
-      release.firstElementChild.textContent=serviceName(tracked) || 'KA jarak jauh';
+    const current=flight||tracked;
+    release.hidden=!current || placed.some(p=>p.following);
+    if(!release.hidden && release.run!==current) {
+      release.run=current;
+      release.firstElementChild.textContent=flight?flight.number:serviceName(tracked) || 'KA jarak jauh';
     }
     for(const [r,el] of places)el.hidden=placed.some(p=>Math.abs(p.left+p.width/2-r.left)<(p.width+r.width)/2+5 &&
       r.top>p.y-71 && r.top<p.y+24);

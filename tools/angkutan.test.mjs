@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { prepareNetwork, addRoutes, elevation, samplePath } from '../src/transit.js';
 import { services } from '../src/models/angkutan/index.js';
-import { airports, movements, aircraftPose, spanOf, board } from '../src/models/angkutan/bandara.js';
+import { airports, movements, aircraftPose, regionalLabel, spanOf, board } from '../src/models/angkutan/bandara.js';
 import { buildNetwork, pick, exits } from '../src/arcade/rute.js';
 import { seeded } from '../src/challenge.js';
 
@@ -69,6 +69,12 @@ test('each simulated flight lands, parks, takes off and leaves the scene',()=>{
     assert.equal(board(field).length,rows.length*2);
     for(const row of rows){
       const [start,end]=spanOf(row),at=t=>aircraftPose(row,t,()=>0);
+      const inbound=regionalLabel(row,at(row.land),false);
+      const outbound=regionalLabel(row,at(row.leave),true);
+      assert.equal(inbound.id,outbound.id);
+      assert.ok(inbound.summary.startsWith(row.other+' → '));
+      assert.ok(outbound.summary.endsWith(' → '+row.other));
+      assert.notEqual(inbound.time,outbound.time);
       assert.equal(at(start-1),null);
       assert.ok(at(row.land-1).height>0);
       assert.equal(at(row.leave-1).phase,'Parkir');

@@ -8,7 +8,17 @@ const $=id=>document.getElementById('cgk'+id);
 const cancelled=status=>/cancel/i.test(status)?'Batal':/divert/i.test(status)?'Dialihkan':'';
 const typeName=type=>type==='AT72'?'ATR 72':type.replace(/^A/,'Airbus A').replace(/^B/,'Boeing ');
 
-export function airport(world,canvas,state,track){
+// A parked display model has a livery and a gate, but no scheduled flight.
+export function flightLabel(row,local){
+  const {type,code}=identify(row),airline=row.airline||liveries[code][0];
+  const gate=[row.terminal&&'T'+row.terminal,row.gate&&'Gate '+row.gate].filter(Boolean).join(' ');
+  const route=row.other&&!row.days?(row.arrival?row.other+' → CGK':'CGK → '+row.other):airline;
+  return {id:'cgk:'+row.id,number:row.number||airline,routeId:'air:cgk',
+    summary:row.static?typeName(type):route,time:row.time!=null?wib(row.time,local):gate,
+    color:'#'+liveries[code][3].toString(16).padStart(6,'0')};
+}
+
+export function airport(world,canvas,state,track,markers=[]){
   const panel=$('Panel'),body=$('Body'),list=$('List'),note=$('Note'),source=$('Source');
   const templates=new Map(),active=new Map(),stands=parked();
   const ray=new THREE.Raycaster();
@@ -179,22 +189,28 @@ export function airport(world,canvas,state,track){
       plane={key,mesh};
       active.set(row.id,plane);
     }
+    if(plane.row!==row){
+      plane.row=row;
+      plane.label={...flightLabel(row,mode==='sim'),follow:()=>follow(row.id)};
+    }
+    plane.label.pose=row.lat!=null&&row.knots==null?{...p,speed:null}:p;
+    markers.push(plane.label);
     plane.pose=p;
     plane.mesh.position.set(p.x,p.y,p.z);
     plane.mesh.rotation.set(p.pitch||0,p.yaw,0,'YXZ');
   }
-  $('Follow').onclick=()=>{
-    const plane=active.get(selected);
+  $('Follow').onclick=()=>follow(selected);
+  function follow(id){
+    const plane=active.get(id);
     if(!plane)return;
-    following=rows.find(r=>r.id===selected);
-    if(!following)return;
-    const id=selected;
+    following=plane.row;
+    selected=id;
     const offset=new THREE.Vector3(0,5,0);
     const target=()=>active.get(id).mesh.position.clone().add(offset);
-    track(target);
+    track(target,plane.label);
     open(false);
     toggleLabel();
-  };
+  }
   canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
   canvas.addEventListener('pointerup',e=>{
     if(!down||!camera||panel.hidden||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
@@ -213,6 +229,7 @@ export function airport(world,canvas,state,track){
     release(){if(following){following=null;toggleLabel();}},
     camera(value){camera=value;},
     update(target,minutes,time,preview){
+      markers.length=0;
       const near=Math.hypot(target.x+19750,target.z+6300)<6300||!!following;
       const hidden=!near||!!state.mode||!!preview;
       if(panel.hidden!==hidden)panel.hidden=hidden;

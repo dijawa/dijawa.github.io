@@ -144,7 +144,15 @@ function shell(type,code) {
   return group;
 }
 
-export function mountAirports(viewport,world) {
+export function regionalLabel(row,p,departing){
+  const city=row.airport.name.split(' · ').at(-1);
+  const t=departing?row.leave:row.land;
+  return {id:row.key,number:row.number,routeId:'air:'+row.airport.id,color:'#77d9ff',pose:p,departing,
+    summary:departing?city+' → '+row.other:row.other+' → '+city,
+    time:[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')};
+}
+
+export function mountAirports(viewport,world,markers=[],follow) {
   const parts=airports.map(a=>{
     const rows=movements(a),bounds=new THREE.Box3();
     for(const s of a.stands){
@@ -156,6 +164,7 @@ export function mountAirports(viewport,world) {
     return {rows,layer};
   });
   return minutes=>{
+    markers.length=0;
     for(const {rows,layer:{object}} of parts){
       if(!object)continue;
       const {fleet}=object.userData;
@@ -167,6 +176,11 @@ export function mountAirports(viewport,world) {
           continue;
         }
         if(!plane){plane=shell(row.type,row.code);object.add(plane);fleet.set(row.key,plane);}
+        const departing=minutes>=row.leave||p.phase==='Parkir';
+        if(plane.userData.label?.departing!==departing)
+          plane.userData.label={...regionalLabel(row,p,departing),follow:()=>follow(row)};
+        plane.userData.label.pose=p;
+        markers.push(plane.userData.label);
         plane.position.set(p.x,p.y,p.z);
         plane.rotation.set(p.pitch,p.yaw,0);
       }

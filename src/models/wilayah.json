@@ -243,7 +243,7 @@
 {"group":"Madura","id":"agungSumenep","name":"Masjid Agung Sumenep","kind":"culture","x":777328.84,"z":91395.98,"angle":1.3987,"w":49.5,"d":39.5,"h":33,"alias":["Masjid Agung Jami' Sumenep"],"zoom":84,"bearing":92,"pitch":24},
 {"group":"Madura","id":"kalianget","name":"Pelabuhan Kalianget","kind":"transit","x":786842,"z":96680,"angle":0.81,"w":177,"d":93,"h":24,"zoom":183,"bearing":18,"pitch":28,"scaled":false}
 ]},
-{"id":"malang","file":"./assets/model/malang.js?v=c7515227d2","stops":{"ka:ML":"malangKA"},"landmarks":[
+{"id":"malang","file":"./assets/model/malang.js?v=2b92fa03fa","stops":{"ka:ML":"malangKA"},"landmarks":[
 {"group":"Malang dan Kediri","id":"tuguMalang","name":"Alun-Alun Tugu Malang","kind":"park","x":641779,"z":198525,"angle":0,"w":74,"d":74,"h":33,"alias":["Alun-Alun Bundar Malang"],"zoom":112,"bearing":28,"pitch":35,"scaled":false},
 {"group":"Malang dan Kediri","id":"kayutangan","name":"Gereja Kayutangan","kind":"culture","x":641434.45,"z":198922.11,"angle":-1.8284,"w":21.5,"d":34.2,"h":42,"alias":["Gereja Katolik Hati Kudus Yesus Kayutangan"],"zoom":86,"bearing":232,"pitch":21,"scaled":false},
 {"group":"Malang dan Kediri","id":"candiSingosari","name":"Candi Singosari","kind":"culture","x":645085.61,"z":188643.11,"angle":1.0225,"w":21.8,"d":21.55,"h":23,"alias":["Candi Singhasari"],"zoom":43,"bearing":37,"pitch":24,"scaled":false},
@@ -265,6 +265,7 @@
 {"group":"Malang dan Kediri","id":"rektoratUb","name":"Rektorat Universitas Brawijaya","kind":"campus","x":639462.5,"z":195783.1,"angle":1.388,"w":33,"d":33,"h":42,"alias":["Rektorat UB"],"zoom":71,"bearing":61,"pitch":21},
 {"group":"Malang dan Kediri","id":"jatimPark","name":"Jawa Timur Park 1","kind":"park","x":629676.2,"z":188268,"angle":0,"w":179,"d":173,"h":44,"alias":["Jatim Park 1"],"zoom":305,"bearing":194,"pitch":43,"scaled":false,"portrait":[385,188,52]},
 {"group":"Malang dan Kediri","id":"jatimPark2","name":"Jawa Timur Park 2","kind":"park","x":630137,"z":188744.4,"angle":0,"w":274,"d":199,"h":53,"alias":["Jatim Park 2","Jatim Park II","Batu Secret Zoo","Museum Satwa","Hotel Pohon Inn"],"zoom":375,"bearing":123,"pitch":34,"scaled":false,"portrait":[615,95,40]},
+{"group":"Malang dan Kediri","id":"jatimPark3","name":"Jawa Timur Park 3","kind":"park","x":632833.1,"z":189787.9,"angle":0,"w":259,"d":267,"h":53,"alias":["Jatim Park 3","Jatim Park III","Dino Park","Dino Mall","The Legend Star","Senyum World Hotel"],"zoom":480,"bearing":153,"pitch":44,"scaled":false,"portrait":[1030,208,52]},
 {"group":"Malang dan Kediri","id":"alunBatu","name":"Alun-Alun Batu","kind":"park","x":629926.4,"z":186806.8,"angle":0.01,"w":77.2,"d":49.4,"h":37,"alias":["Bianglala Batu"],"zoom":90,"bearing":22,"pitch":21}
 ]},
 {"id":"jember","file":"./assets/model/jember.js?v=41b2706fd2","stops":{"ka:PB":"stasiunProbolinggo","ka:JR":"stasiunJember"},"landmarks":[
