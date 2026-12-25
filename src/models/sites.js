@@ -150,6 +150,7 @@ export function siteCatalog(network){
     if(!name)continue;
     const jump=jumps.get(id);
     jump.group=region;
+    if(alias?.length)jump.alias=alias;
     if(zoom)jump.view[2]=zoom;
     if(bearing!==undefined)jump.view[3]=bearing;
     if(pitch)jump.view[4]=pitch;
@@ -318,14 +319,16 @@ export function mountSites(catalog,viewport,tall,world,places,select,addRoads){
     if(name==='Ancol' && Math.hypot(x-709,z+6194)<20)places.splice(i,1);
   }
   const groups=new Map();
-  for(const [id,{name,group}] of catalog.jumps){
+  for(const [id,{name,group,alias}] of catalog.jumps){
     if(!groups.has(group)){
       const el=document.createElement('optgroup');
       el.label=group;
       select.append(el);
       groups.set(group,el);
     }
-    groups.get(group).append(new Option(name,id));
+    const option=new Option(name,id);
+    if(alias)option.dataset.alias=alias.join(' ');
+    groups.get(group).append(option);
   }
   const animated=[],own=new Set();
   for(const s of catalog.sites){

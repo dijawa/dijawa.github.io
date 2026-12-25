@@ -1,6 +1,10 @@
 import { view } from './view-size.js';
 const normalize = text => text.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
+function searchKey(option,group) {
+  return normalize([option.text,group,option.value,option.dataset?.alias].join(' '));
+}
+
 export function setupRegionPicker() {
   const select = document.getElementById('region');
   const trigger = document.getElementById('jump');
@@ -29,7 +33,7 @@ export function setupRegionPicker() {
     row.id = 'region-' + option.value;
     row.setAttribute('role','option');
     row.textContent = option.text;
-    const item = {row,option,key:normalize(option.text+' '+(group || '')+' '+option.value)};
+    const item = {row,option,key:searchKey(option,group)};
     row.onclick = () => choose(option);
     row.onpointermove = e => {
       if (e.pointerType==='mouse' && (e.movementX || e.movementY)) highlight(matches.indexOf(item));
@@ -41,7 +45,7 @@ export function setupRegionPicker() {
   document.addEventListener('languagechange',()=>{
     for(const item of items){
       const group=item.option.closest('optgroup')?.label;
-      item.key=normalize(item.option.text+' '+(group||'')+' '+item.option.value);
+      item.key=searchKey(item.option,group);
     }
     if(!menu.hidden)filter();
   });

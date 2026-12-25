@@ -1,3 +1,4 @@
+import * as prigen from './kota/prigen.js';
 import * as batu from './kota/batu.js';
 import * as kotaMalang from './kota/malang.js';
 import * as THREE from 'three';
@@ -20,6 +21,7 @@ export const plans={
   tuguMalang:[641779,198525,0,121,121,25,[circle(60)]],
   kayutangan:[641434.45,198922.11,-1.8284,15.1,40.4,34,[[-7.5,20.2,-7.5,-13,-4.6,-13,-4.6,-18,-3,-20.2,2,-20.2,4,-18,4,-13,7.5,-13,7.5,20.2]]],
   candiSingosari:[645085.61,188643.11,1.0225,15.6,15.1,15,[rect(7.8,7.55)]],
+  ...prigen.plans,
   ...batu.plans,
   gumul:[578500.08,180700.98,-.3151,94,94,26,[circle(47)]],
   dhoho:[566028.46,174751.3,-.9623,180.4,144.5,28,[[-90,-65,-83,-72,83,-72,89,-65,90,47,84,56,46,56,32,70,26,72,-26,72,-46,57,-82,57,-87,53]]],
@@ -30,7 +32,7 @@ export const plans={
   sutami:[621067.5,218726,1.3478,774,190,24,[[-389,-54,-337,-99,-266,-108,-185,-111,-81,-174,38,-165,164,-126,236,-77,395,-14,390,19,-390,19]]],
   jembatanLama:[572464,180472.9,-.1263,163,11.6,18,[rect(81.5,5.8)]],
   candiJawi:[645751.9,163748.8,.9395,44,44,26,[rect(22,22)]],
-  safariPrigen:[650748,169311,1.81,50,58,18,[[-19,6,19,6,19,-14,-3,-52,-31,-44,-29,-30]]],
+  gadingPrigen:[650748,169311,1.81,50,58,18,[[-19,6,19,6,19,-14,-3,-52,-31,-44,-29,-30]]],
   alunPasuruan:[671953.7,161472.8,-.4395,111,130,30,[[-52,-69,52,-69,52,-28,50,4,49,60,45,62,-54,62,-57,58,-56.5,-64]]],
   anwarPas:[671953.7,161472.8,-.4395,62,64,34,[[-144.9,-39.2,-120.1,-43.1,-83.1,-47.3,-83.1,-34.8,-105,-32.8,-104.2,2.3,-83.9,2.2,-84.2,13.5,-128.3,16.1,-142.3,17]]],
   payungPas:[671953.7,161472.8,-.4395,26,72,12,[[-57.6,-55.4,-59,16.4,-83.4,16.1,-83.9,2.2,-82.8,-55.8]]],
@@ -613,7 +615,8 @@ export const rows=[
   {group,id:'sutami',base:267,name:'Bendungan Sutami',alias:['Bendungan Karangkates'],kind:'landmark',h:24,pad:105,draw:dam,view:{zoom:646,bearing:185,pitch:36,scaled:false}},
   {group,id:'jembatanLama',name:'Jembatan Lama Kediri',alias:['Brug Over den Brantas te Kediri','Jembatan Brantas Lama'],kind:'landmark',h:16,pad:1,extra:2,draw:ironBridge,view:{zoom:84,bearing:158,pitch:17,scaled:false}},
   {group,id:'candiJawi',name:'Candi Jawi',alias:['Candi Jajawa'],kind:'culture',h:27,pad:1,draw:jawi,view:{zoom:54,bearing:78,pitch:24,scaled:false}},
-  {group,id:'safariPrigen',name:'Taman Safari Prigen',alias:['Taman Safari Indonesia II','Gerbang Gading Taman Safari Prigen'],kind:'park',h:18.5,pad:3,draw:tusks,view:{zoom:50,bearing:92,pitch:13,scaled:false}},
+  ...prigen.rows,
+  {group,id:'gadingPrigen',name:'Gerbang Gading Taman Safari Prigen',alias:['Gerbang Gading Prigen'],kind:'park',h:18.5,pad:3,draw:tusks,view:{zoom:50,bearing:92,pitch:13,scaled:false}},
   {group,id:'alunPasuruan',name:'Alun-Alun Kota Pasuruan',alias:["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar",'Payung Madinah Pasuruan'],kind:'culture',h:34,parts:['anwarPas','payungPas'],pad:3,draw:k=>pasuruan(raised(k,.55)),view:{zoom:150,bearing:62,pitch:30,scaled:false}},
   {group:'Bromo dan Jember',id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}},
   ...batu.rows,
