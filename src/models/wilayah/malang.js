@@ -1,3 +1,4 @@
+import * as kotaMalang from './kota/malang.js';
 import * as THREE from 'three';
 import { footprints } from '../district-plans.js';
 import { sign } from '../bsd-landmarks.js';
@@ -14,6 +15,7 @@ const rect=(x,z)=>[-x,-z,x,-z,x,z,-x,z];
 
 // Axes and footprints in metres from the OSM park, buildings and dam crest.
 export const plans={
+  ...kotaMalang.plans,
   tuguMalang:[641779,198525,0,121,121,25,[circle(60)]],
   kayutangan:[641434.45,198922.11,-1.8284,15.1,40.4,34,[[-7.5,20.2,-7.5,-13,-4.6,-13,-4.6,-18,-3,-20.2,2,-20.2,4,-18,4,-13,7.5,-13,7.5,20.2]]],
   candiSingosari:[645085.61,188643.11,1.0225,15.6,15.1,15,[rect(7.8,7.55)]],
@@ -609,5 +611,7 @@ export const rows=[
   {group,id:'candiJawi',name:'Candi Jawi',alias:['Candi Jajawa'],kind:'culture',h:27,pad:1,draw:jawi,view:{zoom:54,bearing:78,pitch:24,scaled:false}},
   {group,id:'safariPrigen',name:'Taman Safari Prigen',alias:['Taman Safari Indonesia II','Gerbang Gading Taman Safari Prigen'],kind:'park',h:18.5,pad:3,draw:tusks,view:{zoom:50,bearing:92,pitch:13,scaled:false}},
   {group,id:'alunPasuruan',name:'Alun-Alun Kota Pasuruan',alias:["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar",'Payung Madinah Pasuruan'],kind:'culture',h:34,parts:['anwarPas','payungPas'],pad:3,draw:k=>pasuruan(raised(k,.55)),view:{zoom:150,bearing:62,pitch:30,scaled:false}},
-  {group:'Bromo dan Jember',id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}}
+  {group:'Bromo dan Jember',id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}},
+  ...kotaMalang.rows
 ];
+export const stationSites={'ka:ML':'malangKA'};

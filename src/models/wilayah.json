@@ -135,7 +135,7 @@
 {"group":"Semarang dan Kedu","id":"ranggawarsita","name":"Museum Ranggawarsita","kind":"culture","x":392777,"z":88946,"angle":-2.306,"w":97.40000000002595,"d":48.300000000008644,"h":27,"alias":["Museum Jawa Tengah Ranggawarsita","Museum Ronggowarsito"],"zoom":82,"bearing":-125,"pitch":26},
 {"group":"Semarang dan Kedu","id":"jatidiri","name":"Stadion Jatidiri","kind":"landmark","x":395597.5,"z":93393,"angle":0.02,"w":91,"d":126,"h":44,"alias":["Jatidiri Stadium"],"zoom":205,"bearing":62,"pitch":33}
 ]},
-{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=7311f57eda","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
+{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=4d799fa899","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
 {"group":"Yogyakarta dan Solo","id":"tuguJogja","name":"Tugu Yogyakarta","kind":"landmark","x":390888,"z":177055,"angle":-0.1,"w":25,"d":25,"h":23.5,"alias":["Tugu Pal Putih Yogyakarta","Tugu Jogja","Tugu Pal Putih"],"zoom":24,"bearing":24,"pitch":32},
 {"group":"Yogyakarta dan Solo","id":"terasMalioboro","name":"Teras Malioboro 1","kind":"market","x":390585.1,"z":178799.8,"angle":1.4876,"w":13.7,"d":29.4,"h":24.5,"alias":["Malioboro"],"zoom":52,"bearing":66,"pitch":18},
 {"group":"Yogyakarta dan Solo","id":"beringharjo","name":"Pasar Beringharjo","kind":"market","x":390714.1,"z":178805.2,"angle":-1.7001,"w":38.7,"d":32.4,"h":21,"zoom":70,"bearing":-76,"pitch":20},
@@ -242,7 +242,7 @@
 {"group":"Madura","id":"agungSumenep","name":"Masjid Agung Sumenep","kind":"culture","x":777328.84,"z":91395.98,"angle":1.3987,"w":49.5,"d":39.5,"h":33,"alias":["Masjid Agung Jami' Sumenep"],"zoom":84,"bearing":92,"pitch":24},
 {"group":"Madura","id":"kalianget","name":"Pelabuhan Kalianget","kind":"transit","x":786842,"z":96680,"angle":0.81,"w":177,"d":93,"h":24,"zoom":183,"bearing":18,"pitch":28,"scaled":false}
 ]},
-{"id":"malang","file":"./assets/model/malang.js?v=05c8b1d728","stops":{},"landmarks":[
+{"id":"malang","file":"./assets/model/malang.js?v=940642d5a8","stops":{"ka:ML":"malangKA"},"landmarks":[
 {"group":"Malang dan Kediri","id":"tuguMalang","name":"Alun-Alun Tugu Malang","kind":"park","x":641779,"z":198525,"angle":0,"w":74,"d":74,"h":33,"alias":["Alun-Alun Bundar Malang"],"zoom":112,"bearing":28,"pitch":35,"scaled":false},
 {"group":"Malang dan Kediri","id":"kayutangan","name":"Gereja Kayutangan","kind":"culture","x":641434.45,"z":198922.11,"angle":-1.8284,"w":21.5,"d":34.2,"h":42,"alias":["Gereja Katolik Hati Kudus Yesus Kayutangan"],"zoom":86,"bearing":232,"pitch":21,"scaled":false},
 {"group":"Malang dan Kediri","id":"candiSingosari","name":"Candi Singosari","kind":"culture","x":645085.61,"z":188643.11,"angle":1.0225,"w":21.8,"d":21.55,"h":23,"alias":["Candi Singhasari"],"zoom":43,"bearing":37,"pitch":24,"scaled":false},
@@ -256,7 +256,14 @@
 {"group":"Malang dan Kediri","id":"candiJawi","name":"Candi Jawi","kind":"culture","x":645751.9,"z":163748.8,"angle":0.9395,"w":23,"d":23,"h":35,"alias":["Candi Jajawa"],"zoom":54,"bearing":78,"pitch":24,"scaled":false},
 {"group":"Malang dan Kediri","id":"safariPrigen","name":"Taman Safari Prigen","kind":"park","x":650748,"z":169311,"angle":1.81,"w":34,"d":55,"h":26.5,"alias":["Taman Safari Indonesia II","Gerbang Gading Taman Safari Prigen"],"zoom":50,"bearing":92,"pitch":13,"scaled":false},
 {"group":"Malang dan Kediri","id":"alunPasuruan","name":"Alun-Alun Kota Pasuruan","kind":"culture","x":671953.7,"z":161472.8,"angle":-0.4395,"w":147.89999999997374,"d":72,"h":42,"alias":["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar","Payung Madinah Pasuruan"],"zoom":150,"bearing":62,"pitch":30,"scaled":false},
-{"group":"Bromo dan Jember","id":"tumpakSewu","name":"Air Terjun Tumpak Sewu","kind":"landmark","x":673108,"z":226545,"angle":0,"w":136,"d":134,"h":133,"alias":["Coban Sewu","Tumpak Sewu Semeru"],"zoom":190,"bearing":18,"pitch":30,"scaled":false}
+{"group":"Bromo dan Jember","id":"tumpakSewu","name":"Air Terjun Tumpak Sewu","kind":"landmark","x":673108,"z":226545,"angle":0,"w":136,"d":134,"h":133,"alias":["Coban Sewu","Tumpak Sewu Semeru"],"zoom":190,"bearing":18,"pitch":30,"scaled":false},
+{"group":"Malang dan Kediri","id":"malangKA","name":"Stasiun Malang","kind":"transit","x":642110.9,"z":198568.9,"angle":-1.51,"w":174.2181133741097,"d":123.02363660803164,"h":22,"alias":["Malang Kota Baru"],"zoom":155,"bearing":-74,"pitch":24},
+{"group":"Malang dan Kediri","id":"merdekaMl","name":"Alun-Alun Merdeka Malang","kind":"park","x":641425.5,"z":199130.3,"angle":1.32,"w":100.9,"d":86.1,"h":22,"alias":["Alun-Alun Malang"],"zoom":149,"bearing":48,"pitch":32},
+{"group":"Malang dan Kediri","id":"ijenMl","name":"Jalan Ijen · Katedral Malang","kind":"culture","x":640694.8,"z":197604,"angle":-1.9,"w":24.2,"d":36.2,"h":37.1,"alias":["Katedral Santa Perawan Maria Gunung Karmel","Ijen Boulevard"],"zoom":78,"bearing":-123,"pitch":20},
+{"group":"Malang dan Kediri","id":"jodipan","name":"Kampung Warna-Warni Jodipan","kind":"culture","x":642192.6,"z":199221,"angle":-0.71,"w":110.2,"d":61.43798395073998,"h":21.4,"alias":["Jembatan Kaca Ngalam"],"zoom":124,"bearing":145,"pitch":33},
+{"group":"Malang dan Kediri","id":"rektoratUb","name":"Rektorat Universitas Brawijaya","kind":"campus","x":639462.5,"z":195783.1,"angle":1.388,"w":33,"d":33,"h":42,"alias":["Rektorat UB"],"zoom":71,"bearing":61,"pitch":21},
+{"group":"Malang dan Kediri","id":"jatimPark","name":"Jawa Timur Park 1","kind":"park","x":629676.2,"z":188178,"angle":-2.8716,"w":42,"d":25,"h":25.2,"alias":["Jatim Park 1"],"zoom":68,"bearing":166,"pitch":19},
+{"group":"Malang dan Kediri","id":"alunBatu","name":"Alun-Alun Batu","kind":"park","x":629926.4,"z":186806.8,"angle":0.01,"w":77.2,"d":49.4,"h":37,"alias":["Bianglala Batu"],"zoom":90,"bearing":22,"pitch":21}
 ]},
 {"id":"jember","file":"./assets/model/jember.js?v=41b2706fd2","stops":{"ka:PB":"stasiunProbolinggo","ka:JR":"stasiunJember"},"landmarks":[
 {"group":"Bromo dan Jember","id":"stasiunProbolinggo","name":"Stasiun Probolinggo","kind":"transit","x":706183.25,"z":172634.89,"angle":-0.1033,"w":51.2,"d":37.2989999284011,"h":23,"zoom":77,"bearing":15,"pitch":21,"scaled":false},

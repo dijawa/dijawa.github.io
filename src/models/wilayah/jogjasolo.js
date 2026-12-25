@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { at, sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { rows as kotaSolo } from './kota/solo.js';
-import { rows as kotaYogya } from './kota/yogya.js';
+import * as kotaSolo from './kota/solo.js';
+import * as kotaYogya from './kota/yogya.js';
 import { embankment, facet, hipped, pitched, raised, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Yogyakarta and Surakarta. Outlines from OpenStreetMap and satellite
 // imagery, +z is the front of each. Most heights are estimates from photographs.
 export const plans={
+  ...kotaYogya.plans,...kotaSolo.plans,
   tuguJogja:[390888,177055,-.1,10,10,15,[[-5,-5,5,-5,5,5,-5,5]]],
   terasMalioboro:[390585.1,178799.8,1.4876,23.5,54.9,15,[[11.7,-27.4,-11.7,-27.4,-11.7,27.4,11.7,27.4]]],
   beringharjo:[390714.1,178805.2,-1.7001,71.5,58.9,13,[[-35.7,29.4,35.7,29.4,33.7,-29.4,-34.6,-27.3]]],
@@ -966,6 +967,6 @@ export const rows=[
   {group,id:'makamImogiri',base:130,name:'Makam Raja-Raja Imogiri',alias:['Makam Imogiri','Pajimatan Imogiri','Makam Sultan Agung'],kind:'culture',h:14.2,parts:['tanggaImogiri','masjidPajimatan'],pad:2,draw:imogiri,view:{zoom:190,bearing:-10,pitch:33}},
   {group,id:'pantaiParangtritis',name:'Pantai Parangtritis',alias:['Parangtritis'],kind:'park',h:12,pad:4,draw:parangtritis,view:{minY:-6,zoom:150,bearing:32,pitch:24}},
   {group,id:'pantaiBaron',base:0,name:'Pantai Baron · Gunungkidul',alias:['Pantai Baron','Mercusuar Tanjung Baron','Mercusuar Baron'],kind:'park',h:43,parts:['mercuBaron'],pad:4,draw:baron,view:{minY:-6,zoom:300,bearing:152,pitch:22}},
-  ...kotaYogya,...kotaSolo
+  ...kotaYogya.rows,...kotaSolo.rows
 ];
 export const stationSites={'ka:YK':'yogyaKA','ka:SLO':'soloBalapan'};

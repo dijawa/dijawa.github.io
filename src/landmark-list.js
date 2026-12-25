@@ -189,7 +189,14 @@ export const hunt=[
   ['pasarGede','jogjasolo','Pasar Gede Solo','Pasar dua lantai di dekat Kali Pepe, terkenal dengan es dawet telasih.'],
   ['manahan','jogjasolo','Stadion Manahan','Atap berbentuk cincin menaungi tribun tempat Persis Solo berlaga.'],
   ['tjolomadoe','jogjasolo','De Tjolomadoe','Cerobong tinggi berdiri di bekas pabrik gula di Karanganyar.'],
-  ['pagelaranSolo','jogjasolo','Pagelaran dan Siti Hinggil Surakarta','Bangsal terbuka beratap lebar di antara Alun-Alun Utara dan Keraton Surakarta.']
+  ['pagelaranSolo','jogjasolo','Pagelaran dan Siti Hinggil Surakarta','Bangsal terbuka beratap lebar di antara Alun-Alun Utara dan Keraton Surakarta.'],
+  ['malangKA','malang','Stasiun Malang','Dua pintu masuk di sisi berbeda rel, salah satunya menghadap Jalan Kertanegara.'],
+  ['merdekaMl','malang','Alun-Alun Merdeka Malang','Taman kota berair mancur di depan Masjid Jami Malang.'],
+  ['ijenMl','malang','Jalan Ijen · Katedral Malang','Menara kembar sebuah katedral di tepi bulevar rindang di Malang.'],
+  ['jodipan','malang','Kampung Warna-Warni Jodipan','Jembatan kaca menghubungkan deretan rumah warna-warni di dua sisi Brantas.'],
+  ['rektoratUb','malang','Rektorat Universitas Brawijaya','Gedung pusat kampus beratap limasan di kawasan Ketawanggede.'],
+  ['jatimPark','malang','Jawa Timur Park 1','Taman rekreasi dan belajar di Jalan Kartika, Kota Batu.'],
+  ['alunBatu','malang','Alun-Alun Batu','Bianglala dan patung apel menghiasi taman di tengah kota wisata pegunungan.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
