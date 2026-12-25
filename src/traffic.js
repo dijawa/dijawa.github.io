@@ -9,21 +9,39 @@ import { connect, integrateDecks, remaining } from './traffic-routes.js';
 import { arrive, drive, driver, position as steerVehicle, vehicleDetails } from './driving.js';
 import { home, roaming } from './origin.js';
 import { mapBounds, commitInstances } from './viewport.js';
-import { createFleet, roadModel } from './models/fleet.js';
+import { createFleet, familyCars, marked, roadModel } from './models/fleet.js';
 import { localCarriage } from './carriage-areas.js';
 import { deckHeight, roadLevel } from './flyovers.js';
 
 const capacity = 12000;
+// Fifth wheel ahead of the middle of an articulated truck, and the axles behind it.
+const kingpin=3.7,bogie=9.4;
+const roofs={mpv:1.9,veloz:1.99,car:1.98,innova:2,hatch:1.7,calya:1.8,brv:1.9,hrv:1.78,crv:1.93,rush:2,raize:1.88,suv:2.09,pajero:2.11};
 const weights=[.98,1,1,.84,.62,.23];
 const colors=(...values)=>values.map(c=>new THREE.Color(c));
-const cars=colors('#fafaf7','#22252a','#b6bcc0','#41454b','#eceff0','#c0392b','#7f8c8d','#1f3a5f','#f7f6ef','#151618');
-const jackets=colors('#273344','#474849','#16356c','#bd3430','#dec393','#6381a2','#181d20');
+// White, black, silver and grey cover most Indonesian cars. Each model leans towards the colours it is sold in.
+const cars=colors('#f4f4f0','#f4f4f0','#15171a','#15171a','#b4b8bc','#b4b8bc','#55595e','#3a3d42','#8f1f24','#1f3558','#6b5a49');
+const bright=colors('#f4f4f0','#15171a','#c22026','#c22026','#e0b21c','#5f9a3a','#1d5fa8','#6d7176','#d9651f');
+const dark=colors('#15171a','#15171a','#15171a','#f4f4f0','#f4f4f0','#7d8186','#5a4638');
+const jackets=colors('#22262d','#22262d','#474849','#16356c','#8f2a2a','#a8957a','#4d6e8f','#181d20','#3f5a40','#74777c');
 const liveries={
-  taxi:colors('#54b9eb'),motoOjol:colors('#13a34d','#00a923','#ff6024'),
+  hatch:bright,calya:bright,raize:bright,evMicro:colors('#f4f4f0','#8fc7c0','#e8a9b4','#d9d27a','#6d9ac0'),
+  hrv:colors('#f4f4f0','#15171a','#8f1f24','#6d7176','#a9b7bd'),suv:dark,pajero:dark,crv:dark,innova:dark,mpvLux:colors('#15171a','#15171a','#f4f4f0'),
+  sedan:colors('#15171a','#f4f4f0','#8d9196','#3a3d42'),
+  taxi:colors('#54b9eb'),motoOjol:colors('#0c9d43','#13a34d','#0c9d43','#e8591f','#e6bd12'),
   andong:colors('#147051','#892823','#294784'),becak:colors('#159274','#258acb','#f5bc20'),
   dokar:colors('#8a2f24','#1f6a54','#2b4b86','#c88a22'),becakJogja:colors('#1f7fc4','#d8392c','#1d9a63','#f2b61c'),
   bajaj:colors('#175cc2'),bajajOrg:colors('#df5015'),
-  boxvan:colors('#24559d','#bd2c39','#e45034'),ambulance:colors('#faf7ef'),patwal:colors('#ededed')
+  pikap:colors('#15171a','#15171a','#f4f4f0','#9b9fa3','#274a7a'),pickup:colors('#f4f4f0','#15171a','#8d9196','#8f1f24'),
+  truckBak:colors('#e2a414','#e2a414','#b8322a','#2f6d4a','#e8e6df','#2c5f9e'),
+  truckDump:colors('#e2a414','#2f7a45','#d9601f','#f4f4f0'),
+  truck:colors('#24559d','#bd2c39','#3f7f56','#8b9197'),truckMixer:colors('#f4f4f0','#2f7a45','#2c5f9e'),
+  // Shipping lines paint their boxes in a few plain colours.
+  semi:colors('#f4f4f0','#2f7a45','#d9601f','#b8322a','#2c5f9e'),
+  trailer:colors('#1c4f86','#9c2f28','#cf6a24','#2e6b4a','#5d6a70','#7a2434','#2e86a8','#c9c7bd'),
+  busCoach:colors('#b4392f','#24559d','#f0eee8','#2f7a45','#4a2f63','#d08a1e'),
+  boxvan:colors('#24559d','#bd2c39','#e45034'),ambulance:colors('#faf7ef'),patwal:colors('#ededed'),
+  vanCommuter:colors('#f4f4f0','#f4f4f0','#b4b8bc','#15171a')
 };
 const angkot=colors('#5cb5dd','#239358','#318ad0','#e1b32c','#da4837');
 // Regional liveries are illustrative. Use the road origin so colour stays
@@ -179,7 +197,21 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   points.frustumCulled=false;
   world.add(points,car,bike);
   car.name='mobil';bike.name='motor';
-  const seen=[];
+  const seen=[],stretch=new THREE.Vector3();
+  const box=new THREE.Matrix4(),load={type:'trailer',color:null,i:0};
+  // The bogie follows the kingpin, so the container swings into a bend behind its tractor.
+  function drawTrailer(vehicle,x,y,z,dx,dz,grade){
+    const kx=x+dx*kingpin,kz=z+dz*kingpin,h=vehicle.hitch??={x:kx,z:kz,tx:0,tz:0,seen:-1,color:null};
+    let a=kx-h.tx,b=kz-h.tz,reach=Math.hypot(a,b);
+    if(h.seen!==frame-1||Math.abs(reach-bogie)>3||a*dx+b*dz<reach*.3){a=dx;b=dz;reach=1;}
+    a/=reach;b/=reach;
+    h.x=kx;h.z=kz;h.tx=kx-a*bogie;h.tz=kz-b*bogie;h.seen=frame;
+    const paints=liveries.trailer;
+    load.color=h.color??=marked(paints[(vehicle.id>>>11)%paints.length].clone(),0);
+    box.makeRotationY(Math.atan2(-b,a)).setPosition(kx,y+grade*kingpin,kz);
+    if(grade)box.multiply(pitch.makeRotationZ(Math.atan(grade)));
+    fleet.draw(load,box);
+  }
   const ground=new THREE.Vector3();
   const matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), v={type:'car',color:null,i:0};
   // One set of phases for each kind of flow: normal, packed, empty and closed roads.
@@ -437,7 +469,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           vehicle.wet=Math.max(0,1-depth*1.85);
           if(depth>.01||rain<1)water.draw(x,y,z,Math.atan2(un*dir,ux*dir),moto,id,time,depth,vehicle.speed>.2,head.opacity-.3);
         }
-        if(follow && (moto?type.startsWith('moto'):['mpv','car','suv','hatch','sedan','taxi','mpvLux'].includes(type)) && moto===follow.moto){
+        if(follow && (moto?type.startsWith('moto'):familyCars.has(type)||type==='sedan'||type==='taxi'||type==='mpvLux') && moto===follow.moto){
           const left=remaining(path,s),prev=follow.last;
           const distance=Math.hypot(x-target.x,z-target.z);
           const score=prev ? (vehicle===prev.vehicle?0:Infinity) :
@@ -472,22 +504,27 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         v.type=type;
         v.travel=vehicle.mileage+id%37;
         const palette=liveries[type] || (moto ? jackets : cars);
-        v.color=vehicle.paint??=(type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length]);
-        if(close && detail<detailLimit && !(view.eye && view.beyond(x,z,320)) && fleet.draw(v,matrix)) detail++;
+        v.color=vehicle.paint??=marked((type==='angkot'?angkotColor(p[0],-p[1]):palette[(id>>>8)%palette.length]).clone(),id>>>13);
+        if(close && detail<detailLimit && !(view.eye && view.beyond(x,z,320)) && fleet.draw(v,matrix)){
+          detail++;
+          if(type==='semi')drawTrailer(vehicle,x,y+hop,z,ux*dir,-un*dir,grade*dir);
+        }
         else {
           const im=moto || type.startsWith('becak') || bajaj ? bike : car;
           im.setColorAt(im.count,v.color);
+          // The plain box of a distant vehicle still has the length of the real one.
+          if(im===car&&vehicle.l>3)matrix.scale(stretch.set(vehicle.l/2.6,vehicle.l>6?1.75:1.5,1.18));
           im.setMatrixAt(im.count++,matrix);
         }
         // Bags on the roof of every third family car during the exodus.
-        if(kind===1 && !moto && id%3===0 && vehicle.l<3 && view.height<300 && activity)
-          activity.actors.box(x,y+(type==='mpv'||type==='suv'?1.98:1.7),z,Math.atan2(un*dir,ux*dir),1.45,.4,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45,0x8a8f94][(id>>>6)%4]);
+        if(kind===1 && familyCars.has(type) && id%3===0 && view.height<300 && activity)
+          activity.actors.box(x,y+(roofs[type]??1.93),z,Math.atan2(un*dir,ux*dir),1.45,.4,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45,0x8a8f94][(id>>>6)%4]);
         // Two of three motorcycles carry a box or a bag behind the rider.
         else if(kind===1 && moto && id%3 && type.startsWith('moto') && view.height<260 && activity)
           activity.actors.box(x-ux*dir*.74,y+1.02,z+un*dir*.74,Math.atan2(un*dir,ux*dir),.42,.42,.5,[0xc56a2c,0x3a6ea5,0x4f7a45,0x8a8f94][(id>>>6)%4]);
         if(!hk)points.position.set(home(x),0,home(z));
         if(!slow && head.opacity>0 && (!moto || id%2)) {
-          const d=dir*(moto ? 1 : bajaj ? 1.4 : 2.32)/Math.sqrt(1+slope*slope);
+          const d=dir*(moto ? 1 : bajaj ? 1.4 : vehicle.l>3 ? vehicle.l-.55 : 2.32)/Math.sqrt(1+slope*slope);
           hp[hk++]=x-points.position.x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-points.position.z-un*d;
           hp[hk++]=x-points.position.x-ux*d;hp[hk++]=y+.8-slope*d;hp[hk++]=z-points.position.z+un*d;
         }
@@ -511,7 +548,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     return count;
   }
   function poke(x,z){
-    const v=seen.find(v=>Math.hypot(v.x-x,v.n+z)<.6);
+    const v=seen.find(v=>Math.hypot(v.x-x,v.n+z)<.6||v.hitch&&Math.hypot(v.hitch.x-x,v.hitch.z-z)<.6);
     if(v)v.poke=.79;
     return v;
   }

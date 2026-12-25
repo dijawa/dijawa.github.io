@@ -1,6 +1,7 @@
 // Copyright (c) 2026 0xNihilist, MIT. See THIRD_PARTY_NOTICES.txt.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { emblem, lay, word } from './marks.js';
 
 export function buildTrains() {
   const W = 1.42;
@@ -103,6 +104,13 @@ export function buildTrains() {
         tri([x, 2.1, 0], [x, a[1], a[0]], [x, b[1], b[0]], col, li, mt, [sgn, 0, 0]);
       }
     };
+    // Lettering and emblems on both flanks at half width w, or on the end that faces dir.
+    const stick = (m, h, at) => lay(m, h, at, (hex, ...p) => {
+      c3.setHex(hex);
+      for (const q of p) { P.push(...q); C.push(c3.r, c3.g, c3.b); Lt.push(0); Mt.push(0); }
+    });
+    const letter = (m, h, x, y, w) => { for (const s of [-1, 1]) stick(m, h, (u, v, l) => [x + s * u, y + v, s * (w + 0.03 + l * 0.012)]); };
+    const badge = (m, h, x, y, z = 0, dir = 1) => stick(m, h, (u, v, l) => [x + dir * (0.02 + l * 0.012), y + v, z - dir * u]);
     const build = () => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -112,7 +120,7 @@ export function buildTrains() {
       g.computeVertexNormals();
       return g;
     };
-    return { tri, quad, geo, box, cyl, rod, capLoop, build };
+    return { tri, quad, geo, box, cyl, rod, capLoop, letter, badge, build };
   };
 
   /* =====================================================================
@@ -287,12 +295,25 @@ export function buildTrains() {
       }
     }
     const tip = stations[stations.length - 1];
-    const cx = xStart + noseLen - rakeBack * 0.48;
-    for (let k = 0; k < tip.length; k++) {
-      const a = tip[k], b = tip[(k + 1) % tip.length];
-      const ym = (a[1] + b[1]) * 0.5, zm = (a[0] + b[0]) * 0.5;
-      const [col, li, mt] = faceFn(ym, zm);
-      B.tri([cx, 2.02, 0], [a[2], a[1], a[0]], [b[2], b[1], b[0]], col, li, mt, [1, 0.28, 0]);
+    // The end face in rows and columns, so that windscreens and bands keep straight edges.
+    const half = tip.slice(0, (tip.length + 1) / 2), lo = half[0][1], hi = half[half.length - 1][1];
+    const edge = y => {
+      let i = 1; while (i < half.length - 1 && y > half[i][1]) i++;
+      const p = half[i - 1], q = half[i], t = Math.min(1, Math.max(0, (y - p[1]) / Math.max(1e-6, q[1] - p[1])));
+      return [p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t];
+    };
+    const rows = 34, cols = 18;
+    for (let i = 0; i < rows; i++) {
+      const y0 = lo + (hi - lo) * i / rows, y1 = lo + (hi - lo) * (i + 1) / rows, [z0, x0] = edge(y0), [z1, x1] = edge(y1);
+      let from = 0, last = null;
+      for (let k = 0; k <= cols; k++) {
+        const paint = k < cols ? faceFn((y0 + y1) / 2, ((k + .5) / cols * 2 - 1) * (z0 + z1) / 2) : null, key = paint && paint.join();
+        if (last && key !== last.key) {
+          const u = from / cols * 2 - 1, v = k / cols * 2 - 1;
+          B.quad([x0, y0, u * z0], [x0, y0, v * z0], [x1, y1, v * z1], [x1, y1, u * z1], ...last.paint, [1, 0.28, 0]);
+        }
+        if (!last || key !== last.key) { from = k; last = { key, paint }; }
+      }
     }
   };
 
@@ -437,6 +458,9 @@ export function buildTrains() {
         B.rod(sd * 8.82, 2.16, z, sd * 7.90, 2.16, z * 1.06, 0.028, KAI_YEL, 0);
       }
     }
+    B.letter(emblem('kai'), 0.56, 3.1, 2.42, 1.40);
+    for (const d of [1, -1]) B.badge(emblem('kai'), 0.3, d * 8.82, 2.02, 0, d);
+    B.letter(word('CC 206', 0xffffff), 0.22, 4.9, 1.24, 1.40);
     B.box(16.8, 0.46, 2.46, 0, 0.80, 0, UND);
     B.box(4.8, 0.56, 2.18, 0, 0.52, 0, [0.14, 0.15, 0.17]); // main diesel fuel tank
     for (const sd of [-1, 1]) B.cyl(0.19, 0.19, 2.2, 8, 2.6, 0.62, sd * 1.06, STEEL, 0, 1, 'x'); // main air reservoirs
@@ -497,6 +521,8 @@ export function buildTrains() {
     }
     B.box(0.42, 0.48, 2.42, 8.38, 0.66, 0, KAI_BLU, 0, 0, 0.26);
     B.box(0.46, 0.22, 0.34, 8.62, 0.84, 0, DK, 0, 1);
+    B.letter(emblem('kai'), 0.5, 0.4, 2.36, 1.08);
+    B.letter(word('CC 203', 0xffffff), 0.2, 5.1, 1.3, 1.36);
     B.box(15.6, 0.44, 2.38, 0, 0.78, 0, UND);
     B.box(4.2, 0.52, 2.04, -0.4, 0.54, 0, [0.14, 0.15, 0.17]);
     addBogies(B, [-5.2, 5.2], [-1.26, 0, 1.26], 0.45, 0.98);
@@ -577,6 +603,8 @@ export function buildTrains() {
       carHalfL: 9.80
     });
 
+    if (variant !== 'panoramic') B.letter(emblem('kai'), 0.3, variant === 'pembangkit' ? -3.95 : 9.35, 2.74, W);
+    else B.letter(word('PANORAMIC', 0xe8d9a6), 0.22, 0, 1.36, W + .02);
     /* Tail red markers + end vestibule diaphragm rim (inter-car span bridged dynamically by G.gangway!) */
     if (isTail) {
       for (const z of [-0.74, 0.74]) {
@@ -709,6 +737,10 @@ export function buildTrains() {
       B.box(0.32, 0.42, 2.60, 9.92, 0.62, 0, RED, 0, 0, 0.14); B.box(0.32, 0.18, 0.30, 10.16, 0.82, 0, DK, 0, 1);
     }
 
+    B.letter(emblem('commuter'), 0.34, 9.05, 2.86, W);
+    B.letter(word('COMMUTER LINE', 0xffffff), 0.17, 4.6, 1.45, W + .02);
+    B.letter(word('COMMUTER LINE', 0xffffff), 0.17, -4.6, 1.45, W + .02);
+    if (cab && !isCLI && !isTM) B.badge(emblem('commuter'), 0.3, 10.03, 2.0);
     addUnderframeGear(B, 8.6);
     addBogies(B, [-7.0, 7.0]);
     if (isCLI) {
@@ -755,6 +787,8 @@ export function buildTrains() {
       for (const z of [-0.88, 0.88]) B.box(0.10, 0.16, 0.38, 10.66, 1.48, z, tail ? [0.95, 0.08, 0.06] : [1.0, 0.98, 0.90], tail ? 2 : 1, 2);
       B.box(0.44, 0.44, 2.48, 10.30, 0.62, 0, ARS_NVY, 0, 0, 0.16);
     }
+    B.letter(word('KA BANDARA', 0xffffff), 0.26, 0, 1.17, W + .01);
+    B.letter(emblem('kai'), 0.34, 9.05 - (cab ? .4 : 0), 2.3, W);
     addUnderframeGear(B, 8.6);
     addRoofHvac(B, 0, 13.4, 1.92, 3.50, 0.25, ACU, 4);
     addBogies(B, [-6.8, 6.8]);
@@ -798,6 +832,8 @@ export function buildTrains() {
       for (const z of [-0.90, 0.90]) B.box(0.10, 0.16, 0.42, 10.46, 1.52, z, tail ? [0.94, 0.08, 0.06] : [0.96, 0.98, 1.0], tail ? 2 : 1, 2);
       B.box(0.38, 0.44, 2.52, 10.18, 0.62, 0, MRT_BLU, 0, 0, 0.14);
     }
+    B.letter(emblem('mrt'), 0.52, cab ? -9 : 9.05, 2.3, W);
+    B.letter(word('MRT JAKARTA', 0xffffff), 0.24, 4.6, 1.24, W + .01);
     addUnderframeGear(B, 8.6);
     addRoofHvac(B, 0, 5.4, 1.90, 3.50, 0.26, ACU, 3);
     addBogies(B, [-6.8, 6.8]);
@@ -840,6 +876,7 @@ export function buildTrains() {
       for (const z of [-0.82, 0.82]) B.box(0.10, 0.14, 0.44, 9.72, 1.46, z, tail ? [0.95, 0.08, 0.06] : [1.0, 0.98, 0.94], tail ? 2 : 1, 2);
       B.box(0.40, 0.42, 2.38, 9.38, 0.60, 0, LRT_RED, 0, 0, 0.18);
     }
+    B.letter(word('LRT JABODEBEK', 0xffffff), 0.27, 0, 1.3, 1.34);
     addUnderframeGear(B, 7.6);
     addRoofHvac(B, 0, 12.2, 1.76, 3.42, 0.22, ACU, 4);
     addBogies(B, [-5.8, 5.8], [-0.95, 0.95], 0.41, 0.92, true);
@@ -889,6 +926,7 @@ export function buildTrains() {
       for (let k = 0; k < tip.length; k++) B.tri([front + 8.45, 0.95, 0], tip[k], tip[(k + 1) % tip.length], HSR_RED, 0, 1, [1, 0, 0]);
       for (const s of [-1, 1]) B.box(0.9, 0.12, 0.10, front + 6.35, 1.42, s * 0.90, tail ? [0.95, 0.08, 0.06] : [1.0, 0.98, 0.92], tail ? 2 : 1, 2, -0.12);
     }
+    B.letter(word('WHOOSH', 0xffffff, { slant: .25, weight: .19 }), 0.34, cab ? 1.4 : 0, 1.54, 1.555);
     // Skirts close the gap between the bogies.
     for (const s of [-1, 1]) B.box(cab ? 8.4 : 11.6, 0.44, 0.08, cab ? -1.8 : 0, 0.46, s * 1.42, HSR_GRY);
     B.box(cab ? 9 : 16, 0.16, 1.7, cab ? -4 : 0, 3.66, 0, HSR_GRY);
