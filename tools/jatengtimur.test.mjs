@@ -54,8 +54,10 @@ test('landmarks stand in their own region',async()=>{
     const {plans,rows,stationSites}=await import(`../src/models/wilayah/${name}.js`);
     for(const {id} of rows){
       const [x,z]=plans[id];
-      assert.equal(mapOf(x,z,1000),name,id);
-      assert.ok(tilesNear(name,x,-z,0).length,id);
+      // The waterfall on the border of Malang lies on the map of Lumajang.
+      const home=id==='tumpakSewu'?'jember':name;
+      assert.equal(mapOf(x,z,1000),home,id);
+      assert.ok(tilesNear(home,x,-z,0).length,id);
     }
     for(const [stop,id] of Object.entries(stationSites??{})){
       assert.ok(rows.some(r=>r.id===id)&&stops[stop],stop);
