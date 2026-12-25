@@ -63,6 +63,7 @@ export const eventSites=[
 }));
 
 export function setupEvents(scene, focusSite) {
+  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const active = new Set();
   let revision = 0, elapsed = 0, labels = false;
   // One switch for the pins of every event and incident.
@@ -179,6 +180,7 @@ export function setupEvents(scene, focusSite) {
       return false;
     },
     update(camera,view,dt,{minutes,night=0,boom,drum,bell,power,port,play}={}) {
+      if(motion?.matches)dt=0;
       elapsed+=dt;
       if(minutes!==undefined)calendar(minutes);
       placed.length = 0;
@@ -199,7 +201,7 @@ export function setupEvents(scene, focusSite) {
         model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??(site.kind==='demo'?62:18),false);
         if(model.group.visible){
           if(view.height<(site.detail??900))model.update(elapsed,view.eco);
-          const burst=model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});
+          const burst=!motion?.matches&&model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});
           if(burst)boom?.(burst);
           const near=Math.max(0,1-view.height/700);
           const hit=model.beat?.(elapsed);

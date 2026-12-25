@@ -8,17 +8,19 @@ import { jakartaDate, todayMode } from './timetable.js';
 import { icon } from './icons.js';
 
 const $ = id => document.getElementById(id);
-const dateLabel=new Intl.DateTimeFormat('id-ID',{
+const dateLabel=locale=>new Intl.DateTimeFormat(locale,{
   timeZone:'Asia/Jakarta',weekday:'short',day:'numeric',month:'short',year:'numeric'
 });
 const dayNames={work:'Hari kerja',friday:'Jumat',weekend:'Akhir pekan',cfd:'CFD'};
-let lastDate, today, lastMode;
+let lastDate, today, lastMode, lastLanguage;
 export function updateDay(selected,minutes,holidays,now) {
   const key=Math.floor((now+7*3600000)/86400000);
-  if(key!==lastDate){
+  const language=document.documentElement.lang;
+  if(key!==lastDate||lastLanguage!==language){
+    lastLanguage=language;
     lastDate=key;
     today=jakartaDate(now,holidays);
-    $('todayDate').textContent=dateLabel.format(now)+' WIB';
+    $('todayDate').textContent=dateLabel(language==='en'?'en-GB':'id-ID').format(now)+' WIB';
     lastMode=null;
   }
   const mode=todayMode(today,minutes);
@@ -33,6 +35,9 @@ export function setupPanel(state, stopFollowing) {
   document.querySelectorAll('[data-icon]').forEach(b => icon(b, b.dataset.icon));
   setupRegionPicker();
   const ui=$('ui'), atlas=$('mapbox');
+  new ResizeObserver(()=>{
+    document.body.style.setProperty('--dock-space',(ui.offsetHeight+14)+'px');
+  }).observe(ui);
   let active=null;
   function sheet(trigger) {
     if(active){
@@ -67,14 +72,14 @@ export function setupPanel(state, stopFollowing) {
     const panel=$(trigger.getAttribute('aria-controls'));
     const close=document.createElement('button');
     close.className='dismiss';
-    close.title='Tutup '+trigger.textContent.toLowerCase();
+    close.title='Tutup '+trigger.textContent.trim();
     icon(close,'close');
     panel.prepend(close);
     close.onclick=()=>{ sheet(null); trigger.focus(); };
     trigger.onclick=e=>{
       mapSize(false);
       sheet(active===trigger?null:trigger);
-      if(active && e.detail===0) panel.querySelector('button:not(.dismiss)').focus();
+      if(active && e.detail===0) panel.querySelector('summary,button:not(.dismiss),select,input')?.focus();
     };
   }
   document.addEventListener('pointerdown',e=>{

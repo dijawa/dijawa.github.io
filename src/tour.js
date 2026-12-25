@@ -59,7 +59,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
   addEventListener('resize',guide);
   const save=()=>saved.set({stops,tempo,shape,way,fps});
   const now=()=>({name:area().slice(0,60),...current(),thumb:snapshot(thumbnail)});
-  const length=()=>clock(timeline(stops,tempos[tempo]).seconds);
+  const length=()=>clock(timeline(stops,tempos[tempo],matchMedia('(prefers-reduced-motion: reduce)').matches).seconds);
   function drop(){
     if(result)URL.revokeObjectURL(result.url);
     result=null;
@@ -184,7 +184,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
   // Fly along the stops. begin() makes the recorder when the first place is
   // ready, and title() names the progress.
   function run({wait,stop,begin,title,done}){
-    const line=timeline(stops,tempos[tempo]);
+    const line=timeline(stops,tempos[tempo],matchMedia('(prefers-reduced-motion: reduce)').matches);
     let time=-wait,failed=false,awake=null;
     busy=true;
     // A phone that turns its screen off would stop the video.

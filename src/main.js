@@ -62,6 +62,7 @@ import { createPhoto } from './photo.js';
 import { encodeView, decodeView, shareLink, toast } from './share.js';
 import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
+import { setupLanguage } from './language.js';
 import { runoff } from './runoff.js';
 import { CELL, WIDE, buried, clearance, drape, drawRelief, isFine, patched, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
 import { streamCover } from './cover.js';
@@ -1261,12 +1262,12 @@ function ui() {
     }).catch(error=>{
       console.warn('Transportasi Jawa belum tersedia',error);
       retry++;pending=null;retryTransport=true;
-      $('scheduleInfo').textContent='Gagal memuat transportasi Jawa. Buka kembali Transit untuk mencoba lagi.';
+      $('scheduleInfo').textContent='Gagal memuat transportasi Jawa. Buka kembali Transport untuk mencoba lagi.';
     });
   transit.loadCities=async()=>{await loadTransport();if(!updateTransport)throw Error('Bus kota');};
   $('network').addEventListener('click',loadTransport);
   updateFerry=setupFerry(viewport,world,mats.water,(departure,at,name)=>{
-    if(state.mode||state.route)$('exitTransit').click();
+    if(transit.state.mode||transit.state.route)$('exitTransit').click();
     if(!$('transitSheet').hidden)$('network').click();
     if(departure!==undefined){
       minutes=departure;
@@ -1307,7 +1308,7 @@ function ui() {
   $('tilt').onclick = () => { tiltOn = !tiltOn; sizeAll(); syncTilt(); };
   function move({pos, tgt}) {
     transit.track(null);
-    fly = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
+    fly = { t: matchMedia('(prefers-reduced-motion: reduce)').matches?1:0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
   }
   cgk=airport(world,canvas,state,follow=>{
     if(!follow){if(fly?.aircraft)fly=null;return;}
@@ -1858,7 +1859,7 @@ function loop(now, first=false) {
   state.followingFerry=fly?.ferry;
   if (sound) cityAudio.update(sound,weather,minutes/60,height,reading?.drops);
   updatePedestrians(viewport,changed||tilesChanged,dt,minutes/60,day,weather,pedestrianDensity,state.events);
-  if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString('id-ID');
+  if(!$('options').hidden) $('vehicleCount').textContent=vehicles.toLocaleString(document.documentElement.lang==='en'?'en-GB':'id-ID');
   if (raining) updateRain(now / (storm ? 580 : 1000),storm,reading?.drops,lens);
   interact.update(dt,active);
   props.update(dt);
@@ -1888,12 +1889,13 @@ function loop(now, first=false) {
 
 function countCity() {
   const roadCount = D.roads.length+moreRoads+region.tiles.reduce((n,t)=>n+t.roads,0);
-  $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString('id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString('id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">${$('vehicleCount')?.textContent??0}</span>kendaraan terlihat</div>`;
+  $('stats').innerHTML = `<div><b>${B_COUNT.toLocaleString(document.documentElement.lang==='en'?'en-GB':'id-ID')}</b>gedung</div><div><b>${roadCount.toLocaleString(document.documentElement.lang==='en'?'en-GB':'id-ID')}</b>ruas jalan</div><div><span id="vehicleCount">${$('vehicleCount')?.textContent??0}</span>kendaraan terlihat</div>`;
 }
 
 export const ready = build().finally(() => { building=false; }).then(async () => {
   ui();
   countCity();
+  await setupLanguage();
   last=performance.now();
   loop(await raf(), true);
   extendMap().catch(error=>console.warn('Wilayah di luar peta pertama belum tersedia',error));

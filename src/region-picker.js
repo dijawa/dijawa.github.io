@@ -38,6 +38,13 @@ export function setupRegionPicker() {
     (groups.get(group) || list).append(row);
   }
 
+  document.addEventListener('languagechange',()=>{
+    for(const item of items){
+      const group=item.option.closest('optgroup')?.label;
+      item.key=normalize(item.option.text+' '+(group||'')+' '+item.option.value);
+    }
+    if(!menu.hidden)filter();
+  });
   function highlight(index) {
     if (active===index) return;
     matches[active]?.row.setAttribute('aria-selected','false');

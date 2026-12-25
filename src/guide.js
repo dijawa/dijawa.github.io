@@ -4,11 +4,11 @@ import { label } from './icons.js';
 // Opened from the About dialog. The map keeps working underneath.
 const $=id=>document.getElementById(id);
 export const steps=touch=>[
-  {title:'Gerakkan petanya',text:touch?'Geser dengan satu jari. Cubit untuk memperbesar, putar dengan dua jari.':
-    'Seret untuk berpindah, gulir untuk memperbesar, dan seret dengan klik kanan untuk memutar.'},
-  {title:touch?'Ketuk apa saja':'Klik apa saja',text:'Gedung memperlihatkan namanya. Mobil, kereta, dan orang di jalan juga menjawab.'},
-  {title:'Main dan jelajah',text:'Ojol, masinis, helikopter, jalan kaki, sampai tur kota ada di tombol ini.',at:'explore'},
-  {title:'Atur waktu dan cuaca',text:'Geser jamnya ke malam, turunkan hujan, atau cari keretamu di Transit.',at:'ui'}
+  {title:'Jelajahi seluruh Jawa',text:touch?
+    'Cari Merak, Ketapang, atau alun-alun di kota pilihanmu. Geser dan cubit untuk melihat lebih dekat.':
+    'Cari Merak, Ketapang, atau alun-alun di kota pilihanmu. Seret dan gulir untuk melihat lebih dekat.'},
+  {title:'Ikuti perjalanan',text:'Buka Transport untuk mengikuti kereta, pesawat, atau kapal. Geser jam untuk melihat suasana malam.',at:'ui'},
+  {title:'Main dan jelajah',text:'Coba kuis, kendarai angkot, atau buat tur sendiri dari tempat favoritmu.',at:'explore'}
 ];
 
 export function createGuide(){
@@ -45,10 +45,11 @@ export function createGuide(){
   }
   function end(){
     if(box.hidden)return;
+    if(box.contains(document.activeElement))$('jump').focus();
     box.hidden=true;
     target?.classList.remove('guided');target=null;
   }
-  function open(){box.hidden=false;show(0);}
+  function open(){box.hidden=false;show(0);next.focus();}
   next.onclick=()=>index<list.length-1?show(index+1):end();
   $('guideSkip').onclick=end;
   document.addEventListener('pointerdown',e=>{
