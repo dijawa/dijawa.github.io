@@ -83,6 +83,53 @@ test('simulated events have independent meshes, pins and camera targets', async 
   assert.equal(scene.children[0], meshes[0]);
 });
 
+test('the palace ceremony hoists the flag before the flypast and resets on the next march',()=>{
+  const site=eventSites.find(s=>s.id==='august');
+  assert.equal(site.location,'Istana Merdeka, Jakarta');
+  assert.ok(Math.hypot(site.x+1208,site.z+1143)<5);
+  const {group,update}=eventScene(site);
+  const flag=group.getObjectByName('Merah Putih');
+  const planes=group.getObjectByName('Lintas udara');
+  const low=flag.position.y;
+  assert.ok(!planes.visible);
+  update(30);
+  assert.ok(flag.position.y>low+12);
+  update(35);
+  assert.ok(planes.visible);
+  update(62);
+  assert.ok(!planes.visible);
+  assert.equal(flag.position.y,low);
+});
+
+test('Jakarta birthday and Betawi food crowds use separate loops on all sides of Monas',()=>{
+  for(const id of ['hut','betawi']){
+    const site=eventSites.find(s=>s.id===id);
+    assert.deepEqual([site.x,site.z,site.location],[-884,-640,'Monas']);
+    const {group,update}=eventScene(site);
+    const crowd=group.getObjectByName('Pejalan kaki'),matrix=new THREE.Matrix4();
+    if(id==='betawi'){
+      // Each stall has a seller, seven shoppers and two diners.
+      assert.equal(crowd.count,72*10+216);
+      update(1,true);
+      assert.equal(crowd.count,72*6+216);
+      update(2,false);
+      assert.equal(crowd.count,72*10+216);
+    }
+    for(const t of [0,15,65]){
+      update(t);
+      const sides=new Set();
+      for(let i=0;i<crowd.count;i++){
+        crowd.getMatrixAt(i,matrix);
+        const {x,z}=new THREE.Vector3().setFromMatrixPosition(matrix);
+        const radius=Math.max(Math.abs(x),Math.abs(z));
+        assert.ok(id==='hut'?radius>=34&&radius<=57:radius>=58&&radius<=68);
+        sides.add(Math.abs(x)>Math.abs(z)?Math.sign(x):2*Math.sign(z));
+      }
+      assert.equal(sides.size,4);
+    }
+  }
+});
+
 test('crowds keep moving inside their footprints through full walking circuits',()=>{
   for(const config of eventSites){
     const site={...config,elapsed:0},{group,update}=eventScene(site);

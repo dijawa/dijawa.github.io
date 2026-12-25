@@ -23,9 +23,9 @@ export const eventSites=[
     {road:true,closure:[14,44]}],
   ['dpr','demo','DPR/MPR',-3544.52,2953.39,1.391,130,40,36,60,-16,33,'Depan gerbang Gatot Subroto',
     {closure:[38,27.5]}],
-  ['august','ceremony','Upacara 17 Agustus',-884,-699,1.406,180,10,9,25,24,24,'Monas'],
-  ['hut','birthday','HUT Jakarta',6.8,-1217.85,1.625,25,10,10,26,16,23,'Lapangan Banteng'],
-  ['betawi','food','Festival Kuliner Betawi',-824,-640,1.406,90,10,9,24,35,33,'Monas'],
+  ['august','ceremony','Upacara 17 Agustus',-1208,-1143,1.5,2,30,27,74,9,29,'Istana Merdeka, Jakarta',{reach:75}],
+  ['hut','birthday','HUT Jakarta',-884,-640,1.406,0,57,57,205,28,47,'Monas',{reach:130}],
+  ['betawi','food','Festival Kuliner Betawi',-884,-640,1.406,0,69,69,220,-25,49,'Monas',{reach:135}],
   // `monument` is the way to the tower, `view` a camera that shows the whole scene,
   // `portrait` one for upright phones, `start` the hour to arrive at.
   ['newyear','newyear','Tahun Baru di Monas',-946,-640,1.406,270,12.4,15,30,20,22,'Panggung dan kembang api',
@@ -211,7 +211,12 @@ export function setupEvents(scene, focusSite) {
         model.group.position.y=point.y;
         model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??(site.kind==='demo'?62:18),false);
         if(model.group.visible){
-          if(view.height<(site.detail??900))model.update(elapsed,view.eco);
+          if(view.height<(site.detail??900)){
+            // Start the march when the ceremony opens. With reduced motion,
+            // show the assembled detachments and the fully raised flag.
+            const time=site.kind==='ceremony'?(motion?.matches?30:site.elapsed):elapsed;
+            model.update(time,view.eco);
+          }
           const burst=!motion?.matches&&model.stage?.(dt,{minutes:minutes??0,night,height:view.height,scale:view.scale,eco:view.eco});
           if(burst)boom?.(burst);
           const near=Math.max(0,1-view.height/700);
