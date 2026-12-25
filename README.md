@@ -474,6 +474,7 @@ Jalankan `node --test tools/viewport.test.mjs` untuk menguji kamera dan pelepasa
 - **Rincian untuk komputer** hanya aktif di luar mode Hemat dan tidak di HP: `src/skylight.js` membuat peta pantulan langit untuk kaca, jendela menjorok ke dalam dinding, peta bayangan 4.096 piksel, dan `src/trees.js` memilih empat tingkat rincian pohon menurut jaraknya di layar
 - **Trotoar, median, dan halaman** di `src/pavements.js` tidak berasal dari data peta. Trotoar mengikuti jalan utama, pagar tanaman mengisi celah di antara dua jalur sejajar, dan halaman beton atau parkir mengelilingi gedung setinggi 15 m ke atas atau seluas 900 m² ke atas. Semuanya perkiraan
 - **Menara polos** di sebelah selatan pusat, sekitar tiga puluh buah, mendapat jendela lewat shader karena data asalnya hanya balok. Bentuk fasadnya bukan tiruan gedung aslinya
+- **Bundaran HI** di `src/models/bundaran-hi.js` mengikuti foto: lantai batu krem berpola busur, tepi berundak dengan patok hitam, dua cincin nosel, dan air mancur berbentuk mangkuk. Tiang dan patungnya tetap dari petak model
 - **Air** beriak dengan pantulan langit; **jalan** bertekstur aspal dengan marka (garis tengah kuning, lajur putus-putus, garis tepi); **rel** dengan bantalan & batang besi
 - **Tanah & rumput** bernoise; **atap** beton/genteng bertekstur
 - **Langit** memakai kubah gradasi dengan matahari dan bintang. Pemetaan warna memakai ACES Filmic di HP dan AgX di layar lain. Pijar malam dinonaktifkan dalam mode Hemat.

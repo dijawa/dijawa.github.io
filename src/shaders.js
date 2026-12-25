@@ -433,6 +433,78 @@ export function roadMaterial(color, kind, layer) {
   });
 }
 
+// ------------------------------------------------------------------ Bundaran HI
+// See models/bundaran-hi.js. All distances are from the middle of the pool.
+const LOCAL={vHead:'varying vec3 vAt;',vBody:'vAt=position;',fHead:'varying vec3 vAt;'};
+export function petalMaterial(pool,step,edge) {
+  return patch(new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8}),{...LOCAL,color:/* glsl */`
+    float r=length(vAt.xz), turn=atan(vAt.z,vAt.x)/6.2831853;
+    float px=max(.004,max(fwidth(vAt.x),fwidth(vAt.z)));
+    vec3 stone=vec3(.64,.44,.225)*(.86+.24*fbm(vAt.xz*.4));
+    if(r<${step.toFixed(2)}){
+      // Arches that open to the pool. Each one reaches into its neighbours.
+      const float COUNT=32.;
+      float d=r-${pool.toFixed(1)}, at=turn*COUNT, line=0., wide=6.2831853*r/COUNT;
+      for(int k=-1;k<2;k++){
+        float away=(at-floor(at)-.5-float(k))*wide;
+        float ring=length(vec2(away,min(0.,2.5-d)));
+        for(int j=0;j<2;j++)line=max(line,1.-smoothstep(.09,.09+px,abs(ring-(j==0?5.7:3.3))));
+      }
+      line*=min(1.,.26/px)*smoothstep(.7,.8,d);
+      stone=mix(stone,vec3(.085,.040,.022),.95*line);
+      if(d<.72)stone=vec3(.40,.30,.19);
+    }else{
+      // Grooves run all the way round the outer step.
+      stone=mix(stone,vec3(.42,.345,.26),.8);
+      float groove=min(abs(r-46.9),min(abs(r-47.9),min(abs(r-48.7),abs(r-49.5))));
+      stone*=1.-.55*(1.-smoothstep(.07,.07+px,groove))*min(1.,.2/px);
+      if(r>${(edge-.45).toFixed(2)})stone=vec3(.52,.50,.46);
+    }
+    diffuseColor.rgb=stone*(1.-.3*uWet);`});
+}
+export function basinMaterial() {
+  return patch(new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.12}),{...LOCAL,color:/* glsl */`
+    vec2 p=vAt.xz; float r=length(p), t=uTime;
+    float px=max(fwidth(p.x),fwidth(p.y)), close=1.-smoothstep(.4,2.,px);
+    vec3 deep=mix(vec3(.004,.017,.014),vec3(.008,.030,.021),vnoise(p*.09+2.));
+    deep*=.88+.24*vnoise(p*.9+t*.25);
+    // White water under the inner ring of jets and where the bowl falls.
+    float churn=vnoise(p*1.9-t*.9)*.6+vnoise(p*4.3+t*1.7)*.4;
+    float foam=smoothstep(3.2,.4,abs(r-8.6))*.85+smoothstep(1.3,.1,abs(r-20.4))*.8+smoothstep(7.,0.,abs(r-14.))*.07;
+    foam*=mix(.62,smoothstep(.22,.72,churn),close);
+    diffuseColor.rgb=mix(deep,vec3(.72,.80,.82),clamp(foam,0.,.9));`,
+  emissive:/* glsl */`{
+    // Rings travel out from the falling water.
+    vec2 out_=r>.01?p/r:vec2(0.);
+    float wave=sin(r*2.6-t*3.1)*exp(-abs(r-20.4)*.11);
+    vec2 g=out_*wave*.045+(vec2(vnoise(p*.8+t*.6),vnoise(p*.8-t*.5+7.))-.5)*.16;
+    vec3 N=normalize(vec3(g.x*close,1.,g.y*close));
+    float fres; vec3 sky=skyReflect(N,fres);
+    totalEmissiveRadiance+=sky*(.006+.20*fres)*(1.-.6*uNight)*(1.-clamp(foam,0.,1.));
+    float supply=power(vWPos.xz+vHome.xy);
+    // Lamps under water by night.
+    totalEmissiveRadiance+=uNight*supply*vec3(.10,.30,.34)*(exp(-abs(r-9.)*.35)+.7*exp(-abs(r-20.4)*.5));
+  }`});
+}
+// Water in the air on a surface of revolution: `count` threads around it.
+export function sprayMaterial(count,kind) {
+  const arc=kind==='arc';
+  return patch(new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,side:THREE.DoubleSide}),{
+    vHead:'varying vec2 vAt;',vBody:'vAt=uv;',fHead:'varying vec2 vAt;',color:/* glsl */`
+    float at=vAt.x*${count.toFixed(1)}, id=floor(at), up=vAt.y, aa=fwidth(at);
+    float off=abs(fract(at)-.5)*2.;
+    float wide=${arc?'mix(.13,.27,up)':'mix(.62,.30,up)'};
+    float thread=mix(1.-smoothstep(wide-min(aa,wide),wide+aa,off),wide,smoothstep(.6,1.6,aa));
+    // Drops run along the thread, thinner towards its end.
+    float run=vnoise(vec2(id*7.3,up*${arc?'11.-uTime*3.4':'4.-uTime*4.6'}));
+    float jump=${arc?'1.':'smoothstep(1.,.55,up/(.62+.38*vnoise(vec2(id*3.1,uTime*2.3))))'};
+    float body=thread*${arc?'mix(.95,.62,up)*(.62+.5*run)':'(.55+.55*run)*jump'}+${arc?'.085':'.10*jump'};
+    float supply=power(vWPos.xz+vHome.xy);
+    vec3 day=vec3(.80,.88,.92)*(.62+.38*uSunAmt), night=vec3(.62,.84,.95)*mix(.12,.95,supply);
+    diffuseColor=vec4(mix(day,night,uNight),clamp(body,0.,.95));`
+  });
+}
+
 // ------------------------------------------------------------------ halaman kota
 // Yards of offices and malls: concrete near the walls, asphalt with marked bays
 // further out. The tone follows the ground, not the yard, so two yards that

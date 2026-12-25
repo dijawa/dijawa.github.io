@@ -6,6 +6,7 @@ import { landmarkMaterial, parcelMaterial } from './shaders.js';
 import { nearLandmark, frameQueue, frameShare, ridingShare } from './performance.js';
 import { clearGrounds } from './models/pertamina.js';
 import { replaced } from './models/bumn/index.js';
+import { clearBasin, roundabout } from './models/bundaran-hi.js';
 import { dataUrl } from './data-base.js';
 
 const BASE = dataUrl('assets/landmarks/');
@@ -320,6 +321,7 @@ function sphereOf(pos){
 
 function clearTile(geometry,parcel,center){
   clearGrounds(geometry,center,tileScale,parcel);
+  clearBasin(geometry,center,tileScale);
   clearLots(geometry,center,tileScale,parcel);
   clearOffices(geometry,center,tileScale,parcel);
 }
@@ -408,7 +410,7 @@ export async function cityDetails(parent, at, refresh) {
       if(request.signal.aborted||!part.visible)return;
       const parcel=part.k==='b';
       let geometry;
-      const steps=[()=>{geometry=decodeTile(buffer,parcel);},()=>clearGrounds(geometry,tile.center,tileScale,parcel),
+      const steps=[()=>{geometry=decodeTile(buffer,parcel);},()=>clearGrounds(geometry,tile.center,tileScale,parcel),()=>clearBasin(geometry,tile.center,tileScale),
         ()=>clearLots(geometry,tile.center,tileScale,parcel),()=>steps.push(...officeSteps(geometry,tile.center,tileScale,parcel),
           ()=>partitionTile(geometry,tile.center))];
       for(const step of steps){
@@ -436,7 +438,7 @@ export async function cityDetails(parent, at, refresh) {
       part.request=null;
     }
   }
-  fountain(parent,at);
+  parent.add(roundabout());
   const queue=[];
   const update=(target,view,changed,defer=false)=>{
     riding=!!view.eye;
@@ -485,23 +487,4 @@ export async function cityDetails(parent, at, refresh) {
   // Something in view is still on its way. Failed tiles don't count.
   update.busy=()=>pending>0||queue.some(({part})=>part.visible&&!part.mesh&&performance.now()>=part.retry);
   return update;
-}
-
-function fountain(parent, at) {
-
-  // Pancuran mengikuti tiga cincin nosel pada dasar kolam.
-  const jets = [];
-  for (const r of [16,25,34]) {
-    const count = Math.round(r * 1.4);
-    for (let i=0; i<count; i++) {
-      const arc = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(r,1.8,0), new THREE.Vector3(r-2,26-r*.46,0),new THREE.Vector3(r-7,1.8,0));
-      jets.push(new THREE.TubeGeometry(arc,10,.25,4).rotateY(i*2*Math.PI/count));
-    }
-  }
-  const spray = new THREE.Mesh(mergeGeometries(jets),onGrid(new THREE.MeshBasicMaterial({
-    color:'#deefff',transparent:true,opacity:.74,depthWrite:false
-  })));
-  spray.position.copy(at(106.82752125-492.038/110672.31794,-6.1836195-1256.34/110574));
-  parent.add(spray);
 }
