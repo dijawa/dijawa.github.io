@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"DIJAWA","alternateName":["Diorama Jawa","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"DIJAWA — Diorama Interaktif Pulau Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=3269859db7">
+<link rel="modulepreload" href="./app.js?v=a0562cd8d1">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -160,6 +160,13 @@
   .event-sites button+button{height:36px;font-weight:650;padding:0 10px;flex:none;background:var(--raised);border-radius:10px}
   .event-sites .switch{height:54px;flex:1;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding-right:48px;text-align:left}
   .event-sites small{max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:calc(12px * var(--type,1));font-weight:500}
+  #flowNote{position:fixed;z-index:3;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:3px 10px;
+    max-width:min(430px,calc(100*var(--vw) - 24px));width:max-content;padding:7px 12px;border-radius:12px;background:#fff;color:#1d2b33;font-size:calc(12px * var(--type,1));box-shadow:0 3px 14px #0003;pointer-events:none}
+  @media(max-width:600px){#flowNote{left:12px;transform:none;max-width:calc(100*var(--vw) - 84px)}}
+  #flowNote[hidden],body[data-ride] #flowNote{display:none}
+  #flowNote span{display:flex;align-items:center;gap:5px}
+  #flowNote i{width:12px;height:5px;border-radius:3px;background:var(--c)}
+  #flowNote small{flex-basis:100%;text-align:center;color:#51626d;font-size:inherit}
   .demo-pin{position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-100%);
     white-space:nowrap;background:#60336e;color:white;border:2px solid #ffd1ff;border-radius:16px;
     padding:5px 10px;font:700 calc(12px * var(--type,1)) system-ui;box-shadow:0 2px 6px #0005}
@@ -1221,6 +1228,10 @@
   <div id="regionEmpty" role="status" hidden>Lokasi tidak ditemukan.</div>
 </section>
 <div id="scale"><div><span id="metres"></span><i id="bar"></i></div><div id="compass" title="Arah utara"><i id="needle"></i></div></div>
+<div id="flowNote" role="note" hidden>
+  <b id="flowWay">Arus mudik</b><span><i style="--c:#3fae6a"></i>Lancar</span><span><i style="--c:#f2c230"></i>Ramai</span><span><i style="--c:#f08a24"></i>Padat</span><span><i style="--c:#d8342c"></i>Tersendat</span>
+  <small>Simulasi menurut jam, bukan info lalu lintas</small>
+</div>
 <aside id="mapbox" aria-label="Navigasi peta">
   <div class="atlas">
     <canvas id="map" width="560" height="560" aria-label="Klik untuk berpindah di peta"></canvas>
@@ -1243,6 +1254,7 @@
   <div id="games" class="cards" role="group" aria-label="Bermain">
     <button id="playHarian" data-icon="harian" style="--hue:#b57600"><span>Tantangan Harian<small>Satu misteri tiap hari</small></span></button>
     <button id="playOjol" data-icon="moto" style="--hue:#0f8a40"><span>Ojol Ngebut<small>Antar sebelum telat</small></span></button>
+    <button id="playMudik" data-icon="home" style="--hue:#147a52"><span>Pulang Kampung<small>Susun rencana mudik, lalu setir</small></span></button>
     <button id="playMasinis" data-icon="train" style="--hue:#c5361f"><span>Masinis KRL<small>Berhenti pas di peron</small></span></button>
     <button id="playWhoosh" data-icon="bullet" style="--hue:#af1430"><span>Masinis Whoosh<small>350 km/jam ke Bandung</small></span></button>
     <button id="playBusway" data-icon="bus" style="--hue:#1d5fae"><span>Sopir TransJakarta<small>Jaga jalur busway tetap lancar</small></span></button>
@@ -1445,6 +1457,8 @@
       <div class="block event-sites" id="demoSites"></div>
       <h3>Upacara dan perayaan</h3>
       <div class="block event-sites" id="otherSites"></div>
+      <h3>Mudik dan Lebaran</h3>
+      <div class="block event-sites" id="lebaranSites"></div>
       <h3>Acara daerah</h3>
       <div class="block event-sites" id="regionSites"></div>
       <h3>Kejadian di jalan</h3>
@@ -1548,7 +1562,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=3269859db7');
+    const app = await import('./app.js?v=a0562cd8d1');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');
