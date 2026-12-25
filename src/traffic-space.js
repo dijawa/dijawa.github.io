@@ -125,13 +125,15 @@ export class TrafficSpace {
     return car.squeeze>car.mileage?Math.max(limit,Math.min(desired,2.2)):limit;
   }
   blocker(p,self,predict=true){
-    const key=Math.floor(p.x/cellSize)*20000+Math.floor(p.n/cellSize);
+    const key=Math.floor(p.x/cellSize)*20000+Math.floor(p.n/cellSize),squeeze=self.squeeze>self.mileage;
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       const bucket=this.grid.get(key+i*20000+j);
       if(!bucket)continue;
       for(const other of bucket){
         if(other===self || Math.abs(p.y-other.y)>2.6)continue;
         const x=other.x-p.x,n=other.n-p.n;
+        // Squeezing past crossing traffic is no reason to run into the queue ahead.
+        if(squeeze && ((p.ux*other.ux+p.un*other.un)*self.dir*other.dir<.8 || (x*p.ux+n*p.un)*self.dir<0))continue;
         if(overlaps(p,other,x,n))return other;
         if(!predict || other.speed===0)continue;
         // Predict a merge or crossing before both noses occupy the junction.

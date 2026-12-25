@@ -162,9 +162,9 @@ export function drive(v,p,space,cruise,dt,level,interval){
   if(v.full && !inside)goal=Math.min(goal,Math.sqrt(5*Math.max(0,left-v.l-5)));
   // Standing still for no visible reason: others wait for this driver while
   // this one waits for them. After a while someone takes the initiative.
-  v.idle=v.speed<.3 && !v.signal && v.stopDistance==null && v.closed==null && !(v.stop?.elapsed>0) && (v.exit || left>v.l+3) &&
-    !(v.leader && v.gap<3 && v.leader.leader!==v) && !(v.full && !inside)?(v.idle??0)+dt:0;
-  if(v.idle>8+v.id%5){v.squeeze=v.mileage+2*v.l+8;v.idle=0;}
+  v.idle=v.speed<.3 && !v.signal && v.stopDistance==null && v.closed==null && !(v.stop?.elapsed>0 && v.stop.elapsed<v.stop.time) && (v.exit || left>v.l+3) &&
+    !(v.leader && v.gap<3 && v.leader.leader!==v) && !(v.full && !inside)?(v.idle??0)+dt:v.speed>.3?0:Math.max(0,(v.idle??0)-dt*.5);
+  if((v.idle>8+v.id%5 || v.wait>18+v.id%5) && !(v.squeeze>v.mileage)){v.squeeze=v.mileage+2*v.l+8;v.idle=0;}
   // Nowhere to go on: wait at the end of the road instead of vanishing.
   if(!v.exit)goal=Math.min(goal,Math.sqrt(4*Math.max(0,left-v.l-1)));
   v.fret=v.speed<.6&&!v.signal&&v.leader&&v.gap<6?(v.fret??0)+dt:0;

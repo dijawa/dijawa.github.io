@@ -460,7 +460,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
             vehicle.detour=0;
           }
         }else vehicle.closed=null;
-        blocked=edge?vehicle:vehicle.squeeze>vehicle.mileage?null:space.blocker(pose,vehicle,!simulate);
+        blocked=edge?vehicle:space.blocker(pose,vehicle,!simulate);
         // A bus keeps to its timetable. Whoever it touches drives on instead of vanishing.
         if(blocked?.bus && existing && overlaps(vehicle,blocked))blocked=null;
         if(blocked && !edge && existing && simulate && vehicle.wait>.6 && advance>0 && !heights &&

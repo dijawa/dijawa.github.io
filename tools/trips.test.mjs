@@ -48,6 +48,14 @@ for(const name of ['dpr','thamrin','pancoran','menteng','monas'])test('nobody ap
   assert.ok(r.stuck<r.last*.05,r.stuck+' of '+r.last);
 });
 
+test('rush hour keeps moving, nobody is locked at a junction for longer than a minute',()=>{
+  for(const name of ['dpr','monas']){
+    const r=count(name,{seconds:90,fps:20});
+    assert.equal(r.gone+r.born,0,JSON.stringify(r.where));
+    assert.ok(r.stuck<r.last*.02,r.stuck+' of '+r.last+' at '+name);
+  }
+});
+
 test('at a dead end a vehicle turns round, and at the end of a one-way road it waits',()=>{
   const two=lanes([link([0,0,200,0],'.',3)]);
   connect(two);
