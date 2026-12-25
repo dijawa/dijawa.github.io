@@ -1,9 +1,10 @@
 ﻿import * as THREE from 'three';
-import { jet } from './terminals.js';
+import { drawAirliner } from './airliners.js';
 
 import { runway } from './airfield.js';
 
 const white=0xfff8e8,glass=0x324e60;
+const airlines={northStrip:['B737','GA'],southStrip:['A320','QG'],halimStrip:['A320','ID']};
 const phase={northStrip:44,southStrip:450,halimStrip:65};
 
 export function airportStrip(k,id){
@@ -63,11 +64,9 @@ export function flightPath(id){
 function flights(k,id){
   const path=flightPath(id),next=new THREE.Vector3();
   k.actor(part=>{
-    jet(part,0,0,id==='northStrip'?1:0);
-    for(const [x,z] of [[0,-11],[-3,3],[3,3]]){
-      part.box(0x394149,x,2.3,z,.48,2,.68);
-      part.box(0x20262b,x,1.73,z,.9,.72,1.2);
-    }
+    // Wheels rest just above the runway surface.
+    const [type,code]=airlines[id];
+    drawAirliner((g,c,x,y,z,...size)=>part.shape(g,c,x,y+1.37,z,...size),type,code,{detail:k.detail});
   },(plane,time)=>{
     const cycle=(time+phase[id])%504;
     const departing=cycle>252;
@@ -104,7 +103,7 @@ export function halim(k){
   for(let i=-4;i<=4;i++){
     building(i*27,0,26,44,13,0xd3c4ac,0x904330);
     box(glass,i*27,7,22.4,24,7,.55);
-    if(i%2===0 && i!==0)jet(k,i*30,88,i+4);
+    if(i%2===0 && i!==0)drawAirliner((g,c,x,y,z,...size)=>shape(g,c,x+i*30,y+1.26,z+88,...size),i>0?'A320':'B737',{'-4':'ID','-2':'JT',2:'QG',4:'ID'}[i],{detail:k.detail});
   }
   box(white,0,10,29,76,1.1,14);
   text('HALIM PERDANAKUSUMA',0,13,23,47);

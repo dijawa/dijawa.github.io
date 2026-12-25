@@ -1,12 +1,17 @@
 // Horizontal half-extents include mirrors and a small clearance. The long
 // tankers and mixers need more space than the default gap between cars.
 export function footprint(type) {
+  if(type==='semi')return [7.9,1.45];
+  if(type==='truckBak')return [3.65,1.3];
   if(type.startsWith('truck'))return [4.6,1.45];
   if(type.startsWith('moto') || type==='bebek')return [1.2,.53];
   if(type.startsWith('bajaj') || type.startsWith('becak'))return [1.6,.83];
   if(type.startsWith('bus'))return [6.2,1.5];
   return [2.72,1.16];
 }
+
+// Two articulated trucks reach 15.8 metres, so neighbouring cells cover every pair.
+const cellSize=17;
 
 // Separating axes of the two vehicle bodies, in east/north coordinates.
 export function overlaps(a,b,x=b.x-a.x,n=b.n-a.n) {
@@ -62,7 +67,7 @@ export class TrafficSpace {
     return false;
   }
   insert(v){
-    const key=Math.floor(v.x/14)*20000+Math.floor(v.n/14);
+    const key=Math.floor(v.x/cellSize)*20000+Math.floor(v.n/cellSize);
     let bucket=this.grid.get(key);
     if(!bucket)this.grid.set(key,bucket=[]);
     bucket.push(v);
@@ -117,7 +122,7 @@ export class TrafficSpace {
     return limit;
   }
   blocker(p,self,predict=true){
-    const key=Math.floor(p.x/14)*20000+Math.floor(p.n/14);
+    const key=Math.floor(p.x/cellSize)*20000+Math.floor(p.n/cellSize);
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       const bucket=this.grid.get(key+i*20000+j);
       if(!bucket)continue;
@@ -141,7 +146,7 @@ export class TrafficSpace {
     return null;
   }
   commit(v,p){
-    const key=Math.floor(p.x/14)*20000+Math.floor(p.n/14);
+    const key=Math.floor(p.x/cellSize)*20000+Math.floor(p.n/cellSize);
     v.x=p.x;v.n=p.n;v.y=p.y;v.ux=p.ux;v.un=p.un;
     if(v.cell!==key)this.insert(v);
     this.previous.push(v);

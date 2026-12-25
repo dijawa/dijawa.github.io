@@ -16,7 +16,7 @@ const greetings=['Halo!','Hai!','Permisi…','Apa kabar?'];
 export function reaction(name){
   if(crowd.has(name))return {reach:1.1,lift:2.3,text:greetings,sound:null,person:true};
   if(name==='kereta')return {reach:11,lift:5.5,text:['Tuuut!'],sound:'train'};
-  if(/^(bus|truck)/.test(name)&&name!=='truckFire')return {reach:5,lift:4.2,text:['Teeet!'],sound:'bus'};
+  if(/^(bus|truck|semi|trailer)/.test(name)&&name!=='truckFire')return {reach:5,lift:4.2,text:['Teeet!'],sound:'bus'};
   if(['ambulance','patwal','truckFire'].includes(name))return {reach:3.4,lift:3.6,text:['Niu niu niu!'],sound:'siren'};
   if(/^becak/.test(name))return {reach:2.2,lift:2.6,text:['Kring kring!'],sound:'bell'};
   if(name==='andong'||name==='dokar')return {reach:3,lift:3.2,text:['Kring kring!'],sound:'bell'};

@@ -236,7 +236,7 @@ const footing=(x,z,e,street,most=.92)=>max(street+.24*(1-ease(elevation(x,z),.72
 const kindOf=(f,j)=>j%4===1?'cart':j%4===3?'tube':'walk';
 
 function carBody(k,kind,x,y,z,angle,color,pitch=0,roll=0){
-  const geo=buildCarBody(kind,false,false),p=geo.attributes.position,c=geo.attributes.color,paint=geo.attributes.aPaint;
+  const geo=buildCarBody(kind,false),p=geo.attributes.position,c=geo.attributes.color,paint=geo.attributes.aPaint;
   const q=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(roll,angle,pitch,'YZX')),v=new THREE.Vector3(),tint=new THREE.Color(color);
   const {m}=k,start=m.next;
   for(let i=0;i<p.count;i++){

@@ -99,14 +99,15 @@ export function connect(paths){
 
 // Choose a destination a few links away. Prefer a through route and a
 // matching lane. Branch preferences stay stable for the life of the trip.
-export function itinerary(start,id){
+// A long articulated truck keeps to the larger roads where it can.
+export function itinerary(start,id,long=false){
   const route=[];
   let p=start,hash=id;
   for(let i=0;i<6 && p.exits;i++){
     let best,score=Infinity;
     for(const exit of p.exits){
       hash=(Math.imul(hash,1664525)+1013904223)>>>0;
-      const penalty=exit.cost+(exit.path.exits?0:2)+(hash/4294967296)*3;
+      const penalty=exit.cost+(exit.path.exits?0:2)+(long&&exit.path.cls>2?9:0)+(hash/4294967296)*3;
       if(penalty<score){best=exit;score=penalty;}
     }
     route.push(best);
