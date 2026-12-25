@@ -13,6 +13,7 @@ export const zooPlan=[630137,188744.4,0,405,344,43,[[
 
 const tau=2*Math.PI,ivory=0xfff4d7,stone=0xd6c4a6,roof=0x909991,glass=0x263d43,
   gold=0xf3b632,bark=0x754329,clay=0xb95232,leaf=0x497e35;
+const distantDrum=new THREE.CylinderGeometry(.5,.5,1,8);
 const drum=new THREE.CylinderGeometry(.5,.5,1,16),ball=new THREE.SphereGeometry(.5,12,8),
   tuft=new THREE.IcosahedronGeometry(.5,0),cap=new THREE.ConeGeometry(.5,1,12);
 const radial=(x,z,a,r)=>[x+r*Math.sin(a),z+r*Math.cos(a)];
@@ -39,7 +40,7 @@ function museum(k){
   f(glass,0,8,48.7,11,12,.55);
   for(const u of [-5,-2,2,5])f(ivory,u,8,49,.4,12,.4);
   for(const u of [-11.5,-7,-2.5,2.5,7,11.5]){
-    k.shape(drum,ivory,...point(u,11,59),1.9,18,1.9);
+    k.shape(k.detail?drum:distantDrum,ivory,...point(u,11,59),1.9,18,1.9);
     for(const y of [2.4,3.2,19,19.8])f(y===3.2?stone:ivory,u,y,59,2.5,.75,2.5);
   }
   f(stone,0,20.5,54,29,1.2,15);
@@ -53,11 +54,11 @@ function museum(k){
     f(stone,x,1,54,11,2,10);
     // Elephant statues with flared ears, tusks and a lowered trunk.
     const grey=0x73808b;
-    k.shape(ball,grey,...point(x,7,54),8,9,10,yaw);
-    k.shape(ball,grey,...point(x,9,58),6,6,5,yaw);
+    k.shape(k.detail?ball:tuft,grey,...point(x,7,54),8,9,10,yaw);
+    k.shape(k.detail?ball:tuft,grey,...point(x,9,58),6,6,5,yaw);
     for(const side of [-1,1]){
-      k.shape(ball,grey,...point(x+side*3,9,57),5,7,2,yaw);
-      for(const v of [52,56])k.shape(drum,grey,...point(x+side*2,4,v),2,5,2);
+      k.shape(k.detail?ball:tuft,grey,...point(x+side*3,9,57),5,7,2,yaw);
+      for(const v of [52,56])k.shape(k.detail?drum:distantDrum,grey,...point(x+side*2,4,v),2,5,2);
       k.beam(ivory,point(x+side*1.4,8,60),point(x+side*2,6,62),.34);
     }
     k.beam(grey,point(x,9,60),point(x,4,61),.8);
@@ -68,19 +69,20 @@ function museum(k){
 
 function hotel(k){
   const {shape,beam}=k;
-  shape(drum,bark,55,15,0,33,30,33);
-  for(let i=0;i<16;i++){
+  shape(k.detail?drum:distantDrum,bark,55,15,0,33,30,33);
+  for(let i=0;i<16;i+=k.detail?1:2){
     const a=i*tau/16,[x,z]=radial(55,0,a,16),[u,v]=radial(55,0,a,22);
     const color=[0x905433,0x613c29,0x9c6242][i%3];
-    if(i!==5&&i!==6)beam(color,[u,0,v],[x,8,z],1.8);
+    if(k.detail&&i!==5&&i!==6)beam(color,[u,.5,v],[x,8,z],1.8);
     beam(color,[x,7,z],[x,30+i%4,z],1.05);
     const f=k.frame(55,0,a+tau/32);
-    for(let j=0;j<6;j++){
+    if(!k.detail)f(glass,0,16,16.25,4.6,22,.35);
+    else for(let j=0;j<6;j++){
       f(glass,0,6+j*4,16.25,4.6,2.7,.35);
       if(k.detail)f(0xbd8754,0,4.6+j*4,16.5,5.1,.38,1.1);
     }
     const h=33+Math.sin(i*5)*3;
-    beam(color,[x,25,z],[u,h,v],1.65);
+    if(k.detail)beam(color,[x,25,z],[u,h,v],1.65);
     shape(tuft,i%2?leaf:0x6d963c,u,h+1,v,12,8,11);
     shape(tuft,0x3f7539,x,h+3,z,14,9,13);
   }
@@ -128,7 +130,7 @@ function wildlife(k){
     shape(ball,hide,x,4,z+2.6,3.5,3.3,3);
     for(const s of [-1,1]){
       shape(ball,hide,x+s*1.5,4.3,z+2,2.1,3.5,1.3);
-      for(const t of [-1,1])shape(drum,hide,x+s,1.9,z+t*1.65,1,3,1);
+      for(const t of [-1,1])shape(k.detail?drum:distantDrum,hide,x+s,1.9,z+t*1.65,1,3,1);
       beam(ivory,[x+s*.65,3.5,z+3.7],[x+s*.9,2.9,z+4.8],.13);
     }
     beam(hide,[x,4,z+3.7],[x,1.2,z+4.3],.4);
@@ -156,12 +158,12 @@ function habitats(k){
   trail([[-92,-24],[-92,-83],[-132,-110],[-176,-94],[-181,-53],[-143,-4]]);
   for(const [x,z,rx,rz] of [[-21,6,25,21],[-120,7,24,17],[-137,-70,32,24],
     [-192,16,24,22],[-76,98,34,24],[-7,125,16,17],[-167,115,29,24]]){
-    shape(drum,0xb8b367,x,.5,z,rx*2,.52,rz*2);
+    shape(k.detail?drum:distantDrum,0xb8b367,x,.5,z,rx*2,.52,rz*2);
     const pt=(i,y)=>[x+rx*Math.cos(i*tau/16),y,z+rz*Math.sin(i*tau/16)];
     for(let i=0;i<16;i++){
-      box(bark,...pt(i,1.5),.48,3,.48);
+      if(k.detail)box(bark,...pt(i,1.5),.48,3,.48);
       if(k.detail)beam(bark,pt(i,2.6),pt(i+1,2.6),.16);
-      if(i%3===0)tree(...radial(x,z,i*tau/16,Math.min(rx,rz)*.73),10+i%5);
+      if(i%(k.detail?3:6)===0)tree(...radial(x,z,i*tau/16,Math.min(rx,rz)*.73),10+i%5);
     }
     const u=x+rx*.45;
     for(const a of [-4,4])for(const b of [-3,3])box(bark,u+a,3,z+b,.65,6,.65);
@@ -169,19 +171,19 @@ function habitats(k){
   }
   // Giraffe feeding paddock.
   for(const [x,z,h] of [[-83,94,6],[-72,101,5],[-79,106,4]]){
-    shape(ball,0xe8ac4b,x,h*.46,z,2.4,2.8,4);
+    shape(k.detail?ball:tuft,0xe8ac4b,x,h*.46,z,2.4,2.8,4);
     for(const s of [-1,1])for(const a of [-1,1])
       beam(0xa97531,[x+s*.75,.6,z+a*1.2],[x+s*.65,h*.5,z+a],.23);
     beam(0xe8ac4b,[x,h*.5,z+1],[x,h+1,z+2],.53);
-    shape(ball,0xb4712d,x,h+1,z+2.5,1.4,1.5,2);
+    shape(k.detail?ball:tuft,0xb4712d,x,h+1,z+2.5,1.4,1.5,2);
   }
   if(k.detail)wildlife(k);
   // The lagoon itself is already supplied by the regional water layer.
-  shape(drum,leaf,-139,1.5,93,17,1,20);
+  shape(k.detail?drum:distantDrum,leaf,-139,1.5,93,17,1,20);
   tree(-139,94,15);
   // Fantasy Land pool, slides and shade umbrellas.
-  shape(drum,ivory,-224,.55,136,42,.75,35);
-  k.m.shape(drum,0x3dc5dd,-224,1,136,38,.35,32,0,true);
+  shape(k.detail?drum:distantDrum,ivory,-224,.55,136,42,.75,35);
+  k.m.shape(k.detail?drum:distantDrum,0x3dc5dd,-224,1,136,38,.35,32,0,true);
   for(let i=0;i<3;i++)beam([gold,clay,0x2e8dbe][i],[-221+i*3,9,122],[-227+i*3,1.4,139],1.1);
   box(0xa45c31,-218,5,120,10,9,5);
   for(let i=0;i<6;i++){
@@ -195,7 +197,7 @@ function habitats(k){
     [-248,6,15,-.6,11],[-235,177,18,11,-1.1],[-50,154,7,10,-.7],
     [-186,72,14,11,-.8],[-100,-9,7,0,9],[12,-14,6,.9,10],[-54,-109,9,10,.2],
     [-55,75,9,2,8],[-159,-44,6,11,-1],[-231,81,7,10,-1],[-8,-51,5,8,-1]]){
-    for(let i=0;i<n;i++){
+    for(let i=0;i<n;i+=k.detail?1:3){
       const u=x+i*dx+3*Math.cos(i*4),v=z+i*dz+3*Math.sin(i*2);
       tree(u,v,13+5*Math.sin(i*7));
       if(k.detail)shape(tuft,i%2?0x668e3c:0x356a39,u+3,5,v+3,10,10,11);
@@ -211,8 +213,8 @@ export function secretZoo(k){
   // Forecourt, ticket booths and the covered halls behind the entrance.
   k.frame(88,-16,2.35)(0xd9c5a2,0,.2,0,106,.36,44);
   for(const [x,z] of [[93,1],[61,-31],[98,7],[67,-25]]){
-    k.shape(drum,stone,x,.5,z,5,1,5);
-    k.shape(drum,bark,x,3,z,.35,6,.35);
+    k.shape(k.detail?drum:distantDrum,stone,x,.5,z,5,1,5);
+    k.shape(k.detail?drum:distantDrum,bark,x,3,z,.35,6,.35);
     k.shape(cap,x%2?gold:clay,x,6,z,6,2,6);
   }
   for(const [x,z,w,d,h] of [[10,-81,43,29,9],[-99,-120,29,23,8],[-233,42,23,18,7],
@@ -222,7 +224,7 @@ export function secretZoo(k){
   }
   for(let i=0;i<9;i++){
     const x=71+i*5,z=-47+i*5;
-    k.shape(drum,0xb8a489,x,.6,z,4,.9,4);
+    k.shape(k.detail?drum:distantDrum,0xb8a489,x,.6,z,4,.9,4);
     k.tree(x,z,8);
   }
 }
