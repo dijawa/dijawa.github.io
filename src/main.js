@@ -50,6 +50,7 @@ import { logoLoading } from './logo-loading.js';
 import { createFinish } from './miniature.js';
 import { explorer } from './explore.js';
 import { createInteraction } from './interact.js';
+import { setupRecording } from './recording.js';
 import { createTour } from './tour.js';
 import { browserName, createSpeedTest, deviceName } from './kelancaran.js';
 import { createGames, store } from './games.js';
@@ -1229,6 +1230,7 @@ function vehicleOrbit(on){
   controls.mouseButtons.LEFT=on?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;
   controls.touches.ONE=on?THREE.TOUCH.ROTATE:THREE.TOUCH.PAN;
 }
+let captureActivity;
 let fly = null, interacting = false, tour, explore, cgk, helicopter, speedTest;
 const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
@@ -1394,6 +1396,7 @@ function ui() {
   });
   props=createProps(world,tall,()=>{lastShadow=null;});
   const known=rows=>resolveLandmarks(rows,destinations,icons,venueViews), spots=ordered(known(registered()));
+  captureActivity=setupRecording(canvas,cityAudio.record,()=>explore.close());
   tour=createTour({canvas,area:()=>$('area').textContent,
     current:()=>measure({pos:camera.position,tgt:controls.target}),
     phone,
@@ -1970,6 +1973,7 @@ function loop(now, first=false) {
   updateLogo(viewport.waiting||loading(),performance.now());
   updateMap(active, height);
   updateLabels(viewport,changed||tilesChanged,showLabels,state.events);
+  captureActivity?.();
   helicopterLabel(active,height,lens);
   const m = Math.floor(minutes);
   if(m!==displayedMinute){
