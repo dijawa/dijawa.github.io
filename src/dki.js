@@ -1,10 +1,11 @@
 import { crossing, overBridges } from './relief.js';
-import { stitchLines } from './ribbons.js';
+import { railLines } from './ribbons.js';
 import { covers, kindAt } from './cover.js';
-import { loadTile, streamDistricts } from './metro.js';
-import { addFlyovers, regionalDeck } from './flyovers.js';
+import { loadTile, loadVenues, streamDistricts } from './metro.js';
+import { addFlyovers, joinDecks, regionalDeck } from './flyovers.js';
 import { addIcons } from './models/regional-icons.js';
 import { fitSites } from './models/sites.js';
+import { kotaOf, kotaTile, mountKota } from './kota.js';
 import { landmarksOf } from './models/regional-models.js';
 import { addShore } from './models/ancol.js';
 import { addVenues } from './models/venues.js';
@@ -217,7 +218,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     }
     addVenues(tile,slot,viewport,tall,sites);
     const inIcon=addIcons(tile,slot,viewport,tall);
-    const inSite=fitSites(tile,sites,inside,inLot);
+    const city=kotaTile(tile.kota,{id:slot.entry.id,bounds:tile.bounds},sites);
+    const inSite=fitSites(tile,sites,inside,city?(...lot)=>inLot(...lot)||city.lots(...lot):inLot);
     replacePgnBlocks(tile);
     const roads=[], lines=[[],[],[],[]], decks=[];
     const hasYard=yard && yard.bounds.intersectsBox(new THREE.Box3(
@@ -241,19 +243,21 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       const over=rows.map(r=>({...r,pts:overBridges(r.pts)}));
       return over.some((r,i)=>r.pts!==rows[i].pts)?[over,(x,n)=>y+crossing(x,n,road)]:[rows,y];
     };
+    const joined=decks.length?joinDecks(decks,lines[0]):[];
     surfaces.lines(...level(lines[0],1.1,true),mats.major,false,viewport);
     surfaces.lines(...level(lines[1],.9,true),mats.minor,false,viewport,local);
-    surfaces.lines(...level(stitchLines(lines[2]).map(r=>({...r,pts:lengthen(r.pts,2)})),1.3),rail,false,viewport);
+    surfaces.lines(...level(railLines(lines[2]).map(r=>({...r,pts:lengthen(r.pts,2)})),1.3),rail,false,viewport);
     // Keep stream centrelines below the mapped water polygons.
     surfaces.lines(lines[3],.5,mats.river,false,viewport);
     surfaces.flat(tile.green.map(p=>[p]),.3,mats.park,viewport);
     surfaces.flat(tile.water.map(p=>[p]),.6,mats.water,viewport);
-    if(decks.length)addFlyovers(world,viewport,decks);
+    if(joined.length)addFlyovers(world,viewport,joined);
     const land=landWithin(region.land,tile.bounds,inside);
     const removeRoads=traffic.addRoads(slot.entry.id,roads,decks);
     const removePlaces=tile.places && addPlaces(tile.places);
+    const removeKota=mountKota(city,viewport,world,addPlaces);
     const removeWalks=tile.walks && addWalks(tile.walks);
-    const detach=()=>{removeRoads();removePlaces?.();removeWalks?.();};
+    const detach=()=>{removeRoads();removePlaces?.();removeKota();removeWalks?.();};
     const [x0,y0,x1,y1]=tile.bounds;
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
     const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
@@ -364,7 +368,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     return detach;
   },async(entry,signal)=>{
     // The landmarks come first: they decide which buildings of the tile stay.
-    const [tile]=await Promise.all([loadTile(entry,signal),landmarksOf(entry,sites)]);
+    const [tile,kota]=await Promise.all([loadTile(entry,signal),kotaOf(entry),loadVenues(entry),landmarksOf(entry,sites)]);
+    tile.kota=kota;
     return tile;
   });
 }

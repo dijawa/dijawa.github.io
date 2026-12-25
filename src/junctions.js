@@ -155,6 +155,12 @@ export function junctions(signals){
   const sites=signals.filter(([,,arms])=>arms.length>=3).map(junction);
   const active=[];
   return {
+    // Junctions of a region, while it is loaded. Returns what takes them away.
+    add(rows){
+      const more=rows.filter(([,,arms])=>arms.length>=3).map(junction);
+      sites.push(...more);
+      return ()=>{for(const j of more)sites.splice(sites.indexOf(j),1);};
+    },
     begin(view,actors,dt,time,seconds,level,peds,wet,day,slowdown,following=false){
       active.length=0;
       if(following || view.height>(view.eco?175:330))return;

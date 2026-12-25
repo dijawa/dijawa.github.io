@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { settle } from './origin.js';
 
 // Sambung sebelum pembagian viewport agar perbatasan petak bukan ujung jalan.
@@ -55,6 +55,80 @@ export function stitchLines(rows, directed=false, junctions) {
   return result;
 }
 
+// Only bridge short gaps between facing, unmatched ends. A nearby parallel
+// track, a branch node or the other side of a divided road is not a match.
+export function continuations(rows,reach) {
+  const ends=new Map(),cells=new Map(),links=[];
+  for(const row of rows){
+    const p=row.pts;
+    for(const i of [0,p.length-2]){
+      const j=i?i-2:2,x=p[i],y=p[i+1],dx=x-p[j],dy=y-p[j+1],l=Math.hypot(dx,dy);
+      const k=key(p,i);
+      ends.set(k,l&&!ends.has(k)?{x,y,u:dx/l,v:dy/l,row,h:row.high?.[i/2]??0}:null);
+    }
+  }
+  for(const a of ends.values()){
+    if(!a)continue;
+    const x=Math.floor(a.x/reach),y=Math.floor(a.y/reach);
+    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
+      for(const b of cells.get(i*100000+j)??[]){
+        if(a.row===b.row||Math.abs(a.h-b.h)>.45)continue;
+        const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+        if(!d||d>reach||dx*a.u+dy*a.v<.95*d||dx*b.u+dy*b.v>-.95*d)continue;
+        if(Math.abs(dx*a.v-dy*a.u)>2||Math.abs(dx*b.v-dy*b.u)>2)continue;
+        if(!a.to||d<a.d){a.to=b;a.d=d;}
+        if(!b.to||d<b.d){b.to=a;b.d=d;}
+      }
+    }
+    const k=x*100000+y;
+    if(!cells.has(k))cells.set(k,[]);
+    cells.get(k).push(a);
+  }
+  for(const a of ends.values()){
+    const b=a?.to;
+    if(!b||b.to!==a)continue;
+    b.to=null;
+    links.push({pts:[a.x,a.y,b.x,b.y],w:Math.min(a.row.w,b.row.w),high:[a.h,b.h]});
+  }
+  return links;
+}
+
+// A simplified turnout may end just before the next through track. Search
+// along its tangent, never sideways to the nearest parallel line.
+export function railLines(rows) {
+  const joined=stitchLines([...rows,...continuations(rows,28)]);
+  const counts=new Map(),segments=[];
+  for(const {pts:p} of joined){
+    for(const i of [0,p.length-2])counts.set(key(p,i),(counts.get(key(p,i))??0)+1);
+    for(let i=2;i<p.length;i+=2){
+      const x=p[i-2],y=p[i-1],dx=p[i]-x,dy=p[i+1]-y,len=Math.hypot(dx,dy);
+      if(len)segments.push({p,x,y,len,u:dx/len,v:dy/len});
+    }
+  }
+  return joined.map(({pts:p,w})=>{
+    const pts=Array.from(p);
+    for(const i of [0,p.length-2]){
+      if(counts.get(key(p,i))!==1)continue;
+      const j=i?i-2:2,x=p[i],y=p[i+1],dx=x-p[j],dy=y-p[j+1],len=Math.hypot(dx,dy);
+      if(!len)continue;
+      const u=dx/len,v=dy/len;
+      let best=48,hit;
+      for(const s of segments){
+        if(s.p===p||Math.abs(u*s.u+v*s.v)<.94)continue;
+        const cross=u*s.v-v*s.u;
+        if(Math.abs(cross)<.025)continue;
+        const t=((s.x-x)*s.v-(s.y-y)*s.u)/cross;
+        if(t<=0||t>=best)continue;
+        const a=x+t*u,b=y+t*v,d=(a-s.x)*s.u+(b-s.y)*s.v;
+        if(d<0||d>s.len)continue;
+        hit=[a,b];best=t;
+      }
+      if(hit)i?pts.push(...hit):pts.unshift(...hit);
+    }
+    return {pts,w};
+  });
+}
+
 // Proyeksikan perpotongan dua pita ke jarak sepanjang masing-masing jalan.
 // Hentikan marka di seluruh lebar simpang, termasuk bila tidak ada simpul peta.
 function maskCrossing(a,b,sin,cos) {
@@ -62,6 +136,9 @@ function maskCrossing(a,b,sin,cos) {
   const along=(dx*b.v-dy*b.u)/sin, other=(dx*a.v-dy*a.u)/sin;
   const ra=(b.r+a.r*cos)/Math.abs(sin), rb=(a.r+b.r*cos)/Math.abs(sin);
   if(along < -ra || along>a.len+ra || other < -rb || other>b.len+rb) return;
+  // An overpass is not a junction. Compare heights at the crossing itself.
+  const rise=(s,d)=>s.h+s.slope*THREE.MathUtils.clamp(d,0,s.len);
+  if(Math.abs(rise(a,along)-rise(b,other))>2)return;
   function mask(s,d,r){
     const t=s.start+THREE.MathUtils.clamp(d,0,s.len);
     const reach=Math.min(r,s.r*2.5)+.6;
@@ -80,7 +157,8 @@ export function markJunctions(rows) {
       const x=p[j-2],y=p[j-1],dx=p[j]-x,dy=p[j+1]-y;
       const len=Math.hypot(dx,dy);
       if(!len) continue;
-      const a={row,x,y,r,len,start,u:dx/len,v:dy/len};
+      const h=row.high?.[j/2-1]??0;
+      const a={row,x,y,r,len,start,u:dx/len,v:dy/len,h,slope:((row.high?.[j/2]??0)-h)/len};
       start+=len;
       const x0=Math.floor((Math.min(x,p[j])-r)/64),x1=Math.floor((Math.max(x,p[j])+r)/64);
       const y0=Math.floor((Math.min(y,p[j+1])-r)/64),y1=Math.floor((Math.max(y,p[j+1])+r)/64);
@@ -229,7 +307,10 @@ export function ribbonGeometry(lines,height,kind) {
   // Mahkota jalan dan selisih kecil muka air mencegah kedipan di ruas
   // sejajar dan pertemuan sungai. Tepi tetap pada elevasi peta semula.
   const crown=marked ? .10 : kind==='river' ? .035 : 0;
-  const sides=crown ? [-1,0,1] : [-1,1];
+  // Lift the two steel heads above ballast, so another bed at a turnout
+  // cannot cover one of the rails. Transit decks use a different gauge.
+  const steel=kind==='rail' && lines.every(line=>line.w===4.2);
+  const sides=steel ? [-1,-.88/2.1,-.56/2.1,0,.56/2.1,.88/2.1,1] : crown ? [-1,0,1] : [-1,1];
   for(const line of lines){
     const r=line.w/2;
     let prev,cut=0;
@@ -238,7 +319,7 @@ export function ribbonGeometry(lines,height,kind) {
       for(const side of sides){
         const east=x+side*nx,north=y+side*ny;
         const elevation=dynamic?height(east,north):height;
-        pos.push(east,side===0?elevation+crown:elevation,-north);
+        pos.push(east,elevation+(steel && side && Math.abs(side)<1 ? .105 : side===0 ? crown : 0),-north);
         if(kind!=='minor') rd.push(t,side*r,r);
         if(marked) paint.push(ink);
       }

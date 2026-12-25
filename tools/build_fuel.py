@@ -158,10 +158,13 @@ def stations():
     rows += sorted(((*r[:3], r[3], r[4]) for r in more
                     if (STATION.search(r[2]) or CODE.search(r[2])) and not OTHER.search(r[2]) and r[4] >= .35),
                    key=lambda r: (not number(r[2]), -r[4], r))
+    return merge([r for r in rows if -50000 < r[0] < 51000 and -63000 < r[1] < 12000])
+
+
+def merge(rows):
+    """One station per place. Rows are [x, north, name, label, trust], the surest first."""
     kept, codes, counts = [], {}, Counter()
     for x, y, name, label, trust in rows:
-        if not (-50000 < x < 51000 and -63000 < y < 12000):
-            continue
         key, code = brand(name, label), number(name)
         twin = codes.get(code) if code else None
         if twin is None:

@@ -152,6 +152,8 @@ export function streetActivity(world,data,network,jumps){
   jump('zebra','Zebra cross · Polisi dan antrean',[-657.4,11587.9,58,41,40,2]);
   const stops=Object.values(network.stops).filter(s=>s.anchor?.y>=1);
   let cast,areas=[],roads=[],closed=[],time=0;
+  // What the regions add near the camera, see infra-regions.js.
+  const extras=new Set();
   function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false){
     time+=dt;
     areas=[];roads=[];closed=[];
@@ -170,6 +172,7 @@ export function streetActivity(world,data,network,jumps){
     cast??=streetActors(world);
     cast.begin(view,fleet,time,wet<1,peds);
     parking(cast,view,time,level,target);
+    for(const draw of extras)draw(cast,view,time,level,target,fleet,seconds/3600);
     // Performers, stalls and the small weekend shows leave when an event takes their place.
     city.update(view,cast,time,seconds/3600,day,level,preview,
       (x,z)=>(events?[...events.active]:[]).some(s=>['demo','laga','konser'].includes(s.kind)&&Math.abs((x-s.x)*s.c-(z-s.z)*s.s)<s.w&&Math.abs((x-s.x)*s.s+(z-s.z)*s.c)<s.d));
@@ -235,5 +238,5 @@ export function streetActivity(world,data,network,jumps){
     }
     return factor;
   }
-  return {begin,covers,shut,slowdown,get actors(){return cast;},end(){cast.end();}};
+  return {extras,addJunctions:intersections.add,begin,covers,shut,slowdown,get actors(){return cast;},end(){cast.end();}};
 }

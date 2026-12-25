@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { along, nextTurn } from './roads.js';
 import { motor, vehicle, step, body, contact } from './drive.js';
+import { cities, loadCity } from './kota.js';
 import { chase, leftLane, rupiah, metres, minutesText } from './stage.js';
 
 // Ojol Ngebut: pick up food at a real restaurant of the map and bring it to an
@@ -58,12 +59,21 @@ export function beside(point,shops,graph){
   return best;
 }
 
-export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect,dice}){
-  const shops=doorsteps(dining,graph),homes=doorsteps(places.filter(p=>flatNames.includes(p.kind)),graph);
-  let sky='lancar';
+export function createOjol({stage,graph:streets,places,dining,traffic,start,sound,aspect,dice,tiles,load=loadCity}){
+  const area=(graph,dining,places)=>({graph,shops:doorsteps(dining,graph),homes:doorsteps(places.filter(p=>flatNames.includes(p.kind)),graph)});
+  // Jakarta is there from the start, another town comes when it is chosen.
+  const ready={jakarta:area(streets,dining,places)};
+  let sky='lancar',town='jakarta';
+  // Inside the town the ride starts where the map is, otherwise in its middle.
+  function origin(){
+    const at=start(),{x,n}=cities[town];
+    return x!==undefined&&Math.hypot(at.x-x,at.n-n)>2200?{x,n}:at;
+  }
   function play(finish){
+    if(!ready[town])return false;
+    const {graph,shops,homes}=ready[town];
     const rule=skies[sky],{hud,signs}=stage,camera=chase(),b={},matrix=new THREE.Matrix4(),lean=new THREE.Matrix4(),paint=new THREE.Color('#11a24a');
-    const first=beside(start(),shops,graph),road=graph.nearest(first.x,first.n,400,s=>s.cls<=5&&s.cls>1);
+    const first=beside(origin(),shops,graph),road=graph.nearest(first.x,first.n,400,s=>s.cls<=5&&s.cls>1);
     const v=vehicle(motor,road.x,road.n,Math.atan2(road.s.dn,road.s.dx)+(road.s.oneWay<0?Math.PI:0));
     // Keep left, like the traffic around.
     v.x-=Math.sin(v.heading)*leftLane(road.s);v.n+=Math.cos(v.heading)*leftLane(road.s);
@@ -161,7 +171,20 @@ export function createOjol({stage,graph,places,dining,traffic,start,sound,aspect
     goal:'4 pesanan untuk 3 bintang',pick:'Cuaca dan lalu lintas',
     format:rupiah,
     options:()=>Object.entries(skies).map(([id,k])=>({id,name:k.name,note:k.note,on:id===sky})),
-    choose(id){sky=id;},
+    places:{title:'Kota',list:()=>Object.entries(cities).map(([id,c])=>({id,name:c.name,icon:'pin',note:c.note,on:id===town}))},
+    // Older links only name the weather, which meant Jakarta.
+    option:()=>town==='jakarta'?sky:town+'-'+sky,
+    adopt(id){
+      const [,a='jakarta',b]=/^(?:([a-z]+)-)?([a-z]+)$/.exec(id)??[];
+      if(Object.hasOwn(cities,a)&&Object.hasOwn(skies,b)){town=a;sky=b;}
+    },
+    choose(id){if(Object.hasOwn(cities,id))town=id;else sky=id;},
+    // What still has to come before the ride, or nothing.
+    prepare(){
+      if(ready[town])return null;
+      const id=town;
+      return {text:'Menyiapkan jalan di '+cities[id].name+'…',done:load(id,tiles).then(c=>{ready[id]=area(c.graph,c.dining,c.places);})};
+    },
     scene:()=>({weather:skies[sky].weather,density:skies[sky].density}),
     play
   };

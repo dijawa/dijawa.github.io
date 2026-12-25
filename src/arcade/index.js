@@ -63,13 +63,20 @@ export function createArcade(world){
     if(options.length&&!invite)middle.push(make('span','pick',current.pick),...options);
     // A second choice under its own heading.
     if(!invite&&current.places)middle.push(make('span','pick',current.places.title),...current.places.list().map(choice));
-    const same=invite&&current.options?.().filter(o=>o.on).map(o=>o.name).join(' · ');
+    const same=invite&&[...current.options?.()??[],...current.places?.list()??[]].filter(o=>o.on).map(o=>o.name).join(' · ');
     middle.push(make('p','aim',make('span','',same?(current.pick??'Pilihan')+': '+same:'Target: '+current.goal),...(best?[make('b','','Rekor '+current.format(best))]:[])));
     if(invite)return paint('Tantangan '+current.title,'Mainkan soal yang sama dan kalahkan skornya.',[button('Terima tantangan',begin,'main'),button('Main bebas',free),button('Nanti saja',close)],middle);
     paint(current.title,current.text,[button('Mulai',begin,'main')],middle);
   }
   function begin(){
     restore();
+    const wait=current.prepare?.();
+    if(wait){
+      const mine=panel,{paint,button,close}=mine,here=()=>panel===mine;
+      paint(current.title,wait.text,[button('Batal',close)]);
+      wait.done.then(()=>{if(here())begin();},()=>{if(here())paint(current.title,'Peta belum bisa dimuat. Periksa koneksi, lalu coba lagi.',[button('Coba lagi',begin,'main'),button('Ganti pilihan',intro)]);});
+      return;
+    }
     const at=world.start(),{seed=Math.floor(Math.random()*2**32),from={x:Math.round(at.x),n:Math.round(at.n)}}=invite??{};
     round={seed,from,option:current.option?.()??current.options?.().find(o=>o.on)?.id};
     roll=seeded(seed);

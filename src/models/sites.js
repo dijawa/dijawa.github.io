@@ -396,8 +396,15 @@ export function fitSites(tile,sites,inside,inLot){
   });
   const removed=new Set(),pieces=[];
   let offset;
-  const split=(x,n,w,d)=>pieces.push(Math.round((x-tile.x)*2),Math.round((n-tile.y)*2),
-    Math.round(w*4),Math.round(d*4),tile.blocks[offset+4],tile.blocks[offset+5]);
+  let depth=0;
+  const split=(x,n,w,d)=>{
+    // In a row of storefronts what the first one leaves can still hold the next.
+    depth++;
+    const hit=depth<9&&inLot(x,n,w/2,d/2,tile.blocks[offset+4]/1000,split);
+    depth--;
+    if(!hit)pieces.push(Math.round((x-tile.x)*2),Math.round((n-tile.y)*2),
+      Math.round(w*4),Math.round(d*4),tile.blocks[offset+4],tile.blocks[offset+5]);
+  };
   for(let i=0;i<tile.blocks.length;i+=6){
     const x=tile.x+tile.blocks[i]/2,z=-tile.y-tile.blocks[i+1]/2;
     offset=i;

@@ -3,7 +3,7 @@
 export function footprint(type) {
   if(type.startsWith('truck'))return [4.6,1.45];
   if(type.startsWith('moto') || type==='bebek')return [1.2,.53];
-  if(type.startsWith('bajaj') || type==='becak')return [1.6,.83];
+  if(type.startsWith('bajaj') || type.startsWith('becak'))return [1.6,.83];
   if(type.startsWith('bus'))return [6.2,1.5];
   return [2.72,1.16];
 }

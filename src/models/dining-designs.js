@@ -61,6 +61,15 @@ const local={
   warkop:['Warkop','#284c77','#ffffff',0xcfd9dd,0x284c77,'warung'],
   kopi:['Kedai Kopi','#4d3527','#f8ead2',0xe4dccd,0x684937,'coffee']
 };
+// The same kitchens as they look in one region, see dining-daerah.js.
+const regional={
+  hik:['Angkringan','#f3e6cb','#7a2f1c',cream,0xe0872c,'hik'],
+  wartegal:['Warung Tegal','#1c7f58','#ffe95c',0xbfe0c4,0x1c7f58,'wartegal'],
+  limasan:['Masakan Jawa','#4a3020','#f6dca0',cream,0x5c3a22,'limasan'],
+  pendopo:['Masakan Jawa Timur','#7d2a20','#ffe3a0',cream,0x8d3526,'pendopo'],
+  saung:['Masakan Sunda','#4f6b2e','#fff0c0',cream,0x5d7a35,'saung'],
+  madura:['Sate Madura','#f3e6cb','#b8232a',cream,0xc9302c,'madura']
+};
 const cuisines={
   sushi:['Restoran Jepang','#27211f','#ffffff',0xcdb48c,0x7a2a28,'japan'],
   korea:['Restoran Korea','#1f3f6d','#ffffff',0xe6dfd0,0xb8323a,'chinese'],
@@ -78,7 +87,7 @@ const cuisines={
   cepatsaji:['Cepat saji','#c73a28','#fff2b8',white,0xc73a28,'drive'],
   resto:['Restoran','#3b5560','#ffffff',cream,0x6c5a48,'house']
 };
-export const designs={...brands,...local,...cuisines};
+export const designs={...brands,...local,...regional,...cuisines};
 export const presets=Object.fromEntries(['warteg','padang','lele','angkringan','warkop','kopi','sederhana','kharisma',
   'kfc','mcd','pizzahut','burgerking','hokben','richeese','aw','gacoan','solaria','mixue','bakmigm','kaleyo',
   'starbucks','kenangan','tuku','holland','sushi','seafood'].map(key=>[key,designs[key]]));

@@ -97,7 +97,8 @@ export function roadside(rows,detail){
   return group;
 }
 
-export function crossingModel(x,n,a,width,offset){
+// Without a guard there is only the cross, no barrier and no lamps.
+export function crossingModel(x,n,a,width,offset,guarded=1){
   const m=builder(x,-n),box=m.frame(0,0,0),arms=[],lamps=[];
   markings(m,stripe=>{
     for(const s of [-1,1])stripe(white,-s*(offset+.84),1.23,-s*width/4,.37,.05,width/2);
@@ -107,8 +108,8 @@ export function crossingModel(x,n,a,width,offset){
     box(0x414246,u,2.3,v,.76,2.35,.72);
     for(let i=0;i<4;i++)box(yellow,u,1.37+i*.52,v,.79,.21,.74);
     box(grey,u,3.6,v,.16,4.9,.16);
-    box(0x262e32,u,4.9,v,.38,.8,1.84);
-    for(const d of [-1,1]){
+    if(guarded)box(0x262e32,u,4.9,v,.38,.8,1.84);
+    if(guarded)for(const d of [-1,1]){
       const lamp=builder(u-s*.23,v+d*.45);
       lamp.frame(0,0,0)(0xff281b,0,4.9,0,.15,.56,.54);
       const light=lamp.finish();
@@ -124,7 +125,7 @@ export function crossingModel(x,n,a,width,offset){
       cross.rotation.x=d*.5;
       m.group.add(cross);
     }
-    arms.push(barrier(m,u,v,s,width/2+.35));
+    if(guarded)arms.push(barrier(m,u,v,s,width/2+.35));
   }
   m.group.rotation.y=a;
   return {group:m.finish(),arms,lamps};

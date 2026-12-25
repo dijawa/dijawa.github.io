@@ -95,6 +95,9 @@ export function lotIndex(rows){
   })??false;
 }
 
+// Markets of the other regions that move, see kota.js.
+export const lively=new Set();
+
 function mountLife(data,world,view,jumps){
   const active=new Set(),examples=new Map();
   for(const [x,n,a,id,w,d] of data.life){
@@ -130,7 +133,7 @@ function mountLife(data,world,view,jumps){
   let elapsed=0;
   return (dt,hour)=>{
     elapsed+=dt;
-    for(const model of active)for(const tick of model.userData.ticks)tick(elapsed,hour);
+    for(const set of [active,lively])for(const model of set)for(const tick of model.userData.ticks)tick(elapsed,hour);
   };
 }
 
@@ -150,11 +153,11 @@ export function infrastructure(data,world,view,network,jumps){
     {level:v=>v.height>(v.eco?920:2600)?0:v.height<(v.eco?330:620)?2:1},420);
 
   const grid=new Map(),active=new Set();
-  function add(kind,row,build,params={}){
+  function add(kind,row,build,params={},layers=view,hidden){
     const [x,n,a]=row;
     const item={kind,x,n,c:Math.cos(a),s:Math.sin(a),...params};
     index(grid,item,36);
-    view.add(world,mapBounds([x,n],10,24),()=>{
+    layers.add(world,mapBounds([x,n],10,24),()=>{
       const model=build(...row);
       item.model=model;
       active.add(item);
@@ -164,7 +167,8 @@ export function infrastructure(data,world,view,network,jumps){
         item.stopped=false;
       });
       return model.group;
-    },{level:v=>v.height<(v.eco?530:1250)?1:0});
+    },{level:v=>v.height<(v.eco?530:1250)&&!hidden?.(kind,row)?1:0});
+    return item;
   }
   for(const row of data.cross){
     const [,,,width,offset,refs]=row;
@@ -172,14 +176,34 @@ export function infrastructure(data,world,view,network,jumps){
     for(const [path] of paths)(path.crossings??=[]).push({x:row[0],n:row[1],radius:offset+5});
     add('cross',row,crossingModel,{width,offset,paths});
   }
-  for(const row of data.toll){
-    const [,,,count,pitch]=row;
-    add('toll',row,tollModel,{width:count*pitch,pitch,open:new Float32Array(count),seen:new Float32Array(count)});
+  function control(data,...where){
+    const items=[];
+    for(const row of data.toll){
+      const [,,,count,pitch]=row;
+      items.push(add('toll',row,tollModel,{width:count*pitch,pitch,open:new Float32Array(count),seen:new Float32Array(count)},...where));
+    }
+    for(const [x,n,arms] of data.signals)for(const row of arms){
+      const phase=Math.abs(Math.cos(row[2]-arms[0][2]))<.7?28:0;
+      items.push(add('signal',row,signalModel,{width:row[3],phase:phase+Math.floor(Math.abs(x+n))%56,
+        junction:arms.length>=3?[x,n,Number(phase>0)]:null},...where));
+    }
+    return items;
   }
-  for(const [x,n,arms] of data.signals)for(const row of arms){
-    const phase=Math.abs(Math.cos(row[2]-arms[0][2]))<.7?28:0;
-    add('signal',row,signalModel,{width:row[3],phase:phase+Math.floor(Math.abs(x+n))%56,
-      junction:arms.length>=3?[x,n,Number(phase>0)]:null});
+  control(data);
+  // The same for a region, see infra-regions.js. Returns what takes it away.
+  function addRegion(data,layers,hidden){
+    const items=control(data,layers,hidden);
+    for(const row of data.cross){
+      const [,,,width,offset,guarded,paths]=row;
+      items.push(add('cross',row,crossingModel,{width,offset,guarded,paths},layers,hidden));
+    }
+    const gone=new Set(items);
+    return ()=>{
+      for(const [key,rows] of grid){
+        const left=rows.filter(item=>!gone.has(item));
+        if(!left.length)grid.delete(key);else if(left.length<rows.length)grid.set(key,left);
+      }
+    };
   }
 
   function jump(id,name,rows,x,n,height,angle=0){
@@ -257,6 +281,6 @@ export function infrastructure(data,world,view,network,jumps){
       set(p.open[i]);
     });
   }
-  return {begin,vehicle,end,activity:streetActivity(world,data,network,jumps)};
+  return {begin,vehicle,end,addRegion,activity:streetActivity(world,data,network,jumps)};
 }
 

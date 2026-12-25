@@ -58,7 +58,9 @@ export function parkingActivity(lots,jumps,fuel=[]){
   const angle=.091,x=-2222.5,n=2372;
   sites.push([x,n,angle,'garage']);
   let origin=0;
-  jumps.set('garagePGN',{name:'Keluar masuk parkir PGN',group:'Aktivitas jalan',
+  // The lots of a region come without the garage in Jakarta.
+  if(!jumps)sites.pop();
+  else jumps.set('garagePGN',{name:'Keluar masuk parkir PGN',group:'Aktivitas jalan',
     view:[x-52,-n+21,52,18,40,3],onVisit:()=>{origin=undefined;}});
   return (actors,view,seconds,level,target)=>{
     if(origin===undefined)origin=seconds-9;

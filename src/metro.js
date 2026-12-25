@@ -25,15 +25,8 @@ export function restoreGrades(tiles){
 }
 
 export async function loadRegion() {
-  const [{meta,raw,offset},venues,grades]=await Promise.all([
+  const [{meta,raw,offset},grades]=await Promise.all([
     unpack(dataUrl('data/metro.bin.gz')),
-    fetch(dataUrl('data/venues.bin.gz')).then(response=>{
-      if(!response.ok)throw Error('Gagal memuat tapak bangunan');
-      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
-    }).catch(error=>{
-      console.warn('Menggunakan bangunan dasar untuk lokasi regional',error);
-      return {};
-    }),
     fetch(dataUrl('data/grades.bin.gz')).then(response=>{
       if(!response.ok)throw Error('Gagal memuat elevasi jalan regional');
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
@@ -41,7 +34,6 @@ export async function loadRegion() {
   ]);
   restoreGrades(grades);
   for(const tile of meta.tiles) {
-    tile.venues=venues[tile.id];
     tile.grades=grades[tile.id];
   }
   const [w,h]=meta.grid;
@@ -115,6 +107,22 @@ export function streamOverviews(regions,load=loadOverview) {
 
 // Tiles of a later region lie in a folder of its own.
 export const tileUrl=({id,folder='metro'})=>dataUrl('assets/'+folder+'/metro-'+id+'.bin.gz');
+
+// Regional venue footprints belong to the numbered outer Jakarta tiles.
+// Share the request across tiles, independent of any one tile's cancellation.
+let venues;
+export async function loadVenues(entry) {
+  if(!/^\d+-/.test(entry.id))return;
+  venues??=fetch(dataUrl('data/venues.bin.gz')).then(response=>{
+    if(!response.ok)throw Error('Gagal memuat tapak bangunan');
+    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  }).catch(error=>{
+    venues=null;
+    console.warn('Menggunakan bangunan dasar untuk lokasi regional',error);
+    return {};
+  });
+  entry.venues=(await venues)[entry.id];
+}
 
 export async function loadTile(entry,signal) {
   const {meta,raw,offset}=await unpack(tileUrl(entry),signal);
