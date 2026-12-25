@@ -72,7 +72,7 @@ export function createGames({icons,places,peaks,move,vista,target,props,sound,on
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
-  const starts={ojol:'playOjol',masinis:'playMasinis',whoosh:'playWhoosh',busway:'playBusway',pilot:'playPilot',angkot:'playAngkot',heli:'playHeli',rute:'playRute',harian:'playHarian'};
+  const starts={ojol:'playOjol',masinis:'playMasinis',whoosh:'playWhoosh',busway:'playBusway',pilot:'playPilot',angkot:'playAngkot',heli:'playHeli',rute:'playRute',mudik:'playMudik',harian:'playHarian'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
     if(starts[mode]&&next!==mode)arcade.close();

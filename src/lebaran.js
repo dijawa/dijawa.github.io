@@ -1,11 +1,21 @@
-// Seasonal events: when they start, and the exodus in the week before Lebaran.
+// Seasonal events: when they start, and the exodus around Lebaran.
+import announced from './tanggal-lebaran.json' with { type: 'json' };
+
+// The first day of Idulfitri as the government announces it, in WIB. To follow
+// a new announcement, change or add the date in tanggal-lebaran.json. Years
+// without one use the civil calendar, which can be a day off.
+const official=announced.map(d=>Date.parse(d)/86400000);
 const hijri=new Intl.DateTimeFormat('en-u-ca-islamic-civil-nu-latn',{month:'numeric',day:'numeric',timeZone:'Asia/Jakarta'});
 const DAY=86400000;
 
-// Days left until 1 Syawal, or null when it is more than a week away. The civil
-// calendar can differ by a day from the date the government announces.
-export function daysToLebaran(now){
-  for(let k=0;k<=7;k++){
+// Days left until 1 Syawal from a week before to eight days after it, when the
+// number is negative. Null on all other days.
+export const AHEAD=7, AFTER=8;
+export function daysToLebaran(now,dates=official){
+  const today=Math.floor((now+7*3600000)/DAY);
+  const set=dates.map(d=>d-today).find(k=>Math.abs(k)<=AFTER+4);
+  if(set!==undefined)return set<=AHEAD&&set>=-AFTER?set:null;
+  for(let k=-AFTER;k<=AHEAD;k++){
     const parts=Object.fromEntries(hijri.formatToParts(now+k*DAY).map(p=>[p.type,p.value]));
     if(parts.month==='10'&&parts.day==='1')return k;
   }
@@ -30,11 +40,19 @@ export const seasons={
   capgomeh:(d,h)=>d.imlek===14&&h>=15&&h<21,
   lomba:(d,h)=>d.date==='08-17'&&h>=7&&h<17,
   mudik:d=>d.lebaran!==null&&d.lebaran>=1,
-  takbiran:(d,h)=>d.lebaran===1&&h>=18.5||d.lebaran===0&&h<1
+  // The holiday itself has two days, then everybody travels back.
+  balik:d=>d.lebaran!==null&&d.lebaran<=-2,
+  arus:d=>seasons.mudik(d)||seasons.balik(d),
+  takbiran:(d,h)=>d.lebaran===1&&h>=18.5||d.lebaran===0&&h<1,
+  // The eve with bedug and torches, and the prayer in the morning.
+  salat:(d,h)=>seasons.takbiran(d,h)||d.lebaran===0&&h>=5&&h<8.5,
+  // A week later, on the eighth of Syawal.
+  ketupat:(d,h)=>d.lebaran===-7&&h>=7&&h<16
 };
 
-// How a road takes part in the exodus.
-export const NORMAL=0,PACKED=1,EMPTY=2,JAMMED=3;
+// How a road takes part in the exodus. This rule covers the roads around Jakarta
+// until mudik.js has loaded the ways of the whole island.
+export const NORMAL=0,PACKED=1,EMPTY=2,JAMMED=3,CLOSED=4;
 // The mapped westbound carriageway at Cibitung, where one lane is reversed.
 export const contraflow={from:[21433,-9474],to:[23865,-10330]};
 export function exodus(path){
@@ -67,4 +85,15 @@ export function restCrowd(a,t){
     const x=4+(i-Math.min(1,(t%9)/2.2))*6.2;
     a.vehicle('mpv',x,0,28.6,Math.PI,0xd9dad5,t%9>1.8);
   }
+}
+// All bays of an ordinary rest area taken, cars that wait along the island and
+// families between them.
+export function fullLot(a,t,seed=0){
+  for(let j=0;j<8;j++)if(j%3===0)a.vehicle(['mpv','suv','hatch'][j%4%3],1.3+j*3.4,0,8,Math.PI/2,paints[(j+seed)%7]);
+  for(let i=0;i<5;i++){
+    const x=-28+(i+Math.min(1,(t+seed)%11/2.4))*6.1;
+    a.vehicle(i%3===1?'suv':'mpv',x,0,19.7,0,paints[(i*2+seed)%7],(t+seed)%11>2);
+    if(i%2)a.box(x,1.98,19.7,0,1.45,.4,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45][(i+seed)%3]);
+  }
+  for(let i=0;i<14;i++)a.person(seed%900+i*3,-26+i*3.3+(i%3)*.5,0,-5.6+(i%4)*.55,(i%2?.5:-.5)*Math.PI,null,i%3);
 }

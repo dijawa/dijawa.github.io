@@ -7,7 +7,7 @@ import { at as at4, glaze as glaze4, local as local4, shrub as shrub4, sign as s
 import { grow as grow5, mass as mass5, rect as rect5, vec as vec5, walls as walls5, within as within5, wordmark as wordmark5 } from './bumn/kit.js';
 import { kit as kit6 } from './destinations.js';
 import { footprints as footprints7 } from './district-plans.js';
-import { PROFILE_CHILD as PROFILE_CHILD8, PROFILE_ELDER as PROFILE_ELDER8, PROFILE_MUSICIAN as PROFILE_MUSICIAN8, PROFILE_PKL as PROFILE_PKL8, UPPER_CARRY_TRAY as UPPER_CARRY_TRAY8, UPPER_CHAT as UPPER_CHAT8, UPPER_HAIL_WAVE as UPPER_HAIL_WAVE8, UPPER_PHONE as UPPER_PHONE8, UPPER_WORK_GUARD as UPPER_WORK_GUARD8, deterministicSeedHash as deterministicSeedHash8 } from './human-rig-bat.js';
+import { PROFILE_CHILD as PROFILE_CHILD8, PROFILE_ELDER as PROFILE_ELDER8, PROFILE_MUSICIAN as PROFILE_MUSICIAN8, PROFILE_PKL as PROFILE_PKL8, UPPER_CARRY_TRAY as UPPER_CARRY_TRAY8, UPPER_CHAT as UPPER_CHAT8, UPPER_DINE as UPPER_DINE8, UPPER_HAIL_WAVE as UPPER_HAIL_WAVE8, UPPER_PHONE as UPPER_PHONE8, UPPER_WORK_GUARD as UPPER_WORK_GUARD8, deterministicSeedHash as deterministicSeedHash8 } from './human-rig-bat.js';
 import { circle as circle9, columns as columns9, embankment as embankment9, facet as facet9, hipped as hipped9, pitched as pitched9, raised as raised9, round as round9, row as row9, slab as slab9, spot as spot9, steps as steps9, wall as wall9 } from './kawasan/bogor.js';
 import { gable as gable10 } from './roofs.js';
 import { portals as portals11 } from './suramadu.js';
@@ -23,7 +23,7 @@ export const shared={
   'bumn/kit.js':{grow:grow5,mass:mass5,rect:rect5,vec:vec5,walls:walls5,within:within5,wordmark:wordmark5},
   'destinations.js':{kit:kit6},
   'district-plans.js':{footprints:footprints7},
-  'human-rig-bat.js':{PROFILE_CHILD:PROFILE_CHILD8,PROFILE_ELDER:PROFILE_ELDER8,PROFILE_MUSICIAN:PROFILE_MUSICIAN8,PROFILE_PKL:PROFILE_PKL8,UPPER_CARRY_TRAY:UPPER_CARRY_TRAY8,UPPER_CHAT:UPPER_CHAT8,UPPER_HAIL_WAVE:UPPER_HAIL_WAVE8,UPPER_PHONE:UPPER_PHONE8,UPPER_WORK_GUARD:UPPER_WORK_GUARD8,deterministicSeedHash:deterministicSeedHash8},
+  'human-rig-bat.js':{PROFILE_CHILD:PROFILE_CHILD8,PROFILE_ELDER:PROFILE_ELDER8,PROFILE_MUSICIAN:PROFILE_MUSICIAN8,PROFILE_PKL:PROFILE_PKL8,UPPER_CARRY_TRAY:UPPER_CARRY_TRAY8,UPPER_CHAT:UPPER_CHAT8,UPPER_DINE:UPPER_DINE8,UPPER_HAIL_WAVE:UPPER_HAIL_WAVE8,UPPER_PHONE:UPPER_PHONE8,UPPER_WORK_GUARD:UPPER_WORK_GUARD8,deterministicSeedHash:deterministicSeedHash8},
   'kawasan/bogor.js':{circle:circle9,columns:columns9,embankment:embankment9,facet:facet9,hipped:hipped9,pitched:pitched9,raised:raised9,round:round9,row:row9,slab:slab9,spot:spot9,steps:steps9,wall:wall9},
   'roofs.js':{gable:gable10},
   'suramadu.js':{portals:portals11},

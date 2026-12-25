@@ -4,7 +4,8 @@ import { parkingActivity } from './parking.js';
 import {cityLife,cityPresets} from './city-life.js';
 import { junctions } from './junctions.js';
 import { respond } from './incidents.js';
-import { restCrowd } from './lebaran.js';
+import { restCrowd, fullLot } from './lebaran.js';
+import { restLots } from './infra-regions.js';
 import { boardingPresets, doors, exchange, platformSide } from './boarding.js';
 import { entrances } from './models/districts.js';
 import { CLIP_SIT, CLIP_JOG, PROFILE_JOGGER, CLIP_STAIR_UP, CLIP_STAIR_DN, UPPER_CHAT, UPPER_PHONE, UPPER_TAP_CARD } from './models/human-rig-bat.js';
@@ -191,6 +192,11 @@ export function streetActivity(world,data,network,jumps){
     }
     for(const s of events?.active??[])if(s.kind==='mudik'&&level&&view.height<330&&view.visible(s.x,2,s.z,55,false))
       restCrowd(frame(cast,s.x,1.14,s.z,s.angle),time);
+    // Vehicles that belong to a scene, and the rest areas along the way.
+    for(const s of events?.active??[])if(s.model?.queue&&level&&view.height<(view.eco?300:480)&&view.visible(s.x,2,s.z,s.w,false))
+      s.model.queue(frame(cast,s.x,s.point.y,s.z,s.angle),time);
+    if(level&&view.height<(view.eco?240:360)&&[...events?.active??[]].some(s=>['mudik','satuarah','arusbalik'].includes(s.id)))for(const [x,n,a] of restLots)
+      if(Math.abs(x-target.x)+Math.abs(n+target.z)<view.height*5+160&&view.visible(x,2,-n,44,false))fullLot(frame(cast,x,1.14,-n,a),time,Math.abs(Math.round(x+n)));
     for(const f of localRoutes){
       if(following||!level||!view.visible(f.x,2,f.z,94,false)||areas.some(s=>s.kind==='incident'&&Math.hypot(f.x-s.x,f.z-s.z)<85))continue;
       roads.push(f);localService(f,cast,time-(f.start??0));

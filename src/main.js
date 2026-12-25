@@ -1232,6 +1232,11 @@ function ui() {
       document.querySelector('#weather [data-mode="'+(site.weather??'sun')+'"]').click();
       document.querySelector('#speeds [data-speed="1"]').click();
       minutes=site.start*60;
+      if(site.whole){
+        const {x,z,height,width,bearing=0,elevation}=regionView(site.whole,camera.aspect<1);
+        move(vista(x,z,Math.max(height,width/camera.aspect),bearing,elevation,0,false));
+        return;
+      }
       move(vista(x,z,height,bearing,elevation,y*tall.scale.y));
       return;
     }
@@ -1437,7 +1442,7 @@ function ui() {
   const arcade=lazyArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
     dining:gameData.dining,places:gameData.places,tiles:()=>region.tiles,
     move,vista,overview:partView,picture,landmarks:()=>spots,
-    explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
+    explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,loading:()=>viewport.waiting||loading(),sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
   games=createGames({arcade,tour,icons:known(hunt),places:spots,peaks,props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,
@@ -1854,6 +1859,7 @@ function loop(now, first=false) {
   state.events.update(active,viewport,dt,{minutes,night:G.uNight.value,boom:cityAudio.boom,drum:cityAudio.drum,bell:cityAudio.bell,power:cityAudio.power,port:cityAudio.port,play:cityAudio.play});
   const vehicles=traffic.update(viewport,changed,controls.target,dt,density,minutes/60,day,rainSlow,transit,sound,state.events,pedestrianDensity,G.uFlood.value,state.clock==="live"?null:state.preview);
   controlsRoad.end(dt,minutes/60);
+  showFlow(dt,height);
   updateSites(dt,null,fly?.strip);
   updateFerry(minutes);
   state.followingFerry=fly?.ferry;
@@ -1885,6 +1891,20 @@ function loop(now, first=false) {
   if($('airQuality').textContent!==airText){$('airQuality').textContent=airText;$('airQuality').hidden=!airText;}
   fN++; fT += ms;
   if (fT > 500) { fpsEl.textContent = Math.round(fN * 1000 / fT) + ' fps'; fN = 0; fT = 0; }
+}
+
+// Lines of the exodus on the map from far away, with a note that they are made up.
+let flowMap;
+function showFlow(dt,height){
+  const flow=state.events.flow;
+  if(!flow&&!flowMap)return;
+  if(flow&&!flowMap){flowMap=flow.ways.flowLines();world.add(flowMap.mesh);}
+  const shown=flowMap.update(dt,{height,pixels:size.h,hour:minutes/60,back:flow?.back,on:!!flow});
+  if($('flowNote').hidden===shown)$('flowNote').hidden=!shown;
+  if(shown&&$('flowWay').dataset.back!==String(!!flow.back)){
+    $('flowWay').dataset.back=String(!!flow.back);
+    $('flowWay').textContent=flow.back?'Arus balik':'Arus mudik';
+  }
 }
 
 function countCity() {

@@ -480,8 +480,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           im.setMatrixAt(im.count++,matrix);
         }
         // Bags on the roof of every third family car during the exodus.
-        if(kind===1 && id%3===0 && vehicle.l<3 && view.height<300 && activity)
+        if(kind===1 && !moto && id%3===0 && vehicle.l<3 && view.height<300 && activity)
           activity.actors.box(x,y+(type==='mpv'||type==='suv'?1.98:1.7),z,Math.atan2(un*dir,ux*dir),1.45,.4,1.05,[0x3a6ea5,0xc56a2c,0x4f7a45,0x8a8f94][(id>>>6)%4]);
+        // Two of three motorcycles carry a box or a bag behind the rider.
+        else if(kind===1 && moto && id%3 && type.startsWith('moto') && view.height<260 && activity)
+          activity.actors.box(x-ux*dir*.74,y+1.02,z+un*dir*.74,Math.atan2(un*dir,ux*dir),.42,.42,.5,[0xc56a2c,0x3a6ea5,0x4f7a45,0x8a8f94][(id>>>6)%4]);
         if(!hk)points.position.set(home(x),0,home(z));
         if(!slow && head.opacity>0 && (!moto || id%2)) {
           const d=dir*(moto ? 1 : bajaj ? 1.4 : 2.32)/Math.sqrt(1+slope*slope);

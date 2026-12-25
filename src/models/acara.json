@@ -1,8 +1,13 @@
 {
+ "antre": "./assets/model/acara-antre.js?v=151e22d12a",
  "grebeg": "./assets/model/acara-grebeg.js?v=7cc65a734f",
  "jfc": "./assets/model/acara-jfc.js?v=270a767765",
  "karapan": "./assets/model/acara-karapan.js?v=5af5dc67bc",
  "kasada": "./assets/model/acara-kasada.js?v=5bf1c99ed3",
+ "ketupat": "./assets/model/acara-ketupat.js?v=653f193280",
+ "pemudik": "./assets/model/acara-pemudik.js?v=8b9f1031cb",
  "reog": "./assets/model/acara-reog.js?v=d62da20165",
+ "salat": "./assets/model/acara-salat.js?v=48551217de",
+ "satuarah": "./assets/model/acara-satuarah.js?v=98cc07b9a6",
  "waisak": "./assets/model/acara-waisak.js?v=986c512b9a"
 }

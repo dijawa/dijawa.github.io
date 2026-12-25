@@ -1,5 +1,6 @@
 import { loadOverview, loadTile } from '../metro.js';
 import { deckIndex, regionalDeck } from '../flyovers.js';
+import { regions } from '../regions.js';
 import { kotaOf, kotaRows } from '../kota.js';
 import { roadGraph } from './roads.js';
 
@@ -63,11 +64,11 @@ export function joinRoads(roads,reach=1.6){
 }
 
 // Streets, kitchens and places to deliver to, from tiles with their index rows.
-export function cityOf({x,n},tiles,kota){
+export function cityOf({x,n},tiles,kota,toll=false){
   const roads=[],decks=[],dining=[],places=[],inside=(a,b)=>Math.abs(a-x)<REACH&&Math.abs(b-n)<REACH;
   for(const [entry,tile] of tiles){
     tile.roads.forEach(([cls,pts],i)=>{
-      if(!cls||cls>6||pts.length<4)return;
+      if((toll?cls!==0:!cls||cls>6)||pts.length<4)return;
       const profile=entry.grades?.[i],flow=entry.flow?.[i];
       if(!profile)return void roads.push({cls,pts:[...pts],flow});
       const deck=regionalDeck(pts,profile);
@@ -79,9 +80,29 @@ export function cityOf({x,n},tiles,kota){
     const packed=kota?.tiles[entry.id];
     if(packed)for(const row of kotaRows(kota,packed).dining)if(row[4]<3&&inside(row[0],row[1]))dining.push({x:row[0],n:row[1],name:row[5]});
   }
-  return {graph:roadGraph(joinRoads(roads),deckIndex(decks)),dining,places};
+  return {graph:roadGraph(joinRoads(roads),deckIndex(decks),toll),dining,places};
 }
-export const around=({x,n},tiles)=>tiles.filter(({bounds:[x0,n0,x1,n1]})=>x0<x+REACH&&x1>x-REACH&&n0<n+REACH&&n1>n-REACH);
+export const around=({x,n},tiles,reach=REACH)=>tiles.filter(({bounds:[x0,n0,x1,n1]})=>x0<x+reach&&x1>x-reach&&n0<n+reach&&n1>n-reach);
+
+// The toll road alone, or the streets alone, around one place.
+export function roadsOf(tiles,toll){
+  return cityOf({x:0,n:0},tiles,null,toll).graph;
+}
+const holds=(boxes,x,n)=>boxes?.some(([w,s,e,t])=>x>w&&x<=e&&n>=s&&n<t);
+// Which overview has the tiles of a place. The first map also covers Bandung.
+export function fileAt({x,n}){
+  const part=regions.filter(r=>r.area&&r.id!=='bandung').findLast(r=>holds(r.area,x,n));
+  return part?'metro-'+part.id:'metro';
+}
+export async function loadRoads(place,toll,reach,first,overviews=new Map()){
+  const file=fileAt(place);
+  if(file!=='metro'&&!overviews.has(file))overviews.set(file,loadOverview(file));
+  const all=file==='metro'?first():(await overviews.get(file)).tiles;
+  // The tiles of Cirebon lie with those of the first map.
+  const list=around(place,all,reach).map(t=>({...t,folder:file==='metro-cirebon'?'metro':file}));
+  const tiles=await Promise.all(list.map(entry=>loadTile(entry)));
+  return roadsOf(list.map((entry,i)=>[entry,tiles[i]]),toll);
+}
 
 export async function loadCity(id,first){
   const city=cities[id],own=city.file==='metro'?first?.():null;

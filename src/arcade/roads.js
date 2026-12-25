@@ -1,12 +1,13 @@
 import { roadWidths } from '../jakpus.js';
 
 // Streets of central Jakarta as one graph for the driving games. Coordinates
-// are metres, east and north. Toll roads and private ways are left out.
+// are metres, east and north. Toll roads and private ways are left out,
+// unless a game asks for the toll road alone.
 const size=48, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const cell=(x,n)=>Math.floor(x/size)*20000+Math.floor(n/size);
 const wrong=25;
 
-export function roadGraph(roads,covered=()=>false){
+export function roadGraph(roads,covered=()=>false,toll=false){
   const nodes=[],ids=new Map(),grid=new Map(),segments=[];
   const node=(x,n)=>{
     const key=Math.round(x*2)*1000000+Math.round(n*2);
@@ -15,7 +16,7 @@ export function roadGraph(roads,covered=()=>false){
     return id;
   };
   for(const {pts,cls,flow,high} of roads){
-    if(!cls||cls>6||flow==='x')continue;
+    if(toll?cls!==0:!cls||cls>6||flow==='x')continue;
     const oneWay=flow==='+'||flow==='>'?1:flow==='-'||flow==='<'?-1:0;
     for(let i=2;i<pts.length;i+=2){
       const x=pts[i-2],n=pts[i-1],length=Math.hypot(pts[i]-x,pts[i+1]-n);
@@ -53,7 +54,8 @@ export function roadGraph(roads,covered=()=>false){
     counts.push(count);
   }
   const main=counts.indexOf(Math.max(...counts));
-  const usable=s=>group[s.a]===main;
+  // The two sides of a toll road never meet.
+  const usable=s=>toll||group[s.a]===main;
 
   // Nearest street. `edge` is the distance past its kerb, negative on the road.
   function nearest(x,n,reach=60,fits){
