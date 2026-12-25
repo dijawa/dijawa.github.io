@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { streetLanes, distances } from '../src/lanes.js';
 import { integrateDecks, junctionCurve, joinPose } from '../src/traffic-routes.js';
-import { connect } from '../src/road-graph.js';
+import { connect, RoadGraph } from '../src/road-graph.js';
 import { TrafficSpace } from '../src/traffic-space.js';
 import { driver, drive, arrive, curveLimit, vehicleDetails } from '../src/driving.js';
 import { createTraffic } from '../src/traffic.js';
@@ -168,4 +168,14 @@ test('the PGN car stays clear of the buildings on its way',()=>{
     for(const [x0,x1,z0,z1] of solid)
       assert.ok(x<x0-1||x>x1+1||z<z0-1||z>z1+1,[t,x,z].join());
   }
+});
+
+test('unloading a loop removes repeated marks but preserves a connecting road',()=>{
+  const loop={axis:[0,0,10,0,10,10,0,0]},side={axis:[10,0,30,0]};
+  const graph=new RoadGraph([loop,side]);
+  graph.remove([loop]);
+  assert.equal(graph.nodes.size,2);
+  for(const rows of graph.nodes.values())assert.deepEqual(rows.map(([row])=>row.axis),[side.axis]);
+  graph.remove([side]);
+  assert.equal(graph.nodes.size,0);
 });

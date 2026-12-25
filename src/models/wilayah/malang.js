@@ -1,3 +1,4 @@
+import * as batu from './kota/batu.js';
 import * as kotaMalang from './kota/malang.js';
 import * as THREE from 'three';
 import { footprints } from '../district-plans.js';
@@ -19,7 +20,7 @@ export const plans={
   tuguMalang:[641779,198525,0,121,121,25,[circle(60)]],
   kayutangan:[641434.45,198922.11,-1.8284,15.1,40.4,34,[[-7.5,20.2,-7.5,-13,-4.6,-13,-4.6,-18,-3,-20.2,2,-20.2,4,-18,4,-13,7.5,-13,7.5,20.2]]],
   candiSingosari:[645085.61,188643.11,1.0225,15.6,15.1,15,[rect(7.8,7.55)]],
-  museumAngkut:[629174.16,187657.67,-.0767,46.1,43.7,23,[rect(23.05,21.85)]],
+  ...batu.plans,
   gumul:[578500.08,180700.98,-.3151,94,94,26,[circle(47)]],
   dhoho:[566028.46,174751.3,-.9623,180.4,144.5,28,[[-90,-65,-83,-72,83,-72,89,-65,90,47,84,56,46,56,32,70,26,72,-26,72,-46,57,-82,57,-87,53]]],
   apronDhoho:[566028.46,174751.3,-.9623,610,155,1,[[-285,-74,-285,-95,-235,-95,-235,-227,287,-229,287,-204,343,-204,343,-172,275,-172,275,-95,322,-95,322,-74]]],
@@ -121,7 +122,10 @@ function shrine({box,frame,detail},x,z,s){
 }
 
 function museum(k){
-  const {box,shape,text,detail}=k;
+  batu.exhibits(k);
+  const {detail}=k,x=92.16,z=-18.33,a=-.0767,box=k.frame(x,z,a);
+  const point=([u,y,v])=>[x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a)];
+  const shape=(g,c,u,y,v,w,h,d)=>k.shape(g,c,...point([u,y,v]),w,h,d,a);
   box(ivory,0,6,0,45,12,42);
   box(glass,0,8,21,42,6,.5);
   for(const s of sides){
@@ -133,14 +137,14 @@ function museum(k){
   box(steel,0,12.2,0,45.5,.55,42);
   box(glass,0,3.2,21.3,14,6.3,.6);
   box(brass,0,6.5,23,35,1.9,5.5);
-  text('MUSEUM ANGKUT',0,6.5,25.81,15,0,'#203d55');
+  sign(k,wall(x,z,a,35),'MUSEUM ANGKUT',6.5,1.6,'#203d55',25.81);
   if(detail)for(let i=-7;i<=7;i++)box(trim,i*2.4,8,21.39,.25,6,.22);
   // The rooftop aircraft faces across the main hall.
   shape(ball,trim,0,16,-3,35,4.9,4.6);
   box(trim,-1,15.8,-3,5,.53,34);
   box(trim,12,16,-3,3,.43,13);
-  facet(k,red,[[9,17,-3],[16,17,-3],[15,23,-3],[13,23,-3]],[0,0,1]);
-  facet(k,red,[[9,17,-3],[16,17,-3],[15,23,-3],[13,23,-3]],[0,0,-1]);
+  facet(k,red,[[9,17,-3],[16,17,-3],[15,23,-3],[13,23,-3]].map(point),[0,0,1]);
+  facet(k,red,[[9,17,-3],[16,17,-3],[15,23,-3],[13,23,-3]].map(point),[0,0,-1]);
   for(const s of sides){
     shape(ball,red,-2.8,14.7,-3+s*7,5,2.3,2.3);
     if(detail)for(let i=-5;i<6;i++)box(steel,i*2,16.6,-3+s*2.22,.95,.55,.3);
@@ -601,7 +605,7 @@ export const rows=[
   {group,id:'tuguMalang',name:'Alun-Alun Tugu Malang',alias:['Alun-Alun Bundar Malang'],kind:'park',h:25,draw:tugu,view:{zoom:112,bearing:28,pitch:35,scaled:false}},
   {group,id:'kayutangan',name:'Gereja Kayutangan',alias:['Gereja Katolik Hati Kudus Yesus Kayutangan'],kind:'culture',h:34,draw:church,view:{zoom:86,bearing:232,pitch:21,scaled:false}},
   {group,id:'candiSingosari',name:'Candi Singosari',alias:['Candi Singhasari'],kind:'culture',h:15,draw:k=>shrine(k,0,0,1),view:{zoom:43,bearing:37,pitch:24,scaled:false}},
-  {group,id:'museumAngkut',name:'Museum Angkut',kind:'culture',h:23,draw:museum,view:{zoom:87,bearing:18,pitch:25,scaled:false}},
+  {group,id:'museumAngkut',name:'Museum Angkut',alias:['Pasar Apung Nusantara','Gangster Town'],kind:'culture',h:23,draw:museum,view:{zoom:235,bearing:25,pitch:38,portrait:[445,69,47],scaled:false}},
   {group,id:'gumul',name:'Simpang Lima Gumul',alias:['Monumen SLG'],kind:'landmark',h:26,draw:gumul,view:{zoom:89,bearing:19,pitch:24,scaled:false}},
   {group,id:'dhoho',name:'Bandara Dhoho',alias:['Bandar Udara Internasional Dhoho Kediri'],kind:'transit',h:28,parts:['apronDhoho','runwayDhoho'],draw:airport,view:{zoom:284,bearing:333,pitch:22,scaled:false}},
   {group,id:'makamSoekarno',name:'Makam Soekarno',alias:['Makam Bung Karno'],kind:'culture',h:14,draw:mausoleum,view:{zoom:52,bearing:310,pitch:28,scaled:false}},
@@ -612,6 +616,7 @@ export const rows=[
   {group,id:'safariPrigen',name:'Taman Safari Prigen',alias:['Taman Safari Indonesia II','Gerbang Gading Taman Safari Prigen'],kind:'park',h:18.5,pad:3,draw:tusks,view:{zoom:50,bearing:92,pitch:13,scaled:false}},
   {group,id:'alunPasuruan',name:'Alun-Alun Kota Pasuruan',alias:["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar",'Payung Madinah Pasuruan'],kind:'culture',h:34,parts:['anwarPas','payungPas'],pad:3,draw:k=>pasuruan(raised(k,.55)),view:{zoom:150,bearing:62,pitch:30,scaled:false}},
   {group:'Bromo dan Jember',id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}},
+  ...batu.rows,
   ...kotaMalang.rows
 ];
 export const stationSites={'ka:ML':'malangKA'};
