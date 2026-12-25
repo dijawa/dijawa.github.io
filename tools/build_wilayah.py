@@ -299,7 +299,8 @@ def main(name):
     metro.CACHE.mkdir(parents=True,exist_ok=True)
     metro.download(jobs)
     from region_buildings import buildings
-    blocks = buildings(entry,adm,land,Palette())
+    from building_heights import correct
+    blocks = correct(name,buildings(entry,adm,land,Palette()),Palette())
     metro.OUT.mkdir(parents=True,exist_ok=True)
     for f in metro.OUT.glob('metro-*.bin.gz'):
         f.unlink()

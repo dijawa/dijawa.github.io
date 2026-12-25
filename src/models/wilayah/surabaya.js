@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { at, sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
 import { facet, hipped, pitched, raised, round, row, wall } from '../kawasan/bogor.js';
+import * as kota from './kota/surabaya.js';
 
 // Local metres from OSM outlines. The old and new Gubeng halls straddle
 // the tracks. Keep a separate mask for each so trains can pass between them.
 export const plans={
+  ...kota.plans,
   tuguPahlawan:[653265.7,117689.2,-.129,60,60,42,[[-30,-30,30,-30,30,30,-30,30]]],
   museum10:[653274.6,117642.8,-.129,63,42,9,[[-31,-14,31,-14,31,14,16,14,16,21,-21,21,-21,14,-31,14]]],
   hotelMajapahit:[653529.5466,119253.2928,0.8287,173.1765,143.9116,14,[[-43.1,-71.9,81.4,-72,86.5,-49,86.6,-6.6,81.5,6.7,49.9,5.3,51.9,27,46.3,34.9,52.4,60,2.9,72,-8.1,33.9,23.2,25.8,20.4,11,25.1,2.7,-26.2,2.6,-26.6,10.1,-32,13.1,-86.6,19.4,-76.3,-17.8,-62.1,-12.8,-58.6,-41.5,-52.7,-42.9,-50.3,-50.2,-66,-55.3,-59.9,-72.0]]],
@@ -690,6 +692,7 @@ function wiraraja(k,p){
 
 
 export const rows=[
+  ...kota.rows,
   {group,id:'tuguPahlawan',name:'Tugu Pahlawan',alias:['Museum Sepuluh Nopember'],kind:'landmark',h:42,parts:['museum10'],draw:tugu,view:{zoom:112,bearing:14,pitch:27}},
   {group,id:'hotelMajapahit',name:'Hotel Majapahit',alias:['Hotel Yamato'],kind:'culture',h:14,draw:hotel,view:{zoom:137,bearing:9,pitch:31}},
   {group,id:'grahadi',name:'Gedung Negara Grahadi',kind:'culture',h:20,draw:grahadi,view:{zoom:109,bearing:-9,pitch:22}},

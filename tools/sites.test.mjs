@@ -34,7 +34,7 @@ test('camera presets cover each site and match regional venue data',()=>{
       if(designs[name])names.add(name);
     }
   }
-  assert.equal(jumps.size,1346);
+  assert.equal(jumps.size,1361);
   assert.equal(names.size,16);
   for(const s of sites)if(s.name)assert.ok(jumps.has(s.id),s.id);
   for(const [id,{name,view,strip}] of jumps){

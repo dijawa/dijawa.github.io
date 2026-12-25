@@ -3,11 +3,13 @@ import { sign } from '../bsd-landmarks.js';
 import { grow, mass, rect, vec, walls, within } from '../bumn/kit.js';
 import { footprints } from '../district-plans.js';
 import { facet, hipped, pitched, round, row, spot, steps, wall } from '../kawasan/bogor.js';
+import * as kota from './kota/semarang.js';
 
 // Local frames from OpenStreetMap ways, checked against satellite imagery. The
 // front of each building faces +z. Dimensions in metres. Heights and details
 // above the plans are estimates from photographs unless a comment says so.
 export const plans={
+  ...kota.plans,
   lawangSewu:[395692,88733,-1.6302,88.6,66.3,36,[[-6.8,23.7,-6.6,31.3,15.6,31.3,15.8,23.9,41.2,-3.1,25.6,-20.5,6.4,-.7,-30.5,-34.9,-47.3,-16.9]]],
   tuguMuda:[395564.81,88778.64,0,38,38,15,[[25.4,-6.4,24.0,0.9,19.8,7.0,13.7,11.2,6.4,12.6,-0.9,11.2,-7.0,7.0,-11.2,0.9,-12.6,-6.4,-11.2,-13.7,-7.0,-19.8,-0.9,-24.0,6.4,-25.4,13.7,-24.0,19.8,-19.8,24.0,-13.7]]],
   blenduk:[397573.6,86991,0.0228,31.1,38.8,27,[[-11.4,-4.8,-15.2,-4.8,-15.1,4.1,-11.3,4.1,-3.7,10.3,-3.7,11.8,-8.8,11.9,-8.7,16.2,-3.6,16.2,-3.6,21.2,5,21.1,5,16.1,11,16,10.9,11.2,4.9,11.2,4.9,10.2,11.5,2.5,11.6,1.4,15.9,1.3,15.7,-5.4,11.4,-5.3,11.1,-6.4,3.6,-12.5,3.5,-17.6,-4,-17.5,-3.9,-12.4,-5.3,-12.1]]],
@@ -1184,5 +1186,6 @@ export const rows=[
   {group,id:'alunTemanggung',name:'Alun-Alun Temanggung',alias:['Masjid Agung Darussalam Temanggung'],kind:'landmark',h:43,parts:['masjidTmg'],pad:3,draw:site(temanggung),view:{zoom:112,bearing:78,pitch:24}},
   {group,id:'telagaWarna',base:2058.2,name:'Telaga Warna dan Pengilon',alias:['Telaga Warna Dieng','Telaga Pengilon'],kind:'park',h:18,parts:['pengilon'],pad:60,draw:warna,view:{zoom:400,bearing:-18,pitch:34,scaled:false}},
   {group,id:'kutoarjoKA',name:'Stasiun Kutoarjo',kind:'transit',h:14,parts:['peronKTA','peronKTAb'],pad:8,draw:site(kutoarjo),view:{zoom:92,bearing:165,pitch:21}},
+  ...kota.rows,
 ];
-export const stationSites={'ka:SMT':'tawang','ka:KTA':'kutoarjoKA'};
+export const stationSites={...kota.stationSites,'ka:SMT':'tawang','ka:KTA':'kutoarjoKA'};
