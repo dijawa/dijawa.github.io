@@ -63,7 +63,7 @@ import { encodeView, decodeView, shareLink, toast } from './share.js';
 import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
-import { CELL, WIDE, buried, clearance, drape, drawRelief, isFine, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
+import { CELL, WIDE, buried, clearance, drape, drawRelief, isFine, patched, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
 import { streamCover } from './cover.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, landOf, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 import { dataUrl } from './data-base.js';
@@ -501,6 +501,17 @@ const world = new THREE.Group(), tall = new THREE.Group();   // `tall` diskalaka
 scene.add(world); world.add(tall);
 const mats = {};
 const viewport = new Viewport();
+let corridorsPending=false;
+function loadCorridors(){
+  corridorsPending=true;
+  import('./corridors.js').then(({mountCorridors})=>{
+    mountCorridors(world,viewport,slopes);
+    viewport.scale=null;
+  }).catch(error=>{
+    console.warn(error);
+    setTimeout(()=>{corridorsPending=false;},15000);
+  });
+}
 viewport.phone=phone;
 function surfaceMesh(geo,mat,cast=false){
   const mesh=place(new THREE.Mesh(geo,mat),geo.userData.home);
@@ -636,7 +647,7 @@ function landBase(rings,material) {
       box.min.y=-9;
       const centre={x:home(x+size/2),z:home(-n-size/2)};
       viewport.add(world,box,step=>{
-        const {ground,shore}=landGeometry(parts,x,n,size,step,centre,SLAB,shades),mesh=surfaceMesh(ground,material);
+        const {ground,shore}=landGeometry(parts,x,n,size,Math.abs(step),centre,SLAB,shades),mesh=surfaceMesh(ground,material);
         if(shore){
           const cliff=new THREE.Mesh(shore,mats.soil);
           cliff.receiveShadow=true;
@@ -646,7 +657,7 @@ function landBase(rings,material) {
       },{level:view=>mode(view,x,n)});
     }
   };
-  layer(LAND,(view,x,n)=>view.height>FAR_LAND?0:isFine(x,n,LAND)?CELL:WIDE);
+  layer(LAND,(view,x,n)=>view.height>FAR_LAND?0:isFine(x,n,LAND)?(patched(x,n,LAND)?-CELL:CELL):WIDE);
   // At island scale, one wide cell covers less than a phone pixel.
   layer(FAR_LAND,view=>view.height<=FAR_LAND?0:view.height>400000&&view.range<.85?WIDE*2:WIDE);
 }
@@ -1830,6 +1841,7 @@ function loop(now, first=false) {
   const traveling=fly && fly.t<.85;
   const defer=phone && eco && (interacting || traveling || glide.moving);
   overviews?.(controls.target,height*Math.max(1,camera.aspect),fly?.t1);
+  if(!corridorsPending&&controls.target.x>48000&&height<14000)loadCorridors();
   updateRelief?.(controls.target,height*Math.max(1,camera.aspect));
   updateCover?.(controls.target,height*Math.max(1,camera.aspect));
   const tilesChanged=districts(viewport,controls.target,changed,traveling || defer,due);

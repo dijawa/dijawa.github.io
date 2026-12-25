@@ -282,6 +282,7 @@ export function waterMaterial(layer, color = '#2a5d6e', reflK = 1, biome = 1) {
 // aRd = (jarak sepanjang jalan, posisi melintang, setengah lebar) dalam meter
 export function roadMaterial(color, kind, layer) {
   const m = new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 });
+  if(kind==='rail')m.defines={...m.defines,RELIEF_RAIL:''};
   const body = {
     minor: /* glsl */`diffuseColor.rgb *= 0.9 + 0.2 * fbm(vWPos.xz * 0.5);`,
     flyover: /* glsl */`

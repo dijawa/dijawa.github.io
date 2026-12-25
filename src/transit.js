@@ -1,4 +1,4 @@
-import { crossing } from './relief.js';
+import { crossing, deckLift, gradient } from './relief.js';
 import * as THREE from 'three';
 import { createRailFleet } from './models/fleet.js';
 import { commitInstances } from './viewport.js';
@@ -167,7 +167,7 @@ export function elevation(route,x,n,scale=1) {
   if(route.mode==='whoosh')return 12.6-24.6*smooth(x,6150,7350)*(1-smooth(x,9450,10650));
   if(route.mode==='mrt')return 13-25*smooth(n,-6140,-5560);
   // The upper deck of Cirahong, high above the river.
-  if(route.mode==='kai'){const lift=crossing(x,n);if(lift)return 1.53+lift;}
+  if(route.mode==='kai'){const lift=crossing(x,n)+deckLift(x,n);if(lift)return 1.53+lift;}
   // Central elevated line through Gambir. Other suburban tracks are at grade.
   if(route.id==='krl:bogor'||route.id==='krl:nambo'||route.id.startsWith('kai:gambir')||route.id==='kai:parahyangan') {
     return 1.53+10*smooth(n,-2980,-2570)*(1-smooth(n,3870,4260));
@@ -201,7 +201,7 @@ export function createTransit(world,view,data) {
   const coach=createRailFleet(world);
   const meshes=new Set(), running=[], markers=[];
   const schedules=[timetable(data.routes)];
-  const p={}, matrix=new THREE.Matrix4(), vehicle={type:'bus',i:2,color:new THREE.Color('#228bcc')};
+  const p={}, matrix=new THREE.Matrix4(), pitch=new THREE.Matrix4(), vehicle={type:'bus',i:2,color:new THREE.Color('#228bcc')};
   function consist(series,count) {
     return Array.from({length:count},(_,j)=>{
       const mesh=coach(series,j,count);
@@ -327,6 +327,10 @@ export function createTransit(world,view,data) {
         // The last car of a multiple unit has its cab at the other end.
         const back=!bus&&i===count-1&&route.unit?Math.PI:0;
         matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)+back).setPosition(x,y,-n);
+        if(!bus&&view.height<1500){
+          const rise=gradient(x,-n,p.dx,-p.dn,route.mode==='kai');
+          matrix.multiply(pitch.makeRotationZ(Math.atan(rise*dir*(back?-1:1))));
+        }
         if(actors&&s.stopped&&!route.wagons&&view.height<240){
           const stop=data.stops[path.calls[s.call.index][0]];
           passengers(actors,s,stop,x,y,-n,Math.atan2(dir*p.dn,dir*p.dx),i);

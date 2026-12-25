@@ -1,4 +1,4 @@
-import { crossing } from './relief.js';
+import { crossing, gradient } from './relief.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wheelWater,depthAt } from './runoff.js';
@@ -467,7 +467,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         const hop=vehicle.poke>0?Math.abs(Math.sin(vehicle.poke*7.85))*.55:0;
         if(hop)vehicle.poke-=dt;
         matrix.makeRotationY(Math.atan2(un*dir,ux*dir)).setPosition(x,y+hop,z);
-        if(slope)matrix.multiply(pitch.makeRotationZ(Math.atan(slope*dir)));
+        const grade=slope+(view.height<700?gradient(x,z,ux,-un):0);
+        if(grade)matrix.multiply(pitch.makeRotationZ(Math.atan(grade*dir)));
         v.type=type;
         v.travel=vehicle.mileage+id%37;
         const palette=liveries[type] || (moto ? jackets : cars);
