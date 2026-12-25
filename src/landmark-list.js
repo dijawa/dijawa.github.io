@@ -176,7 +176,27 @@ export const hunt=[
   ['tayKakSie','semarang','Klenteng Tay Kak Sie','Naga merayap di atap hijau, dan seorang laksamana berdiri di halamannya.'],
   ['poncol','semarang','Stasiun Semarang Poncol','Bangunan putih panjang dengan satu atap merah tua, tempat kereta singgah di kota pelabuhan.'],
   ['ranggawarsita','semarang','Museum Ranggawarsita','Atap joglo merah menjaga benda lama, memakai nama seorang pujangga.'],
-  ['jatidiri','semarang','Stadion Jatidiri','Cincin atap pucat di perbukitan selatan kota, riuh saat bola bergulir.']
+  ['jatidiri','semarang','Stadion Jatidiri','Cincin atap pucat di perbukitan selatan kota, riuh saat bola bergulir.'],
+  ['bentengVre','jogjasolo','Benteng Vredeburg','Museum di balik tembok pertahanan, berhadapan dengan istana kepresidenan di ujung Malioboro.'],
+  ['gedungAgung','jogjasolo','Gedung Agung','Istana kepresidenan dengan halaman luas di seberang Benteng Vredeburg.'],
+  ['titikNolYk','jogjasolo','Titik Nol Kilometer Yogyakarta','Kantor pos dan gedung bank tua mengapit simpang di utara alun-alun keraton.'],
+  ['alunKidul','jogjasolo','Alun-Alun Kidul','Coba berjalan dengan mata tertutup melewati dua beringin di selatan Keraton Yogyakarta.'],
+  ['monjali','jogjasolo','Monumen Jogja Kembali','Museum berbentuk kerucut di tepi jalan lingkar utara Yogyakarta.'],
+  ['balairungUgm','jogjasolo','Balairung UGM','Gedung pusat kampus di Bulaksumur menghadap lapangan Grha Sabha Pramana.'],
+  ['papanMalioboro','jogjasolo','Papan Nama Jalan Malioboro','Papan hijau yang sering jadi latar swafoto di dekat Stasiun Tugu.'],
+  ['menaraYia','jogjasolo','Menara Pengawas YIA','Dari atas menara ini petugas memantau landasan di pesisir Kulon Progo.'],
+  ['vastenburg','jogjasolo','Benteng Vastenburg','Benteng di dekat Balai Kota Solo dengan gerbang putih dan sudut pertahanan menonjol.'],
+  ['pasarGede','jogjasolo','Pasar Gede Solo','Pasar dua lantai di dekat Kali Pepe, terkenal dengan es dawet telasih.'],
+  ['manahan','jogjasolo','Stadion Manahan','Atap berbentuk cincin menaungi tribun tempat Persis Solo berlaga.'],
+  ['tjolomadoe','jogjasolo','De Tjolomadoe','Cerobong tinggi berdiri di bekas pabrik gula di Karanganyar.'],
+  ['pagelaranSolo','jogjasolo','Pagelaran dan Siti Hinggil Surakarta','Bangsal terbuka beratap lebar di antara Alun-Alun Utara dan Keraton Surakarta.'],
+  ['malangKA','malang','Stasiun Malang','Dua pintu masuk di sisi berbeda rel, salah satunya menghadap Jalan Kertanegara.'],
+  ['merdekaMl','malang','Alun-Alun Merdeka Malang','Taman kota berair mancur di depan Masjid Jami Malang.'],
+  ['ijenMl','malang','Jalan Ijen · Katedral Malang','Menara kembar sebuah katedral di tepi bulevar rindang di Malang.'],
+  ['jodipan','malang','Kampung Warna-Warni Jodipan','Jembatan kaca menghubungkan deretan rumah warna-warni di dua sisi Brantas.'],
+  ['rektoratUb','malang','Rektorat Universitas Brawijaya','Gedung pusat kampus beratap limasan di kawasan Ketawanggede.'],
+  ['jatimPark','malang','Jawa Timur Park 1','Taman rekreasi dan belajar di Jalan Kartika, Kota Batu.'],
+  ['alunBatu','malang','Alun-Alun Batu','Bianglala dan patung apel menghiasi taman di tengah kota wisata pegunungan.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
