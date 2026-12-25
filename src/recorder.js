@@ -1,4 +1,4 @@
-import { cropFrame, credit } from './photo.js';
+import { cropFrame } from './photo.js';
 import { view } from './view-size.js';
 import { mp4 } from './mp4.js';
 import { clear, encoding } from './encoding.js';
@@ -36,7 +36,6 @@ function picture(source,shape,width,height,overlay){
       overlay(ctx);
       ctx.restore();
     }
-    ctx.save();credit(ctx,width,height);ctx.restore();
   }};
 }
 

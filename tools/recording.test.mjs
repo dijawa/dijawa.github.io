@@ -1,7 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameSize } from '../src/recording.js';
+import { frameSize, labels } from '../src/recording.js';
 import { createRecorder } from '../src/recorder.js';
+
+test('recorded labels keep the place dot, route, time, stop and speed independently',t=>{
+  const text=[],colors=[];
+  const ctx={save(){},restore(){},translate(){},rotate(){},beginPath(){},roundRect(){},arc(){},
+    fill(){colors.push(this.fillStyle);},stroke(){},moveTo(){},lineTo(){},
+    measureText:s=>({width:s.length*6}),fillText:s=>text.push(s)};
+  const node=textContent=>({textContent});
+  const place={classList:{contains:()=>false},textContent:'Gambir',
+    style:{transform:'translate(-50%, -100%) translate(180px, 45px)',getPropertyValue:()=>'#3498db'}};
+  const vehicle={classList:{contains:()=>true},
+    style:{transform:'translate(34px, 63px)',width:'292px',getPropertyValue:k=>k==='--pin'?'140px':'#ef5372'},
+    children:[{firstChild:node('TJ 8'),lastChild:node('Pasar Baru')},
+      {firstChild:node('07:41'),children:[null,node('Di Gambir')],lastChild:node('30 km/jam')},
+      {lastChild:node('Ikuti')}]};
+  globalThis.document={documentElement:{dataset:{}},getElementById:()=>({children:[place,vehicle]})};
+  t.after(()=>{delete globalThis.document;});
+  labels(ctx,{places:true});
+  assert.deepEqual(text,['Gambir']);
+  assert.ok(colors.includes('#3498db'));
+  text.length=0;
+  labels(ctx,{vehicles:true});
+  assert.deepEqual(text.sort(),['TJ 8','Pasar Baru','07:41','Di Gambir','30 km/jam','Ikuti'].sort());
+  assert.ok(colors.includes('#ef5372'));
+});
 
 test('activity recording keeps the selected aspect and even dimensions',()=>{
   assert.deepEqual(frameSize(16/9,'1080'),[1920,1080]);
