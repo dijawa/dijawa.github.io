@@ -1254,5 +1254,22 @@
   "benteng_pelabuhan_dan_gedung_dagang_dari_zaman_kolon": "Forts, harbours and trading houses of the colonial era.",
   "gunung_api": "Volcanoes",
   "sepuluh_gunung_dari_gede_sampai_ijen": "Ten mountains from Gede to Ijen.",
-  "teruskan": "Resume"
+  "teruskan": "Resume",
+  "cerita_mencari_penumpang": "looking for a passenger",
+  "cerita_menunggu_pesanan": "waiting for an order",
+  "cerita_menjemput_penumpang": "picking up a passenger",
+  "cerita_mengantar_penumpang_ke": "taking a passenger to",
+  "cerita_mengantar_penumpang": "with a passenger on board",
+  "cerita_mengirim_barang_ke": "delivering goods to",
+  "cerita_mengirim_barang": "delivering goods",
+  "cerita_menuju_panggilan_darurat": "on the way to an emergency",
+  "cerita_menaikkan_penumpang": "taking on passengers",
+  "cerita_menyusuri_trayek": "on its route",
+  "cerita_dalam_perjalanan": "on the way",
+  "cerita_menuju": "heading for",
+  "cerita_buru_buru": "in a hurry",
+  "cerita_santai": "taking it easy",
+  "cerita_taksi": "Taxi",
+  "cerita_truk": "Truck",
+  "cerita_pemotor": "Motorcyclist"
 }

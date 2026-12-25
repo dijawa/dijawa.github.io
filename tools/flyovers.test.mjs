@@ -102,6 +102,8 @@ test('vehicles and their lights follow ramp height, direction and scale across t
     for(const cars of batches)for(let i=0;i<cars.count;i++) {
       cars.getMatrixAt(i,matrix);
       const {elements:m}=matrix;
+      // At either end of this lone deck the vehicles turn round.
+      if(m[12]<14||m[12]>386)continue;
       const dir=Math.sign(m[0]);
       dirs.add(dir);
       assert.equal(m[14],-2*dir);

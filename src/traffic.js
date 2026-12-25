@@ -1,14 +1,16 @@
-import { crossing, gradient } from './relief.js';
+import { crossing, gradient, liftAt } from './relief.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wheelWater,depthAt } from './runoff.js';
-import { TrafficSpace, footprint, overlaps, populate } from './traffic-space.js';
+import { memory, TrafficSpace, footprint, overlaps, populate } from './traffic-space.js';
 import { streetLanes, distances, steer } from './lanes.js';
 import { roadWidths } from './jakpus.js';
-import { connect, integrateDecks, remaining } from './traffic-routes.js';
-import { arrive, drive, driver, position as steerVehicle, vehicleDetails } from './driving.js';
+import { integrateDecks, junctionCurve, remaining, sampleLane, toExit } from './traffic-routes.js';
+import { RoadGraph, connect, progress } from './road-graph.js';
+import { placeIndex, story } from './trips.js';
+import { arrive, choose, drive, driver, position as steerVehicle, vehicleDetails } from './driving.js';
 import { home, roaming } from './origin.js';
-import { mapBounds, commitInstances } from './viewport.js';
+import { QuickFrustum, mapBounds, commitInstances } from './viewport.js';
 import { createFleet, familyCars, marked, roadModel } from './models/fleet.js';
 import { localCarriage } from './carriage-areas.js';
 import { deckHeight, roadLevel } from './flyovers.js';
@@ -113,8 +115,8 @@ export function roadCells(roads,flyovers,fixedRise) {
       for(let i=0;i<p.length;i+=2)path.heights[i/2]=fixedRise(p[i],p[i+1]);
     }
     add(path);
-    // Local two-way ramps accept bikes into the car lane without spawning a second stream.
-    if(path.ramp && !path.oneWay && path.cls>0)add({...path,moto:true,shared:true});
+    // Narrow streets and local ramps accept bikes into the car lane without spawning a second stream.
+    if(!path.moto && path.cls>0 && (path.ramp || path.cls===5))add({...path,moto:true,shared:true});
   }
   for(const deck of flyovers){
     if(integrated.has(deck))continue;
@@ -181,11 +183,16 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   const reserved=busLaneIndex(routes);
   const cells=roadCells(roads,flyovers), nearby=[];
   const districts=new Map();
-  let dirty=false;
+  const lanesOf=cells=>new Set(cells.flatMap(cell=>cell.rows.map(row=>row.path)));
+  const graph=new RoadGraph(lanesOf(cells),{reserved,deck:onDeck});
+  // Lanes the camera has left, with their vehicles at rest.
+  const resting=new Set(),wide=new QuickFrustum(),wider=new QuickFrustum(),past=[],probe=new THREE.Vector3();
+  let settled=0,dirty=false;
   function addRoads(id,roads,decks=[],fixedRise) {
-    districts.set(id,roadCells(roads,decks,fixedRise));
+    const added=roadCells(roads,decks,fixedRise),lanes=lanesOf(added);
+    districts.set(id,added);graph.add(lanes);
     dirty=true;
-    return ()=>{ districts.delete(id);dirty=true; };
+    return ()=>{ districts.delete(id);graph.remove(lanes);for(const p of lanes)resting.delete(p);dirty=true; };
   }
   const fleet=createFleet(world), car=simpleVehicle(false), bike=simpleVehicle(true);
   const lights=new THREE.BufferGeometry(), hp=new Float32Array(capacity*6), hc=new Float32Array(hp.length);
@@ -220,7 +227,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   let mood,shut=false;
   let time=0;
   const activity=controls?.activity;
-  const pose={},transfers=[];
+  const pose={},probed={},transfers=[];
   let detailed=false;
   let frame=0;
   // Seen from above 1250 metres a car needs several frames to cross half a
@@ -246,8 +253,12 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     const far=!simulate && view.height>1250;
     if(changed)dirty=true;
     since+=dt;
-    const people=()=>activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview,!!api.follow);
+    const people=()=>activity?.begin(view,fleet,dt,level,rain,target,sound,events,hour*3600,pedestrians,day,preview,!!api.follow,space.previous);
     const player=api.player;
+    // Streets taken by a scene, or given to pedestrians.
+    const cfd=day==='cfd',scenes=!!activity&&view.height<650;
+    const closed=space.closed=cfd||scenes?(x,n,y)=>cfd&&Math.abs(x+1340)<75&&-n>-250&&-n<3300||
+      scenes&&y<2.5&&activity.covers(x,-n):null;
     const finish=()=>{
       if(player&&activity){
         player.draw(fleet,activity.actors,time);
@@ -268,11 +279,16 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     if(dirty || detailed!==simulate) {
       dirty=false;
       const before=nearby.slice();
+      // A strip around the picture keeps moving too, so that vehicles enter and leave out of sight.
+      const strip=simulate&&view.world.planes?view.eye?30:70:0;
+      if(strip)for(const [f,from] of [[wide,view.world],[wider,view.tall]]){
+        f.stretch=from.stretch;f.planes.forEach((plane,i)=>{plane.copy(from.planes[i]);plane.constant+=strip;});
+      }
       for(const path of nearby)path.first=undefined;
       nearby.length=0;
       const tooFar=box=>view.eye&&box.distanceToPoint(ground.set(view.eye.x,0,view.eye.z))>sight;
       for(const group of [cells,...districts.values()])for(const cell of group) {
-        const frustum=cell.scaled ? view.tall : view.world;
+        const frustum=strip ? cell.scaled ? wider : wide : cell.scaled ? view.tall : view.world;
         if(!frustum.intersectsBox(cell.box)||tooFar(cell.box))continue;
         for(const row of cell.rows) if(frustum.intersectsBox(row.box)&&!tooFar(row.box)) {
           const {path,start,end,box}=row;
@@ -289,24 +305,29 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       // A dense foreground street can exhaust the instance budget before
       // the far end of a visible flyover is reached. Fill the decks first.
       nearby.sort((a,b)=>Number(!!b.heights)-Number(!!a.heights) || a.dist-b.dist);
-      let rebuild=detailed!==simulate || before.length!==nearby.length;
+      // Moving the camera may bring the end of a road into view.
+      let rebuild=detailed!==simulate || before.length!==nearby.length || changed;
       for(const path of before)if(path.first===undefined){
         rebuild=true;
-        path.cars=path.arrivals=path.exits=null;
-        path.inbound=false;
+        path.arrivals=null;
+        if(simulate && detailed && path.cars?.length)resting.add(path);else path.cars=null;
       }
       for(const path of nearby){
+        resting.delete(path);
         path.baseDir??=path.dir;
         const {flip,flow:usual}=mood?.(path)??{flow:0,flip:false},flow=shut&&byDay(path)?4:usual,dir=flip?-path.baseDir:path.baseDir;
         if((path.flow??0)===flow&&path.dir===dir)continue;
         // Start over with new vehicles, the old ones face the wrong way.
+        if(path.dir!==dir){path.taken=null;graph.version++;}
         path.flow=flow;path.dir=dir;
-        path.cars=path.arrivals=path.exits=null;path.frame=-1;
+        path.cars=path.arrivals=null;path.frame=-1;
         rebuild=true;
       }
-      if(rebuild && simulate)connect(nearby);
-      if(!simulate && detailed)for(const path of nearby){
-        path.inbound=false;path.exits=null;
+      if(rebuild && simulate)connect(nearby,graph,(x,n,y)=>view.visible(x,y+1,-n,12,false));
+      if(!simulate && detailed){
+        for(const path of nearby)path.inbound=false;
+        for(const path of resting)path.cars=null;
+        resting.clear();
       }
       detailed=simulate;
     }
@@ -323,10 +344,24 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     frame++;
     const interval=space.previous.length>1200?.22:space.previous.length>500?.14:.09;
     space.entries.clear();
-    if(simulate)for(const car of space.previous)space.reserve(car,remaining(car.owner,car.s));
+    if(simulate)for(const car of space.previous)space.reserve(car,toExit(car,car.owner,car.s));
+    for(const path of resting){
+      if(time-path.time<memory && resting.size<3000)break;
+      path.cars=null;resting.delete(path);
+    }
+    // Only a sudden change, such as the slider, may add or remove vehicles in plain sight.
+    const surge=!simulate || Math.abs(level-settled)>.004;
+    settled=level;
+    const watched=(x,y,z)=>{
+      if(!view.world.planes)return true;
+      if(!past.length)return false;
+      probe.set(x,y+liftAt(x,z),z);
+      return past.every(plane=>plane.distanceToPoint(probe)>0);
+    };
     space.begin();
     // The vehicle of a game takes its place before the others move.
     if(player?.body)space.insert(player.body);
+    if(simulate)for(const body of activity?.bodies??[])space.insert(body);
     if(level>0 && view.height<5500 && transit.running){
       for(const run of transit.running)if(!run.cars && transit.active(run.route)){
         const bus=transit.locate(run);
@@ -345,10 +380,12 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       const travel=raw;
       const step=path.frame===frame-1 ? Math.max(0,travel-path.travel) : 0;
       path.travel=travel;
-      const vehicles=populate(path,frame,travel,fill,lod);
+      const vehicles=populate(path,frame,travel,fill,lod,time,surge);
       for(const vehicle of vehicles){
         const {id}=vehicle;
         const existing=vehicle.drawn===frame-1;
+        if(vehicle.rest!==undefined)continue;
+        vehicle.slow??=slow;
         if(!vehicle.type)driver(vehicle,kind===1&&id%13===5?'busCoach':slow?localCarriage(roadModel(id,cls,moto,slow),p[0],p[1]):roadModel(id,cls,moto,slow));
         const type=vehicle.type;
         let advance=step;
@@ -363,8 +400,8 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         }else if(elapsed>0)vehicle.speed=step/elapsed;
         const prevS=vehicle.s;
         let s=prevS+(vehicle.segment===undefined ? 0 : advance*dir);
-        if(vehicle.exit && remaining(path,s)<=0)s=dir>0?d.at(-1)-.00001:.00001;
-        if(s<d[path.first] || s>=d[path.last]){vehicle.done=true;continue;}
+        if(vehicle.exit && toExit(vehicle,path,s)<=0)s=Math.min(d.at(-1)-.00001,Math.max(.00001,vehicle.exit.from-dir*.00001));
+        if(s<d[path.first] || s>=d[path.last]){vehicle.done=remaining(path,s)<=.0001;vehicle.s=s;continue;}
         let j=vehicle.segment??path.first;
         while(j+1<path.last && d[j+1]<=s)j++;
         while(j>path.first && d[j]>s)j--;
@@ -377,16 +414,56 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         pose.y=base+(s-d[j])*slope+(heights?0:crossing(pose.x,pose.n,true));
         pose.l=vehicle.l;pose.w=vehicle.w;
         if(!existing)vehicle.cell=undefined;
-        if(!view.visible(pose.x,pose.y+.8,-pose.n,far?5+view.height*.12:5,false)){vehicle.s=s;continue;}
+        const fresh=vehicle.fresh;vehicle.fresh=false;
+        if(simulate && !existing && path.gaps?.length){
+          const t=progress(path,s);
+          if(path.gaps.some(g=>t>g.a && t<g.b)){vehicle.done=true;continue;}
+        }
+        if(fresh && watched(pose.x,pose.y+.8,-pose.n)){vehicle.done=true;continue;}
+        if(!view.visible(pose.x,pose.y+.8,-pose.n,far?5+view.height*.12:5,false)){
+          // Out of sight a vehicle follows its plan without looking at the others.
+          vehicle.x=pose.x;vehicle.n=pose.n;vehicle.y=pose.y;vehicle.ux=pose.ux;vehicle.un=pose.un;vehicle.hidden=frame;
+          if(simulate){
+            choose(vehicle,path,s);
+            if(vehicle.exit && toExit(vehicle,path,s)<.0001)transfers.push({vehicle,path,s});
+            else arrive(vehicle,path,s);
+          }else vehicle.s=s;
+          continue;
+        }
         // Test the road centre too. Outside lanes can extend past the width
         // of the flyover, creating duplicate traffic underneath the deck.
-        if(!heights && (reserved(pose.x,pose.n,pose.ux,pose.un) ||
+        if(!simulate && !heights && (reserved(pose.x,pose.n,pose.ux,pose.un) ||
           onDeck?.(pose.x+pose.un*path.off,pose.n-pose.ux*path.off,pose.ux,pose.un) ||
           onDeck?.(pose.x,pose.n,pose.ux,pose.un))){vehicle.s=s;continue;}
-        if(day==='cfd' && Math.abs(pose.x+1340)<75 && -pose.n>-250 && -pose.n<3300){vehicle.s=s;continue;}
-        if(activity && (!heights||pose.y<2) && view.height<650 && activity.covers(pose.x,-pose.n)){vehicle.s=s;continue;}
-        let blocked=space.blocker(pose,vehicle,!simulate);
-        if(blocked && existing && simulate && vehicle.wait>.6 && advance>0 && !heights &&
+        let blocked,edge=false;
+        if(closed){
+          const {exit}=vehicle,left=exit?toExit(vehicle,path,s):Infinity;
+          const turning=vehicle.join?.turn===-Math.PI||exit?.turn===-Math.PI&&left<12;
+          if(closed(pose.x,pose.n,pose.y) && !turning){
+            // Someone who was here before the scene makes room for it, the others stop in front.
+            if(!simulate){vehicle.s=s;continue;}
+            if(!existing || closed(vehicle.x,vehicle.n,vehicle.y)){vehicle.done=true;continue;}
+            edge=true;
+          }
+          vehicle.closed=null;
+          if(simulate && existing && !turning)for(const ahead of [8,15,24,34]){
+            if(remaining(path,s)<=ahead)break;
+            if(left<ahead)sampleLane(exit.path,Math.min(exit.path.d.at(-1),Math.max(0,exit.at+12*exit.path.dir)),probed);
+            else sampleLane(path,s+ahead*dir,probed);
+            if(closed(probed.x,probed.n,pose.y)){vehicle.closed=ahead-4;if(left<ahead){vehicle.closed=Math.min(ahead,left)-4;vehicle.plan=null;}break;}
+          }
+          vehicle.detour=vehicle.closed!=null&&vehicle.speed<.5?(vehicle.detour??0)+dt:0;
+          // No way through and nobody lets them in: turn round after a while.
+          if(vehicle.detour>4+id%5 && !vehicle.change && !vehicle.join){
+            const back=graph.around(path,s);
+            if(back){back.curve=junctionCurve(path,back);vehicle.exit=back;vehicle.stop=null;vehicle.closed=null;}
+            vehicle.detour=0;
+          }
+        }else vehicle.closed=null;
+        blocked=edge?vehicle:vehicle.squeeze>vehicle.mileage?null:space.blocker(pose,vehicle,!simulate);
+        // A bus keeps to its timetable. Whoever it touches drives on instead of vanishing.
+        if(blocked?.bus && existing && overlaps(vehicle,blocked))blocked=null;
+        if(blocked && !edge && existing && simulate && vehicle.wait>.6 && advance>0 && !heights &&
           !vehicle.change && !vehicle.stop && !path.ramp){
           // Edge away from a stationary neighbour on a tight bend only if
           // both the new footprint and the kerb allow it.
@@ -402,11 +479,11 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           }
         }
         if(blocked){
-          if(!existing || (blocked.bus && overlaps(vehicle,blocked))){
+          if(!existing){
             vehicle.done=true;
             continue;
           }
-          if(space.locked(vehicle,blocked,dt)){
+          if(!edge && space.locked(vehicle,blocked,dt)){
             // Let the vehicle with rear clearance yield a little, then
             // wait while the other clears. Every step is collision tested.
             const retreat=(car)=>{
@@ -440,7 +517,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         const {x,n,ux,un,y}=position,z=-n;
         if(controls && view.height<1250){
           const stop=controls.vehicle(x,-z,ux*dir,un*dir,y,!!activity);
-          if(stop===false){vehicle.s=s;continue;}
+          if(stop===false && !existing){vehicle.s=s;continue;}
           // A road with a bridge further on still stops at a light on the ground.
           if(!heights||y<2){
             vehicle.signal=typeof stop==='object'?stop:null;
@@ -453,7 +530,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         if(!existing && simulate)vehicle.speed=space.pace(vehicle,vehicle.speed);
         vehicle.drawn=frame;
         if(!blocked){
-          if(simulate && (vehicle.exit && remaining(path,s)<.0001 || vehicle.change?.to)){
+          if(simulate && (vehicle.exit && toExit(vehicle,path,s)<.0001 || vehicle.change?.to)){
             transfers.push({vehicle,path,s});
           }else arrive(vehicle,path,s);
         }
@@ -480,7 +557,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
           }
         }
         const bajaj=type==='bajaj'||type==='bajajOrg';
-        if (!slow && sound && view.height<5000) {
+        if (!vehicle.slow && sound && view.height<5000) {
           const east=x-target.x, south=z-target.z;
           const d2=east*east+south*south;
           if (d2<640*640) {
@@ -523,7 +600,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         else if(kind===1 && moto && id%3 && type.startsWith('moto') && view.height<260 && activity)
           activity.actors.box(x-ux*dir*.74,y+1.02,z+un*dir*.74,Math.atan2(un*dir,ux*dir),.42,.42,.5,[0xc56a2c,0x3a6ea5,0x4f7a45,0x8a8f94][(id>>>6)%4]);
         if(!hk)points.position.set(home(x),0,home(z));
-        if(!slow && head.opacity>0 && (!moto || id%2)) {
+        if(!vehicle.slow && head.opacity>0 && (!moto || id%2)) {
           const d=dir*(moto ? 1 : bajaj ? 1.4 : vehicle.l>3 ? vehicle.l-.55 : 2.32)/Math.sqrt(1+slope*slope);
           hp[hk++]=x-points.position.x+ux*d;hp[hk++]=y+.8+slope*d;hp[hk++]=z-points.position.z-un*d;
           hp[hk++]=x-points.position.x-ux*d;hp[hk++]=y+.8-slope*d;hp[hk++]=z-points.position.z+un*d;
@@ -533,6 +610,10 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     }
     for(const move of transfers)arrive(move.vehicle,move.path,move.s);
     transfers.length=0;
+    if(view.world.planes){
+      while(past.length<6)past.push(new THREE.Plane());
+      view.world.planes.forEach((plane,i)=>past[i].copy(plane));
+    }
     if(candidate)follow.last=candidate;
     else if(follow?.last)follow.last.missed++;
     finish();
@@ -549,11 +630,12 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
   }
   function poke(x,z){
     const v=seen.find(v=>Math.hypot(v.x-x,v.n+z)<.6||v.hitch&&Math.hypot(v.hitch.x-x,v.hitch.z-z)<.6);
-    if(v)v.poke=.79;
+    if(!v)return;
+    v.poke=.79;v.story=story(v);
     return v;
   }
   const touching=body=>space.previous.find(v=>overlaps(body,v));
-  const api={head,update,touching,player:null,addRoads,poke,names:new Set([...fleet.names,'mobil','motor','bus','busCoach','busSingle','busDouble']),
+  const api={head,update,setPlaces(places){space.find=placeIndex(places);},touching,player:null,addRoads,poke,names:new Set([...fleet.names,'mobil','motor','bus','busCoach','busSingle','busDouble']),
     greet:(x,z)=>activity?.actors.greet(x,z),follow:null};
   return api;
 }
