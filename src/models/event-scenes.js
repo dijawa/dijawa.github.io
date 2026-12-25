@@ -47,23 +47,104 @@ function procession(add,half,radius,z,count,speed,uniform=false){
   }
 }
 
+const ceremonyPeriod=62,poleX=-3.6;
 function ceremony(k,add){
-  k.box(0xf3eae2,0,.16,-7,2.8,.32,2.4);
-  k.box(red,0,.39,-7,1.75,.16,1.63);
-  k.shape(drum,ivory,0,5.3,-7,.13,10.6,.13);
-  k.shape(sphere,gold,0,10.66,-7,.25,.25,.25);
-  for(let row=0;row<6;row++)for(let col=-4;col<=4;col++){
-    const x=col*1.32+(col>=0?.65:-.65);
-    add(x,row*1.38-1.75,pi/2,0,(p,t)=>{p.lean=.025*Math.sin(t*1.25);},true);
+  const {box,shape}=k;
+  box(0x78a449,0,.07,0,58,.14,48);
+  box(red,0,.16,-16,4,.06,19);
+  shape(drum,ivory,poleX,9,-7,.29,18,.29);
+  shape(sphere,gold,poleX,18.1,-7,.45,.45,.45);
+
+  // Reviewing stand facing south, with the palace directly behind it.
+  for(let i=0;i<4;i++)box(ivory,0,.35+i*.32,-23-i,17-i,.5,3);
+  box(red,0,1.75,-25,15,.18,4);
+  for(const x of [-7,7])for(const z of [-26,-23])box(gold,x,3.7,z,.18,5,.18);
+  box(ivory,0,6,-24.5,16,.55,5.5);
+  box(red,0,5.6,-21.8,16,.47,.22);
+  k.text('INDONESIA',0,5.7,-21.6,7,0,'#ba192b');
+  for(let i=-5;i<=5;i++)add(i*1.2,-24,-pi/2,0).y=1.85;
+
+  for(const s of [-1,1]){
+    // Stepped spectator seating with scalloped bunting along both sides.
+    for(let row=0;row<4;row++){
+      const x=s*(22+row*1.72),h=.45+row*.46;
+      box(ivory,x,h/2,0,1.8,h,38);
+      for(let j=0;j<27;j++){
+        const person=add(x,j*1.35-17.55,s>0?pi:0,j%7===0?UPPER_HAIL_WAVE:0);
+        person.y=h;
+        person.tint=[red,ivory,0x284b70,gold,0x872033][(row*3+j)%5];
+      }
+    }
+    for(let j=-4;j<=4;j++){
+      const z=j*4.6;
+      box(ivory,s*25,5.5,z,8,.28,4.65);
+      box(red,s*25,5.66,z,8,.08,1.3);
+      box(red,s*21,5.18,z,.26,.6,4.65);
+      shape(sphere,red,s*21,5.2,z,.4,2.3,4.4);
+      shape(sphere,ivory,s*20.87,5.35,z,.4,1.6,3.5);
+      for(const x of [21.3,28.6])box(gold,s*x,2.8,z-2.25,.14,5.6,.14);
+    }
+    for(let i=0;i<6;i++){
+      const x=s*(10+i*3.5),z=-23;
+      box(ivory,x,4,z,.1,8,.1);
+      for(const b of [0,1])box(b?ivory:red,x+s,7.5-b*.7,z,2,.7,.12);
+      box(i%2?ivory:red,x,1.8,z,.84,3.6,.42);
+    }
+    // Split the companies around the two ornamental pools.
+    for(let i=0;i<6;i++)for(let j=0;j<10;j++){
+      const p=add(s*(10+i*1.64),j<5?-15+j*1.36:9+(j-5)*1.36,s>0?pi:0,0);
+      p.tint=s>0?0x435631:0x2b4368;
+      p.y=.15;
+    }
+    add(poleX+s*1.95,-7,s>0?pi:0,UPPER_CHAT,null,true).y=.7;
   }
-  add(0,-2.65,-pi/2,0,null,true);
-  for(const x of [-1.95,1.95])add(x,-7,Math.sign(x)>0?pi:0,UPPER_CHAT,null,true);
-  procession(add,7.7,1,-4.55,8,1.25,true);
+  // The three detachments arrive together, halt for the hoist, then leave.
+  function march(count,cols,z,uniform){
+    for(let i=0;i<count;i++){
+      const x=(i%cols-(Math.min(cols,count-cols*Math.floor(i/cols))-1)/2)*1.46;
+      const start=z+Math.floor(i/cols)*1.36;
+      const p=add(x,start,pi/2,0,(p,t)=>{
+        const phase=t%ceremonyPeriod;
+        const out=phase>=48;
+        const offset=8*(1-THREE.MathUtils.smoothstep(phase,0,10)+THREE.MathUtils.smoothstep(phase,48,60));
+        p.z=start+offset;
+        p.distance=offset>0&&offset<8?(out?offset:8-offset):0;
+        p.heading=pi/2+pi*(THREE.MathUtils.smoothstep(phase,46,48)-THREE.MathUtils.smoothstep(phase,60,62));
+      },uniform);
+      p.y=.15;
+      if(!uniform)p.tint=0x354357;
+    }
+  }
+  march(17,6,-3,true);
+  march(8,4,1.4,true);
+  march(45,9,5,false);
+
+  // A V formation crosses the lawn after the flag reaches the top.
+  k.actor(({box,shape})=>{
+    for(let i=-2;i<=2;i++){
+      const x=-Math.abs(i)*6,z=i*5;
+      shape(sphere,ivory,x,0,z,6,1.1,1.2);
+      shape(sphere,dark,x+1,.48,z,2,.7,.75);
+      box(red,x-.3,0,z,1.55,.24,7);
+      box(red,x-2.35,.65,z,1,1.6,.28);
+      box(ivory,x-2.35,.2,z,1,.2,3);
+      for(let j=0;j<16;j++){
+        const r=.54+j*.105;
+        shape(sphere,i<0?red:ivory,x-3-j*2,0,z,3.4,r,r);
+      }
+    }
+  },(group,t)=>{
+    const phase=t%ceremonyPeriod;
+    group.name='Lintas udara';
+    group.visible=phase>=31&&phase<42;
+    group.position.set((phase-35)*21,25,-12);
+  });
 }
+
 
 // Separate vertices along the seam keep the red and white bands sharp.
 function flag(group){
-  const geo=new THREE.PlaneGeometry(3,2,20,2).toNonIndexed();
+  const geo=new THREE.PlaneGeometry(6,4,20,2).toNonIndexed();
   const pos=geo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i+=3){
     const color=new THREE.Color(pos.getY(i)+pos.getY(i+1)+pos.getY(i+2)>0?red:0xffffff);
@@ -71,14 +152,15 @@ function flag(group){
   }
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   const cloth=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}));
-  cloth.position.set(1.5,0,-7);
+  cloth.name='Merah Putih';
+  cloth.position.set(poleX+3,0,-7);
   group.add(cloth);
   return t=>{
-    const phase=(t%38)/38;
-    const lift=THREE.MathUtils.smoothstep(phase,0,.34)-THREE.MathUtils.smoothstep(phase,.78,1);
-    cloth.position.y=2.55+6.8*lift;
+    const phase=t%ceremonyPeriod;
+    const lift=THREE.MathUtils.smoothstep(phase,10,28)-THREE.MathUtils.smoothstep(phase,45,60);
+    cloth.position.y=3.1+12.6*lift;
     for(let i=0;i<pos.count;i++){
-      const u=(pos.getX(i)+1.5)/3;
+      const u=(pos.getX(i)+3)/6;
       pos.setZ(i,u*(.34*Math.sin(u*8-t*4)+.1*Math.sin(u*13-t*6+pos.getY(i))));
     }
     pos.needsUpdate=true;
@@ -121,39 +203,122 @@ function concert(k,add,site,title='HUT JAKARTA'){
   procession(add,7.3,1.05,7.45,14,1.12);
 }
 
-function festival(k,add){
-  const dishes=['Kerak Telor','Soto Betawi','Bir Pletok','Asinan','Nasi Uduk','Kue Rangi'];
-  const colors=[0xde5336,teal,0xe29216,0x37874b,0xb43658,0x1969a1];
-  for(let i=0;i<6;i++){
-    const s=i<3?-1:1, x=(i%3-1)*5.45,z=s*6.32,col=colors[i];
-    k.box(0x9c572e,x,.5,z-s,4.48,1,1.05);
-    k.box(col,x,.71,z-s*1.53,4.48,.35,.04);
-    for(const a of [-1,1])for(const b of [-1,1])k.box(dark,x+a*2.1,1.48,z+b*1.26,.085,2.96,.085);
-    for(let j=-4;j<=4;j++){
-      k.box(j%2?ivory:col,x+j*.54,3.02,z,.54,.14,3.63);
-      for(const b of [-1,1])k.box(j%2?ivory:col,x+j*.54,2.85,z+b*1.79,.54,.34,.12);
-    }
-    for(const a of [-1,1])k.text(dishes[i],x,2.61,z+a*1.89,3.15,a===1?0:pi,'#603927');
-    k.light(0xffd589,x,2.82,z,3.7,.12,.17);
-    for(let j=-2;j<=2;j++){
-      k.shape(drum,ivory,x+j*.75,1.08,z-s,.54,.14,.54);
-      k.shape(sphere,j%2?gold:0x699c37,x+j*.75,1.19,z-s,.47,.29,.46);
-    }
-    add(x,z,s*pi/2,UPPER_CARRY_TRAY,null,false,PROFILE_PKL);
-    for(let j=-1;j<=1;j++)add(x+j*1.13,s*(3.94+random(i,j)*.27),-s*pi/2,j?UPPER_DINE:UPPER_CHAT);
+// Walk a complete square around the base, facing the next corner.
+function parade(add,r,count,speed,festive){
+  for(let i=0;i<count;i++){
+    const person=add(0,0,0,festive?UPPER_HAIL_WAVE:i%3?0:UPPER_CHAT,(p,t)=>{
+      const distance=(8*r*i/count+t*speed)%(8*r);
+      const side=Math.floor(distance/(2*r)),along=distance%(2*r)-r;
+      const a=side*pi/2;
+      p.x=along*Math.cos(a)+r*Math.sin(a);
+      p.z=r*Math.cos(a)-along*Math.sin(a);
+      p.heading=a;
+      p.distance=t*speed;
+    });
+    if(festive)person.tint=[red,ivory,gold,teal][Math.floor(i/5)%4];
   }
-  for(let j=-4;j<=4;j++){
-    const y=3.7+j*j*.05;
-    k.beam(dark,[j*2-1,y+.025-j*.05,0],[j*2+1,y+.025+j*.05,0],.024);
-    k.light(j%2?0xffcd61:0xfa7954,j*2,y-.16,0,.24,.32,.24);
-  }
-  for(const s of [-1,1]){
-    k.box(dark,s*9,2.38,0,.1,4.76,.1);
-    k.text('KULINER BETAWI',0,3.22,s*.08,6,s>0?0:pi,'#006e65');
-  }
-  procession(add,6.1,2.31,0,27,1.11);
-  for(let i=-3;i<=3;i++)add(i*1.48,.35*Math.sin(i),i%2?0:pi,UPPER_DINE);
 }
+
+function birthday(k,add,site){
+  // Four stages face outward. Keep the original concert on the New Year stage.
+  for(let side=0;side<4;side++){
+    const a=side*pi/2,c=Math.cos(a),s=Math.sin(a);
+    function place(x,z,heading,gesture,move,...rest){
+      const p=add(x,z,heading,gesture,null,...rest);
+      p.move=(p,t)=>{
+        p.x=x;p.z=z;p.heading=heading;
+        move?.(p,t);
+        const u=p.x,v=p.z+45;
+        p.x=u*c+v*s;p.z=v*c-u*s;p.heading+=a;
+      };
+      return p;
+    }
+    k.actor(g=>concert(g,place,site),group=>{
+      group.rotation.y=a;
+      group.position.set(45*s,0,45*c);
+    });
+    for(const sign of [-1,1])for(let j=0;j<8;j++){
+      const u=sign*(11+j*4.4),x=u*c+46*s,z=46*c-u*s;
+      const f=k.frame(x,z,a),color=[red,gold,teal,0x9447aa][j%4];
+      f(ivory,0,4,0,.13,8,.13);
+      f(color,.83,6.2,0,1.65,3.6,.15);
+      f(gold,.83,4.6,0,1.7,.28,.2);
+      for(let i=0;i<3;i++){
+        k.shape(sphere,[color,ivory,gold][i],x+(i-1)*c,8+(i%2),z-(i-1)*s,1.3,1.7,1.3);
+      }
+      k.light(0xffc646,x,4,z,.6,.6,.6);
+    }
+  }
+  parade(add,55,144,1.65,true);
+  parade(add,56.5,144,1.69,true);
+}
+
+function festival(k,add){
+  const extraGuests=[];
+  const dishes=['Kerak Telor','Soto Betawi','Bir Pletok','Asinan','Nasi Uduk','Kue Rangi','Dodol Betawi','Es Selendang Mayang'];
+  const colors=[0xde5336,teal,0xe29216,0x37874b,0xb43658,0x1969a1];
+  // Leave the middle of every side open for access to the monument.
+  for(let side=0;side<4;side++){
+    const a=side*pi/2,c=Math.cos(a),s=Math.sin(a);
+    const at=(u,v)=>[u*c+v*s,v*c-u*s];
+    for(const dir of [-1,1])for(let j=0;j<9;j++){
+      const u=dir*(11+j*6),[x,z]=at(u,65),f=k.frame(x,z,a);
+      const i=j+side*3+(dir>0?1:0),col=colors[i%colors.length];
+      f(0x9c572e,0,.5,-1,5,1,1.2);
+      f(col,0,.65,-1.62,5,.6,.08);
+      for(const b of [-1,1])for(const d of [-1,1])f(dark,b*2.35,1.6,d*1.55,.12,3.2,.12);
+      for(let m=-3;m<=3;m++){
+        const stripe=m%2?col:ivory;
+        f(stripe,m*.8,3.5-.13*Math.abs(m),0,.81,.34,4.6);
+        f(stripe,m*.8,2.95,-2.2,.81,.51,.15);
+      }
+      const [tx,tz]=at(u,62.64);
+      k.text(dishes[i%dishes.length],tx,2.67,tz,4.1,a+pi,'#662738');
+      for(let m=-2;m<=2;m++){
+        const [px,pz]=at(u+m*.82,64);
+        k.shape(drum,ivory,px,1.07,pz,.61,.14,.61);
+        k.shape(sphere,m%2?gold:0x78ad42,px,1.21,pz,.5,.3,.5);
+      }
+      add(x,z,a+pi/2,UPPER_CARRY_TRAY,null,false,PROFILE_PKL);
+      // Three short queues at each counter. Keep the through lane at 59 m clear.
+      for(let m=0;m<3;m++){
+        const lane=u-1.95+m*1.18;
+        add(...at(lane,62.46-random(i,m)*.22),a-pi/2,m===1?UPPER_CHAT:0);
+        extraGuests.push([...at(lane+.16,61.35),a-pi/2,m===2?UPPER_PHONE:UPPER_CHAT]);
+      }
+      extraGuests.push([...at(u-1.6+(i%3)*.97,60.35),a-pi/2,0]);
+      // Standing tables let diners eat beside the queue without facing the stall.
+      const [dx,dz]=at(u+1.84,61.48);
+      k.shape(drum,dark,dx,.51,dz,.17,1,.17);
+      k.shape(drum,ivory,dx,1,dz,1.02,.12,1.02);
+      k.shape(sphere,gold,dx,1.14,dz,.44,.22,.44);
+      for(const b of [-1,1])add(...at(u+1.84,61.48+b*.93),a+b*pi/2,UPPER_DINE);
+      f(dark,0,3,0,.13,6,.13);
+      for(let m=-1;m<=1;m++){
+        const y=m?5.6:6,[lx,lz]=at(u+m*2,65);
+        k.light(m?0xffac38:0xff5140,lx,y-.35,lz,.53,.74,.53);
+        f(dark,m*2,y,0,2.04,.08,.08);
+      }
+    }
+    const gate=k.frame(...at(0,65),a);
+    for(const b of [-1,1]){
+      gate(teal,b*6,3.3,0,.65,6.6,.7);
+      gate(gold,b*6,6.4,0,1,1,1);
+      k.text('KULINER BETAWI',...gateLabel(b));
+    }
+    function gateLabel(b){
+      const [x,z]=at(0,65+b*.45);
+      return [x,5.8,z,11,a+(b<0?pi:0),'#006e65'];
+    }
+    gate(teal,0,5.8,0,12,2,.8);
+    for(let j=-9;j<=9;j++)k.shape(fringe,gold,...atHeight(j*.6,4.55),.78,.65,.75);
+    function atHeight(u,y){const [x,z]=at(u,65);return [x,y,z];}
+  }
+  parade(add,59,216,1.12,false);
+  // Keep all four sides populated even when economy mode skips the back rows.
+  for(const args of extraGuests)add(...args).backRow=true;
+}
+
 
 // The stage of the city birthday with a countdown, a larger crowd behind it,
 // and trumpet and balloon sellers at the sides.
@@ -445,7 +610,7 @@ function torches(group,bearers){
 
 // Scenes that bring their own moving parts, see `live` in each file.
 const shows={laga,banjir,kebakaran,lomba,konser};
-const draw={demo:rally,food:festival,birthday:concert,ceremony,newyear:newYear,mudik:exodus,takbiran,natal,imlek,capgomeh,padam,port:pelabuhan};
+const draw={demo:rally,food:festival,birthday,ceremony,newyear:newYear,mudik:exodus,takbiran,natal,imlek,capgomeh,padam,port:pelabuhan};
 
 // The landmark detail layer containing the iron bars is omitted in eco mode.
 function gateRails(){
@@ -488,6 +653,7 @@ export function eventScene(site,module=shows[site.kind]){
   // In economy mode only the first part is drawn: police, then a thinner crowd.
   if(site.kind==='demo')people.sort((a,b)=>(a.rank??0)-(b.rank??0));
   const chaos=site.kind==='demo'?turmoil(site,group,people):null;
+  const backRow=people.findIndex(p=>p.backRow);
   const batch=makePeople(group,people.length,createHumanGeometry());
   const [anim,upper,meta]=batch.attrs,mesh=batch.people;
   const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(),color=new THREE.Color();
@@ -504,8 +670,9 @@ export function eventScene(site,module=shows[site.kind]){
   function update(t,eco=false){
     if(rails)rails.visible=eco;
     if(chaos||site.region)batch.shadows.count=mesh.count=eco?Math.ceil(people.length*.6):people.length;
+    if(backRow>=0)batch.shadows.count=mesh.count=eco?backRow:people.length;
     if(site.region&&thin!==eco){thin=eco;people.forEach((p,i)=>{p.hidden=i>=mesh.count;});}
-    for(let i=0;i<people.length;i++){
+    for(let i=0;i<(eco&&backRow>=0?backRow:people.length);i++){
       const p=people[i];
       p.move?.(p,t);
       matrix.makeRotationY(p.heading).scale(scale.set(p.look.scaleX,p.scale,p.look.scaleZ).multiplyScalar(p.size)).setPosition(p.x,p.y,p.z);

@@ -899,6 +899,8 @@ function plantTrees(onDeck) {
   const pts = [];
   const add = (x, y, k) => { if (free(x, y) && inside(B, x, y) && !onDeck(x,y) &&
       Math.hypot(x + 1341, y + 1522) > 44 &&
+      // Keep the ceremonial lawn south of Istana Merdeka clear.
+      !(Math.abs(x+1208)<33 && Math.abs(y-1143)<31) &&
       !(Math.max(Math.abs(x + 885), Math.abs(y - 640)) < 215 &&
         (Math.min(Math.abs(x + 885), Math.abs(y - 640)) < 29 || Math.hypot(x + 885, y - 640) < 155))) { take(x, y); pts.push([x, y, k]); } };
   // 1. pohon dari peta
