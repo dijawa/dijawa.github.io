@@ -44,35 +44,6 @@ function palm(k,x,z,h){
 }
 
 // Double-ended vehicle deck, painted waterline, open ramps and twin wheelhouses.
-function roRo(k){
-  const hull=vec([[-53,-5],[-44,-10],[44,-10],[53,-5],[53,5],[44,10],[-44,10],[-53,5]]);
-  mass(k,hull,-2,.6,{style:'plain',wall:0xa33024,roof:navy,parapet:0});
-  mass(k,hull,.6,3.6,{style:'plain',wall:navy,roof:0x438c93,parapet:.6});
-  for(const s of [-1,1]){
-    k.box(white,0,5.9,s*9,78,4.6,1.4);
-    k.box(orange,0,4.6,s*9.78,76,.55,.2);
-    k.box(steel,51*s,5.6,0,1,5,9);
-    for(let j=-2;j<=2;j++)k.box(orange,s*50.3,5.7,2*j,.5,5.3,.24);
-    k.box(white,s*30,14.3,0,10,3.7,20);
-    k.box(glass,s*30,15,0,10.4,1.6,20.3);
-    k.box(white,s*30,16.4,0,11.6,.7,21);
-    k.box(white,s*29,19,0,.42,6,.42);
-    k.box(ink,s*29,20,0,.45,.3,4);
-    k.box(orange,0,15.3,s*6,7,5,3.8);
-    k.box(ink,0,18,s*6,7.1,1,3.9);
-    for(let i=-5;i<=5;i++)k.box(ink,i*6.6,6.5,s*9.74,4.7,1.9,.25);
-    for(let i=-2;i<=2;i++){
-      k.box(orange,i*9,13.5,7.3*s,6,1.2,2.7);
-      if(k.detail)k.box(white,i*9,14.2,7.3*s,5.1,.45,2.1);
-    }
-  }
-  k.box(white,0,8.4,0,83,1,19);
-  k.box(white,0,10.6,0,69,4.4,16);
-  k.box(glass,0,11,0,69.5,1.8,16.2);
-  k.box(white,0,13,0,73,.65,18);
-  if(k.detail)for(let i=-15;i<=15;i++)k.box(white,i*2.2,11,0,.26,2,16.5);
-}
-
 // Sosoro has two rounded triangular courts, a round skylight and a triangular one.
 function sosoro(k){
   const wing=soft(vec([[-126,-32],[-111,-48],[62,-48],[29,51],[-34,-10],[-55,-8],[-89,7]]),10);
@@ -138,13 +109,7 @@ function sosoro(k){
     k.box([white,steel,navy,0xbf4534][i%4],u,1.35,-61,4.7,1.5,2.1);
     k.box(glass,u,2.2,-61,2.8,.8,1.9);
   }
-  const route=new THREE.CatmullRomCurve3([[-64,-98],[-160,-103],[-226,-111],[-327,-227],[-445,-427]].map(([x,z])=>new THREE.Vector3(x,0,z)));
-  k.actor(roRo,(ship,t)=>{
-    const phase=(1-Math.cos(t*pi/95))/2,f=THREE.MathUtils.smoothstep(phase,.08,1);
-    const dir=route.getTangentAt(f);
-    ship.position.copy(route.getPointAt(f));ship.position.y=-5+.14*Math.sin(t*1.26);
-    ship.rotation.set(.012*Math.sin(t),Math.atan2(dir.z,-dir.x),.006*Math.sin(t*.83),'YXZ');
-  });
+
 }
 
 function stasiun(k,p){

@@ -13,6 +13,8 @@ import { phoneProfile, renderRatio, frameShare, ridingShare, createEase } from '
 import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
+import { shared as modelShared } from './models/wilayah-shared.js';
+import transportUrl from './models/angkutan/url.json' with {type:'json'};
 import { setupTransitPanel } from './transit-panel.js';
 import { setupFerry } from './feri.js';
 import { icons } from './models/regional-icons.js';
@@ -525,7 +527,7 @@ const lam = (color, layer = 0, extra = {}) => new THREE.MeshLambertMaterial({ co
 let gameData, modelled=[];
 let D, region, districts, overviews, updateRelief, updateCover, updateInfra, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
-let updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
+let retryTransport=false,updateTransport, loadTransport, updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
 let rain, sea, updateNature;
 
 async function buildStreets() {
@@ -1226,6 +1228,30 @@ function ui() {
   });
   cityAudio = setupPanel(state, () => transit.track(null));
   setupTransitPanel(transit,move,vista);
+  let pending, retry=0;
+  loadTransport=()=>pending??=import(new URL(transportUrl+(retry?'&r='+retry:''),document.baseURI).href)
+    .then(({default:start})=>{
+      const api=start(name=>modelShared[name]);
+      updateTransport=api.mount(viewport,world,transit,updateLabels,()=>minutes,(time,pose,end)=>{
+        if(!$('transitSheet').hidden)$('network').click();
+        minutes=time;
+        document.querySelector('#speeds [data-speed="30"]').click();
+        const target=()=>{
+          const p=pose(minutes);
+          if(!p||minutes>end){fly.aircraft=false;fly.elapsed=16;return fly.t1.clone();}
+          return new THREE.Vector3(p.x,p.y+3,p.z);
+        };
+        const p=target();
+        move(vista(p.x,p.z,160,-26,28,p.y));
+        Object.assign(fly,{follow:target,elapsed:0,aircraft:true});
+      });
+    }).catch(error=>{
+      console.warn('Transportasi Jawa belum tersedia',error);
+      retry++;pending=null;retryTransport=true;
+      $('scheduleInfo').textContent='Gagal memuat transportasi Jawa. Buka kembali Transit untuk mencoba lagi.';
+    });
+  transit.loadCities=async()=>{await loadTransport();if(!updateTransport)throw Error('Bus kota');};
+  $('network').addEventListener('click',loadTransport);
   updateFerry=setupFerry(viewport,world,mats.water,(departure,at,name)=>{
     if(state.mode||state.route)$('exitTransit').click();
     if(!$('transitSheet').hidden)$('network').click();
@@ -1746,6 +1772,8 @@ function loop(now, first=false) {
   const lens=explore.update(dt);
   speedTest?.frame(ms,now);
   helicopter.update(dt);
+  if(!updateTransport && !retryTransport && loadTransport && (controls.target.x>45000||controls.target.x< -85000))loadTransport();
+  updateTransport?.(minutes);
   if(!fly?.aircraft)cgk.release();
   cgk.update(controls.target,minutes,time,fly?.strip||games?.mode==='pilot');
   if(transit.state.tracked) {

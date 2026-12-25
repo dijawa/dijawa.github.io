@@ -4,23 +4,24 @@ import { modes } from './transit.js';
 import { clockText, serviceName } from './timetable.js';
 
 const $=id=>document.getElementById(id);
-const routeLabel=r=>(r.mode==='tj'?'TJ '+r.routeId:r.mode==='kai'?'KA':modes[r.mode])+' · '+r.name;
+const routeLabel=r=>r.mode==='bus'?r.name:(r.mode==='tj'?'TJ '+r.routeId:r.mode==='kai'?'KA':modes[r.mode])+' · '+r.name;
 
 export function setupTransitPanel(transit,move,vista) {
   const {data,filter,state}=transit;
   const routes=$('route'), list=$('stopList'), reverse=$('reverseRoute');
   let direction=0;
-  const selected=()=>data.routes.find(r=>r.id===state.route);
+  const choices=()=>data.routes.concat(transit.flights??[]);
+  const selected=()=>choices().find(r=>r.id===state.route);
   const summary=$('serviceSummary'),info=$('scheduleInfo'),find=$('findVehicle');
   let displayed,previousSecond,previousDay;
   function schedule(route) {
-    if(!route?.runs.length)return;
+    if(!route?.runs?.length)return;
     const moving=transit.current(route,direction);
     const run=moving || transit.nextRun(route,direction);
     find.disabled=!moving;
     const day=previousDay==='weekend'?'Akhir pekan/libur':'Hari kerja';
-    const source=route.mode==='kai'?'Gapeka 1 Des 2026':route.mode==='tj'?'Estimasi interval GTFS':
-      route.mode==='whoosh'?'Perkiraan jadwal, kereta tiap 30 menit':day;
+    const source=route.source??(route.mode==='kai'?'Gapeka 1 Des 2026':route.mode==='tj'?'Estimasi interval GTFS':
+      route.mode==='whoosh'?'Perkiraan jadwal, kereta tiap 30 menit':day);
     info.textContent=source+' · WIB · Posisi dan kecepatan simulasi, tanpa GPS.';
     if(!run) {
       summary.textContent='Tidak ada perjalanan lagi hari ini ke arah ini.';
@@ -46,9 +47,17 @@ export function setupTransitPanel(transit,move,vista) {
   $('network').addEventListener('click',()=>schedule(selected()));
   function jump(stop) {
     const {x,n,y}=stop.anchor;
-    move(vista(x,-n,stop.routes[0].mode==='tj'?154:275,30,48,Math.max(3,y)));
+    move(vista(x,-n,(stop.routes[0].mode==='tj'||stop.routes[0].mode==='bus')?154:275,30,48,Math.max(3,y)));
     if(!$('transitSheet').hidden)$('network').click();
   }
+  function options() {
+    routes.replaceChildren(new Option('Pilih rute…',''));
+    for(const r of choices()) if(!state.mode || r.mode===state.mode) {
+      routes.add(new Option(routeLabel(r),r.id));
+    }
+    routes.value=state.route;
+  }
+  transit.onExtend=()=>{options();if(!state.route)render();};
   function choose(mode,id='',focus=false) {
     direction=0;
     filter(mode,id);
@@ -56,13 +65,9 @@ export function setupTransitPanel(transit,move,vista) {
     chip.hidden=!mode;
     chip.firstElementChild.textContent=route ? routeLabel(route) : modes[mode] || '';
     for(const b of $('modes').children)b.classList.toggle('on',mode===b.dataset.mode);
-    routes.replaceChildren(new Option('Pilih rute…',''));
-    for(const r of data.routes) if(!mode || r.mode===mode) {
-      routes.add(new Option(routeLabel(r),r.id));
-    }
-    routes.value=id;
+    options();
     render();
-    if(focus) {
+    if(focus && route.mode!=='air') {
       let west=Infinity,east=-Infinity,north=-Infinity,south=Infinity;
       for(const path of route.paths) for(let i=0;i<path.points.length;i+=2) {
         const x=path.points[i],n=path.points[i+1];
@@ -79,20 +84,31 @@ export function setupTransitPanel(transit,move,vista) {
     displayed=null;
     summary.textContent='';
     find.disabled=false;
-    info.textContent='Simulasi jadwal WIB untuk KRL, MRT, LRT, Whoosh, KA lokal dan jarak jauh serta 14 koridor TransJakarta. Posisi bukan data GPS.';
+    info.textContent='Simulasi jadwal WIB untuk KRL, MRT, LRT, Whoosh, KA lokal dan jarak jauh serta bus kota dan pesawat. Posisi bukan data GPS.';
     $('routeDestination').textContent='';
     reverse.hidden=$('findVehicle').hidden=!route;
+    if(route?.mode==='air'){
+      reverse.hidden=find.hidden=true;
+      transit.board(route,list,info,summary);
+      return;
+    }
     if(!route) {
       const total=Object.values(data.stops).filter(stop=>stop.routes.some(transit.active)).length;
+      if(state.mode==='air'){
+        $('stopCount').textContent=transit.flights?transit.flights.length+' bandara':'Memuat bandara...';
+        info.textContent='Pilih bandara untuk mengikuti penerbangan simulasi.';
+        return;
+      }
       const count=data.routes.filter(transit.active).length;
       $('stopCount').textContent=count+' rute · '+total+' pemberhentian';
       return;
     }
-    label(find,route.mode==='tj'?'Ikuti bus':'Ikuti kereta');
+    if(route.mode==='bus')reverse.hidden=route.paths.length===1;
+    label(find,(route.mode==='tj'||route.mode==='bus')?'Ikuti bus':'Ikuti kereta');
     list.style.setProperty('--route',route.color);
     const path=route.paths[direction] || route.paths[0];
     const calls=direction && route.paths.length===1 ? [...path.calls].reverse() : path.calls;
-    $('stopCount').textContent=calls.length+(route.mode==='tj'?' halte':' stasiun')+' · '+(path.length/1000).toLocaleString('id-ID',{maximumFractionDigits:1})+' km';
+    $('stopCount').textContent=calls.length+((route.mode==='tj'||route.mode==='bus')?' halte':' stasiun')+' · '+(path.length/1000).toLocaleString('id-ID',{maximumFractionDigits:1})+' km';
     $('routeDestination').textContent='Ke '+data.stops[calls.at(-1)[0]].name;
     for(const [i,[key,,gate]] of calls.entries()) {
       const stop=data.stops[key], button=document.createElement('button');
@@ -125,7 +141,7 @@ export function setupTransitPanel(transit,move,vista) {
   };
   $('exitTransit').onclick=()=>choose('');
   routes.onchange=()=>{
-    const r=data.routes.find(r=>r.id===routes.value);
+    const r=choices().find(r=>r.id===routes.value);
     choose(r?.mode ?? state.mode,r?.id,!!r);
   };
   // The next number runs on another route and maybe the other way.

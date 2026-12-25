@@ -48,10 +48,10 @@ export function exchange(a,seed,u,side,width,base,platform,phase){
 
 export function passengers(actors,run,stop,x,y,z,a,i){
   const mode=run.route.mode;
-  if(!run.stopped||!services[mode])return;
+  if(!run.stopped||(!services[mode]&&mode!=='bus'))return;
   const phase=boardingPhase(run.call,run.atTime);
   if(!phase)return;
-  const bus=mode==='tj',lrt=mode==='lrt';
+  const bus=(mode==='tj'||mode==='bus'),lrt=mode==='lrt';
   const side=bus?platformSide(stop,Math.cos(a),Math.sin(a)):-1;
   const car=frame(actors,x,y,z,a);
   const width=bus?1.31:lrt?1.35:1.55;
@@ -91,11 +91,11 @@ export function boardingTarget(network,mode,day,now){
       const cost=(stop.id===examples[mode]?0:86400)+Math.abs(start-now)+Math.abs(call.depart-call.arrive-14)*15+stop.routes.length*12;
       if(cost>=score)continue;
       score=cost;
-      const side=mode==='tj'?platformSide(stop,p.dx,p.dn):-run.dir;
+      const side=(mode==='tj'||mode==='bus')?platformSide(stop,p.dx,p.dn):-run.dir;
       const angle=Math.atan2(p.dn,p.dx);
-      const along=mode==='tj'?0:run.dir*(mode==='lrt'?9.25:10.25);
+      const along=(mode==='tj'||mode==='bus')?0:run.dir*(mode==='lrt'?9.25:10.25);
       best={start,view:[p.x+p.dx*along+side*4*p.dn,-p.n-p.dn*along+side*4*p.dx,
-        mode==='tj'?15:19,angle*180/Math.PI+(side<0?180:0)+12,31,p.y+1.2]};
+        (mode==='tj'||mode==='bus')?15:19,angle*180/Math.PI+(side<0?180:0)+12,31,p.y+1.2]};
     }
   }
   return best;

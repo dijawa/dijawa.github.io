@@ -9,7 +9,7 @@ import { passengers } from './boarding.js';
 import { calendarDays, compileTrips, joinServices, timetable, tripPosition } from './timetable.js';
 import { dataUrl } from './data-base.js';
 
-export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta'};
+export const modes = {krl:'KRL', mrt:'MRT', lrt:'LRT', whoosh:'Whoosh', kai:'KA lokal dan jarak jauh', tj:'TransJakarta',bus:'Bus kota',air:'Pesawat'};
 
 export async function loadTransit() {
   const response=await fetch(dataUrl('data/transit.bin.gz?v=6'));
@@ -56,42 +56,66 @@ export function joinTracks(tracks,order) {
   return out;
 }
 
+// A path of its own, or with `along` a part of a line that is already there.
+function prepareRoute(route,stops,tracks,flyovers,routes) {
+  route.runs=[];
+  route.deck=flyovers.find(p=>p.corridor===route.id)?.sections;
+  for(const path of route.paths) {
+    if(path.along){
+      // Whole points of the other path, with room for a train beyond both ends.
+      const {route:id,index=0,from,to}=path.along,source=routes.find(r=>r.id===id).paths[index];
+      const a=source.move(from),b=source.move(to),{dist}=source;
+      const first=Math.max(0,dist.findLastIndex(d=>d<a-420)),last=dist.findIndex(d=>d>b+420);
+      path.points=source.points.slice(first*2,last<0?undefined:last*2+2);
+      path.rail=true;
+      for(const call of path.calls)call[1]=source.move(call[1])-dist[first];
+      delete path.along;
+    }
+    if(path.deltas){
+      path.points=readPoints(path.deltas);
+      delete path.deltas;
+    }
+    if(path.tracks){
+      path.points=joinTracks(tracks,path.tracks);
+      delete path.tracks;
+    }
+    if(route.deck)alignBusway(path,route.deck);
+    if(route.mode!=='tj'&&route.mode!=='bus'&&!path.rail) {
+      const {points,move}=roundTrack(path.points);
+      path.points=points;path.move=move;path.rail=true;
+      for(const call of path.calls)call[1]=move(call[1]);
+    }
+    const dist=path.dist=distances(path.points);
+    path.length=dist.at(-1);
+    route.indexDeck?.(path);
+    for(const [key,at] of path.calls) {
+      const stop=stops[key];
+      if(!stop.routes.includes(route))stop.routes.push(route);
+      const point=samplePath(path,at,{});
+      const y=elevation(route,point.x,point.n);
+      if(!stop.anchor || ((route.mode==='tj'||route.mode==='bus') && y>stop.anchor.y))stop.anchor={...point,y};
+    }
+    route.runs.push(...compileTrips(route,path,stops));
+  }
+}
+
+// Lines that load later. They bring stops, and times of their own.
+export function addRoutes(data,{stops,routes}) {
+  const fresh={};
+  for(const [id,stop] of Object.entries(stops))if(!data.stops[id])
+    fresh[id]=data.stops[id]=Object.assign(stop,{id,routes:[]});
+  for(const route of routes)prepareRoute(route,data.stops,[],[],data.routes);
+  data.routes.push(...routes);
+  return fresh;
+}
+
 export function prepareNetwork(data,flyovers=[]) {
   if(![3,4,5].includes(data.version))throw Error('Versi jaringan transportasi tidak didukung');
   // Routes on the same railway share its pieces, ~i runs piece i backwards.
   const tracks=(data.tracks??[]).map(readPoints);
   delete data.tracks;
   for(const [id,stop] of Object.entries(data.stops)) Object.assign(stop,{id,routes:[]});
-  for(const route of data.routes) {
-    route.runs=[];
-    route.deck=flyovers.find(p=>p.corridor===route.id)?.sections;
-    for(const path of route.paths) {
-      if(path.deltas){
-        path.points=readPoints(path.deltas);
-        delete path.deltas;
-      }
-      if(path.tracks){
-        path.points=joinTracks(tracks,path.tracks);
-        delete path.tracks;
-      }
-      if(route.deck)alignBusway(path,route.deck);
-      if(route.mode!=='tj') {
-        const {points,move}=roundTrack(path.points);
-        path.points=points;path.move=move;path.rail=true;
-        for(const call of path.calls)call[1]=move(call[1]);
-      }
-      const dist=path.dist=distances(path.points);
-      path.length=dist.at(-1);
-      for(const [key,at] of path.calls) {
-        const stop=data.stops[key];
-        if(!stop.routes.includes(route))stop.routes.push(route);
-        const point=samplePath(path,at,{});
-        const y=elevation(route,point.x,point.n);
-        if(!stop.anchor || (route.mode==='tj' && y>stop.anchor.y))stop.anchor={...point,y};
-      }
-      route.runs.push(...compileTrips(route,path,data.stops));
-    }
-  }
+  for(const route of data.routes)prepareRoute(route,data.stops,tracks,flyovers,data.routes);
   joinServices(data.routes.filter(r=>r.mode==='kai').flatMap(r=>r.runs));
   return data;
 }
@@ -119,6 +143,7 @@ export function samplePath(path,s,out,bus=false) {
 
 export function elevation(route,x,n,scale=1) {
   const smooth=THREE.MathUtils.smoothstep;
+  if(route.mode==='bus')return 1.32+route.rise(x,n);
   if(route.mode==='tj') {
     if(route.deck) {
       const p=route.deck;
@@ -165,16 +190,17 @@ export function createTransit(world,view,data) {
     state.revision++;
     state.dirty=true;
   };
-  const labels=Object.values(data.stops).map(stop=>{
-    const bus=stop.routes[0].mode==='tj', a=stop.anchor;
+  const labelOf=stop=>{
+    const bus=(stop.routes[0].mode==='tj'||stop.routes[0].mode==='bus'), a=stop.anchor;
     const prefix=bus ? 'Halte' : [...new Set(stop.routes.map(r=>r.mode==='kai' ? 'KA' : modes[r.mode]))].join(' · ');
     return {name:prefix+' '+stop.name,kind:bus?'busway':'station',rank:bus?2:1,
       x:stop.x,y:Math.max(1,a.y)+(bus?6:12),z:-stop.n,stop};
-  });
+  };
+  const labels=Object.values(data.stops).map(labelOf);
   buildTransitLayer(world,view,data,active,state,elevation);
   const coach=createRailFleet(world);
   const meshes=new Set(), running=[], markers=[];
-  const schedules=timetable(data.routes);
+  const schedules=[timetable(data.routes)];
   const p={}, matrix=new THREE.Matrix4(), vehicle={type:'bus',i:2,color:new THREE.Color('#228bcc')};
   function consist(series,count) {
     return Array.from({length:count},(_,j)=>{
@@ -183,17 +209,32 @@ export function createTransit(world,view,data) {
       return mesh;
     });
   }
-  for(const route of data.routes) {
-    const lrt=route.mode==='lrt', bus=route.mode==='tj';
+  function equip(route) {
+    const lrt=route.mode==='lrt', bus=(route.mode==='tj'||route.mode==='bus');
     // Between Yogyakarta and Palur run the same electric units as in Jakarta.
     route.unit=route.mode!=='kai'||route.id==='kai:palur';
-    const count=lrt ? (route.id==='lrt:jakarta'?2:6) : route.mode==='mrt'?6 : route.id==='kai:wonogiri'?3 : 8;
+    const count=lrt ? (route.id==='lrt:jakarta'?2:6) : route.mode==='mrt'?6 : route.id==='kai:wonogiri'?3 : route.cars??8;
     const series=route.id==='kai:palur'?undefined:({mrt:6,lrt:7,whoosh:8,kai:route.id.startsWith('kai:gambir')?3:4})[route.mode];
-    const sets=bus?[]:series===undefined?[0,1,2].map(i=>consist(i,count)):[consist(series,count)];
+    const sets=bus?[]:route.wagons?[route.wagons(coach).map(mesh=>(meshes.add(mesh),mesh))]:series===undefined?[0,1,2].map(i=>consist(i,count)):[consist(series,count)];
     route.runs.forEach((run,i)=>{
       run.cars=bus?null:sets[i%sets.length];
-      run.spacing=lrt?18.5:route.mode==='whoosh'?25.4:20.5;
+      run.spacing=route.spacing??(lrt?18.5:route.mode==='whoosh'?25.4:20.5);
     });
+  }
+  data.routes.forEach(equip);
+
+  // Lines of src/models/angkutan/, once they are here. Returns the new labels.
+  function extend(extra) {
+    const stops=addRoutes(data,extra),{routes}=extra;
+    routes.forEach(equip);
+    schedules.push(timetable(routes));
+    buildTransitLayer(world,view,{stops,routes},active,state,elevation);
+    const fresh=Object.values(stops).map(labelOf);
+    labels.push(...fresh);
+    state.revision++;
+    state.dirty=true;
+    panel.onExtend?.();
+    return fresh;
   }
 
   let now=0,days,calendarKey;
@@ -205,11 +246,12 @@ export function createTransit(world,view,data) {
     }
     now=minutes*60;
     running.length=0;
-    schedules(now,days,(run,t)=>{
+    const visit=(run,t)=>{
       tripPosition(run,t,run);
       run.atTime=t-run.shift;
       running.push(run);
-    });
+    };
+    for(const each of schedules)each(now,days,visit);
     // A train driven in a game replaces the services around it.
     const guest=panel.guest;
     if(guest){
@@ -265,7 +307,7 @@ export function createTransit(world,view,data) {
       if(!active(route) || view.height>(bus?5500:16000))continue;
       samplePath(path,distance,p,bus);
       const centerY=elevation(route,p.x,p.n,view.scale);
-      if(!view.visible(p.x,Math.max(2,centerY),-p.n,bus?15:110,false))continue;
+      if(!view.visible(p.x,Math.max(2,centerY),-p.n,bus?15:Math.max(110,cars.length*spacing/2+30),false))continue;
       if(s.calls && s!==panel.guest && (centerY>=1 || state.mode==='mrt')) {
         s.x=p.x-p.dn*(bus?0:dir*2.05);
         s.z=-p.n-p.dx*(bus?0:dir*2.05);
@@ -285,11 +327,11 @@ export function createTransit(world,view,data) {
         // The last car of a multiple unit has its cab at the other end.
         const back=!bus&&i===count-1&&route.unit?Math.PI:0;
         matrix.makeRotationY(Math.atan2(dir*p.dn,dir*p.dx)+back).setPosition(x,y,-n);
-        if(actors&&s.stopped&&view.height<240){
+        if(actors&&s.stopped&&!route.wagons&&view.height<240){
           const stop=data.stops[path.calls[s.call.index][0]];
           passengers(actors,s,stop,x,y,-n,Math.atan2(dir*p.dn,dir*p.dx),i);
         }
-        if(bus)fleet.draw(vehicle,matrix);
+        if(bus)fleet.draw(route.vehicle??vehicle,matrix);
         else {
           const mesh=cars[i];
           if(mesh.count<mesh.instanceMatrix.count)mesh.setMatrixAt(mesh.count++,matrix);
@@ -298,6 +340,6 @@ export function createTransit(world,view,data) {
     }
     for(const mesh of meshes)commitInstances(mesh);
   }
-  const panel={guest:null,data,labels,markers,running,state,track,filter,active,setClock,update,locate,current,nextRun};
+  const panel={guest:null,data,labels,markers,running,state,track,filter,active,setClock,update,locate,current,nextRun,extend};
   return panel;
 }

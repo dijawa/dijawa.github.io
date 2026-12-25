@@ -11,7 +11,7 @@ const finishDouble=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.D
 
 // Platforms face the tangent of their actual track. Local X runs along it.
 function structure(parts,p,cutaway) {
-  const {x,n,dx,dn,y,mode,color}=p, bus=mode==='tj', underground=y<0;
+  const {x,n,dx,dn,y,mode,color}=p, bus=(mode==='tj'||mode==='bus'), underground=y<0;
   const angle=Math.atan2(dn,dx);
   const base=Math.max(1.38,y);
   function block(l,h,w,u,v,d,tint) {
@@ -111,10 +111,10 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
   const drawn=new Set();
   // These services share a right of way. Build the physical rails only once.
   const sharedUntil={'lrt:bekasi':'osm:12260707174','krl:nambo':'krl:CTA',
-    'krl:cikarang-n':data.routes.find(r=>r.id==='krl:priok').paths[0].calls[1][0]};
+    'krl:cikarang-n':data.routes.find(r=>r.id==='krl:priok')?.paths[0].calls[1][0]};
   const sharedFrom={'krl:cikarang-n':'osm:4797813240'};
   for(const route of data.routes) {
-    const bus=route.mode==='tj';
+    const bus=(route.mode==='tj'||route.mode==='bus');
     const highlight=new THREE.MeshBasicMaterial({color:route.color,depthTest:false,depthWrite:false,transparent:true,opacity:.83});
     const closeHighlight=new THREE.MeshBasicMaterial({color:route.color,transparent:true,
       depthTest:route.mode!=='mrt',depthWrite:false,opacity:.48});
