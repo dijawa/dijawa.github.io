@@ -5,6 +5,25 @@ import { fitSites, siteCatalog } from '../src/models/sites.js';
 import { attach } from '../src/models/regional-models.js';
 import { destination } from '../src/models/destinations.js';
 
+test('Jatim Park 2 has its own view, zoo and museum without masking neighbouring sites',()=>{
+  const {sites,jumps}=siteCatalog({stops:{}});
+  const park=sites.find(s=>s.id==='jatimPark2');
+  assert.ok(park.alias.includes('Batu Secret Zoo'));
+  assert.notDeepEqual(jumps.get(park.id).view,jumps.get('jatimPark').view);
+  assert.ok(!park.contains(park.x,park.z));
+  attach(rows,sites);
+  for(const [x,z] of [[630192,188744],[630210,188816],[630180,188696],[629913,188880]])
+    assert.ok(park.contains(x,z),[x,z].join());
+  for(const [x,z] of [[629676,188178],[629908,188634],[630340,188720]])
+    assert.ok(!park.contains(x,z),[x,z].join());
+  for(const detail of [false,true]){
+    const model=destination(park,detail);
+    model.traverse(o=>{
+      if(o.isMesh)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));
+    });
+  }
+});
+
 test('Jatim Park covers the plaza and rides but keeps the approach road and parking',()=>{
   const {sites}=siteCatalog({stops:{}});
   attach(rows,sites);

@@ -1,4 +1,5 @@
 import { park, parkPlan } from './jatim-park.js';
+import { secretZoo, zooPlan } from './jatim-park-2.js';
 import * as THREE from 'three';
 import { sign } from '../../bsd-landmarks.js';
 import { footprints } from '../../district-plans.js';
@@ -14,6 +15,7 @@ export const plans={
   jodipan:[642192.6,199221,-0.71,192.4,51.1,15,[[-96.2,-25.1,-72.9,-23.5,-18.5,-25.5,0.6,-23.6,8.3,-22.1,8.8,-15.9,18.5,-16.7,37,-9.9,54.1,-9.4,65.6,-11.8,79.7,-21.7,96.2,-1.4,69.5,13,63.4,7.3,35.3,17.9,22.9,16.4,-5.7,20,-18.6,25.5,-25.3,10.2,-65.9,-1.6,-84.9,-2.9,-85.4,1.1,-87.7,1.1]]],
   rektoratUb:[639462.5,195783.1,1.388,38,38,33,[[-19,-18,19,-18,19,18,11,18,11,19,-11,19,-11,18,-19,18]]],
   jatimPark:parkPlan,
+  jatimPark2:zooPlan,
   kacaNgalam:[642207.3,199187.1,.75,23,3,15,[[-12,-2,12,-2,12,2,-12,2]]]
 };
 Object.assign(footprints,plans);
@@ -162,5 +164,6 @@ export const rows=[
   {group,id:'jodipan',name:'Kampung Warna-Warni Jodipan',alias:['Jembatan Kaca Ngalam'],kind:'culture',h:13.4,parts:['kacaNgalam'],draw:village,view:{zoom:124,bearing:145,pitch:33}},
   {group,id:'rektoratUb',name:'Rektorat Universitas Brawijaya',alias:['Rektorat UB'],kind:'campus',h:34,draw:campus,view:{zoom:71,bearing:61,pitch:21}},
   {group,id:'jatimPark',name:'Jawa Timur Park 1',alias:['Jatim Park 1'],kind:'park',h:36,pad:5,draw:park,view:{zoom:305,bearing:194,pitch:43,scaled:false,portrait:[385,188,52]}},
+  {group,id:'jatimPark2',name:'Jawa Timur Park 2',alias:['Jatim Park 2','Jatim Park II','Batu Secret Zoo','Museum Satwa','Hotel Pohon Inn'],kind:'park',h:45,pad:6,draw:secretZoo,view:{zoom:375,bearing:123,pitch:34,scaled:false,portrait:[615,95,40]}},
   {group,id:'alunBatu',name:'Alun-Alun Batu',alias:['Bianglala Batu'],kind:'park',h:29,draw:batu,view:{zoom:90,bearing:22,pitch:21}}
 ];
