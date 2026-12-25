@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { at, sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, raised, round, row, spot, steps, wall } from '../kawasan/bogor.js';
+import { embankment, facet, hipped, pitched, raised, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Yogyakarta and Surakarta. Outlines from OpenStreetMap and satellite
 // imagery, +z is the front of each. Most heights are estimates from photographs.
@@ -41,7 +41,23 @@ export const plans={
   mangkuTaman:[441338,153157.4,-.2717,68,24,2,[[-34,-12,34,-12,34,12,-34,12]]],
   zayedSolo:[441783.6,151844.5,1.1439,77.1,122.1,30,[[-2.3,-60,-4.2,-60,-4.2,-58.5,-11,-58.5,-11,-52.6,-34.7,-52.6,-34.6,-41.6,-38.5,-41.6,-38.4,-22.5,-35.1,-22.5,-34.7,44.9,-36.3,44.9,-36.2,60.5,-21,60.5,-21.1,59.1,-9.4,59.2,-9.4,61,9.8,61.1,9.8,59.3,21.5,59.4,21.5,60.7,36.5,60.8,36.5,45.5,34.9,45.4,34.9,-22.1,38.5,-22.1,38.5,-41.2,34.6,-41.2,34.6,-52.3,10.9,-52.4,10.9,-58.3]]],
   candiSukuh:[475456.2,159860.8,-1.5504,52.6,122.3,7,[[-19.8,51.5,7.5,61.2,20.9,45.3,25.2,4.8,26.3,-61.2,-26.3,-60.5,-26.3,14.7]]],
-  candiCetho:[478353,156339.2,-1.8656,30,189,13,[[-15,-97,15,-97,15,92,-15,92]]]
+  candiCetho:[478353,156339.2,-1.8656,30,189,13,[[-15,-97,15,-97,15,92,-15,92]]],
+  adiSoemarmo:[433187,147243,-2.9273,311.4,153.6,24,[[133.3,-43.6,140.2,-42.2,150.4,-32.8,107.4,14.2,111.2,25.2,95.7,25.9,95.1,38.1,83.8,42.8,76,31.9,76.1,21.7,63,20.9,18.4,23.5,18.3,33.7,-4.9,31.7,-6.1,23.2,-69.6,23.7,-71.5,-5.3,-99.9,-6.4,-117.7,0,-134.9,-.7,-157.1,-11.7,-157.3,-34.2,-133.4,-45.4,-119.1,-45.4,-69.1,-30.4,-60.2,-38.7,-59.6,-69.3,-147.7,-69,-145.7,-106.4,154.1,-110.8]]],
+  apronSoc:[433381,147364.6,-2.9273,663.1,141.4,1,[[331.6,70.7,330.6,-70.7,-331.6,-70.5,-331,70.4]]],
+  landasanSoc:[434059,147558,0.2193,2596.2,45.9,1,[[1298.1,22.9,-1297.9,22.2,-1298.1,-22.9,1297.9,-22.2]]],
+  tuguKartasura:[431797.5,151349.4,1.3963,10.3,10.2,10,[[.9,5.1,-2.3,4.7,-4.6,2.4,-5.1,-.7,-3.7,-3.6,-.9,-5.1,2.3,-4.7,4.6,-2.4,5.1,.7,3.7,3.6]]],
+  museumSangiran:[442585,140877,0.0000,95.5,59.5,24,[[-42.5,30,-42,9,-38,-5,-25,-16,-7,-23.5,9,-25.5,22,-21,49,-9,53,-4,41,2,43,26,21,30,-5,33,-15,34,-25,19]]],
+  gadingSangiran:[442669,140893,2.4700,11,3.2,9,[[-5.5,-1.6,5.5,-1.6,5.5,1.6,-5.5,1.6]]],
+  gajahMungkur:[452666,183238,-0.1980,112.7,297.7,44,[[-39.8,25.3,-38.2,-2.5,-29.8,-16.5,-16.5,-.8,-15.9,-43.7,-9.4,-250,9.7,-251.8,18.8,-58.8,20.4,-20.4,42.5,-21.8,64.3,-35.3,72.9,-12.6,66.3,45.9,46.7,39.6,24.3,19.6,20,8.2,-18.8,7.9,-34.5,31.4]]],
+  tubuhWonogiri:[453030,183026,0.5667,732.1,18.3,44,[[-354.6,-5.2,377.4,-6.4,375.8,9.2,-353.7,12]]],
+  makamImogiri:[394062,192252,-0.3330,300.3,164,16,[[114.8,53.4,171.3,48.7,177.2,-23.2,48.4,-28.4,44.3,-52.4,28.3,-71.2,33.2,-84.5,21.6,-99.5,6.2,-98.4,-4.8,-87.2,-5.2,-67,-19.6,-56.7,-21.9,-32.6,-100.7,-40.3,-113,-32.9,-119.4,12.7,-123.1,44.7,-105.3,53.4,-25.6,57.5,9.6,64.4,45.3,60.5]]],
+  tanggaImogiri:[394015.7,192368.7,-1.2500,163.5,144.2,4,[[78.6,72.1,62.1,55,39,35.8,20.3,15.9,16.5,8.3,-7.4,-2.3,-34.1,-26.5,-53.1,-42.2,-81.7,-67,-77.9,-72.1,-49.3,-47.3,-30.3,-31.5,-3.6,-7.3,20,4.2,25.1,11.1,42.8,30.7,65.9,50,81.7,65.8]]],
+  pantaiParangtritis:[386800,203811,-.3069,512,155,9,[[-250,-6,-210,-34,-150,-50,-80,-50,-68,-3,-28,-3,-18,-64,40,-52,95,-46,240,-34,255,3,235,32,200,50,135,40,75,46,0,75,-105,92,-215,64]]],
+  pantaiBaron:[410950,215340,0.0000,440,696,16,[[-338,595,-344,420,-310,350,-250,315,-212,260,-234,180,-242,80,-192,60,-150,118,-115,80,-90,30,-62,-50,-82,-92,40,-82,88,-38,86,5,40,50,12,140,4,220,20,280,70,340,96,420,96,544,58,530,-19,521,-97,526,-207,562,-273,604]]],
+  mercuBaron:[411019.4,215588.2,-.29,34,56,42,[[-17,-42,12,-42,14,-12,16,10,-13,14,-14,-24]]],
+  masjidPajimatan:[393957.5,192470.5,.06,26,24,14,[[-13,-12,13,-12,13,12,-13,12]]],
+  pltaWonogiri:[452785.9,183053.2,-.7308,38.9,26.9,10,[[-19.5,-13.5,19.5,-13.5,19.5,13.5,-19.5,13.5]]],
+  tangkiWonogiri:[452726,183142,-.198,30,20,12,[[-8,-9,24,-6,24,7,8,9,-8,9]]]
 };
 Object.assign(footprints,plans);
 
@@ -672,6 +688,258 @@ function cetho(k){
   if(k.detail)for(const [x,z] of [[13,60],[-13,58],[-13,40],[12.5,36],[13,4],[-13,0],[12.8,-12],[-13,-90],[13,-90]]){const h=5.5;box(0x5a4632,x,top(z)+h*.2,z,.4,h*.4,.4);k.shape(cone,0x3f6e3c,x,top(z)+h*.62,z,2.6,h*.85,2.6);}
 }
 
+// The same kit, but `ground` too answers in the frame of the other plan.
+function onGround(k,p,id){const [x,z,t]=plans[id],s=spot(p,x,z,t);return {...on(k,p,id),ground:(u,v)=>k.ground(...at(s,u,v))};}
+// A straight strip from a to b: covered walks, bridges, walls.
+const lane=(k,a,b,w,y,h,c)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);k.frame((a[0]+b[0])/2,(a[1]+b[1])/2,-Math.atan2(b[1]-a[1],b[0]-a[0]))(c,0,y,0,l,h,w);return l;};
+// A block on a convex outline, u and v in pairs.
+function block(k,list,y0,y1,top,side){
+  const q=list.map(([u,v])=>[u,y1,v]),n=q.length,mu=list.reduce((s,p)=>s+p[0],0)/n,mv=list.reduce((s,p)=>s+p[1],0)/n;facet(k,top,q);
+  range(n,i=>{const [a,b]=[list[i],list[(i+1)%n]],d=[b[1]-a[1],0,a[0]-b[0]],s=d[0]*(a[0]-mu)+d[2]*(a[1]-mv)<0?-1:1;facet(k,side,[[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],d.map(v=>v*s));});
+}
+const pond=(k,points,y,c=0x1d6b7c)=>{const m=k.m,n=m.next,[a,b,e]=points,up=(b[1]-a[1])*(e[0]-a[0])-(b[0]-a[0])*(e[1]-a[1])>0;m.c.setHex(c);for(const [u,v] of points)m.vertex(u,y,v,u,v,4);for(let i=2;i<points.length;i++)up?m.indices.push(n,n+i-1,n+i):m.indices.push(n,n+i,n+i-1);};
+// Letters that lie on a slope, `tilt` back from upright.
+const lay=(k,text,x,y,z,h,yaw,tilt,color)=>sign({...k,m:{group:{add(o){o.rotation.order='YXZ';o.rotation.x=-tilt;k.m.group.add(o);}}}},wall(x,z,yaw,1),text,y,h,color,0);
+
+// Adi Soemarmo: a cross of red tiled roofs behind a gabled porch, a pier with
+// two pyramids along the apron, white covered walks to the car park. +u is west.
+function soemarmo(k,p){
+  const {box}=k,roof=0xb24a2c,brown=0x93402f,pink=0xc0614a,pale=0xf0e8d6,grey=0x7a858c,walk=0xf2f3f0;
+  const wing=(x,z,w,d,y,rise,c,o={})=>{box(pale,x,y/2,z,w-2,y,d-2);box(grey,x,.5,z,w-1.8,1,d-1.8);for(const [f,l] of [[wall(x,z+d/2-1,0),w],[wall(x,z-d/2+1,pi),w],[wall(x+w/2-1,z,pi/2),d],[wall(x-w/2+1,z,-pi/2),d]]){const n=Math.max(1,Math.round((l-4)/(k.detail?5:20)));row(k,{...f,len:l-3},n,1.3,(l-4)/n-1,y-3,{color:0x44626e});}hipped(k,x,z,w-2,d-2,y,rise,c,{over:1.4,...o});};
+  // Flat roofs between the wings.
+  for(const [x,z,w,d,h] of [[0,-24,150,36,5.6],[96,-26,58,30,5.6],[86,6,34,44,5.4],[-82,-17,34,8,4.4]]){box(pale,x,h/2,z,w,h,d);box(0xb9b5a8,x,h+.2,z,w+.6,.5,d+.6);}
+  wing(41,-1,38,32,8,5.4,brown);wing(-36,-3,46,28,8,5.4,brown);
+  // Main hall: a wide skirt around the steep joglo crown.
+  wing(0,-1,44,36,8.6,4.6,roof,{cut:.5});box(pale,0,13.6,-1,23,1.6,15);hipped(k,0,-1,23,15,14.2,8.6,roof,{over:1.4});box(gold,0,23,-1,.3,1.2,.3);
+  wing(92.6,-49.4,82,24,8.4,6,pink);if(k.detail)for(const u of [66,80,96,108])box(0x4a4b4a,u,11.6,-44,6,.5,3.4);
+  wing(-1.4,-54,54,14,8,4,brown);for(const u of [40.5,-43]){wing(u,-54,29,28,9,4.4,roof,{cut:.42});hipped(k,u,-54,17.6,16.6,13.8,5.4,roof,{over:.6});}
+  wing(87,-2,38,18,6.6,5,pink);wing(90,23,12,30,6.4,4.4,pink);wing(-83,-17,30,7,4.6,2,brown);
+  // The small older cross in the east.
+  wing(-126,-23,50,24,6,5.6,brown);wing(-126,-22,20,42,6,6.4,brown);
+  // Porch: grey columns, a tiled skirt and a gable with a carved field.
+  const z=27;
+  for(const u of [-8,-3.4,3.4,8])for(const v of k.detail?[z-6,z+5]:[z+5]){box(grey,u,2.2,v,1.3,4.4,1.3);box(pale,u,5.6,v,1.1,2.6,1.1);both(s=>k.beam(pale,[u,5.4,v],[u+s*1.8,7.4,v],.16));}
+  box(pale,0,6.4,z+5,17.4,2,.7);hipped(k,0,z,18,13,7.4,2.2,roof,{over:2,cut:.36,eave:brown});
+  box(grey,0,9.9,z,16,1.4,11);facet(k,0xe8d3a0,[[-7.6,10.4,z+5.8],[7.6,10.4,z+5.8],[0,14.4,z+5.8]],[0,0,1]);
+  pitched(k,0,z,15,19,10,5.2,roof,pi/2);both(s=>k.beam(0x7a3323,[s*9.6,10,z+7.6],[0,15.5,z+7.6],.3));
+  if(k.detail){range(3,i=>k.shape(disc,0xd2b679,(i-1)*2.9,11.5+(i%2)*.8,z+5.9,1.8,1.8,.16));
+    sign(k,wall(0,z+5.4,0),'BANDAR UDARA',6.95,.62,'#3a3a3a',.1);sign(k,wall(0,z+5.4,0),'ADI SOEMARMO',6.05,.95,'#3a3a3a',.1);}
+  // Drop-off canopy and covered walks.
+  for(const [x,w] of [[36,50],[-38.5,57]]){pitched(k,x,22,w,8,4.6,1,0xb8424a);range(Math.round(w/8),i=>box(grey,x-w/2+4+i*8,2.3,25,.35,4.6,.35));}
+  for(const [a,b] of [[[69,50.8],[-67,52]],[[41.7,53],[42.4,27]],[[-41.4,54],[-40.8,27]],[[2,134],[2.7,96]],[[2.7,96],[.5,73]],[[.5,73],[0,34]],[[18,134],[-3,135.4]]]){
+    const l=lane(k,a,b,5,4,.35,walk);lane(k,a,b,3,4.35,.4,walk);const n=Math.round(l/(k.detail?9:30));range(n+1,i=>{const t=i/n;box(0x9aa3a6,a[0]+(b[0]-a[0])*t,1.9,a[1]+(b[1]-a[1])*t,.3,3.8,.3);});}
+  // Boarding bridges.
+  for(const path of [[[44.7,-68],[44.3,-90],[19,-99]],[[-41.6,-68],[-41.8,-89],[-54,-95]],[[-60,-65],[-128,-65],[-128.6,-86],[-144,-86]],[[-128.6,-86],[-112,-96]],[[131.8,-62],[134,-95],[106,-98]],[[134,-98],[117,-115]]])range(path.length-1,i=>{const [a,b]=[path[i],path[i+1]];lane(k,a,b,3.4,6,3,0xd6d8d2);lane(k,a,b,3.6,6.3,1.1,0x5d7a86);box(0x8f9597,b[0],2.3,b[1],1.6,4.6,1.6);});
+  // Apron, two taxiways and the runway 08/26.
+  facet(k,0xbdb5a4,[[167.8,.4,-89.4],[167.9,.4,-230.6],[-495.3,.4,-230.6],[-494.7,.4,-89.7]]);
+  for(const q of [[[70,-228],[73,-454],[87,-492]],[[-175,-228],[-179,-447],[-190,-492]]])range(2,i=>{flat(k,q[i],q[i+1],22,.45,0x77797a);flat(k,q[i],q[i+1],.8,.62,0xe2b93b);});
+  flat(k,[160,-222],[-488,-222],.8,.6,0xe2b93b);
+  const r=on(k,p,'landasanSoc');flat(r,[-1298,0],[1298,0],45,.6,0x55595b);
+  both(s=>{flat(r,[-1296,s*21],[1296,s*21],.9,.78,white);range(8,i=>flat(r,[s*1290,-18+i*5.1],[s*1260,-18+i*5.1],2.4,.8,white));});range(k.detail?42:0,i=>flat(r,[-1230+i*60,0],[-1200+i*60,0],.9,.8,white));
+}
+
+// Tugu Kartasura: a flared pillar with Garuda above a ring of four fighters.
+function kartasura(k){
+  const {box,beam}=k,bronze=0x4a4038,skin=0x6a5a48;
+  range(20,i=>{const a=i*pi/10;box(i%2?0x2b2b2b:0xf2f0ea,Math.sin(a)*4.7,.25,Math.cos(a)*4.7,1.46,.5,.55,a);});
+  k.shape(drum,0xe6d8b4,0,.55,0,8.6,1.1,8.6);k.shape(drum,0x58783c,0,1.1,0,8,.3,8);
+  range(k.detail?26:10,i=>{const n=k.detail?26:10,a=i*tau/n;k.shape(rock,i%3?0xd8324e:0x4f7a36,Math.sin(a)*3.5,1.35,Math.cos(a)*3.5,1,.9,1);});
+  k.shape(octagon,bronze,0,1.3,0,4.6,1,4.6);k.shape(octagon,0x3a332d,0,1.9,0,3.8,.4,3.8);
+  // Pillar, square and swept out at the foot.
+  const w=[[2,1.05],[2.5,.76],[3.3,.58],[4.4,.5],[8,.47],[8.15,.62],[8.4,.62]];
+  range(w.length-1,i=>{const [[y,a],[t,b]]=[w[i],w[i+1]];for(const [s,c] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=(u,r,h)=>c?[u*r,h,c*r]:[s*r,h,u*r];facet(k,0xe9dcb8,[q(-1,a,y),q(1,a,y),q(1,b,t),q(-1,b,t)],[s,.1,c]);}});facet(k,gold,[[-.62,8.4,-.62],[.62,8.4,-.62],[.62,8.4,.62],[-.62,8.4,.62]]);
+  // Shield of five fields and the bird with raised wings.
+  const shield=(r,z,c)=>facet(k,c,[[-r,7.9,z],[r,7.9,z],[r,7,z],[0,6.4-(r-.5),z],[-r,7,z]],[0,0,1]);shield(.62,.58,gold);shield(.52,.62,0x2f7d3e);
+  box(0xc92a2a,-.25,7.6,.65,.44,.46,.04);box(white,.25,7.6,.65,.44,.46,.04);box(white,-.25,7.1,.65,.44,.46,.04);box(0xc92a2a,.25,7.1,.65,.44,.46,.04);box(0x222222,0,7.35,.69,.36,.36,.04);
+  const bird=0xb08a3e;k.shape(rock,bird,0,8.95,.1,.7,1.2,.6);k.shape(rock,bird,.06,9.65,.2,.36,.42,.4);box(gold,.2,9.62,.4,.12,.1,.3);
+  both(s=>range(5,i=>beam(i%2?0x9a7631:bird,[s*.25,9-i*.1,.05],[s*(.42+i*.15),10.4-i*.24,-.05],.12)));
+  // Fighters: soldier, prince, standard-bearer, soldier.
+  const man=(a,r,coat,legs,hat,arms)=>{const f=k.frame(Math.sin(a)*r,Math.cos(a)*r,a),P=(u,y,v)=>{const [x,z]=at({x:Math.sin(a)*r,z:Math.cos(a)*r,yaw:a},u,v);return [x,2.1+y,z];};
+    if(legs===gold){f(0xc79a3d,0,2.75,0,.62,1.3,.5);f(0x4a3018,0,2.75,.27,.2,1.3,.04);}else both(s=>beam(legs,P(s*.22,0,s*.18),P(s*.12,1.25,0),.15));
+    f(coat,0,3.85,0,.68,1,.42);beam(skin,P(0,2.2,0),P(0,2.5,0),.1);k.shape(rock,skin,...P(0,2.52,.02),.36,.44,.38);
+    if(hat)k.shape(onion.pad,hat,...P(0,2.56,0),.52,.46,.52);
+    for(const [u,y,v,e,g,h] of arms){beam(coat,P(u>0?.36:-.36,2.1,0),P(u,y,v),.1);beam(skin,P(u,y,v),P(e,g,h),.08);}return P;};
+  man(-pi/2,1.35,0x3f5238,0x3f5238,0x3f5238,[[-.8,1.9,.4,-1.1,2.1,.9],[.5,1.6,.4,.1,1.7,.8]]);
+  man(0,1.4,bronze,gold,0x2e2723,[[-.55,1.6,.1,-.2,1.35,.35],[.55,1.6,.1,.2,1.35,.35]]);
+  const P=man(pi/2,1.35,bronze,0x54463a,0x7a3a30,[[.6,2.5,.3,.7,3.1,.4],[-.6,1.6,.3,-.3,1.4,.6]]);beam(0x54463a,P(.7,1.2,.4),P(.7,5,.4),.05);
+  const [x,y,v]=P(.7,4.95,.4);both(s=>{facet(k,0xc92a2a,[[x,y,v],[x,y-.5,v],[x+1.4,y-.65,v+.2],[x+1.4,y-.15,v+.2]],[0,0,s]);facet(k,white,[[x,y-.5,v],[x,y-1,v],[x+1.4,y-1.15,v+.2],[x+1.4,y-.65,v+.2]],[0,0,s]);});
+  const Q=man(pi,1.35,0x3f5238,0x3f5238,0x3f5238,[[-.5,1.7,.5,.1,1.7,.7],[.5,1.6,.3,.2,1.6,.7]]);beam(0x2a2724,Q(-.6,1.5,.5),Q(.5,2,.8),.06);
+}
+
+// Sangiran: a ribbed golden cone among flat grey terraces, and the tusk gate.
+function sangiran(k,p){
+  const {box,beam}=k,n=k.detail?40:16,deck=0x6d6e6c,wallc=0xb9b8b2,cone=0xd8964a;
+  // Terraced wings around the north and the two slabs in the south.
+  const o=[[-41,17],[-41.5,8],[-37,-5],[-25,-15.5],[-7,-22.5],[8,-24.5]],q=[[-29,17],[-28,6],[-21,-2],[-14,-7],[-5,-13],[7,-13]];
+  range(5,i=>block(k,[o[i],o[i+1],q[i+1],q[i]],0,5.2,i%2?deck:0x767774,wallc));
+  block(k,[[8,-12],[9,-24],[21,-19],[33,-6],[15,7]],0,5,0x595b59,wallc);block(k,[[34,-13],[41,-11],[50,-4],[50,-2],[42,1],[34,-4]],0,3.2,0xa8483c,wallc);
+  range(5,i=>lane(k,o[i],o[i+1],.7,5.8,1.3,white));const e=[[9,-24.6],[16,-22.2],[23,-18],[29,-12],[34,-5]];range(4,i=>lane(k,e[i],e[i+1],.9,4,8,0xf1efe8));
+  block(k,[[-24,7],[-13,5],[-6,28],[-14,32]],0,8,0x9aa0a2,0xd5d4ce);block(k,[[15,9],[26,8],[26,25],[18,27]],0,7,0x9aa0a2,0xd5d4ce);
+  range(4,i=>box(0x3f7fa8,-9.6+i*2.1,4,9.4+i*5.8,.5,5,4.6,.3));block(k,[[-6,11],[14,9],[14,18],[-3,20]],0,5.4,0x7f9ba6,0x3f6f8c);if(k.detail)range(6,i=>lane(k,[-5+i*3.6,11],[-3.6+i*3.4,20],.25,5.55,.2,white));
+  range(8,i=>{const a=(i-3.5)*pi/8,b=a+pi/8;block(k,[[26,16.5],[26+Math.cos(a-pi/16)*13,16.5+Math.sin(a-pi/16)*8.5],[26+Math.cos(b-pi/16)*13,16.5+Math.sin(b-pi/16)*8.5]],0,5.6,0x4a4c4b,0xe6e4dc);});
+  // The cone on its glazed drum.
+  k.shape(n>20?new THREE.CylinderGeometry(.5,.5,1,n):drum,0x4c4a47,0,2.7,0,26,5.4,26);k.shape(drum,wallc,0,5.5,0,27,.5,27);if(k.detail)range(24,i=>{const a=i*tau/24;box(0x47606a,Math.sin(a)*13.05,3,Math.cos(a)*13.05,2.4,3.4,.2,a);});
+  k.shape(new THREE.CylinderGeometry(.115,.5,1,n,1,true),cone,0,13.4,0,23.4,15.4,23.4);
+  range(k.detail?40:0,i=>{const a=i*tau/40,s=Math.sin(a),c=Math.cos(a);beam(i%2?0xb87836:0xe6ab62,[s*11.7,5.75,c*11.7],[s*2.75,21.1,c*2.75],.13);});
+  k.shape(drum,0xa9a59b,0,21.6,0,6,1.2,6);k.shape(drum,0xe9e7e0,0,22.4,0,5,.6,5);
+  // Granite wall with the walking figure at the entrance.
+  const w=wall(19,-21.2,2.62,14),f=k.frame(w.x,w.z,w.yaw);f(0x56585a,0,3.2,1.1,13,5.6,.6);f(0x3e4042,0,.6,1.2,13.2,1.2,.8);
+  if(k.detail){for(const [u,y,a,b] of [[-5.3,5.1,.5,.6],[-5.2,4.2,.6,1.3],[-5.45,3,.3,1.4],[-4.9,3,.3,1.3]])f(0xf4f3ee,u,y,1.45,a,b,.1);sign(k,w,'MUSEUM MANUSIA PURBA SANGIRAN',4.5,.62,'#f4f3ee',1.5,.9);sign(k,w,'The Homeland of Java Man',3.5,.7,'#f4f3ee',1.5,.9);}
+  for(const [x,z] of [[-32,24],[-22,31],[0,29],[9,29]])k.tree(x,z,8);
+  // Two crossing tusks over the way in.
+  const g=on(k,p,'gadingSangiran'),t=k.detail?12:5;
+  both(s=>{g.shape(drum,0xe9ddc2,s*4.2,.3,0,2.4,.6,2.4);g.shape(drum,0x4d4f50,s*4.2,1.2,0,2,1.3,2);g.shape(drum,0xe9ddc2,s*4.2,2,0,2.3,.5,2.3);
+    const c=i=>{const a=i/t*1.68;return [s*4.2*Math.cos(a),2.2+6.5*Math.sin(a),s*.24];};range(t,i=>g.beam(i>t*.7?0xf6f0df:0xe9dcbd,c(i),c(i+1),.58*(1-i/t)**.6+.12));
+    g.box(0x5b5b57,s*2.75,1.5,-.9,.8,3,.8);});
+  g.box(0xe5e3dc,0,3.5,-.9,6.6,1.1,.5);sign(g,wall(0,-.6,0),'MUSEUM PURBAKALA',3.8,.38,'#4a4a48',.05);sign(g,wall(0,-.6,0),'SANGIRAN',3.33,.52,'#4a4a48',.05);
+}
+
+// Wonogiri dam, y 0 at 112 m. The chute runs north (-v) from four gates, the
+// rockfill dam goes off to the north-east, the reservoir lies in the south.
+function wonogiri(k,p){
+  const {box,beam}=k,blue=0x2d6fc4,dull=0x8d8b83,dark2=0x6f6e68,road=0x8f8a80,grassy=0x5f7d3e,floorAt=v=>15+(v+10)*.05,west=v=>-15.5-v*.029,east=v=>18+v*.0375;
+  const d=onGround(k,p,'tubuhWonogiri');
+  embankment(d,{from:-350,to:356,top:30,width:9,up:{run:2,colors:[0x7f8a55,0x8d7d68,0x857562]},down:{run:2.2,colors:[0x9b8f7c,0x8b806f]},road});
+  // The rounded end of the dam beside the spillway.
+  const cone2=range2(k.detail?13:7,i=>{const a=i*pi/(k.detail?12:6),x=-Math.sin(a),z=Math.cos(a);let l=0;while(l<90&&29.9-l/2.1>d.ground(-350+x*l,z*(4.5+l))-.4)l+=1.5;return [-350+x*l,29.9-l/2.1,z*(4.5+l)];});
+  range(cone2.length-1,i=>facet(d,0x928672,[[-350,29.9,i<cone2.length/2-1?4.5:-4.5],cone2[i],cone2[i+1]]));
+  if(k.detail)range(47,i=>both(s=>d.box(i%2?0xf0eee6:0x4f8a4a,-326+i*14.8,30.5,s*4.1,1,1,.3)));range(k.detail?12:0,i=>d.beam(0xb8bcbd,[-320+i*60,30,3.8],[-320+i*60,36,3.8],.12));
+  // Chute: floor, side walls and the banks behind them.
+  const n=k.detail?16:6;
+  range(n,i=>{const a=-10-240*i/n,b=-10-240*(i+1)/n,fa=floorAt(a),fb=floorAt(b),h=v=>floorAt(v)+10.5+v*.018;
+    facet(k,i%2?0xa19b8c:0x979183,[[west(a),fa,a],[east(a),fa,a],[east(b),fb,b],[west(b),fb,b]]);
+    for(const [e,s] of [[west,-1],[east,1]]){facet(k,dull,[[e(a),fa,a],[e(b),fb,b],[e(b),h(b),b],[e(a),h(a),a]],[-s,0,0]);facet(k,0xb7b4a9,[[e(a),h(a),a],[e(b),h(b),b],[e(b)+s,h(b),b],[e(a)+s,h(a),a]]);
+      const g=v=>k.ground(e(v)+s*17,v)-.6;facet(k,grassy,[[e(a)+s,h(a),a],[e(b)+s,h(b),b],[e(b)+s*17,g(b),b]]);facet(k,grassy,[[e(a)+s,h(a),a],[e(b)+s*17,g(b),b],[e(a)+s*17,g(a),a]]);}});
+  // Weir, piers, radial gates, the road bridge and the hoist deck.
+  box(dull,1.2,14,-5,36,10,12);facet(k,dull,[[-16,19,-11],[18,19,-11],[17.6,14.5,-22],[-15,14.5,-22]],[0,1,-1]);
+  range(5,i=>{const u=-16.6+i*8.8;box(0xa3a095,u,19,-1,1.5,20,21);box(0xa3a095,u,28.2,-9,1.3,2,6);
+    if(i<4){range(5,j=>{const a=-.5+j*.25;box(blue,u+4.4,23.2+Math.sin(a)*8,-1+(Math.cos(a)-1)*8,7.3,2.1,.4);});
+      const c=u+4.4;box(0x3f7fd0,c,30.2,-7.5,4.6,1.4,2);both(s=>k.shape(disc,blue,c+s*2.6,30.6,-7.5,1.8,1.8,.7,pi/2));}});
+  box(0xb0ada2,1,29.2,-7.6,37,.7,5.4);box(road,1,29.6,3.6,41,.9,8);both(s=>{const v=3.6+s*3.8;box(blue,1,31,v,40,.16,.12);range(k.detail?19:7,i=>box(0xeceae2,-18.6+i*39/(k.detail?18:6),30.5,v,.3,1.1,.3));});
+  box(0xf1f0ea,1,34,-7.6,38.6,.3,5.6);both(s=>range(k.detail?10:4,i=>box(0xb8403a,-17.6+i*37.2/(k.detail?9:3),31.8,-7.6+s*2.4,.22,4.4,.22)));
+  hipped(k,20.6,-4.1,4,4,33,1.4,blue,{over:.5});box(0xdfe3e6,20.6,31.5,-4.1,3.4,3,3.4);
+  // Level yard of the intake behind its curved wall, and the yard in the west.
+  const y=30.06,wallRing=(list,c)=>range(list.length-1,i=>{const [a,b]=[list[i],list[i+1]],m=[b[1]-a[1],0,a[0]-b[0]];for(const s of [1,-1])facet(k,c,[[a[0],12,a[1]],[b[0],12,b[1]],[b[0],y,b[1]],[a[0],y,a[1]]],m.map(v=>v*s));});
+  const yard=[[18,-1.6],[32.5,-10.6],[68.4,-45.3],[80,-38.5],[68,-11.6],[59.6,12.5],[60.6,48],[44.5,39],[28.6,25.9],[20.8,12.1]],lot=[[-19.8,3],[-29.6,-10.4],[-38.9,-41.2],[-47.7,-39.4],[-39.2,28.3],[-26.3,21.6],[-18.4,9.8]];
+  facet(k,road,[yard[0],yard[1],yard[4],yard[5],yard[7],yard[8],yard[9]].map(([u,v])=>[u,y,v]));facet(k,road,[yard[1],yard[2],yard[3],yard[4]].map(([u,v])=>[u,y,v]));facet(k,0x9a8f6a,[yard[5],yard[6],yard[7]].map(([u,v])=>[u,y,v]));
+  facet(k,0x6c6b69,[lot[0],lot[1],lot[4],lot[5],lot[6]].map(([u,v])=>[u,y,v]));facet(k,0x6c6b69,[lot[1],lot[2],lot[3],lot[4]].map(([u,v])=>[u,y,v]));
+  wallRing([...yard,yard[0]],dark2);wallRing([...lot,lot[0]],dark2);
+  if(k.detail)for(const l of [yard.slice(5),lot.slice(4)])range(l.length-1,i=>lane(k,l[i],l[i+1],.2,y+1,.14,blue));
+  // Intake tower: portal, red gate, overhanging hoist room and outside stairs.
+  const t=k.frame(47.7,3.7,-pi/2+.1),b2=0x245aa6;both(s=>{t(blue,s*3.7,y+4.4,0,1.4,8.8,7.4);t(b2,s*3.7,y+4.4,3.75,.7,8.8,.3);});t(0xb23a32,0,y+3.6,2.2,6,7.2,.4);t(blue,0,y+7.6,2.4,6,1.2,.6);
+  t(b2,0,y+9.2,0,10.6,.7,9);t(0x3c7ccc,0,y+11,0,10,3.2,8.4);row(k,at({x:47.7,z:3.7,yaw:-pi/2+.1},0,4.2).reduce((o,v,i)=>({...o,[i?'z':'x']:v}),{yaw:-pi/2+.1,len:9}),4,y+10.2,1.5,1.6,{color:glass});
+  t(b2,0,y+13.1,0,12,1,10.4);t(0xc9ced2,0,y+13.75,0,10.8,.4,9.2);range(3,i=>{t(blue,6.6,y+1.8+i*2.8,(i%2?1:-1)*1.2,2.6,1.1,4.6);t(b2,6.6,y+2.8+i*2.8,(i%2?-1:1)*2.6,2.6,1.2,2);});
+  // Surge tank on the knoll.
+  const g=k.ground(40,-106)-1;k.shape(new THREE.CylinderGeometry(.5,.5,1,k.detail?28:14,1,true),0x3a78c8,40,g+5,-106,17.4,9,17.4);k.shape(drum,0xd6dade,40,g+9.6,-106,18.2,.5,18.2);k.shape(drum,0x20303a,40,g+9.7,-106,16,.5,16);
+  if(k.detail)range(14,i=>{const a=i*tau/14;box(0xdfe3e6,40+Math.sin(a)*8.8,g+5,-106+Math.cos(a)*8.8,.5,9,.3,a);});k.frame(58,-101,-.8)(0x3468c0,0,k.ground(58,-101)+1.4,0,8.6,3.4,5);
+  // Stone terraces with the name of the dam, read from the water.
+  const lift=(u,v)=>k.ground(u,v)+1.8;
+  const m=k.detail?14:5,us=[-86,-78,-68.6,-59,-50];range(m,i=>{const a=32+140*i/m,b=32+140*(i+1)/m;range(4,j=>facet(k,j%2?0x8a7a66:0x67665f,[[us[j],lift(us[j],a),a],[us[j+1],lift(us[j+1],a),a],[us[j+1],lift(us[j+1],b),b],[us[j],lift(us[j],b),b]]));});
+  for(const [word,u,v,h] of [['BENDUNGAN',-73.4,142,5.6],['SERBAGUNA',-73.4,80,5.6],['WONOGIRI',-63.8,106.6,5.6]]){const up=k.ground(u-4,v),low=k.ground(u+4,v),tilt=Math.atan2(8,Math.max(.1,up-low));lay(k,word,u,Math.max((up+low)/2,k.ground(u,v),k.ground(u,v+18),k.ground(u,v-18))+2.7,v,h,pi/2,tilt,'#f7f6f0');}
+  // Floating boom.
+  const f=[[88,52],[125,64],[134,150],[85,150],[37,164]],l=k.ground(100,110)+.9;range(4,i=>beam(0xe0762c,[f[i][0],l,f[i][1]],[f[i+1][0],l,f[i+1][1]],.5));
+  // Power house below the dam.
+  const h=onGround(k,p,'pltaWonogiri'),e=Math.max(h.ground(-15,0),h.ground(15,0),h.ground(0,10),h.ground(0,-10));h.box(white,0,e+2,0,37,14,25);row(h,wall(0,12.5,0,36),8,e+3,2.6,2.4,{color:glass});row(h,wall(0,-12.5,pi,36),8,e+3,2.6,2.4,{color:glass});pitched(h,0,0,39,27,e+9,2.6,0xb4453c);
+  lay(h,'P  L  T  A',0,e+10.9,6.8,5,0,1.36,'#ffffff');
+}
+
+// Imogiri, y 0 at 130 m: walled courts of the royal graves along the ridge, the
+// split brick gate and the long stair down to the mosque of Pajimatan.
+function imogiri(k,p){
+  const {box}=k,brick=0x8e4a34,old=0x6f3d2e,roof=0x9c4a34,tiled=0x7d3e30,top=(x,z,w,d)=>Math.max(...[[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4],[0,0]].map(([a,b])=>k.ground(x+a*w,z+b*d)))+.3;
+  const court=(x,z,w,d,c,h=2.2)=>{const y=top(x,z,w,d);box(0xa79e8e,x,y-3.8,z,w,8,d);both(s=>{box(c,x,y+h/2,z+s*d/2,w+.6,h,.7);box(c,x+s*w/2,y+h/2,z,.7,h,d);if(k.detail){box(0xcfc6b2,x,y+h+.12,z+s*d/2,w+1,.3,1);box(0xcfc6b2,x+s*w/2,y+h+.12,z,1,.3,d);}});return y;};
+  // A tomb house: walls and a roof in two steps.
+  const house=(x,z,w,d,y,c,w1=0xe8dfcb)=>{box(w1,x,y+1.7,z,w-2,3.4,d-2);if(k.detail)row(k,wall(x,z+d/2-1,0,w-3),3,y+.3,1.4,2.4,{color:0x5a3a26});hipped(k,x,z,w-2,d-2,y+3.4,1.5,c,{over:1,cut:.5,eave:0x5a3a26});hipped(k,x,z,w/2,d/2,y+5.1,3,c,{over:.3,eave:0x5a3a26});};
+  // Sultan Agung on the summit, the courts of Surakarta in the west and of Yogyakarta in the east.
+  let y=court(10.8,-82,21,22,0x8a8378,2.8);house(10.8,-83,13,13,y,roof);
+  y=court(30.5,-43.4,19,25,brick);house(30.5,-46,15,15,y,roof);y=court(-29,-22.8,23,24,brick);house(-29,-25,18,15,y,roof);
+  y=court(-59,-20.8,25,25,brick);both(s=>house(-59+s*6,-23,12,17,y,roof));y=court(-93.5,-19.5,31,26,0x9a9488);house(-93.5,-20,27,21,y,0x8f9498);
+  y=court(72.8,-22,21,23,brick);house(72.8,-24,17,16,y,0xc0603a);y=court(96.9,-16.6,17,18,0x8a8378);house(96.9,-18,12,12,y,0x55504d);y=court(50.7,-18.6,18,18,brick);house(50.7,-20,14,13,y,0x5d5652);
+  // The new eastern garden: white walls in steps down the slope.
+  for(const u of [127.5,158.5]){y=court(u,-10,30.6,27,0xe9e6dc);k.box(0xbcae92,u,y+.12,-10,28,.2,24);hipped(k,u,-10,9,9,y+3.2,3.2,0x4e4a48,{over:.6});both(s=>both(t=>box(0x5a3a26,u+s*4,y+1.6,-10+t*4,.4,3.2,.4)));}
+  range(4,i=>{const v=9.4+i*10.4;for(const u of [127.5,158.5]){const y=top(u,v,30,10);box(0xb0a48c,u,y-3.9,v,30.6,8,10.2);box(0xf0eee6,u,y+.4,v+5,30.8,2.2,.6);both(s=>box(0xf0eee6,u+s*15.3,y+.5,v,.6,2,10.4));if(i===2)hipped(k,u,v,22,6.4,y+2.6,1.6,0x4e4a48,{over:.3});}});
+  const small=[-105,7,-80,-1,-86,34,-72,30,-80,44,-58,41,-33,26,-21,42,-54,17,30,6,45,15,58,14,49,31,65,34,77,34,92,15,91,36,85,1,103,28,18,2,-14,-6,12,40,30,38];
+  range(small.length/2,i=>{const x=small[2*i],z=small[2*i+1],w=7.4+i%3*1.4,y=top(x,z,w,7);box(i%4?0xd9cdb6:brick,x,y,z,w-1,5,6);hipped(k,x,z,w-1,6,y+2.5,2.2,i%3?roof:tiled,{over:.7,eave:0x5a3a26});});
+  // Outer wall in front.
+  const rim=[[-105,53],[-65,55.5],[-26,57],[-6,58]],rim2=[[6,61],[45,60],[78,55],[111,53]];for(const l of [rim,rim2])range(l.length-1,i=>{const [a,b]=[l[i],l[i+1]],n=k.detail?5:1;range(n,j=>{const q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],u=q(j/n),v=q((j+1)/n),h=Math.max(k.ground(...u),k.ground(...v));lane(k,u,v,.8,h-.4,4,0xcfcabd);});});
+  // Supit Urang: two stepped blades of old brick, and the pavilion behind.
+  const gx=.9,gz=19.6,gy=top(gx,gz,12,6);box(0x8f877a,gx,gy-2.9,gz,15,6,7);
+  both(s=>{const n=k.detail?9:4;range(n,i=>{const t=i/n,w=3.5*(1-t)**.75+.7,h=6.4/n;box(i%2?old:brick,gx+s*(1.1+w/2),gy+h*(i+.5),gz,w,h+.01,2.6-t*1.1);if(k.detail)box(0x5c4a40,gx+s*(1.1+w/2),gy+h*(i+1)-.1,gz,w+.35,.2,2.9-t*1.1);});box(0xd8d0c0,gx+s*3,gy+.9,gz+1.36,1.3,1.2,.12);box(brick,gx+s*6.6,gy+1,gz,3.6,2.4,1);box(old,gx+s*8.5,gy+1.4,gz,.9,3.2,1.2);});
+  hipped(k,gx,gz-6.5,4.4,3.6,gy+2.5,1.8,0xc98a8c,{over:.5,cut:.8,eave:0x6a4630});both(s=>both(t=>box(0x6a4630,gx+s*2,gy+1,gz-6.5+t*1.6,.25,3,.25)));
+  // The stair, never steeper than the hill under it.
+  const path=[[-6.8,250],[-11.7,232.7],[-12,228],[-8.4,207.7],[-7.1,178],[-2.7,151.6],[.3,143.6],[-5.1,118],[-2.2,82.4],[-1,57.5],[.9,23.4]],leg=path.slice(1).map((b,i)=>Math.hypot(b[0]-path[i][0],b[1]-path[i][1])),all=leg.reduce((a,b)=>a+b),m=k.detail?150:40;
+  const point=t=>{let d=t*all,i=0;while(i<leg.length-1&&d>leg[i])d-=leg[i++];const q=d/leg[i],[a,b]=[path[i],path[i+1]];return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q];};
+  let h=-1e3;const deck=range2(m+1,i=>{const [u,v]=point(i/m);h=Math.max(h,k.ground(u,v)+.35);return [u,h,v];});deck[m][1]=Math.max(deck[m][1],gy);
+  range(m,i=>{const [a,b]=[deck[i],deck[i+1]],A=[a[0],a[2]],B=[b[0],b[2]],w=[A,B].map(q=>q);lane(k,...w,5.2,(a[1]+b[1])/2-1.2,2.8,i%2?0xc4bdac:0xb3ac9b);const l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,x=(B[1]-A[1])/l*2.9,z=-(B[0]-A[0])/l*2.9;both(s=>k.beam(0xe2ddcf,[A[0]+x*s,a[1]+.9,A[1]+z*s],[B[0]+x*s,b[1]+.9,B[1]+z*s],.36));});
+  if(k.detail)range(26,i=>{const [u,v]=point((i+1)/28),s=i%2?1:-1,x=u+s*(7+i%3*2);raised(k,k.ground(x,v)-.3).tree(x,v,9+i%4);});
+  // Mosque of Pajimatan: a pyramid roof in two tiers and a front gallery.
+  const g=onGround(k,p,'masjidPajimatan'),e=Math.max(...[[-9,-8],[9,-8],[-9,8],[9,8]].map(q=>g.ground(...q)))+.4;
+  g.box(0x9c968a,0,e-1.8,0,22,4,20);g.box(0xf1eee4,0,e+1.9,-3,15,3.8,12.6);row(g,wall(0,3.3,0,14),5,e+.3,1.5,2.6,{color:0x4b3a2d});hipped(g,0,-3,15,12.6,e+3.8,2,roof,{over:1.2,cut:.5});hipped(g,0,-3,8.4,7.4,e+6.2,3.6,roof,{over:.5});g.box(gold,0,e+10,-3,.3,1.2,.3);
+  hipped(g,0,6.4,16,6,e+3.2,1.4,tiled,{over:.6,cut:.6});range(6,i=>g.box(0xf1eee4,-7.5+i*3,e+1.7,9,.34,3.2,.34));
+}
+const range2=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+
+// Strip of sand from `inland` to `sea` that slopes down to the sea, five metres below.
+function strand(k,list,dry,wet){
+  range(list.length-1,i=>{const [u,a,b]=list[i],[x,c,d]=list[i+1];
+    for(const [p,q,h,t,s] of [[null,-14,.3,.26,dry],[-14,0,.26,.18,wet],[0,7,.18,-4.7,wet],[4.6,9,-3,-4.9,0xeef2ee]]){const z=(v,e)=>e===null?v[0]:v[1]+e;facet(k,s,[[u,h,z([a,b],p)],[x,h,z([c,d],p)],[x,t,z([c,d],q)],[u,t,z([a,b],q)]]);}});
+}
+// Parangtritis: grey volcanic sand, long rows of umbrellas, blue stalls below the
+// casuarinas, pony carts at the water. +v is the sea.
+function parangtritis(k){
+  const {box,beam}=k,sand=0xa79a86,shore=[[-250,4],[-215,58],[-105,86],[0,69],[75,40],[135,34],[200,46],[235,30],[255,3]],sea=u=>{const i=Math.max(1,shore.findIndex(q=>q[0]>=u)),[a,b]=[shore[i-1],shore[i]];return a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);};
+  const us=[-250,-233,-215,-180,-140,-105,-85,-70,-50,-28,-15,0,25,50,75,105,135,170,200,220,235,248,255],inner=u=>u<-240||u>250?-1:u>-80&&u<-20?-2:u<-80?-34:-30;
+  strand(k,us.map(u=>[u,inner(u),Math.max(sea(u),inner(u)+15)]),sand,0x776d62);
+  // Umbrellas with mats, as they stand in rows on the photograph from above.
+  const hues=[0xf2e8cf,0xe8c84a,0xd8573f,0x3f8fc0,0xf0ead8],cap=k.detail?cone:pyramid;
+  for(const [a,b,c,d,n] of [[-104,66,-58,66,17],[-56,66,-1,55,19],[2,44,27,34,9],[35,25,59,22,9],[69,22,135,12,20]])range(k.detail?n:n/3|0,i=>{const t=i/(k.detail?n-1:(n/3|0)-1),u=a+(c-a)*t,v=b+(d-b)*t+Math.sin(i*2.4)*.5;
+    box(0xe9e2d2,u,1.1,v,.1,2.2,.1);k.shape(cap,hues[i*7%5],u,2.5,v,2.9,.9,2.9);if(k.detail)box(i%2?0x5f7f9a:0xb4553c,u,.42,v+1.2,1.7,.1,1.4);});
+  // Stalls under blue sheets, casuarinas behind.
+  const stalls=[-139,-41,-128,-42,-116,-45,-59,-27,-22,-58,-13,-54,-3,-48,6,-46,15,-44,25,-45,37,-42,52,-37,70,-38,84,-40,132,-30,160,-30,190,-28,-165,-38,-190,-32];
+  range(stalls.length/2,i=>{const u=stalls[2*i],v=stalls[2*i+1],f=k.frame(u,v,(i%3-1)*.14),c=i%5===2?0xd9643f:i%2?0x2f50b8:0x3a63c8;for(const a of [-3.2,3.2])for(const b of k.detail?[-2,2]:[])f(0x7a5a3c,a,1.4,b,.16,2.8,.16);f(c,0,2.75,1.1,7.6,.14,2.7);f(i%2?0x2846a4:0x3158b8,0,3,-1.2,7.6,.14,2.6);f(0x8a6a48,0,.55,.4,5.6,.9,1);});
+  range(k.detail?38:12,i=>{const n=k.detail?38:12,u=-205+i*430/n;if(u>-85&&u<-15)return;const v=(u<-80?-45:u<40?-60:-50)+i%3*3,h=8+i%4;if(v<-52&&u<-20)return;box(0x6a4f3a,u,h*.25,v,.4,h*.5,.4);k.shape(cone,i%2?0x3d6240:0x4b7348,u,h*.62,v,4.6,h*.8,4.6);});
+  // Pony carts with a scalloped roof.
+  for(const [u,v,yaw] of [[-120,74,.3],[-30,52,2.9],[14,58,.2],[50,34,-.2],[100,26,3],[150,28,.1],[-72,76,.1]]){const f=k.frame(u,v,yaw),P=(a,y,b)=>{const [x,z]=at({x:u,z:v,yaw},a,b);return [x,y,z];},c=u%4?0x2f7a48:0xb23a32;
+    f(c,-1.5,1.25,0,2,.6,1.3);f(0x2b2622,-1.5,1.65,0,1.7,.3,1.1);f(0xe3b93c,-1.4,2.95,0,2.7,.14,1.7);f(c,-1.4,2.8,0,2.8,.16,1.8);for(const a of [-2.3,-.6])both(s=>f(0xe3b93c,a,2.1,s*.6,.07,1.5,.07));
+    both(s=>{k.shape(disc,0x8a2f28,...P(-1.5,.85,s*.8),1.5,1.5,.1,yaw);k.beam(c,P(-.6,1.1,s*.45),P(2.1,1.3,s*.4),.06);});
+    f(0x7a4a2c,1.6,1.5,0,1.5,.62,.52);k.beam(0x7a4a2c,P(2.2,1.6,0),P(2.75,2.35,0),.22);f(0x6b3f25,2.95,2.4,0,.55,.28,.26);for(const a of [1,2.2])both(s=>f(0x5f3a24,a,.7,s*.18,.14,1.1,.14));}
+  if(k.detail)range(44,i=>{const u=-170+i*8.2+Math.sin(i*5)*3,v=sea(u)-6-Math.abs(Math.sin(i*3.1))*26,c=[0xd24b3e,0x2e6fb0,0xf1eee6,0xe3b93c,0x3c3c44][i%5];box(0x3a3f4c,u,.65,v,.34,.8,.26);box(c,u,1.3,v,.46,.6,.3);k.shape(rock,0x8a6248,u,1.78,v,.28,.32,.28);});
+}
+
+// Baron: a drowned valley between limestone cliffs, a river pool behind the bar of
+// sand, blue outriggers and the white lighthouse on the eastern cliff.
+function baron(k,p){
+  const {box,beam}=k,sand=0xb8916a,wet=0x8d6f55,sea=0x10475a;
+  const lay2=(c,y,q)=>facet(k,c,q.map(([u,v])=>[u,y,v]));
+  pond(k,[[-62,-50],[-84,-92],[-15,-66],[40,-80],[82,-55],[60,-30],[-10,-18],[-45,-36]],.55,0x3f8a90);
+  lay2(sand,.8,[[-10,-20],[-62,-46],[-66,-20]]);lay2(sand,.8,[[-10,-20],[-62,-46],[-45,-34]]);
+  const bar=[[-46,70,77],[-34,60,79],[-20,-66,82],[-8,-70,88],[4,-76,86],[16,-82,72],[28,-88,56],[40,-94,36]],up=(u,v)=>[u,Math.max(.8,k.ground(u,v)+.45),v];
+  range(7,i=>{const [a,b,c]=bar[i],[d,e,f]=bar[i+1],n=i<2?3:9;if(i===1){range(3,j=>facet(k,sand,[up(60+j*19/3,a),up(60+(j+1)*19/3,a),up(60+(j+1)*22/3,d),up(60+j*22/3,d)]));facet(k,sand,[[60,.8,-34],[60,.8,-20],[-10,.8,-20]]);return;}
+    range(n,j=>facet(k,sand,[up(b+(c-b)*j/n,a),up(b+(c-b)*(j+1)/n,a),up(e+(f-e)*(j+1)/n,d),up(e+(f-e)*j/n,d)]));});
+  facet(k,wet,[[-94,.8,40],[36,.8,40],[18,.3,84],[-122,.3,82]]);facet(k,wet,[[-240,.9,62],[-190,.9,56],[-172,.3,92],[-242,.3,108]]);
+  // The sea in the bay, out to the coast of the map.
+  const rows=[[82,-122,20],[118,-150,14],[180,-238,8],[260,-216,8],[285,-222,24],[318,-256,56],[352,-316,76],[420,-348,98],[480,-348,100]];
+  range(8,i=>{const [a,b,c]=rows[i],[d,e,f]=rows[i+1];pond(k,[[b,a],[c,a],[f,d],[e,d]],.4,sea);});pond(k,[[-242,102],[-172,90],[-150,118],[-238,180]],.4,sea);
+  const rim=[[-348,593],[-273,604],[-207,562],[-97,526],[-19,521],[58,530],[100,545]];range(6,i=>{const [a,b]=[rim[i],rim[i+1]];pond(k,[[a[0],480],[b[0],480],b,a],.4,sea);facet(k,0x15506a,[[a[0],.4,a[1]],[b[0],.4,b[1]],[b[0],-4.9,b[1]+7],[a[0],-4.9,a[1]+7]]);});
+  // Surf: broken lines across the bay and along the eastern cliff.
+  range(k.detail?5:2,j=>range(14,i=>{const u=-140+i*11,w=v=>94+j*19+Math.sin(v*.035+j*2)*7;if(chance(i,j)>.2)facet(k,0xe6efec,[[u,.62,w(u)],[u+11,.62,w(u+11)],[u+11,.62,w(u+11)+1+chance(j,i+1)*1.6],[u,.62,w(u)+1+chance(j,i)*1.6]]);}));
+  range(k.detail?22:0,i=>{const q=i/22,v=250+q*230,u=v<285?8:v<350?24+(v-285)*.8:78+(v-350)*.15;k.shape(rock,0xeef3f0,u-4-chance(i,3)*12,.45,v,9+chance(i,5)*8,.7,12);});
+  // Limestone foot of the cliffs.
+  const cliff=[[90,8],[64,34],[40,48],[22,86],[14,118],[8,180],[7,260],[24,286],[56,318],[76,352],[-94,34],[-122,80],[-150,122],[-172,92],[-238,180],[-216,260],[-256,318],[-316,352]];
+  range(cliff.length,i=>{const [u,v]=cliff[i];range(k.detail?4:1,j=>{const s=5+chance(i,j)*7,s2=u>-60?1:-1,x=u+s2*(1+chance(j,i)*5),z=v+(j-1.5)*8;k.shape(rock,j%2?0x8b8069:0xa3967a,x,s*.18,z,s,s*1.1,s*1.3);});});
+  // Blue outriggers drawn up on the bar and in the pool.
+  const boat=(u,v,yaw,i)=>{const o=Math.max(0,k.ground(u,v)-.6),f0=k.frame(u,v,yaw),f=(c,a,y,...r)=>f0(c,a,y+o,...r),c=i%4===3?0xeef0ec:i%2?0x2a86c4:0x3aa0d6,P=(a,y,b)=>{const [x,z]=at({x:u,z:v,yaw},a,b);return [x,y+o,z];};f(c,0,1.35,0,6,.75,1.05);f(0x7a5236,0,1.76,0,5.4,.08,.7);both(s=>{beam(c,P(s*2.8,1.35,0),P(s*4.6,2,0),.32);if(k.detail){beam(0xf3f1e8,P(-3,1.05,s*2),P(3,1.05,s*2),.12);beam(0xe6c15a,P(s*1.6,1.85,-2),P(s*1.6,1.85,2),.08);}});};
+  range(k.detail?20:6,i=>{const n=k.detail?20:6;boat(-56+i*120/n,-8+Math.sin(i*1.7)*2,1.5+Math.sin(i)*.12,i);});range(k.detail?14:5,i=>boat(-60+i*(k.detail?8:22),18+i%2*2,1.62,i+1));range(k.detail?5:2,i=>boat(-60+i*7,-58-i%2*7,.3+i*.2,i));
+  if(k.detail)range(8,i=>{const u=66+i%2*7,v=-30+i*6.6,o=Math.max(.8,k.ground(u,v));box(0xe9e2d2,u,o+1.1,v,.1,2.2,.1);k.shape(cone,[0xd8573f,0xe8c84a,0x3f8fc0][i%3],u,o+2.4,v,3,.9,3);});
+  // Lighthouse, 40 m: three octagonal stages with ring galleries, red-roofed quarters.
+  const g=onGround(k,p,'mercuBaron'),y=Math.max(...[[-6,-6],[6,-6],[-6,6],[6,6],[0,0]].map(q=>g.ground(...q)))+.6,oct=(c,h,t,r,q=r)=>g.shape(new THREE.CylinderGeometry(q,r,1,8).rotateY(pi/8),c,0,y+h+t/2,0,1,t,1),pale=0xf3f3ee;
+  g.box(0x8a8578,0,y-3,-9,27,6.2,38);g.box(0xd8cfa8,0,y+.4,-9,26,.4,37);both(s=>{g.box(pale,s*13.2,y+1.2,-9,.25,1.3,37.6);g.box(pale,0,y+1.2,-9+s*18.8,26.4,1.3,.25);});
+  let r=4.7,h=0;for(const [t,q] of [[9.6,4.4],[9.8,3.95],[9.4,3.5],[7.6,3.2]]){oct(pale,h,t,r,q);const a=q;h+=t;oct(0xe2e4df,h-1.3,1.3,a,a+1.1);oct(pale,h,.35,a+1.25);if(k.detail)range(8,i=>{const b=i*pi/4+pi/8,c=(i+1)*pi/4+pi/8;g.beam(0xc9d2d6,[Math.sin(b)*(a+1.1),y+h+1.4,Math.cos(b)*(a+1.1)],[Math.sin(c)*(a+1.1),y+h+1.4,Math.cos(c)*(a+1.1)],.07);g.beam(0xc9d2d6,[Math.sin(b)*(a+1.1),y+h+.3,Math.cos(b)*(a+1.1)],[Math.sin(b)*(a+1.1),y+h+1.4,Math.cos(b)*(a+1.1)],.07);
+      const e=i*pi/4,m=(r+q)/2*.924+.02;for(const j of i%2?[.3,.72]:[.5]){const f=g.frame(Math.sin(e)*m,Math.cos(e)*m,e);f(0x4a6470,0,y+h-t+t*j,.05,.7,1.2,.4);}});r=a-.05;}
+  oct(0x50585c,h+.35,2.4,1.9);oct(0x9fc4cc,h+.9,1.5,2);oct(0x2f3538,h+2.7,1.1,2.2,.7);g.beam(0x2f3538,[0,y+h+3.6,0],[0,y+h+5.4,0],.08);
+  for(const [u,v,w,d] of [[-5.5,-11.5,11,9],[6,-13,11,10],[-1,-31.4,21,9.6]]){const e=v<-25?Math.max(g.ground(u-8,v),g.ground(u+8,v),y-2):y;g.box(pale,u,e+.6,v,w,6,d);row(g,wall(u,v-d/2,pi,w),2,e+1,1.5,1.5,{color:glass});row(g,wall(u,v+d/2,0,w),2,e+1,1.5,1.5,{color:glass});hipped(g,u,v,w,d,e+3.6,2.6,0xb0432f,{over:1});}
+}
+
 export const rows=[
   {group,id:'tuguJogja',name:'Tugu Yogyakarta',alias:['Tugu Pal Putih Yogyakarta','Tugu Jogja','Tugu Pal Putih'],kind:'landmark',h:15.5,pad:20,keep:(u,v)=>Math.hypot(u,v)<20,draw:tugu,view:{zoom:24,bearing:24,pitch:32}},
   {group,id:'terasMalioboro',name:'Teras Malioboro 1',alias:['Malioboro'],kind:'market',h:16.5,pad:2,draw:teras,view:{zoom:52,bearing:66,pitch:18}},
@@ -688,6 +956,13 @@ export const rows=[
   {group,id:'mangkunegaran',name:'Pura Mangkunegaran',alias:['Pendhapa Ageng'],kind:'culture',h:17.2,parts:['mangkuPringgitan','mangkuKiri','mangkuKanan','mangkuDalem','mangkuTaman'],pad:4,draw:mangku,view:{zoom:74,bearing:6,pitch:20}},
   {group,id:'zayedSolo',name:'Masjid Raya Sheikh Zayed',alias:['Masjid Sheikh Zayed Solo'],kind:'culture',h:66.5,pad:5,draw:zayed,view:{zoom:118,bearing:34,pitch:24}},
   {group,id:'candiSukuh',base:1175.7,name:'Candi Sukuh',kind:'culture',h:9,pad:1,draw:sukuh,view:{zoom:66,bearing:-64,pitch:22}},
-  {group,id:'candiCetho',base:1452,name:'Candi Cetho',alias:['Candi Ceto'],kind:'culture',h:41,pad:1,draw:cetho,view:{zoom:100,bearing:-72,pitch:26}}
+  {group,id:'candiCetho',base:1452,name:'Candi Cetho',alias:['Candi Ceto'],kind:'culture',h:41,pad:1,draw:cetho,view:{zoom:100,bearing:-72,pitch:26}},
+  {group,id:'adiSoemarmo',name:'Bandara Adi Soemarmo · Boyolali',alias:['Bandar Udara Adi Soemarmo','Bandar Udara Adi Sumarmo','Adi Soemarmo International Airport'],kind:'transit',h:25,parts:['apronSoc','landasanSoc'],pad:3,draw:soemarmo,view:{zoom:230,bearing:190,pitch:27}},
+  {group,id:'tuguKartasura',name:'Tugu Kartasura',alias:['Bundaran Kartasura'],kind:'landmark',h:11,pad:1,draw:kartasura,view:{zoom:15,bearing:96,pitch:15}},
+  {group,id:'museumSangiran',name:'Museum Manusia Purba Sangiran',alias:['Museum Sangiran','Museum Purbakala Sangiran'],kind:'culture',h:24,parts:['gadingSangiran'],pad:1,draw:sangiran,view:{zoom:74,bearing:128,pitch:27}},
+  {group,id:'gajahMungkur',base:112,name:'Waduk Gajah Mungkur · Wonogiri',alias:['Waduk Gajah Mungkur','Bendungan Serbaguna Wonogiri','Bendungan Wonogiri'],kind:'landmark',h:46,parts:['tubuhWonogiri','pltaWonogiri','tangkiWonogiri'],pad:60,draw:wonogiri,view:{zoom:210,bearing:60,pitch:24}},
+  {group,id:'makamImogiri',base:130,name:'Makam Raja-Raja Imogiri',alias:['Makam Imogiri','Pajimatan Imogiri','Makam Sultan Agung'],kind:'culture',h:14.2,parts:['tanggaImogiri','masjidPajimatan'],pad:2,draw:imogiri,view:{zoom:190,bearing:-10,pitch:33}},
+  {group,id:'pantaiParangtritis',name:'Pantai Parangtritis',alias:['Parangtritis'],kind:'park',h:12,pad:4,draw:parangtritis,view:{minY:-6,zoom:150,bearing:32,pitch:24}},
+  {group,id:'pantaiBaron',base:0,name:'Pantai Baron · Gunungkidul',alias:['Pantai Baron','Mercusuar Tanjung Baron','Mercusuar Baron'],kind:'park',h:43,parts:['mercuBaron'],pad:4,draw:baron,view:{minY:-6,zoom:300,bearing:152,pitch:22}}
 ];
 export const stationSites={'ka:YK':'yogyaKA','ka:SLO':'soloBalapan'};

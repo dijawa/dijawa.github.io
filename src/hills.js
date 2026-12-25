@@ -4,6 +4,7 @@ import { mountains } from './regions.js';
 import { dataUrl } from './data-base.js';
 import { TILES } from './metro.js';
 import { home, place } from './origin.js';
+import { inUse, patchAt, patches, summits } from './relief.js';
 
 // Tunnel hills and Tangkuban Parahu are procedural. The other peaks use
 // surveyed upper contours. Metres, x east and n north.
@@ -128,9 +129,10 @@ function along(line) {
   }};
 }
 
+const facing=new THREE.Vector3();
 // Copernicus GLO-30 sampled every 90 m (45 m at Tengger and Ijen). A zero border ends just below the
 // existing ground. Omit empty cells, especially between separate ridges.
-export function mountainGeometry(m,bytes){
+export function mountainGeometry(m,bytes,patch){
   const {width:w,height:h,west,south,offset,step=90}=m;
   const tengger=m.id==='bromo',ijen=m.id==='ijenMerapi';
   const read=(i,j)=>{
@@ -189,7 +191,21 @@ export function mountainGeometry(m,bytes){
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
   g.setIndex(indices);
-  return finish(g,home(m.x),home(-m.n));
+  finish(g,home(m.x),home(-m.n));
+  // The finer ground of a landmark holds the whole slope. There the mesh, still
+  // lit as before, sinks just below it, but not along a straight line.
+  if(patch)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const y=read(i,j),x=west+i*step,n=south+j*step,over=y?patchAt(patch,x,-n)-m.base:0;
+    if(over<=0)continue;
+    const inside=Math.min(x-patch.x,patch.x+patch.size-x,n-patch.n,patch.n+patch.size-n);
+    g.attributes.position.setY(j*w+i,Math.max(-20,y-over+(inside<60||inside<250&&inside+190*wave(x*1.4,n*1.4)<150?5:-8-Math.min(12,over*.35))));
+    // The shader tilts it by the slope below. Take that off beforehand.
+    const v=facing.fromBufferAttribute(g.attributes.normal,j*w+i),up=v.y*1.6/4;
+    v.x+=(patchAt(patch,x+2,-n)-patchAt(patch,x-2,-n))*up;
+    v.z-=(patchAt(patch,x,-n-2)-patchAt(patch,x,-n+2))*up;
+    g.attributes.normal.setXYZ(j*w+i,...v.normalize());
+  }
+  return g;
 }
 
 async function elevations(){
@@ -204,13 +220,26 @@ async function elevations(){
 // `material` gives the ground of the region a mountain lies in.
 export function createMountains(world,viewport,material,load=elevations){
   let bytes,pending,retry=0;
+  // The height of the summit meshes at a place, between their four nodes.
+  summits.height=(x,z)=>{
+    if(!bytes)return 0;
+    for(const {west,south,width,height,offset,base,id,step=90} of mountains){
+      const u=(x-west)/step,v=(-z-south)/step,i=Math.floor(u),j=Math.floor(v);
+      if(i<0||j<0||i>=width-1||j>=height-1)continue;
+      const at=offset+j*width+i,a=u-i,b=v-j,flat=n=>id==='bromo'&&n===1?.8:8*n;
+      const y=(flat(bytes[at])*(1-a)+flat(bytes[at+1])*a)*(1-b)+(flat(bytes[at+width])*(1-a)+flat(bytes[at+width+1])*a)*b;
+      if(y>0)return patches.some(p=>inUse(p)&&x>=p.x&&x<=p.x+p.size&&-z>=p.n&&-z<=p.n+p.size) ? 0 : base+y;
+    }
+    return 0;
+  };
   for(const m of mountains){
-    const step=m.step??90;
+    const step=m.step??90,right=m.west+step*(m.width-1),top=m.south+step*(m.height-1);
+    const own=patches.filter(p=>p.x<right&&p.x+p.size>m.west&&p.n<top&&p.n+p.size>m.south);
     const bounds=mapBounds([m.west,m.south,m.west+step*(m.width-1),m.south+step*(m.height-1)],m.rise,1);
-    viewport.add(world,bounds,()=>slope(mountainGeometry(m,bytes),material(m)),{level:v=>{
+    viewport.add(world,bounds,mode=>slope(mountainGeometry(m,bytes,own[mode-2]),material(m)),{level:v=>{
       woods.value=v.height>TILES?0:1;
       if(v.height>150000)return 0;
-      if(bytes)return 1;
+      if(bytes)return 2+own.findIndex(inUse);
       if(!pending&&performance.now()>=retry){
         pending=load().then(data=>{bytes=data;viewport.waiting=true;}).catch(error=>{
           pending=null;retry=performance.now()+15000;console.warn(error);

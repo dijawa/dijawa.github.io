@@ -373,13 +373,20 @@ export function overBridges(pts) {
   }
   return out;
 }
+// The summits are meshes on top of this ground. hills.js tells how high they
+// are at a place, in metres above the sea, or 0 beside them.
+export const summits={height:()=>0};
+// A view that starts on level ground looks at the slope of a summit instead of
+// below it. Views of a whole mountain name their own height.
+export const buried=({x,y,z})=>relief.ready&&y<30 ? Math.max(0,summits.height(x,z)-relief.base-y) : 0;
 // How much higher the camera must be to see its target over the slopes between.
-export function clearance(from,to) {
+export function clearance(from,to,sunk=0) {
   if(!relief.ready)return 0;
   let raise=0;
   for(let i=1;i<=16;i++){
-    const t=i/16,spare=3+.05*t*Math.min(400,from.distanceTo(to));
-    const need=liftAt(to.x+(from.x-to.x)*t,to.z+(from.z-to.z)*t)+(i>2?spare:0);
+    const t=i/16,spare=3+.05*t*Math.min(400,from.distanceTo(to)),x=to.x+(from.x-to.x)*t,z=to.z+(from.z-to.z)*t;
+    const top=to.y<30?Math.max(heightAt(x,z),summits.height(x,z)):heightAt(x,z);
+    const need=top-relief.base-sunk+(i>2?spare:0);
     raise=Math.max(raise,(need-t*from.y)/t);
   }
   return raise;

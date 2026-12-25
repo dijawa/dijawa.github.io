@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { sign } from '../bsd-landmarks.js';
-import { grow, mass, rect, vec, walls } from '../bumn/kit.js';
+import { grow, mass, rect, vec, walls, within } from '../bumn/kit.js';
 import { footprints } from '../district-plans.js';
-import { facet, hipped, pitched, round, row, steps, wall } from '../kawasan/bogor.js';
+import { facet, hipped, pitched, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Local frames from OpenStreetMap ways, checked against satellite imagery. The
 // front of each building faces +z. Dimensions in metres. Heights and details
@@ -19,7 +19,16 @@ export const plans={
   candiBorobudur:[372820.3,157714.6,1.5708,127,127.3,36,[[-60.9,-3.5,-63.9,-2,-63.9,2.3,-60.9,3.8,-60.9,24.8,-57.9,25.6,-58,41.7,-50.4,42,-49.9,47.2,-44.2,47.5,-43.7,59,-27.3,59,-26.5,61.8,-4,61.5,-3.2,64.4,1,64.4,1.9,61.5,22.9,61.5,23.8,58.8,39.2,58.7,40,55.7,52.5,55.4,52.5,42.6,56.3,41.8,56.2,26.3,60,25.5,59.9,3.3,63.1,1.7,63,-2.6,59.9,-3.9,59.8,-23.8,57.1,-24.6,57,-41.7,53.9,-42.5,53.6,-54,41.7,-54,40.8,-56.3,23.6,-56.2,22.7,-59.3,2.5,-59.2,1.8,-62.8,-3.1,-62.8,-4,-59.2,-25.3,-59.3,-26.2,-57,-42.4,-56.7,-43.2,-53.9,-54.7,-53.7,-54.9,-43,-57.7,-42.2,-57.7,-25.3,-60.7,-24.4]]],
   mendut:[375719.22,157365.95,-2.1491,23,30.6,20.5,[[-11.5,6.4,-6.5,6.4,-6.5,11.4,-1.6,11.5,-1.6,15.2,3.1,15.3,3.1,11.8,6.2,11.8,6.2,7.6,11.5,7.6,11.5,-15.1,-11.5,-15.3]]],
   pawon:[374562.61,157513.31,-1.9172,11.7,17.1,13.5,[[5.8,8.6,5.8,-8.5,-5.8,-8.6,-5.8,8.5]]],
-  arjunaDieng:[339957.54,113201.54,-1.6174,9.2,8.8,9.5,[[-21.4,-7.4,-21.4,1.4,-30.6,1.4,-30.6,-7.4]]]
+  arjunaDieng:[339957.54,113201.54,-1.6174,9.2,8.8,9.5,[[-21.4,-7.4,-21.4,1.4,-30.6,1.4,-30.6,-7.4]]],
+  pltuBatang:[328397.36,79490.16,-.5692,328,311,204,[[-128,66,200,66,200,-60,112,-60,112,-245,-128,-245]]],
+  alunKendal:[372713,81721,1.1495,63,45,54,[[-31.5,21,-25.5,21,-25.5,34,-11.5,34,-11.5,21,31.5,21,31.5,-22,-31.5,-22]]],
+  gedongSongo:[387911,113053,-1.828,30,30,10,[[-14,-14,14,-14,14,14,-14,14]]],
+  museumAmbarawa:[394678.15,119850.72,.1737,93,25.5,14.5,[[46.5,12.7,46.5,-12.7,-46.5,-12.7,-46.5,12.7]]],
+  lapPancasila:[405608.9,127049.9,-.3025,20,24,15,[[-11,-16,-4,-16,8,-12,8,12,-6,16,-11,16]]],
+  menaraAir:[374357.75,143204.45,.6686,29.9,29.5,24,[[-12.2,8.5,-8.1,12.5,-2.5,14.7,2.8,14.7,7.5,13,11.2,10.1,13.7,6.2,14.9,1.3,14.6,-3.3,12.9,-7.5,10.9,-10.1,7.1,-13.1,2.6,-14.7,-2.6,-14.7,-6.4,-13.6,-10.9,-10.3,-14,-5.4,-14.9,-1.2,-14.2,4.7]]],
+  alunTemanggung:[369688,125465,-.1108,100,84,43,[[-49,42,51,42,51,-41,-49,-41]]],
+  telagaWarna:[341000,114170,0,440,525,14,[[-174,-169,-140,-215,-72,-250,28,-260,48,-252,60,-236,130,-209,153,-182,147,-157,170,-129,95,-45,57,-57,36,-53,18,-36,11,-7,-4,3,-40,4,-95,40,-148,88,-161,115,-157,169,-230,176,-256,161,-269,140,-271,86,-249,63,-229,24,-218,-32,-184,-107]]],
+  kutoarjoKA:[340019.3,170750.93,3.0763,229,12,13,[[-114.5,6,-82,6,-82,-.5,-68.6,-.5,-68.6,3.1,-29.9,3.1,-22,5.8,64.1,5.8,64.1,-1,114.5,-1,114.5,-6,-114.5,-6]]]
 };
 // Other buildings of a complex, in the frame of its main plan.
 const part=(id,base,...ring)=>plans[id]=[...plans[base].slice(0,6),[ring]];
@@ -43,6 +52,21 @@ part('dieng2','arjunaDieng',-29.2,5.3,-29.2,10.6,-23.8,10.6,-23.8,5.3);
 part('dieng3','arjunaDieng',-2.4,-3.6,-2.4,3.2,27.8,3.2,27.8,-3.6);
 part('dieng4','arjunaDieng',8.6,6.6,8.6,10.4,13,10.4,13,6.6);
 part('dieng5','arjunaDieng',9.2,-12.6,9.2,-9,13.7,-9,13.7,-12.6);
+part('kendalField','alunKendal',-53.5,133.5,-46.8,237,-93.4,238,-97,137.5);
+part('kendalGarden','alunKendal',-60.5,77,-52,85,-52,122,-85,124,-84.5,86);
+part('songo2','gedongSongo',82,-90,104,-90,104,-68,82,-68);
+part('songo4','gedongSongo',22,200,46,200,46,224,22,224);
+part('songo5','gedongSongo',240,189,262,189,262,211,240,211);
+part('songo1','gedongSongo',399,-301,420,-301,420,-280,399,-280);
+part('ambDepot','museumAmbarawa',29.5,28,53.5,25,56,49,32,52);
+part('ambTable','museumAmbarawa',-66,-34,-47,-34,-47,-17,-66,-17);
+part('ambLawn','museumAmbarawa',76,-9,122,-9,122,4,76,4);
+part('ambShed','museumAmbarawa',22,-36,118,-37,118,-30,22,-29);
+part('masjidTmg','alunTemanggung',-133.5,20,-88,12.5,-81.5,49,-127,57);
+part('pengilon','telagaWarna',232,231,219,251,184,256,134,249,116,237,59,240,15,226,-15,204,-23,157,-31,155,-36,134,-29,116,-8,111,6,117,37,83,70,30,103,11,172,99,212,130,231,129,245,181);
+part('peronKTA','kutoarjoKA',-91,-6.6,61.5,-6.6,61.5,-22.3,-2,-22.3,-2,-15,-91,-15);
+part('peronKTAb','kutoarjoKA',61.5,-6.6,121,-6.6,121,-15,61.5,-15);
+part('salaField','lapPancasila',-122,-41,-10,-41,-4,-16,-11,-16,-11,16,-6,16,-10,33,-122,33);
 Object.assign(footprints,plans);
 
 const group='Semarang dan Kedu',pi=Math.PI,white=0xf4f1e8,glass=0x33505f,dark=0x2a3034,steel=0x6a757d,stone=0x8d877b,
@@ -685,6 +709,455 @@ function dieng(k){
 }
 
 const site=draw=>(k,p)=>draw(k.detail?k:turned(k,0,0),p);
+
+// Tapered round parts, any number of sides, from one height to another.
+const cyls={},tube=(k,c,x,z,y0,y1,r0,r1=r0,n=k.detail?20:9)=>{const t=+(r1/r0).toFixed(2);k.shape(cyls[t+'/'+n]??=new THREE.CylinderGeometry(t/2,.5,1,n),c,x,(y0+y1)/2,z,2*r0,y1-y0,2*r0);};
+const lump=new THREE.OctahedronGeometry(.5),barrel=new THREE.CylinderGeometry(.5,.5,1,14).rotateZ(pi/2),greens=[0x3a7241,0x4f7f3c,0x2f6238,0x628f48],lawn=0x7fa352,mixed=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
+const tree=(k,x,z,h,y=0)=>{k.box(0x694839,x,y+h*.25,z,.6,h*.5,.6);k.shape(k.detail?leaf:lump,greens[Math.abs(Math.round(x*7+z*3))%4],x,y+h*.66,z,h*.9,h*.7,h*.85);};
+const local=(p,x,z)=>{const s=spot(p,x,z);return [s.x,s.z];};
+const person=(k,c,x,y,z,h=1.9)=>{k.box(c,x,y+h*.42,z,h*.3,h*.84,h*.2);k.shape(leaf,c,x,y+h*.92,z,h*.17,h*.2,h*.17);};
+// A ring of n flat walls between two radii.
+function skirt(k,x,z,y0,y1,r0,r1,n,color){
+  const q=(i,r,y)=>[x+r*Math.sin(i*2*pi/n),y,z+r*Math.cos(i*2*pi/n)];
+  for(let i=0;i<n;i++)facet(k,color,[q(i-.5,r0,y0),q(i+.5,r0,y0),q(i+.5,r1,y1),q(i-.5,r1,y1)],[Math.sin(i*2*pi/n),.2,Math.cos(i*2*pi/n)]);
+}
+
+// Batang power station: a long turbine hall, two boiler houses, their filters
+// and one banded chimney with the flues of both units. North is at the back.
+function pltu(k){
+  const {box}=k,clad=0xeeeae0,grey=0x8d999f,navy=0x35617f,shade=0x55636b,m=k.detail?20:8;
+  box(clad,12,16,8,244,32,26);box(navy,12,29,8,244.4,2.4,26.4);box(shade,12,5,8,244.5,10,26.5);
+  box(clad,12,33.4,4,232,2.8,9);
+  for(let i=0;i<m;i++){const u=-104+i*232/(m-1);box(grey,u,35.3,4,4,1.2,6);row(k,wall(u,21.3,0,8),1,14,6,8,{color:glass});}
+  // Coal bunkers between the hall and the boilers, and the gallery that fills them.
+  box(clad,-8,43,-28,216,16,13);box(navy,-8,50,-28,216.4,1.6,13.4);
+  for(let i=0;i<=12;i++)box(grey,-114+i*17.7,17.5,-28,1.6,35,11);
+  const gallery=(a,b,r)=>{k.beam(clad,a,b,r);if(k.detail)k.beam(navy,[a[0],a[1]+r,a[2]],[b[0],b[1]+r,b[2]],.7);};
+  gallery([99,47,-28],[188,40,-24],3);gallery([188,36,-22],[165,16,54],2.6);
+  box(clad,190,34,-24,13,20,13);box(clad,165,9,58,12,18,11);
+  for(const [x,z] of [[185,-29],[195,-29],[185,-19],[195,-19]])box(grey,x,12,z,1.2,24,1.2);
+  box(grey,140,21,-26,1.4,42,6);box(grey,176,13,18,1.4,26,5);
+  for(const u of [-80,40]){
+    const t=turned(k,u,-62),b=t.box;
+    b(0x9aa5aa,0,30,0,38,56,28);
+    // Open steel frame below, cladding above.
+    for(const y of [12,24,36,48])for(const s of [-1,1]){b(grey,0,y,s*22,62,1.3,1.3);b(grey,s*30.5,y,0,1.3,1.3,45);}
+    for(let i=0;i<=5;i++)for(const s of [-1,1])b(grey,-30.5+i*12.2,26,s*22,1.6,52,1.6);
+    for(const s of [-1,1])for(const z of [-7.5,7.5])b(grey,s*30.5,26,z,1.6,52,1.6);
+    if(k.detail)for(const s of [-1,1])for(let j=0;j<4;j++)for(const e of [-1,1])t.beam(grey,[e*30.5,j*12,s*22],[e*18.3,j*12+12,s*22],.35);
+    b(clad,0,60.5,0,64,17,47);b(navy,0,55,0,64.5,3,47.5);b(navy,0,66.6,0,64.5,1.6,47.5);
+    b(shade,0,71,0,44,4.4,26);b(clad,0,73.6,0,46,.9,28);
+    for(let i=0;i<(k.detail?7:3);i++)b(shade,(i-(k.detail?3:1))*(k.detail?8.6:19),61,23.6,k.detail?4:9,6,.5);
+    // Catalyst house, ducts, dust filters and the scrubber.
+    b(clad,0,33,-32,42,26,16);b(grey,0,10,-32,38,20,12);
+    for(const s of [-1,1])b(grey,s*12,25,-60,9,9,44);
+    for(const s of [-1,1]){
+      b(0xb9bfbe,s*11.6,17,-99,21,15,46);pitched(t,s*11.6,-99,47,21.6,24.6,2.6,0xd9d9d2,pi/2);
+      for(let i=0;i<4;i++){t.shape(spike,grey,s*11.6,7,-116+i*11.4,19*1.4,-6,10.5*1.4);b(steel,s*20,4.7,-116+i*11.4,1,9.4,1);b(steel,s*3,4.7,-116+i*11.4,1,9.4,1);}
+    }
+    b(clad,u<0?-6:6,13,-134,26,26,16);
+    tube(t,clad,0,-155,0,30,9.5);tube(t,grey,0,-155,30,36,9.5,3.5);
+    k.beam(clad,[u,34,-217],[-8.8,34,-223.5],3.6);
+  }
+  box(0x5f8a94,-8,15,-145,18,30,47);box(clad,-8,30.4,-145,18.6,.8,47.6);
+  // Chimney, 200 m by comparison with the boilers, banded near the top.
+  const r=y=>10.4-y*.0165;
+  tube(k,0xa9adaa,-8.8,-223.5,0,140,r(0),r(140));
+  for(let i=0;i<8;i++)tube(k,i%2?0xf0ede4:0xd2502c,-8.8,-223.5,140+i*7,147+i*7,r(140+i*7),r(147+i*7));
+  tube(k,shade,-8.8,-223.5,196,198,r(196));for(const s of [-1,1])tube(k,0xc4c6c1,-8.8+s*3.3,-223.5,196,202,2.4);
+  for(const [x,z,q] of [[-88,54,8.2],[25,54,8.2],[-112,46,5]]){tube(k,0xf4f2ea,x,z,0,q*1.5,q);tube(k,0xe2dfd4,x,z,q*1.5,q*1.8,q,q*.25);}
+  for(const x of [-52,60])for(let i=0;i<3;i++){box(0x9aa79f,x+i*13,4,32,9,8,8);box(grey,x+i*13,4,37,7,6,1.6);for(const s of [-1,0,1])box(0x6d4a35,x+i*13+s*2.4,9.6,32,.7,3.4,.7);}
+}
+
+// Great mosque of Kendal as rebuilt since 2022: white walls folded like cloth, a
+// ribbed golden dome and the older green and cream minaret; the square lies
+// across the coast road.
+function kendal(k,p){
+  const {box}=k,d=k.detail,cream=0xeae6d6,mint=0x86bd9c,gold=0xc98f3a,slate=0x4b4c55,n=d?5:2;
+  const ring=vec([[-31.5,21],[31.5,21],[31.5,-22],[-31.5,-22]]);
+  walls(ring,(a,b,l,x,z,yaw)=>{
+    const t=turned(k,x,z,yaw),c=Math.round(l/(d?6.2:10)),g=l/c;
+    for(let i=0;i<c;i++){
+      const u0=-l/2+i*g,q=s=>[u0+s*g,16.8+1.9*Math.abs(2*s-1)**1.6,-1.2*Math.sin(s*pi)];
+      for(let j=0;j<n;j++){
+        const [e,h,o]=q(j/n),[f,m,w]=q((j+1)/n);
+        for(const s of d?[1,-1]:[1])facet(t,white,[[e,0,o],[f,0,w],[f,m,w],[e,h,o]],[0,0,s]);
+      }
+      if(d)t.shape(round,0xffffff,u0+g/2,0,-1.3,g*.8,11,.55);t.shape(round,0x2c2f34,u0+g/2,0,-.72,g*.62,10,.12);
+      if(d)for(const s of [-1,0,1])t.box(0xb9b6ab,u0+g/2+s*g*.16,4.4,-.56,.14,8.8,.08);
+    }
+  });
+  box(0xdedbd0,0,14.6,-.5,60,.8,40);
+  hipped(k,0,-.5,52,33,15,6.5,slate,{over:1,cut:.36,eave:white});
+  box(white,0,21.6,-.5,24,1.6,24);
+  tube(k,white,0,-.5,22,27.4,9.7,9.7,32);tube(k,cream,0,-.5,27.2,27.9,10.3,10.3,32);
+  around(turned(k,0,-.5),d?20:8,q=>row(q,wall(0,9.65,0,3),1,23.2,1.5,3,d?{color:dark,trim:0xffffff,geo:round}:{color:dark}));
+  const on=(a,e,o=0)=>[(9.8+o)*Math.cos(e)*Math.sin(a),27.8+(12+o)*Math.sin(e),(9.8+o)*Math.cos(e)*Math.cos(a)-.5];
+  k.shape(half,gold,0,27.8,-.5,19.6,24,19.6);
+  // White petals climb from the drum, then white ribs run to the finial.
+  for(let i=0;i<16;i++){
+    const a=i*pi/8,m=d?6:2,w=t=>.187*(1-t**2.6),e=t=>t*.98;
+    for(let j=0;j<m;j++){const s=j/m,t=(j+1)/m;facet(k,0xf6f2e6,[on(a-w(s),e(s),.12),on(a+w(s),e(s),.12),on(a+w(t),e(t),.12),on(a-w(t),e(t),.12)],on(a,.5).map((v,q)=>q===1?.5:v));}
+    if(d)k.beam(0xf6f2e6,on(a+pi/16,.9,.1),on(a+pi/16,1.42,.1),.13);
+  }
+  k.shape(bulb,gold,0,39.4,-.5,1.5,3,1.5);box(gold,0,43.2,-.5,.2,2.2,.2);
+  // The tall gable with its curved shoulders over the doors.
+  const g=u=>28.5-10.8*(Math.abs(u)/17)**.62,at0=3;
+  for(let i=0;i<(d?16:6);i++){
+    const c=d?16:6,a=-17+i*34/c,b=a+34/c;
+    for(const [z,s] of [[22.2,1],[21,-1]])facet(k,white,[[at0+a,0,z],[at0+b,0,z],[at0+b,g(b),z],[at0+a,g(a),z]],[0,0,s]);
+    facet(k,white,[[at0+a,g(a),22.2],[at0+b,g(b),22.2],[at0+b,g(b),21],[at0+a,g(a),21]]);
+  }
+  for(const s of [-1,1])box(white,at0+s*16.95,8.8,21.6,.1,17.6,1.2);
+  k.shape(disc,dark,at0,21.6,22.3,3.4,3.4,.3);k.shape(disc,0xf6f2e6,at0,21.6,22.45,2.6,2.6,.3);k.shape(disc,gold,at0,21.6,22.6,1.2,1.2,.3);
+  sign(k,wall(at0,22.3,0,20),'MASJID AGUNG KENDAL',15.2,1.35,'#b0863a',.06);
+  for(const u of [-9,-3,3,9]){if(d)k.shape(round,0xffffff,at0+u,0,21.9,5.2,11.6,.55);k.shape(round,0x2c2f34,at0+u,0,22.1,4.2,10.6,.5);}
+  // Minaret.
+  const t=turned(k,-18.6,27.4),o=(c,a,b,r,s=r,m=d?24:8)=>tube(t,c,0,0,a,b,r,s,m);
+  o(0x9fb8b0,0,5.6,5);around(t,d?16:8,q=>q.box(0xf4f1e8,0,2.8,4.95,.5,5.6,.4));
+  for(let i=0;i<3;i++){o(cream,5.6+i*1.6,6.9+i*1.6,6.3-i*.15);o(mint,6.9+i*1.6,7.2+i*1.6,6.45-i*.15);}
+  o(cream,10.4,12,5.9);o(mint,12,16.6,6.4,3.9,8);
+  o(cream,16.6,30,3.7,3.4,8);around(t,8,q=>{row(q,wall(0,3.42,0,2.6),1,19.4,1.1,6.4,{color:0x59605a,trim:0xffffff,geo:round});q.box(mint,0,18.2,3.5,2.4,.5,.3);});
+  o(cream,29.4,30.4,3.6,4.7);o(cream,30.4,31.6,4.7);o(mint,31.6,32,4.9);
+  o(mint,32,33,3.1,2.8);o(cream,33,43,2.8,2.7);
+  if(d)for(let y=0;y<7;y++)around(t,8,q=>{for(const s of [-1,1])q.beam(0xc5c8b8,[s*1.06,34+y*1.25,2.56],[0,34.6+y*1.25,2.86],.07);});
+  o(cream,43,44,2.8,4.1);o(cream,44,45.2,4.1);o(mint,45.2,45.5,4.3);
+  o(cream,45.5,47.8,2.6);around(t,8,q=>row(q,wall(0,2.55,0,2),1,45.8,.9,1.7,{color:dark,geo:round}));o(mint,47.8,48.2,3.4);
+  t.shape(d?half:leaf,mint,0,48.2,0,6.2,6.2,6.2);box(gold,-18.6,52.6,27.4,.18,2.8,.18);
+  // The square: grass, a kerbed path across it, a ring of trees and white stalls.
+  const f=p.parts.kendalField,c=p.parts.kendalGarden,[a0,a1,a2,a3]=f;
+  plain(k,f,-.4,.25,0xcbb9a0);plain(k,grow(f,-3.2),-.4,.42,lawn);
+  k.beam(0xcdb79a,[(a0.x+a1.x)/2,.36,(a0.y+a1.y)/2],[(a2.x+a3.x)/2,.36,(a2.y+a3.y)/2],.3);
+  walls(f,(a,b,l,x,z,yaw)=>{const e=turned(k,x,z,yaw),m=Math.round(l/(d?8:24));for(let i=0;i<m;i++)tree(e,(i+.5)*l/m-l/2,-2.6,5.5+i%3);
+    if(l<60||x<-90)for(let i=0;i<4;i++){const u=(i-1.5)*l/5;for(const s of [-1,1])for(const v of [-6.6,-9])e.box(steel,u+s*1.2,1.4,v,.12,2.2,.12);e.shape(spike,0xf7f5ee,u,3.3,-7.8,4.6,1.8,4.6);}});
+  plain(k,c,-.4,.3,0x6f9a4a);
+  for(const [x,z,h] of [[-79,92,15],[-66,86,13],[-58,95,14],[-80,106,14],[-68,101,16],[-60,110,13],[-76,118,13],[-64,118,12]])tree(k,x,z,h);
+  // Garuda garden: three figures under the state emblem and white letters.
+  if(!d)return;
+  const e=turned(k,-56.2,84,.75);
+  e.box(0x4a4d50,0,.8,0,16,1.2,1.6);sign(e,wall(-3.2,.85,0,8),'TAMAN',1.5,1.9,'#ffffff',.1);sign(e,wall(4.4,.85,0,8),'GARUDA',1.5,1.5,'#ffffff',.1);
+  e.box(0x2f3336,0,1.6,-3.4,5,2.6,3);e.box(red,0,3,-3.4,5.4,.3,3.4);
+  [[-1.4,0x8a5638],[0,0x3f4247],[1.4,0x2f8f8d]].forEach(([u,q])=>{person(e,q,u,3.1,-3.4,2.3);e.beam(q,[u,4.7,-3.3],[u*.5,5.9,-3.3],.12);});
+  e.shape(leaf,gold,0,7.1,-3.4,1.4,2,.8);e.box(red,0,7,-2.95,.7,.8,.2);for(const s of [-1,1])for(let i=0;i<4;i++)e.beam(gold,[s*.4,7.4,-3.4],[s*(2.5-i*.3),8.1-i*.55,-3.4],.17);
+}
+
+// Gedong Songo: small towers on five terraces of the slope. `tiers` counts what
+// is left of the roof, which repeats the cell in small with corner turrets.
+const warm=0x857a66,sand1=0xa3977f;
+function tower(k,x,z,w,h,yaw,{tiers=3,top=true}={}){
+  const t=turned(k,x,z,yaw),b=t.box,s=w/2,a=h*.17,c=a+h*.3;
+  let y=courses(t,-3,[[w*2.05,w*2.05,3.12,0x7d7565],[w*1.75,w*1.75,a*.34],[w*1.68,w*1.68,a*.14,sand1],[w*1.58,w*1.58,a*.3],[w*1.66,w*1.66,a*.18,sand1],[w*1.22,w*1.22,a*.2],[w*1.12,w*1.12,a*.2,sand1]]);
+  const f=y;y=courses(t,y,[[w,w,c-y,0x91866f]]);
+  around(t,4,q=>{
+    for(const u of [-.44,-.2,.2,.44])q.box(sand1,u*w,(f+c)/2,s,w*.1,c-f,.18);
+    q.box(deep,0,(f+c)/2-.1,s,w*.2,(c-f)*.62,.24);q.box(sand1,0,f+(c-f)*.86,s+.06,w*.3,.24,.26);
+  });
+  let r=w;
+  for(let i=0;i<=tiers;i++){
+    const step=(h*.92-c)/3.6*(1-i*.05);
+    if(i){const g=y;y=courses(t,y,[[r*.92,r*.92,step*.55]]);around(t,4,q=>{q.box(warm,0,g+step*.32,r*.46,r*.3,step*.6,.3);q.box(deep,0,g+step*.26,r*.46+.16,r*.13,step*.36,.06);});}
+    y=courses(t,y,[[r*1.06,r*1.06,step*.13,sand1],[r*1.2,r*1.2,step*.17],[r*1.1,r*1.1,step*.11,sand1]]);
+    if(i<tiers)for(const u of [-1,1])for(const v of [-1,1]){const e=r*.47;tube(t,warm,u*e,v*e,y,y+step*.36,r*.1,r*.09,4);t.shape(k.detail?bell:bellFar,0x7a705f,u*e,y+step*.36,v*e,r*.2,step*.4,r*.2);}
+    if(i<tiers)around(t,4,q=>q.shape(spike,sand1,0,y+step*.14,r*.5,r*.42,step*.34,.4));
+    r*=.76;
+  }
+  if(top&&tiers>2){y=courses(t,y,[[r*.8,r*.8,h*.03],[r*.95,r*.95,h*.015,sand1]]);t.shape(k.detail?bell:bellFar,warm,0,y,0,r*.7,h-y,r*.7);}
+  // Porch with a gabled front, doorway and winged steps.
+  const d=w*.3,m=w*.42,o=s+d;
+  b(0x91866f,0,f+(c-f)*.44,s+d/2,m,(c-f)*.88,d);b(sand1,0,f+(c-f)*.9,s+d/2,m*1.24,.24,d*1.3);
+  t.shape(spike,warm,0,f+(c-f)*.9+h*.05,s+d*.6,m*1.5,h*.1,d*1.6);
+  b(black,0,f+(c-f)*.36,o+.02,m*.42,(c-f)*.7,.1);
+  stair(t,0,o,m*.7,k.detail?6:3,f,k.detail?w*.075:w*.15);
+  for(const u of [-1,1])b(sand1,u*m*.45,f*.42,o+w*.2,.26,f*.84,w*.42);
+}
+function songo(k,p){
+  const flat=k.detail?k:turned(k,0,0),ground=(x,z)=>k.ground(x,z),grass=0x66783a,wall0=0x7d7565;
+  const ruin=(x,y,z,w)=>{for(let i=0;i<4;i++)flat.box(i%2?sand1:warm,x+(i-1.5)*w*.12,y+.25+i*.32,z+(i%2-.5)*w*.12,w*(1-i*.2),.5+i*.3,w*(.85-i*.18));};
+  const foot=Math.min(...p.path.map(v=>ground(v.x,v.y)),0)-1.5;
+  plain(flat,grow(p.path,-.2),foot,-.02,wall0,grass);plain(flat,grow(p.path,1.3),foot,-1.3,wall0,grass);
+  tower(flat,.8,-4.9,4,10,0);tower(flat,-6.2,-5.1,2.9,7.2,0);
+  // The long low cell of Semar looks back at the main temple.
+  const q=turned(flat,3,7,pi);
+  courses(q,-3,[[4.6,3.7,3.4],[4.2,3.3,.25,sand1],[3.6,2.7,.2],[3.3,2.4,1.35,0x91866f],[3.7,2.8,.2,sand1],[4,3.1,.2]]);
+  hipped(q,0,0,3.7,2.8,2.7,1,warm,{over:.1,cut:.75,eave:sand1});q.box(black,0,1.5,1.24,.8,1.2,.08);
+  ruin(-6.4,-.1,7.6,3);
+  // Other terraces, each on its own height, held by a low wall of stone.
+  const terrace=(key,draw)=>{
+    const path=p.parts[key],x=(path[0].x+path[2].x)/2,z=(path[0].y+path[2].y)/2,y=Math.max(...path.map(v=>ground((v.x+x)/2,(v.y+z)/2)));
+    const low=Math.min(...path.map(v=>ground(v.x,v.y)),y)-1.5;
+    plain(k,grow(path,-.3),low,y,wall0,grass);
+    draw(turned({...flat,small:true},x,z,0,y));
+  };
+  terrace('songo2',t=>{tower(t,0,-1,4,9,0);t.box(warm,0,.4,7.4,4.2,1.1,2.6);t.box(sand1,0,1,7.4,3.6,.24,2);});
+  terrace('songo4',t=>{tower(t,2,-3,4,8.6,0);for(const [x,z,w] of [[-7,-6,3.4],[-7,1,2.8],[-6,7.6,3],[1.6,8.4,3.2],[8.6,5,2.8],[9,-6,2.4]]){t.box(warm,x,.4,z,w,.9,w);t.box(sand1,x,.95,z,w*.8,.3,w*.8);t.box(warm,x+.2,1.4,z,w*.45,.8,w*.4);}});
+  terrace('songo5',t=>{tower(t,0,-2,3.9,8.4,0);for(const x of [-6.6,6.8])t.box(warm,x,.4,3,3,.9,3.4);});
+  terrace('songo1',t=>tower(t,0,-1,4.4,8.4,0,{tiers:2,top:false}));
+  // Pines of the Ungaran slope between the terraces.
+  for(let i=0;i<(k.detail?150:50);i++){
+    const x=-40+(i*137%430),z=-250+(i*89%430),clear=[[0,0],[93,-79],[34,212],[251,200]].every(([a,b])=>Math.hypot(x-a,z-b)>(a?24:46)),y=ground(x,z),h=9+i%5;
+    if(!clear||x+z>330||z<-210&&x>330)continue;
+    k.box(0x5d4334,x,y+h*.2,z,.6,h*.5,.6);
+    for(const [r,e,c] of k.detail?[[.42,.5,0x3f6440],[.3,.74,0x4f7848]]:[[.4,.62,0x466c43]])k.shape(cone,c,x,y+h*e,z,h*r,h*.52,h*r);
+  }
+}
+
+// Steam engine along local x, chimney at +x, with its tender behind.
+function steamer(k,x,z,yaw=0,tender=true){
+  const t=turned(k,x,z,yaw,.35),b=t.box,coal=0x23262a,r=[-1,1];
+  for(const s of r)b(0x5d5a55,tender?-2.2:0,-.12,s*.55,tender?14:9,.16,.14);
+  b(coal,0,1.2,0,8.4,.4,1.9);t.shape(barrel,coal,1.1,2.25,0,5.6,1.75,1.75);t.shape(barrel,0x34383c,3.95,2.25,0,.3,1.5,1.5);
+  tube(t,coal,3.1,0,3,4.3,.26,.2,10);tube(t,coal,3.1,0,4.3,4.75,.24,.48,10);
+  for(const u of [.2,1.7])t.shape(leaf,coal,u,3.2,0,.95,1.1,.95);
+  b(coal,-2.7,2.7,0,2,2.6,2.3);b(0x3a3f44,-2.8,4.1,0,2.9,.2,2.7);for(const s of r)b(0xb9c7c8,-2.6,3.2,s*1.17,1,.8,.06);
+  b(red,4.35,1.05,0,.3,.75,2.3);for(const s of r)t.shape(disc,0x4a4f54,4.6,1.1,s*.7,.4,.4,.3,pi/2);
+  t.shape(leaf,0xf4e8b5,4.05,3.4,0,.45,.45,.45);b(white,4.13,2.65,0,.06,.32,1);
+  for(const s of r){
+    for(const u of [-2.4,-1,.4])t.shape(disc,0x9b2b25,u,.72,s*.8,1.35,1.35,.22);
+    t.shape(disc,0x3a3f44,2.7,.45,s*.8,.85,.85,.2);t.shape(barrel,coal,2.8,1.1,s*1.05,1.3,.75,.65);t.box(0xc8ccc9,-.2,.75,s*.98,3.4,.16,.1);
+  }
+  if(!tender)return;
+  b(coal,-6.4,1.9,0,4.2,1.9,2.2);b(0x15171a,-6.2,2.95,0,3,.4,1.6);
+  for(const s of r)for(const u of [-7.6,-5.2])t.shape(disc,0x3a3f44,u,.45,s*.8,.9,.9,.2);
+}
+// Ambarawa, the station of Willem I: a wide iron roof over the platforms with a
+// raised strip of light under the ridge, seen from the forecourt at its east end.
+function ambarawa(k,p){
+  const {box}=k,d=k.detail,tin=0x9aa3a3,rusty=0x9a8272,blue=0x8ea6b5,iron=0x6f8896,c=k.frame(46.4,0,pi/2);
+  // Two slopes on each side, then the ridge cap.
+  const y=v=>12.4-(Math.abs(v)/13.6)*6.4,L=47;
+  for(const s of [-1,1]){
+    for(const [a,b,h,q] of [[0,7.4,.5,tin],[7,13.6,0,s>0?rusty:tin]]){
+      const w=[[-L,y(a)+h,s*a],[L,y(a)+h,s*a],[L,y(b)+h,s*b],[-L,y(b)+h,s*b]];
+      facet(k,q,w);facet(k,0x65706f,w.map(([x,e,z])=>[x,e-.22,z]),[0,-1,0]);
+    }
+    box(iron,0,5.9,s*13.5,94,.3,.24);
+    const m=d?11:5;
+    for(let i=0;i<=m;i++)for(const v of [5.4,12.4]){
+      const x=-45+i*90/m;box(iron,x,y(v)/2,s*v,.32,y(v),.32);
+      if(d)for(const e of [-1,1])k.beam(iron,[x,y(v)-2,s*v],[x+e*2.2,y(v)-.3,s*v],.09);
+    }
+    if(d)for(let i=0;i<=11;i++)k.beam(iron,[-45+i*8.18,5.7,s*13],[-45+i*8.18,y(0)-.4,0],.1);
+  }
+  box(0x7f8887,0,13.1,0,90,.8,2.6);box(tin,0,13.7,0,91,.3,3.6);
+  for(const [x,o] of [[46.4,1],[-46.4,-1]]){
+    // Glazed band between the roof and the corrugated gable.
+    const e=(h,q,z,g)=>facet(k,q,[[x+g*o,h[0],-13.2],[x+g*o,h[0],13.2],[x+g*o,h[1],13.2],[x+g*o,h[2],0],[x+g*o,h[1],-13.2]],[o*z,0,0]);
+    for(const s of [1,-1]){e([5.4,5.9,12],dark,s,0);e([4.6,5,9.7],blue,s,.1);}
+    if(d)for(let i=-8;i<=8;i++)if(i%8)box(iron,x+.14*o,(y(i*1.5)+y(i*1.5)-2.3)/2,i*1.5,.1,2.1,.14);
+    box(iron,x,4.7,0,.5,.3,26.6);
+  }
+  c(0x26292b,0,6.9,.35,6,1.9,.12);c(white,0,6.9,.4,5.7,1.6,.12);
+  sign(k,wall(46.8,0,pi/2,6),'AMBARAWA',7.15,.8,'#22262a',.12);
+  // Red and white bunting on the porch.
+  facet(k,0xc9b99c,[[46.6,5,-5.4],[46.6,5,5.4],[50.2,3.9,5.8],[50.2,3.9,-5.8]]);facet(k,0x8d8069,[[46.6,4.9,-5.4],[46.6,4.9,5.4],[50.2,3.8,5.8],[50.2,3.8,-5.8]],[0,-1,0]);
+  for(const s of [-1,1])box(iron,50,1.95,s*5.5,.22,3.9,.22);
+  if(d)for(let i=0;i<12;i++)facet(k,i%2?red:0xffffff,[[50.25,3.95,-5.7+i*.95],[50.25,3.95,-4.75+i*.95],[50.25,3.2,-5.22+i*.95]],[1,0,0]);
+  // Platform with the two white station buildings of 1907.
+  box(0xb98f63,0,.4,-1.4,92,.8,17);box(0xe3dccb,0,.45,7.2,92,.9,.3);
+  for(const [x,w] of [[-20,30],[22,26]]){
+    box(0xf0ece0,x,2.9,-2,w,4.2,7);box(0x4d5a4c,x,1.4,-2,w+.1,1.2,7.1);box(0x4d5a4c,x,4.9,-2,w+.3,.25,7.3);
+    for(const s of [-1,1])row(k,wall(x,-2+s*3.5,s>0?0:pi,w),d?8:4,1.9,1.5,2.4,{color:0x5b3f2c,trim:0x9a4b36});
+    row(k,wall(x+w/2,-2,pi/2,7),2,1.9,1.4,2.4,{color:0x5b3f2c,trim:0x9a4b36});
+  }
+  steamer(k,37,10.2);
+  // More engines on the lawn and beneath the long shelter by the street.
+  for(const [x,z] of [[88,-2.6],[108,-2.6]]){box(0x8fa35a,x-1,.06,z,18,.12,5);steamer(k,x,z,0,true);}
+  const sh=[22,118];box(0xb3b8b4,70,.2,-33,94,.4,6.4);pitched(k,70,-33,95,6.6,4.6,.6,0xb9bfbf,-.008);
+  for(let i=0;i<=(d?12:5);i++)for(const s of [-1,1])box(iron,sh[0]+2+i*92/(d?12:5),2.4,-33+s*2.7,.2,4.6,.2);
+  for(let i=0;i<4;i++)steamer(k,38+i*23,-33,.0,i%2>0);
+  // Turntable in the west and the engine shed in the south.
+  const v=p.parts.ambTable,tx=(v[0].x+v[1].x)/2,tz=(v[0].y+v[2].y)/2;
+  tube(k,0xb7ad97,tx,tz,0,.3,8.4,8.4,28);tube(k,0x8d8577,tx,tz,.3,.45,6.6,6.6,28);box(iron,tx,.8,tz,13,.6,1.8);
+  const q=turned(k,42.8,38.6,-.125);
+  q.box(0xe9e9e2,0,3,0,23,6,22);pitched(q,0,0,24,24,6,4.2,0x9c8a7c);
+  for(const s of [-1,1]){
+    facet(q,0x5f87a8,[[s*11.55,6,-11.5],[s*11.55,6,11.5],[s*11.55,10,0]],[s,0,0]);
+    for(const z of [-6,0,6])q.shape(round,dark,s*11.4,0,z,4.4,5.2,.4,s*pi/2);
+    row(q,wall(s*11.6,0,s*pi/2,10),3,6.3,2.2,1.7,{color:0xc7d4d6,trim:0xffffff,step:2.6});
+  }
+}
+
+// Pancasila square of Salatiga: three local heroes on rocks below a dark roof
+// that sweeps up to a spire; the square itself is a wide lawn under old trees.
+function pancasila(k){
+  const mid=k;k=turned(k,-64,-4);
+  const {box}=k,d=k.detail,rock=0x6d4b33,black0=0x3a3c3d,gold=0xc6a04a,X=64,Z=4;
+  const field=vec([[-50,-31],[-10,-34],[30,-32],[39,-16],[42,4],[36,22],[24,30],[-20,31],[-42,24],[-50,8]]);
+  plain(k,vec([[-58,-37],[54,-37],[60,-12],[72,-8],[72,16],[58,20],[54,37],[-58,37]]),-.4,.2,0xb9aa94);
+  plain(k,field,-.4,.38,lawn);
+  // Coloured loops in the paving of the east side.
+  for(let i=0;i<9;i++)tube(k,[0x9a5a48,0xc6a65a,0x6f6a62][i%3],50+3*Math.sin(i*1.3),-30+i*7.4,.2,.27+i%3*.04,2.6+i%2,2.6+i%2,18);
+  // Stage and stand.
+  plain(k,vec([[-14,-36.4],[34,-35],[31,-29],[14,-31],[12,-26],[4,-26],[2,-32]]),-.4,1.1,0xe0cfb2);
+  box(0x74402f,-54,2.6,3,6,.4,32);for(let i=0;i<4;i++)box(0xbdb6a6,-55.6+i*1.4,1.5-i*.38,3,1.4,3-i*.76,31);for(let i=0;i<6;i++)box(steel,-51.6,1.4,-11+i*5.6,.2,2.6,.2);
+  // Letters towards the street.
+  const f=wall(50.2,-20,pi/2,24);box(black0,49.4,.9,-20,1.4,1.6,25);
+  sign(k,f,'ALUN ALUN SALATIGA',2.75,1.9,'#d5d8d8',-.8);sign(k,f,'Pancasila',4.5,1.3,'#2c2f33',-.8,-4);
+  // Fountain and plinth.
+  tube(k,black0,X,Z,-.4,.9,9.6,9.6,36);k.m.shape(cyls['1/36'],0x3f8f93,X,.98,Z,17.6,.1,17.6,0,true);tube(k,0x2e3032,X,Z,.8,2.6,6.7,6.4,30);tube(k,0x55585a,X,Z,2.6,2.8,6.6,6.6,30);
+  const t=turned({...mid,small:true},0,0,pi/2);
+  for(let i=0;i<3;i++){
+    const q=turned(t,0,0,(i+.5)*2*pi/3);
+    // Leaning rocks at the corners, one hero on each side between them.
+    q.beam(rock,[0,2.6,4],[0,7.4,2],1.15);q.beam(0x7d5a3f,[-.9,2.6,3.6],[-.5,6.6,2],.8);q.beam(0x5a3d2a,[.9,2.6,3.7],[.4,7,1.8],.85);
+    const e=turned(t,0,0,i*2*pi/3);
+    e.box(rock,0,5.4,2.1,3.2,.7,1.5);person(e,0x4d4f4d,0,5.75,2.3,2.7);e.box(0x4d4f4d,0,8.55,2.3,.6,.16,.6);
+    if(d){e.beam(0xcfe4ea,[.9,2.9,4.6],[.6,5,3.4],.06);e.beam(0xcfe4ea,[-.9,2.9,4.6],[-.6,5,3.4],.06);}
+  }
+  tube(t,0x5a3d2a,0,0,5,8.2,1.7,1.5,6);
+  // Roof of three hollow sides with a gold disc on each and curls at the corners.
+  const lev=[[7.7,3.9],[8.2,3.2],[9.2,2.35],[10.6,1.55],[12.4,.8],[14.6,.05]],at=(i,[y,r])=>[r*Math.sin((i+.5)*2*pi/3),y,r*Math.cos((i+.5)*2*pi/3)];
+  for(let i=0;i<3;i++){
+    const a=(i+1)*2*pi/3,out=[Math.sin(a),.4,Math.cos(a)];
+    for(let j=1;j<lev.length;j++){facet(t,j%2?0x3b3b3c:0x4b3a30,[at(i,lev[j-1]),at(i+1,lev[j-1]),at(i+1,lev[j]),at(i,lev[j])],out);t.beam(gold,at(i,lev[j-1]),at(i,lev[j]),.09);}
+    t.beam(gold,at(i,lev[0]),at(i+1,lev[0]),.11);facet(t,0x2c2622,[at(i,lev[0]),at(i+1,lev[0]),[0,8.2,0]],[0,-1,0]);
+    const q=turned(t,0,0,a);q.shape(disc,0x2b2d2f,0,10,1.02,1.75,1.75,.4);q.shape(disc,gold,0,10,1.12,1.4,1.4,.4);q.box(0x8a4a34,0,8.75,1.42,1.5,.4,.3);
+    const [x,y,z]=at(i,lev[0]),c=(i+.5)*2*pi/3;t.shape(curl,gold,x*1.08,y+.35,z*1.08,1.1,1.1,1.1,c+pi/2);
+  }
+  // Rows of trees on the edges.
+  for(let i=0;i<(d?34:20);i++){const m=d?34:20,s=i/m*4,e=s%1;const [x,z]=s<1?[-56+e*106,-35.4]:s<2?[45+3*Math.sin(e*9),-24+e*18+(e>.5?26:0)]:s<3?[50-e*106,34.6]:[-46.5,30-e*60];if(z<-30&&x>-14&&x<36)continue;tree(k,x,z,8+(i*5)%6);}
+}
+const curl=new THREE.TorusGeometry(.4,.12,5,12,4.6);
+
+// Magelang water tower, 1920: a panelled tank of 21.2 m on two rings of columns,
+// white outside and blue within, over a base of rubble.
+function watertower(k){
+  k={...k,small:true};
+  const d=k.detail,blue=0x3b56b4,ice=0xdfe6f2,slats=0xb9c8dd,rubble=0x6f7072,n=16,y0=4.3;
+  tube(k,rubble,0,0,-.6,1.7,14,13.8,32);tube(k,0xc9ccd2,0,0,1.7,1.9,14,14,32);
+  tube(k,blue,0,0,1.7,4,11.4,11.4,16);skirt(k,0,0,3.9,4.3,12.9,12.9,16,0x8a909a);skirt(k,0,0,4.3,4.7,12.9,11,16,0x7b818c);tube(k,0x8a909a,0,0,3.85,3.95,12.8,12.8,16);
+  tube(k,blue,0,0,4.4,15.4,2.3,2.3,16);
+  around(k,n,(q,i)=>{
+    const b=q.box,f=turned(q,0,0,pi/n);
+    if(i%2===0||d)row(q,wall(0,11.42,0,3),1,2,1.5,1.4,{color:0x4f8fd0,trim:0xffffff});
+    b(rubble,2.24,2.8,11.2,.8,2.3,.7);
+    // Outer column with its bracket, inner column, and the ties between them.
+    f.box(ice,0,(y0+14.6)/2,11.5,.75,14.6-y0,.85);f.box(ice,0,14.2,11.9,.9,1.3,1.7);f.box(ice,0,15.3,12.4,.7,1.5,1.5);
+    f.box(blue,0,(y0+15)/2,7.4,.65,15-y0,.65);
+    f.box(ice,0,9.7,9.5,.4,.5,4.2);f.box(blue,0,14.9,7,.45,.6,9.4);
+    b(ice,0,9.7,11.3,4.5,.6,.5);b(blue,0,9.7,7.2,2.9,.45,.4);
+    // Tank wall: slats in a blue frame between ribs that curl outwards.
+    b(ice,0,16.4,12.5,5,.5,.35);b(blue,0,18.4,12.45,4.4,3.5,.2);
+    for(let j=0;j<(d?4:1);j++){b(slats,d?(j-1.5)*1.05:0,18.4,12.56,d?.8:4,3,.14);if(d)b(0x8b7f86,(j-1.5)*1.05,19.5,12.66,.34,.3,.06);}
+    b(ice,0,20.35,12.5,5,.45,.4);
+    f.box(ice,0,17.8,12.9,.5,5.2,.6);f.box(ice,0,20.5,13.2,.5,.5,1.1);
+  });
+  skirt(k,0,0,15,16.3,11.4,12.6,n,0xcdd3de);tube(k,0x5a6273,0,0,14.9,15.05,11.4,11.4,n);
+  skirt(k,0,0,16.2,20.6,12.4,12.4,n,ice);
+  skirt(k,0,0,20.55,20.9,13.9,13.9,n,0x848b97);skirt(k,0,0,20.9,21.7,13.9,1.2,n,0x9aa0a8);tube(k,0x6c7380,0,0,20.5,20.6,13.8,13.8,n);
+  tube(k,0x7d8490,0,0,21.5,22.2,1.3,1.3,12);
+  for(let i=0;i<4;i++)k.box(i%2?0xffffff:red,0,22.5+i*.7,0,.28,.7,.28);
+}
+
+// Temanggung: a grass field between giant fig trees, with steps in its corners,
+// and west of it the great mosque with two banded minarets.
+function temanggung(k,p){
+  const {box}=k,d=k.detail,cream=0xf0e6cf,sand=0xd9b98c,gold=0xc99b45,roof=0x5b4a43;
+  plain(k,p.path,-.4,.2,0xa9a08f);
+  plain(k,vec([[-36,-21],[-26,-29],[28,-29],[40,-19],[41,24],[31,33],[-28,33],[-38,24]]),-.4,.34,0x9fae58);
+  for(const [x,z,r] of [[-38,-10,-1],[38,-10,1]])for(let i=0;i<3;i++)box(i%2?0xcfc8b8:0xe0dacb,x+r*i*1.1,.3+i*.35,z+4,1.1,.6+i*.7,17-i*1.5);
+  // Small stage with the town emblem.
+  box(0xe9e5da,1,.8,-16,7,1.4,5);for(const s of [-1,1])for(const t of [-1,1])box(white,1+s*2.9,3.4,-16+t*2,.3,4,.3);
+  box(0xf3f1ea,1,5.5,-16,7,.35,5);k.shape(disc,0x3d4a44,1,3.6,-18.2,2.4,2.4,.2);
+  for(const [x,z,h] of [[-43,-32,19],[-44,-16,16],[-44,10,17],[-43,29,19],[-18,-34,15],[-2,-35,16],[18,-34,19],[34,-33,18],[45,-22,17],[46,4,20],[45,24,18],[26,36,17],[8,36,19],[-10,35,17],[-27,36,14]]){
+    k.box(0x6b5140,x,h*.24,z,1.6,h*.5,1.6);
+    for(let i=0;i<(d?4:2);i++){const a=i*1.9+x;k.shape(d?leaf:lump,greens[(i+Math.abs(z))%3],x+Math.sin(a)*h*.2,h*(.58+i%2*.1),z+Math.cos(a)*h*.2,h*.72,h*.56,h*.72);}
+  }
+  const s0=spot(p,369578.58,125487.95,1.32),t=turned(k,s0.x,s0.z,s0.yaw),b=t.box;
+  b(cream,0,4.5,-1,35,9,44);b(0xf7f5ee,0,9.2,-1,36,.6,45);b(sand,0,.6,-1,35.2,1.2,44.2);
+  if(d)for(let i=0;i<=17;i++)b(0xf7f5ee,(i-8.5)*2.05,10,21.3,1,1,.4);
+  row(t,wall(0,21,0,34),7,.6,3.4,6,{color:0x4a3a30,trim:0xffffff,geo:round});
+  for(const s of [-1,1])row(t,wall(s*17.5,-1,s*pi/2,43),d?9:5,1.2,2.4,4.8,{color:glass,trim:0xffffff,geo:round});
+  // Three stacked roofs over the hall.
+  b(cream,0,10.6,-2.5,20,2.4,20);hipped(t,0,-2.5,20,20,11.8,4.6,roof,{over:1.6,cut:.5});
+  b(cream,0,17,-2.5,9.6,2,9.6);hipped(t,0,-2.5,9.6,9.6,17.8,3.6,roof,{over:1.3,cut:.72});
+  b(cream,0,21.4,-2.5,3,.8,3);hipped(t,0,-2.5,3,3,21.8,1.8,roof,{over:.8});t.shape(bulb,gold,0,23.4,-2.5,.9,2.2,.9);
+  for(const s of [-1,1]){
+    b(cream,s*9.4,10.8,14.5,5.6,3,5.6);for(const e of [0,pi/2])row(t,wall(s*9.4+Math.sin(e)*2.82,14.5+Math.cos(e)*2.82,e,5),2,9.9,1.4,2,{color:dark,geo:round});
+    hipped(t,s*9.4,14.5,5.6,5.6,12.3,2.8,roof,{over:.8});
+    // Minaret.
+    const q=turned(t,s*15.2,20.4),o=(c,a,e,r,w=r,m=d?16:8)=>tube(q,c,0,0,a,e,r,w,m),ring=(y,r)=>{o(0xf7f5ee,y,y+.5,r*.86,r*1.2,8);o(cream,y+.5,y+1.3,r*1.2,r*1.2,8);if(d)around(q,8,e=>e.box(0x8d7a5c,0,y+.95,r*1.13,.5,.4,.12));};
+    q.box(cream,0,5.6,0,6,11.2,6);q.box(sand,0,4,0,6.2,1,6.2);ring(11.2,3.1);
+    o(0xfaf8f2,12.5,20,2.5,2.4,8);around(q,8,e=>row(e,wall(0,2.3,0,2),1,14,1,3,{color:0x5a4a3a,trim:0xffffff,geo:round}));
+    ring(20,2.3);o(sand,21.3,27,1.95,1.85);ring(27,1.8);o(0xfaf8f2,28.3,32,1.55);ring(32,1.45);o(0xfaf8f2,33.3,36.4,1.2);ring(36.4,1.05);
+    if(d)around(q,4,e=>{row(e,wall(0,1.5,0,2),1,29.2,.7,2,{color:0x5a4a3a,geo:round});row(e,wall(0,1.16,0,2),1,33.9,.6,1.8,{color:0x5a4a3a,geo:round});});
+    q.shape(bulb,gold,0,37.6,0,1.7,3.4,1.7);q.box(gold,0,41.6,0,.16,1.8,.16);
+  }
+}
+
+// Telaga Warna and Telaga Pengilon, twins with waters of two colours.
+function warna(k,p){
+  const {box}=k,d=k.detail,m=k.m;
+  // Clear of the map's own water: its depth offset grows with distance.
+  const water=(path,color)=>{
+    const n=m.next;
+    for(const v of path){m.c.setHex(color(v.x,v.y));m.vertex(v.x,d?2.6:9,v.y,v.x,v.y,4);}
+    for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(path,[])){const [q,r,s]=[path[a],path[b],path[c]];(r.x-q.x)*(s.y-q.y)-(r.y-q.y)*(s.x-q.x)<0?m.indices.push(n+a,n+b,n+c):m.indices.push(n+a,n+c,n+b);}
+  };
+  // Sulphur turns the first lake from bright turquoise in the southwest to deep green.
+  const far=(x,z)=>Math.min(1,Math.max(0,(x*.62-z*.78+240)/390));
+  const tint=(x,z)=>{const t=far(x,z);return t<.35?mixed(0x5cae94,0x1c8a66,t/.35):mixed(0x1c8a66,0x245f2c,(t-.35)/.65);};
+  const c0=[];
+  p.path.forEach((a,i)=>{const b=p.path[(i+1)%p.path.length],q=Math.max(1,Math.round(a.distanceTo(b)/30));for(let j=0;j<q;j++)c0.push(a.clone().lerp(b,j/q));});
+  water(c0,tint);water(p.parts.pengilon,()=>0x1b4250);
+  // White sulphur crust and reeds on the shore.
+  for(const [x,z,r,c] of [[-184,-228,13,0xe4d9c8],[-170,-240,10,0xd8c4b0],[-166,-216,8,0xefe8da],[-208,164,9,0xd9d6bd],[-246,166,8,0xe5dfc4]])k.shape(leaf,c,x,Math.max(0,k.ground(x,z))-.3,z,r*2,4,r*1.5);
+  for(let i=0;i<(d?46:14);i++){const e=i/(d?46:14),x=2+Math.sin(i*7)*13-e*26,z=8+e*100;k.shape(lump,i%3?0xa7a35c:0x8c9a4c,x,.8+k.ground(x,z),z,4,3,4);}
+  // Boardwalk over the marsh between the lakes, and two lookout decks.
+  const way=[[18,22],[62,14],[98,6]];
+  for(let i=1;i<way.length;i++){
+    const [a,b]=[way[i-1],way[i]],y=v=>Math.max(3.2,k.ground(...v)+.7),l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/3);
+    k.beam(0x8a6a48,[a[0],y(a),a[1]],[b[0],y(b),b[1]],.45);
+    for(let j=0;j<=n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,h=y(a)+(y(b)-y(a))*t;box(0x9a7a55,x,h+.45,z,1.5,.16,3.2);if(d)for(const s of [-1,1])box(0x7a5a3c,x,h+.6,z+s*1.5,.18,2.2,.18);}
+  }
+  for(const [x,z] of [[-268,118],[-8,150]]){const y=Math.max(3.2,k.ground(x,z)+.6);box(0x9a7a55,x,y,z,9,.4,7);for(const s of [-1,1])for(const t of [-1,1]){box(0x6f5238,x+s*4,y-1.6,z+t*3,.4,3.6,.4);box(0x6f5238,x+s*4,y+2,z+t*3,.3,3.8,.3);}hipped(k,x,z,8,6,y+3.9,2.2,0x5f4a3a,{over:.8,eave:0x6f5238});}
+  // Mountain forest on the rim: a belt outside both shores and the ridge between them.
+  const wet=(x,z)=>within(p.path,x,z)||within(p.parts.pengilon,x,z);
+  for(let i=0;i<(d?950:240);i++){
+    const a=i*2.39996,r=330*Math.sqrt((i+.5)/(d?950:240)),x=Math.cos(a)*r*1.02,z=Math.sin(a)*r;
+    if([0,1,2,3].some(q=>wet(x+[9,-9,0,0][q],z+[0,0,9,-9][q]))||x<-196&&z<150||x< -90&&z<-228||z>262||z<-275||x>275||Math.abs(x-2)<26&&z>0&&z<118||Math.abs(z-14)<9&&x>0&&x<104)continue;
+    const y=k.ground(x,z),h=11+i%6;
+    if(d)k.box(0x5d4334,x,y+h*.2,z,.7,h*.45,.7);k.shape(d&&i%4?cone:lump,greens[i%3],x,y+h*.62,z,h*.62,h*(i%3?.95:.7),h*.62);
+  }
+}
+
+// Kutoarjo: the entrance block under a hipped roof with its round white canopy,
+// low wings, and the old iron train shed over the first tracks.
+function kutoarjo(k){
+  const {box}=k,d=k.detail,wash=0xe9eaea,slab=0x7e868d,shingle=0x776c63,marble=0xd9cdb6,metal=0xc3c7c7;
+  // Low wings west and east.
+  for(const [x,z,w,dp,c] of [[-72,-1.6,85,7.6,0xf1f1ee],[89,-3.4,50,4.8,0xb28a72],[-10,0,38,10,shingle],[50,0,28,10,shingle]]){
+    box(wash,x,2.2,z,w,4.4,dp);box(slab,x,.5,z,w+.14,1,dp+.14);pitched(k,x,z,w+.8,dp+2,4.4,1.5,c);
+    row(k,wall(x,z+dp/2,0,w),Math.round(w/(d?4.4:12)),1.3,2.3,2,{color:glass,trim:0xffffff});
+  }
+  // Entrance block of two storeys.
+  const t=turned(k,25,1),b=t.box;
+  b(wash,0,4,0,20,8,13);b(slab,0,.5,0,20.2,1,13.2);
+  for(const s of [-1,1]){b(slab,s*9.5,4,6.4,1.6,8,1.2);b(slab,s*4.6,4.2,6.5,.9,8.2,.8);b(marble,s*7,4.6,6.6,3.6,5.4,.3);b(white,s*7,1,6.66,3.8,1.9,.3);}
+  b(dark,0,2.2,6.6,8,4.2,.2);b(0x50646f,0,6.5,6.55,8,2.6,.2);if(d)for(let i=0;i<9;i++)b(white,-3.6+i*.9,6.5,6.8,.16,2.6,.3);
+  t.shape(half,white,0,4.4,6.3,12,.02,8.4);tube(t,white,0,6.3,4.4,5.2,5.6,5.6,28);tube(t,0xb7a78c,0,6.3,4.3,4.4,5.3,5.3,28);
+  sign(t,wall(-3.2,7,0,3),'KAI',5.9,1.15,'#2b4aa0',.15);sign(t,wall(1.2,7,0,8),'Kutoarjo',5.9,1.2,'#ffffff',.2);
+  hipped(t,0,0,20,13,8,4.2,shingle,{over:1.7,eave:slab});b(slab,0,12.2,0,7.4,.35,.8);
+  for(const s of [-1,1])row(t,wall(s*10,0,s*pi/2,12),3,5.6,2.4,1.5,{color:glass,trim:0xffffff});
+  // Flat canopy along the car park.
+  box(slab,-17,4.6,7.4,58,.3,3.4);for(let i=0;i<8;i++)if(i!==5)box(0x5d656c,-44+i*7.6,2.3,8.7,.25,4.6,.25);
+  // First platform and the island between the tracks, clear of the rails.
+  box(0xb0b2ad,0,.45,-11.3,228,.9,9.8);box(0xe3b93e,0,.93,-15.6,228,.06,.3);
+  // Vaulted train shed with a raised ridge over track 1.
+  const n=d?12:6,L=[-2,61.5],arc=s=>[-6.6-15.7*s,6+4.3*Math.sin(pi*s)**.8];
+  for(let i=0;i<n;i++){
+    const [z0,y0]=arc(i/n),[z1,y1]=arc((i+1)/n),q=[[L[0],y0,z0],[L[1],y0,z0],[L[1],y1,z1],[L[0],y1,z1]];
+    facet(k,i<n*.45?0xa0978d:metal,q);facet(k,0x7d8581,q.map(([x,y,z])=>[x,y-.18,z]),[0,-1,0]);
+    for(const x of L)facet(k,0xdadfdf,[[x,6,z0],[x,6,z1],[x,y1-.05,z1],[x,y0-.05,z0]],[x<0?-1:1,0,0]);
+    for(const x of L)facet(k,0xdadfdf,[[x,6,z0],[x,6,z1],[x,y1-.05,z1],[x,y0-.05,z0]],[x<0?1:-1,0,0]);
+  }
+  box(metal,29.75,10.7,-14.45,62,.9,3);box(0x8d9593,29.75,11.25,-14.45,63.5,.25,4);
+  for(let i=0;i<=(d?8:4);i++)for(const z of [-8,-21.6]){const x=-1+i*61.5/(d?8:4);box(0x3f8f7a,x,3.1,z,.3,6.2,.3);if(d)k.beam(0x3f8f7a,[x,4.8,z],[x,6.4,z+(z<-10?1.8:-1.8)],.09);}
+  for(const [x,o] of [[-2.1,-1],[61.6,1]])sign(k,wall(x,-13,o*pi/2,10),'KUTOARJO',7,1.1,'#2b4aa0',.1);
+  // Lower platform roofs on both sides.
+  for(const [x,w,c] of [[-46.5,88,metal],[91.5,58,0xa08c74]]){pitched(k,x,-10.8,w,7.8,4.9,1,c);for(let i=0;i<=(d?w/8:4);i++)for(const z of [-8.4,-13.2])box(0x3f8f7a,x-w/2+1.5+i*(w-3)/Math.floor(d?w/8:4),2.5,z,.24,5,.24);}
+}
+
 export const rows=[
   {group,id:'lawangSewu',name:'Lawang Sewu',alias:['Gedung NIS','Museum Lawang Sewu'],kind:'culture',h:36.5,parts:['lawangB','lawangC','lawangD','lawangE','lawangF'],pad:6,
     // The courtyard, where the map has the centre of one box around both wings.
@@ -701,6 +1174,15 @@ export const rows=[
   {group,id:'candiBorobudur',name:'Candi Borobudur',alias:['Borobudur'],kind:'culture',h:36,pad:6,draw:site(borobudur),view:{zoom:112,bearing:62,pitch:32}},
   {group,id:'mendut',name:'Candi Mendut',kind:'culture',h:21.5,pad:5,draw:site(mendut),view:{zoom:42,bearing:-88,pitch:19}},
   {group,id:'pawon',name:'Candi Pawon',kind:'culture',h:14,pad:3,draw:site(pawon),view:{zoom:26,bearing:-82,pitch:18}},
-  {group,id:'arjunaDieng',name:'Kompleks Candi Arjuna Dieng',alias:['Candi Arjuna','Candi Dieng','Candi Semar','Candi Srikandi','Candi Puntadewa','Candi Sembadra'],kind:'culture',h:9.6,parts:['dieng2','dieng3','dieng4','dieng5'],pad:3,draw:dieng,view:{zoom:50,bearing:-50,pitch:20}}
+  {group,id:'arjunaDieng',name:'Kompleks Candi Arjuna Dieng',alias:['Candi Arjuna','Candi Dieng','Candi Semar','Candi Srikandi','Candi Puntadewa','Candi Sembadra'],kind:'culture',h:9.6,parts:['dieng2','dieng3','dieng4','dieng5'],pad:3,draw:dieng,view:{zoom:50,bearing:-50,pitch:20}},
+  {group,id:'pltuBatang',name:'PLTU Batang',alias:['PLTU Ujungnegoro','Pembangkit Batang'],kind:'landmark',h:203,pad:6,draw:site(pltu),view:{zoom:300,bearing:-22,pitch:17}},
+  {group,id:'alunKendal',name:'Alun-Alun dan Masjid Agung Kendal',alias:['Masjid Agung Kendal','Alun-Alun Kendal'],kind:'culture',h:54.5,parts:['kendalField','kendalGarden'],pad:3,draw:site(kendal),view:{zoom:104,bearing:52,pitch:18}},
+  {group,id:'gedongSongo',base:1370.2,name:'Candi Gedong Songo',alias:['Gedong Songo','Candi Gedongsongo'],kind:'culture',h:13.6,parts:['songo2','songo4','songo5','songo1'],pad:2,draw:songo,view:{zoom:90,bearing:-118,pitch:28}},
+  {group,id:'museumAmbarawa',name:'Museum Kereta Api Ambarawa',alias:['Stasiun Ambarawa','Museum Kereta Ambarawa'],kind:'culture',h:14.5,parts:['ambDepot','ambTable','ambLawn','ambShed'],pad:3,draw:site(ambarawa),view:{zoom:84,bearing:112,pitch:17}},
+  {group,id:'lapPancasila',name:'Lapangan Pancasila Salatiga',alias:['Alun-Alun Pancasila Salatiga','Monumen Pancasila Salatiga'],kind:'landmark',h:15.2,parts:['salaField'],pad:3,draw:site(pancasila),view:{zoom:44,bearing:128,pitch:17}},
+  {group,id:'menaraAir',name:'Menara Air Magelang',alias:['Water Toren Magelang','Alun-Alun Magelang'],kind:'landmark',h:25.6,pad:3,draw:watertower,view:{zoom:42,bearing:38,pitch:12}},
+  {group,id:'alunTemanggung',name:'Alun-Alun Temanggung',alias:['Masjid Agung Darussalam Temanggung'],kind:'landmark',h:43,parts:['masjidTmg'],pad:3,draw:site(temanggung),view:{zoom:112,bearing:78,pitch:24}},
+  {group,id:'telagaWarna',base:2058.2,name:'Telaga Warna dan Pengilon',alias:['Telaga Warna Dieng','Telaga Pengilon'],kind:'park',h:18,parts:['pengilon'],pad:60,draw:warna,view:{zoom:400,bearing:-18,pitch:34,scaled:false}},
+  {group,id:'kutoarjoKA',name:'Stasiun Kutoarjo',kind:'transit',h:14,parts:['peronKTA','peronKTAb'],pad:8,draw:site(kutoarjo),view:{zoom:92,bearing:165,pitch:21}},
 ];
-export const stationSites={'ka:SMT':'tawang'};
+export const stationSites={'ka:SMT':'tawang','ka:KTA':'kutoarjoKA'};
