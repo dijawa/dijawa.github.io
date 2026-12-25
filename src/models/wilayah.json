@@ -106,7 +106,7 @@
 {"group":"Jawa Tengah Barat","id":"soedirman","name":"Patung Jenderal Soedirman Purbalingga","kind":"culture","x":278353.7,"z":134634.9,"angle":-0.55,"w":8.1,"d":8.1,"h":19.5,"zoom":19,"bearing":-24,"pitch":9},
 {"group":"Semarang dan Kedu","id":"wijck","name":"Benteng Van der Wijck","kind":"culture","x":296874.7,"z":156761.1,"angle":-1.287,"w":46.8,"d":46.8,"h":21,"alias":["Benteng Gombong"],"zoom":96,"bearing":-62,"pitch":32}
 ]},
-{"id":"semarang","file":"./assets/model/semarang.js?v=a65b97e018","stops":{"ka:SMC":"poncol","ka:SMT":"tawang","ka:KTA":"kutoarjoKA"},"landmarks":[
+{"id":"semarang","file":"./assets/model/semarang.js?v=625f3d861e","stops":{"ka:SMC":"poncol","ka:SMT":"tawang","ka:KTA":"kutoarjoKA"},"landmarks":[
 {"group":"Semarang dan Kedu","id":"lawangSewu","name":"Lawang Sewu","kind":"culture","x":395692,"z":88733,"angle":-1.6302,"w":65.70000000000961,"d":115.19999999997249,"h":44.5,"alias":["Gedung NIS","Museum Lawang Sewu"],"zoom":135,"bearing":-72,"pitch":27},
 {"group":"Semarang dan Kedu","id":"tuguMuda","name":"Tugu Muda","kind":"landmark","x":395564.81,"z":88778.64,"angle":0,"w":39.4,"d":39.4,"h":23.5,"alias":["Monumen Tugu Muda"],"zoom":46,"bearing":-140,"pitch":22},
 {"group":"Semarang dan Kedu","id":"blenduk","name":"Gereja Blenduk","kind":"culture","x":397573.6,"z":86991,"angle":0.0228,"w":21.9,"d":27.2,"h":35.5,"alias":["GPIB Immanuel Semarang"],"zoom":62,"bearing":20,"pitch":21},
@@ -116,6 +116,7 @@
 {"group":"Semarang dan Kedu","id":"tanjungEmas","name":"Pelabuhan Tanjung Emas","kind":"transit","x":397191.45,"z":84654.37,"angle":2.3053,"w":58.3,"d":27.7,"h":20,"alias":["Terminal Penumpang Tanjung Emas"],"zoom":96,"bearing":152,"pitch":27},
 {"group":"Semarang dan Kedu","id":"srgTerminal","name":"Bandara Ahmad Yani","kind":"transit","x":391751.31,"z":86801,"angle":2.4397,"w":170,"d":84.99999999999567,"h":30,"alias":["Bandara Jenderal Ahmad Yani Semarang","Bandara Semarang"],"zoom":235,"bearing":-20,"pitch":30},
 {"group":"Semarang dan Kedu","id":"candiBorobudur","name":"Candi Borobudur","kind":"culture","x":372820.3,"z":157714.6,"angle":1.5708,"w":69.9,"d":70.4,"h":44,"alias":["Borobudur"],"zoom":112,"bearing":62,"pitch":32},
+{"group":"Semarang dan Kedu","id":"gerejaAyam","name":"Gereja Ayam · Bukit Rhema","kind":"culture","x":370243,"z":157460,"angle":1.65,"w":31.000000000014555,"d":48.99999999997921,"h":37,"alias":["Gereja Ayam Magelang","Bukit Rhema","Rumah Doa Bukit Rhema","Gereja Merpati"],"zoom":56,"bearing":60,"pitch":18},
 {"group":"Semarang dan Kedu","id":"mendut","name":"Candi Mendut","kind":"culture","x":375719.22,"z":157365.95,"angle":-2.1491,"w":16.5,"d":20.3,"h":29.5,"zoom":42,"bearing":-88,"pitch":19},
 {"group":"Semarang dan Kedu","id":"pawon","name":"Candi Pawon","kind":"culture","x":374562.61,"z":157513.31,"angle":-1.9172,"w":8.8,"d":11.6,"h":22,"zoom":26,"bearing":-82,"pitch":18},
 {"group":"Semarang dan Kedu","id":"arjunaDieng","name":"Kompleks Candi Arjuna Dieng","kind":"culture","x":339957.54,"z":113201.54,"angle":-1.6174,"w":33.6,"d":15.600000000030052,"h":17.6,"alias":["Candi Arjuna","Candi Dieng","Candi Semar","Candi Srikandi","Candi Puntadewa","Candi Sembadra"],"zoom":50,"bearing":-50,"pitch":20},

@@ -71,6 +71,7 @@ export const hunt=[
   ['teratai','jatengbarat','Menara Teratai Purwokerto','Menara pandang berpuncak bunga, di selatan Gunung Slamet.'],
   ['lawangSewu','semarang','Lawang Sewu','Bekas kantor kereta api yang namanya berarti seribu pintu.'],
   ['candiBorobudur','semarang','Candi Borobudur','Bangunan Buddha terbesar di dunia, bersusun dengan puluhan stupa berlubang.'],
+  ['gerejaAyam','semarang','Gereja Ayam','Rumah doa di atas bukit dekat Borobudur. Bentuknya merpati bermahkota, tetapi orang mengira ayam.'],
   ['samPooKong','semarang','Sam Poo Kong','Kelenteng merah besar yang mengenang Laksamana Cheng Ho.'],
   ['prambanan','jogjasolo','Candi Prambanan','Tiga menara batu utama untuk Brahma, Siwa, dan Wisnu, tempat cerita Roro Jonggrang.'],
   ['tuguJogja','jogjasolo','Tugu Yogyakarta','Tiang putih berujung emas di tengah perempatan, segaris dengan keraton dan Merapi.'],

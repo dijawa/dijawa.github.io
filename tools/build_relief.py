@@ -18,6 +18,7 @@ import json
 import math
 import shutil
 import subprocess
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -272,6 +273,41 @@ def encode(h):
     return (z&255).astype('u1').tobytes()+(z>>8).astype('u1').tobytes()
 
 
+def add(ident):
+    """Build one place of src/patches.json again and leave everything else."""
+    places = json.loads(Path('src/patches.json').read_text('utf8'))
+    item = places[ident]
+    if {'lake','spans'}&item.keys():
+        raise SystemExit('Danau dan jembatan perlu dibuat dengan seluruh pulau.')
+    path = Path('data/relief.bin.gz')
+    meta,body = read(path)
+    at,held = 2*meta['width']*meta['height'],{}
+    wide = body[:at]
+    for k,w,s,count in meta['patches']:
+        held[k] = [w,s,count],body[at:at+2*count*count]
+        at += 2*count*count
+    grid = np.zeros((ROWS*SIDE,COLS*SIDE))
+    x,n = item['at']
+    for cx,cy in meta['squares']:
+        if abs((cx+.5)*SIDE*CELL-x)<SIDE*CELL and abs((cy+.5)*SIDE*CELL-n)<SIDE*CELL:
+            z = np.frombuffer(gzip.decompress(Path(f'assets/relief/{cx}_{cy}.bin.gz').read_bytes()),'u1').astype(np.int32)
+            z = (z[:SIDE*SIDE]+256*z[SIDE*SIDE:]).reshape(SIDE,SIDE)
+            grid[(cy-SOUTH)*SIDE:(cy-SOUTH+1)*SIDE,(cx-WEST)*SIDE:(cx-WEST+1)*SIDE] = np.where(z&1,-(z+1)//2,z//2).cumsum(0).cumsum(1)
+    known = json.loads(subprocess.check_output([shutil.which('node'),'tools/relief_sites.mjs'],text=True))
+    box = shapely.box(*(v+e*item['size']*CELL/2 for e in (-1,1) for v in item['at'])).buffer(200)
+    if any(box.intersects(shapely.LineString(np.reshape(r['points'],(-1,2)))) for r in known['rails']):
+        raise SystemExit('Ada rel di sini, buat ulang seluruh pulau.')
+    site = next((q for q in known['sites'] if q[0]==ident),[ident,x,-n,0,0,0,''])
+    w,s,count,fine = patch(item,grid,[],np.zeros((0,4)),[],site)
+    held[ident] = [int(w),int(s),int(count)],encode(np.rint(fine*4))
+    held = {k:held[k] for k in places if k in held}
+    meta['patches'] = [[k,*v[0]] for k,v in held.items()]
+    head = json.dumps(meta,separators=(',',':')).encode()
+    head += b' '*(-len(head)%4)
+    path.write_bytes(pack(len(head).to_bytes(4,'little')+head+wide+b''.join(v[1] for v in held.values())))
+    return w,s,fine
+
+
 def build():
     files = sorted(Path('data').glob('metro*.bin.gz'))
     areas = [read(f)[0] for f in files]
@@ -370,4 +406,8 @@ def build():
 
 
 if __name__=='__main__':
-    build()
+    # With names, only those places of src/patches.json are made again.
+    for name in sys.argv[1:]:
+        add(name)
+    if not sys.argv[1:]:
+        build()
