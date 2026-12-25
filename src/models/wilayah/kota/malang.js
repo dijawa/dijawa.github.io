@@ -1,3 +1,4 @@
+import { park, parkPlan } from './jatim-park.js';
 import * as THREE from 'three';
 import { sign } from '../../bsd-landmarks.js';
 import { footprints } from '../../district-plans.js';
@@ -12,7 +13,7 @@ export const plans={
   ijenMl:[640694.8,197604,-1.9,20.4,44.5,28,[[9.9,21.7,-10.1,22.2,-10.1,-12.8,-6.2,-13.2,-5.9,-19.2,-3.4,-21.5,0.8,-22.2,4,-19.4,4.3,-12.8,8.8,-12.8,8.7,-8.9,10.2,-9.0]]],
   jodipan:[642192.6,199221,-0.71,192.4,51.1,15,[[-96.2,-25.1,-72.9,-23.5,-18.5,-25.5,0.6,-23.6,8.3,-22.1,8.8,-15.9,18.5,-16.7,37,-9.9,54.1,-9.4,65.6,-11.8,79.7,-21.7,96.2,-1.4,69.5,13,63.4,7.3,35.3,17.9,22.9,16.4,-5.7,20,-18.6,25.5,-25.3,10.2,-65.9,-1.6,-84.9,-2.9,-85.4,1.1,-87.7,1.1]]],
   rektoratUb:[639462.5,195783.1,1.388,38,38,33,[[-19,-18,19,-18,19,18,11,18,11,19,-11,19,-11,18,-19,18]]],
-  jatimPark:[629676.2,188178,-2.8716,57,22,18,[[-28,-10,28,-10,28,10,17,10,17,11,-17,11,-17,10,-28,10]]],
+  jatimPark:parkPlan,
   kacaNgalam:[642207.3,199187.1,.75,23,3,15,[[-12,-2,12,-2,12,2,-12,2]]]
 };
 Object.assign(footprints,plans);
@@ -134,18 +135,6 @@ function campus(k){
   for(const s of [-1,1])box(white,7*s,3,25,1,6,1);
   sign(k,wall(0,26.1,0,16),'UNIVERSITAS BRAWIJAYA',5.9,.85,'#f9c95a',.1);
 }
-function park(k){
-  const {box,shape}=k;
-  for(const s of [-1,1]){
-    box(0xcb5e30,s*19,4,0,18,8,18);
-    row(k,wall(s*19,9,0,16),4,1,3,4,{color:glass,trim:cream});
-    for(let j=0;j<4;j++)box(gold,s*10,8+j*2,0,7-j,2,14-j*2);
-    hipped(k,s*19,0,18,19,8,4,clay);
-  }
-  box(0xb33927,0,9,0,24,4,7);
-  for(let i=0;i<7;i++)shape(ball,[blue,gold,green][i%3],i*3-9,12+Math.sin(i*pi/6)*3,0,3,4,3);
-  sign(k,wall(0,3.6,0,13),'JATIM PARK 1',9,1.48,'#fff9b4',.1);
-}
 function batu(k){
   const {box,beam,shape}=k;
   box(0x8ba95b,-5,.2,0,92,.4,53);
@@ -172,6 +161,6 @@ export const rows=[
   {group,id:'ijenMl',name:'Jalan Ijen · Katedral Malang',alias:['Katedral Santa Perawan Maria Gunung Karmel','Ijen Boulevard'],kind:'culture',h:29.1,draw:church,view:{zoom:78,bearing:-123,pitch:20}},
   {group,id:'jodipan',name:'Kampung Warna-Warni Jodipan',alias:['Jembatan Kaca Ngalam'],kind:'culture',h:13.4,parts:['kacaNgalam'],draw:village,view:{zoom:124,bearing:145,pitch:33}},
   {group,id:'rektoratUb',name:'Rektorat Universitas Brawijaya',alias:['Rektorat UB'],kind:'campus',h:34,draw:campus,view:{zoom:71,bearing:61,pitch:21}},
-  {group,id:'jatimPark',name:'Jawa Timur Park 1',alias:['Jatim Park 1'],kind:'park',h:17.2,draw:park,view:{zoom:68,bearing:166,pitch:19}},
+  {group,id:'jatimPark',name:'Jawa Timur Park 1',alias:['Jatim Park 1'],kind:'park',h:36,pad:5,draw:park,view:{zoom:305,bearing:194,pitch:43,scaled:false,portrait:[385,188,52]}},
   {group,id:'alunBatu',name:'Alun-Alun Batu',alias:['Bianglala Batu'],kind:'park',h:29,draw:batu,view:{zoom:90,bearing:22,pitch:21}}
 ];
