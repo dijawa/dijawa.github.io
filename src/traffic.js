@@ -280,7 +280,7 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
       dirty=false;
       const before=nearby.slice();
       // A strip around the picture keeps moving too, so that vehicles enter and leave out of sight.
-      const strip=simulate&&view.world.planes?view.eye?30:70:0;
+      const strip=simulate&&view.world.planes?view.eye?30:45:0;
       if(strip)for(const [f,from] of [[wide,view.world],[wider,view.tall]]){
         f.stretch=from.stretch;f.planes.forEach((plane,i)=>{plane.copy(from.planes[i]);plane.constant+=strip;});
       }
@@ -385,10 +385,15 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
         const {id}=vehicle;
         const existing=vehicle.drawn===frame-1;
         if(vehicle.rest!==undefined)continue;
+        // Out of sight every fourth frame is enough.
+        if(simulate && vehicle.hidden===frame-1 && !changed && (frame+id&3)){
+          vehicle.lag=(vehicle.lag??0)+step;vehicle.hidden=frame;continue;
+        }
         vehicle.slow??=slow;
         if(!vehicle.type)driver(vehicle,kind===1&&id%13===5?'busCoach':slow?localCarriage(roadModel(id,cls,moto,slow),p[0],p[1]):roadModel(id,cls,moto,slow));
         const type=vehicle.type;
-        let advance=step;
+        let advance=step+(vehicle.lag??0);
+        vehicle.lag=0;
         vehicle.nextShift=vehicle.shift;
         if(existing && simulate && dt>0){
           const factor=heights?1:Math.min(activity?.slowdown(vehicle.x,-vehicle.n)??1,vehicle.wet??1);

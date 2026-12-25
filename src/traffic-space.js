@@ -158,6 +158,16 @@ export class TrafficSpace {
   }
 }
 
+// Every vehicle starts with the same fields in the same order. Fields that are
+// added along the way would give each its own shape, which is slow to read.
+const create=(id,chance,owner,s,fresh)=>({id,chance,dir:owner.dir,owner,s,x:0,n:0,y:0,ux:1,un:0,l:0,w:0,speed:Infinity,
+  drawn:undefined,hidden:undefined,lag:0,rest:undefined,since:0,done:false,fresh,cell:undefined,segment:undefined,
+  type:undefined,slow:undefined,emergency:false,temper:undefined,factor:1,headway:1,accel:1,
+  mileage:0,shift:0,nextShift:0,wait:0,nextChange:0,check:0,pickup:Infinity,cruise:0,limit:0,turn:0,brake:false,
+  exit:null,plan:undefined,join:null,change:null,stop:null,signal:null,stopDistance:null,closed:null,detour:0,
+  leader:null,gap:Infinity,yielding:false,full:false,held:0,barge:0,idle:0,squeeze:0,fret:0,queueTime:0,back:0,hold:0,clearance:0,
+  trip:undefined,legs:undefined,stage:0,wet:1,poke:0,paint:undefined,hitch:undefined,story:undefined});
+
 // How long a vehicle out of sight is remembered, in seconds, and how many on one lane.
 export const memory=90,crowd=40;
 
@@ -209,7 +219,7 @@ export function populate(path,frame,travel,fill,lod,time=0,surge=true) {
       (dir>0 ? first===0 && k<path.lo : last===d.length-1 && k>=path.hi))continue;
     const s=k*gap+shift;
     // Where the camera was already looking, nobody appears out of thin air.
-    cars.push({id,chance,dir,owner:path,s,speed:Infinity,fresh:running && !surge && s>=d[path.from] && s<=d[path.to]});
+    cars.push(create(id,chance,path,s,running && !surge && s>=d[path.from] && s<=d[path.to]));
   }
   Object.assign(path,{frame,lod,lo,hi,fill,time,from:first,to:last});
   return cars;
