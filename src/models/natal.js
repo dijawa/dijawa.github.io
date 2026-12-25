@@ -149,7 +149,7 @@ export function candles(group,bearers){
   group.add(wax,flame);
   return t=>{
     for(const [i,p] of bearers.entries()){
-      const x=p.x+.22*Math.cos(p.heading)+.33*Math.sin(p.heading),z=p.z-.22*Math.sin(p.heading)+.33*Math.cos(p.heading),y=p.y+1.62*p.scale;
+      const x=p.x+.22*Math.cos(p.heading)+.33*Math.sin(p.heading),z=p.z-.22*Math.sin(p.heading)+.33*Math.cos(p.heading),y=p.hidden?-90:p.y+1.62*p.scale;
       wax.setMatrixAt(i,m.makeTranslation(x,y,z));
       const f=1+.2*Math.sin(t*9+i*2.3);
       flame.setMatrixAt(i,m.makeScale(.17,.32*f,.17).setPosition(x,y+.25,z));

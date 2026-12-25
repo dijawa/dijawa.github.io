@@ -9,6 +9,7 @@ import { regions } from '../src/regions.js';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
 const first=[
+  ['assets/model/acara-','acara'],
   // The coarse overview of the whole island changes with every region.
   ['data/java.','java'],
   ...regions.filter(r=>r.tiles).flatMap(r=>[['assets/metro/metro-'+r.tiles,r.id],
