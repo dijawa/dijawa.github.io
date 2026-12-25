@@ -29,6 +29,8 @@ export class TrafficSpace {
   grid=new Map();
   waiting=new Map();
   entries=new Map();
+  // Looks up a named place, see trips.js.
+  find=null;
   previous=[];
   begin(){
     this.grid.clear();
@@ -39,8 +41,9 @@ export class TrafficSpace {
   // Arbitrate before advancing any vehicle. A driver already inside the
   // junction retains priority until the rear clears the merge.
   reserve(v,left){
-    const key=v.owner.junction;
-    if(key==null || left>33 || !v.exit)return;
+    const key=v.exit?.node;
+    // Whoever cannot move on anyway does not keep the others waiting.
+    if(key==null || left>33 || (v.idle>3 || left>v.l+3 && (v.full || v.signal?.stopped)))return;
     const old=this.entries.get(key);
     const score=left<=v.l+6 ? left-30 :
       left/Math.max(3,v.speed)-(v.emergency?2:0)-Math.min(2,v.queueTime||0);
@@ -48,8 +51,8 @@ export class TrafficSpace {
       this.entries.set(key,{score,v});
   }
   mustYield(v,left){
-    const entry=this.entries.get(v.owner.junction);
-    if(!entry || entry.v===v || Math.abs(v.y-entry.v.y)>2.6)return false;
+    const entry=this.entries.get(v.exit?.node);
+    if(!entry || entry.v===v || v.idle>5 || Math.abs(v.y-entry.v.y)>2.6)return false;
     const other=entry.v;
     // Neighbouring lanes continuing side by side can proceed together.
     if(other.owner.axis===v.owner.axis && other.exit?.path.axis===v.exit?.path.axis &&
@@ -119,16 +122,18 @@ export class TrafficSpace {
         }
       }
     }
-    return limit;
+    return car.squeeze>car.mileage?Math.max(limit,Math.min(desired,2.2)):limit;
   }
   blocker(p,self,predict=true){
-    const key=Math.floor(p.x/cellSize)*20000+Math.floor(p.n/cellSize);
+    const key=Math.floor(p.x/cellSize)*20000+Math.floor(p.n/cellSize),squeeze=self.squeeze>self.mileage;
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       const bucket=this.grid.get(key+i*20000+j);
       if(!bucket)continue;
       for(const other of bucket){
         if(other===self || Math.abs(p.y-other.y)>2.6)continue;
         const x=other.x-p.x,n=other.n-p.n;
+        // Squeezing past crossing traffic is no reason to run into the queue ahead.
+        if(squeeze && ((p.ux*other.ux+p.un*other.un)*self.dir*other.dir<.8 || (x*p.ux+n*p.un)*self.dir<0))continue;
         if(overlaps(p,other,x,n))return other;
         if(!predict || other.speed===0)continue;
         // Predict a merge or crossing before both noses occupy the junction.
@@ -153,40 +158,69 @@ export class TrafficSpace {
   }
 }
 
+// Every vehicle starts with the same fields in the same order. Fields that are
+// added along the way would give each its own shape, which is slow to read.
+const create=(id,chance,owner,s,fresh)=>({id,chance,dir:owner.dir,owner,s,x:0,n:0,y:0,ux:1,un:0,l:0,w:0,speed:Infinity,
+  drawn:undefined,hidden:undefined,lag:0,rest:undefined,since:0,done:false,fresh,cell:undefined,segment:undefined,
+  type:undefined,slow:undefined,emergency:false,temper:undefined,factor:1,headway:1,accel:1,
+  mileage:0,shift:0,nextShift:0,wait:0,nextChange:0,check:0,pickup:Infinity,cruise:0,limit:0,turn:0,brake:false,
+  exit:null,plan:undefined,join:null,change:null,stop:null,signal:null,stopDistance:null,closed:null,detour:0,
+  leader:null,gap:Infinity,yielding:false,full:false,held:0,barge:0,idle:0,squeeze:0,fret:0,queueTime:0,back:0,hold:0,clearance:0,
+  trip:undefined,legs:undefined,stage:0,wet:1,poke:0,paint:undefined,hitch:undefined,story:undefined});
+
+// How long a vehicle out of sight is remembered, in seconds, and how many on one lane.
+export const memory=90,crowd=40;
+
 // A slot only spawns a vehicle on entry. After that its actual distance is
 // independent of the clock, so a queue can stop and restart without jumping.
-export function populate(path,frame,travel,fill,lod) {
+// Vehicles on a stretch the camera has left rest there. When it returns they
+// have moved on by the distance the traffic covered in the meantime.
+export function populate(path,frame,travel,fill,lod,time=0,surge=true) {
   const {d,first,last,seed,lane,dir,moto}=path;
   const gap=moto ? 3.25 : 6.9;
   const shift=travel*dir + seed%67 + lane*1.91;
   const lo=Math.ceil((d[first]-shift)/gap/lod)*lod;
   const hi=Math.ceil((d[last]-shift)/gap/lod)*lod;
   const cars=path.cars??=[];
-  const continuous=path.frame===frame-1 && path.lod===lod;
-  let size=0;
+  const running=path.frame===frame-1;
+  const continuous=path.lod===lod && (running || cars.length>0 && time-path.time<memory);
+  let size=0,resting=0;
   if(continuous)for(const car of cars){
-    if(car.done || car.owner!==path || (car.chance>fill && fill<path.fill) || car.s<d[first] || car.s>=d[last])continue;
+    if(car.done || car.owner!==path || car.chance>fill && fill<path.fill && (surge || car.drawn!==frame-1))continue;
+    const away=car.s<d[first] || car.s>=d[last];
+    if(!running || away){
+      if(car.rest===undefined){car.rest=travel;car.since=running?time:path.time;if(!running)car.rest=path.travel;}
+      if(time-car.since>memory || away && ++resting>crowd)continue;
+      const s=car.s+Math.max(0,travel-car.rest)*dir;
+      if(s>=d[first] && s<d[last] && (!car.exit || (car.exit.from-s)*dir>0)){
+        car.s=s;car.rest=undefined;car.segment=undefined;car.cell=undefined;car.join=null;car.change=null;car.stop=null;
+        car.shift=car.nextShift=0;
+      }else if(!away)continue;
+    }else car.rest=undefined;
     cars[size++]=car;
   }
   cars.length=size;
   if(path.arrivals?.length){
-    for(const v of path.arrivals)if(v.drawn===frame-1){
+    for(const v of path.arrivals)if(v.drawn===frame-1 || v.hidden===frame-1){
       cars.push(v);
     }
     path.arrivals.length=0;
   }
-  for(let k=lo;!path.shared && k<hi;k+=lod){
-    if(continuous && k>=path.lo && k<path.hi && fill<=path.fill){
+  for(let k=lo;!path.shared && !path.dead && k<hi;k+=lod){
+    const old=continuous && k>=path.lo && k<path.hi;
+    if(old && (fill<=path.fill || !surge)){
       k=path.hi-lod;
       continue;
     }
     const id=(Math.imul(k,1597334677)^seed^Math.imul(lane,3812015801))>>>0;
     const chance=((id^(id>>>16))>>>0)/4294967296;
-    if(chance>fill || (continuous && k>=path.lo && k<path.hi && chance<=path.fill))continue;
-    if(continuous && path.inbound && fill<=path.fill &&
+    if(chance>fill || old && chance<=path.fill)continue;
+    if(running && path.inbound && fill<=path.fill &&
       (dir>0 ? first===0 && k<path.lo : last===d.length-1 && k>=path.hi))continue;
-    cars.push({id,chance,dir,owner:path,s:k*gap+shift,speed:Infinity});
+    const s=k*gap+shift;
+    // Where the camera was already looking, nobody appears out of thin air.
+    cars.push(create(id,chance,path,s,running && !surge && s>=d[path.from] && s<=d[path.to]));
   }
-  path.frame=frame;path.lod=lod;path.lo=lo;path.hi=hi;path.fill=fill;
+  Object.assign(path,{frame,lod,lo,hi,fill,time,from:first,to:last});
   return cars;
 }

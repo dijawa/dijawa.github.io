@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { createTraffic, slowLane } from '../src/traffic.js';
 import { streetLanes, distances, steer } from '../src/lanes.js';
 import { TrafficSpace, overlaps, footprint } from '../src/traffic-space.js';
-import { junctions } from '../src/junctions.js';
 import { decodeJakpus } from '../src/jakpus.js';
 import { decodeFlyovers, deckIndex } from '../src/flyovers.js';
 import { Viewport } from '../src/viewport.js';
@@ -52,19 +51,6 @@ test('cross traffic yields across grid cells, clears after passage and ignores a
   assert.equal(space.blocker(car,car),null);
   assert(!space.locked(car,truck,5));
   assert(space.locked(truck,car,5));
-});
-
-test('close-up junctions queue only at entrances and turn toward legal exits',()=>{
-  const rows=[[14,0,0,12,'-'],[-14,0,Math.PI,12,'+'],[0,14,Math.PI/2,12,'x']];
-  const scene=junctions([[0,0,rows]]);
-  let entered=0,exited=0;
-  const actors={box(){},light(){},person(){},vehicle(type,x,y,z,a){
-    assert(Math.cos(a)<-.99);
-    if(x>14)entered++;
-    if(x< -14)exited++;
-  }};
-  for(let i=0;i<300;i++)scene.begin({height:70,visible:()=>true},actors,.05,i/20,i/20,.4,0,1);
-  assert(entered&&exited);
 });
 
 test('DPR interchange uses mapped directions and distinct vehicle footprints while moving and paused',()=>{

@@ -837,6 +837,7 @@ async function build() {
   await raf();
 
   traffic = createTraffic(world,D.roads,glowTex,network.routes,flyovers,onDeck,controlsRoad);
+  traffic.setPlaces(gameData.places);
   mats.head = traffic.head;
   districts = addDistricts(region,viewport,world,tall,mats,{
     sites:destinations.sites,inLot,

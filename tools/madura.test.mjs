@@ -6,7 +6,8 @@ import { ll } from '../src/jakpus.js';
 import { mapOf,regions } from '../src/regions.js';
 import { crossing,rows } from '../src/models/wilayah/madura.js';
 import { roadCells } from '../src/traffic.js';
-import { connect,junctionCurve,sampleLane } from '../src/traffic-routes.js';
+import { junctionCurve,sampleLane } from '../src/traffic-routes.js';
+import { connect } from '../src/road-graph.js';
 import { arrive,position } from '../src/driving.js';
 import { baliAt, baliPose, crossing as strait, ferryAt, interval, latest, sailings, vesselPose } from '../src/feri.js';
 
@@ -122,7 +123,8 @@ test('cars and motorcycles cross Suramadu in both directions without a step at e
     const car={owner:from,dir:1,s:0,mileage:0,shift:0,nextShift:0};
     for(const [p,q] of [[from,lane],[lane,to]]){
       const end=p.d.at(-1)-.00001;
-      car.exit={path:q,curve:junctionCurve(p,q)};
+      const exit=p.exits.find(e=>e.path===q);
+      car.exit={...exit,curve:junctionCurve(p,exit)};
       const a=sampleLane(p,end,{});
       position(car,p,end,a);
       arrive(car,p,end);

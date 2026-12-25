@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { prepareNetwork } from '../src/transit.js';
-import { follow, signalPhase, junctions } from '../src/junctions.js';
+import { signalPhase, junctions } from '../src/junctions.js';
 import { boardingPhase, boardingTarget, passengers, services } from '../src/boarding.js';
 import { diversion, incidents, respond } from '../src/incidents.js';
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ test('crosswalk interval is protected from both directions of traffic',()=>{
   const roads=angles.map(a=>[14*Math.cos(a),14*Math.sin(a),a,16]);
   const scene=junctions([[0,0,roads]]);
   const view={height:55,visible:()=>true};
-  let walking=0,brakes=0,turns=0;
+  let walking=0;
   const actors={box(){},light(){},person(seed,x,y,z,a,travel,gesture,profile){
     if(profile!==undefined)return; // Vendors walk along the kerb, outside the crossing.
     if(travel!==null){
@@ -22,34 +22,21 @@ test('crosswalk interval is protected from both directions of traffic',()=>{
       assert.equal(signalPhase(t,0,0,1).color,0);
       walking++;
     }
-  },vehicle(type,x,y,z,a,color,braking,turn){
-    assert.ok([x,y,z,a].every(Number.isFinite));
-    if(braking)brakes++;
-    if(turn)turns++;
   }};
   let t=0;
   for(let i=0;i<1120;i++){
     t=i/20;
     assert.ok(!signalPhase(t,0,0,0).color||!signalPhase(t,0,0,1).color);
-    scene.begin(view,actors,.05,t,t,.4,1,1);
+    scene.begin(view,actors,t,t,.4,1,1);
   }
-  assert.ok(walking&&brakes&&turns);
-  assert.ok(scene.covers(10,2));
-  assert.ok(!scene.covers(70,2));
-});
-
-test('cars decelerate and keep their bumper spacing when stopping and restarting',()=>{
-  let speed=8,room=25,slowing=false;
-  for(let i=0;i<150;i++){
-    const next=follow(speed,room,9,.05);
-    if(next<speed&&next>0)slowing=true;
-    speed=next;
-    room-=speed*.05;
-    assert.ok(room>=-1e-8);
+  assert.ok(walking);
+  // Nobody steps off the kerb while a vehicle is still turning.
+  walking=0;
+  for(let i=0;i<1120;i++){
+    t=56+i/20;
+    scene.begin(view,actors,t,t,.4,1,1,[{x:3,n:2,y:1.2,speed:3}]);
   }
-  assert.ok(slowing&&room<.01&&speed===0);
-  assert.ok(follow(speed,Infinity,9,.05)>0);
-  assert.ok(follow(speed,Infinity,9,.05)<1);
+  assert.equal(walking,0);
 });
 
 test('bridge traversal uses both staircases and stays on the deck over traffic',()=>{

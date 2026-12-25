@@ -145,11 +145,11 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
   function say(text,at,follow){
     bubble.textContent=text;
     bubble.hidden=false;
-    talk={at,follow,left:2.1};
+    talk={at,follow,left:Math.max(2.1,text.length*.07)};
   }
   function poke(m){
     const {kind}=m;
-    let follow;
+    let follow,line;
     const near=(rows,range)=>{
       let best=null,d=range;
       for(const r of rows){
@@ -168,13 +168,13 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
       follow=null;
     }else{
       const v=traffic.poke(m.x,m.z);
-      if(v)follow=()=>point.set(v.x,v.y,-v.n);
+      if(v){follow=()=>point.set(v.x,v.y,-v.n);line=v.story;}
       else{
         const run=near(transit.markers,3);
         if(run)follow=()=>point.set(run.x,run.y-5,run.z);
       }
     }
-    say(kind.text[Math.floor(Math.random()*kind.text.length)],{x:m.x,y:m.y,z:m.z,lift:kind.lift},follow);
+    say(line??kind.text[Math.floor(Math.random()*kind.text.length)],{x:m.x,y:m.y,z:m.z,lift:kind.lift},follow);
     if(kind.sound)sound(kind.sound);
   }
 

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { streetLanes, distances } from '../src/lanes.js';
-import { connect, integrateDecks, itinerary, junctionCurve, joinPose } from '../src/traffic-routes.js';
+import { integrateDecks, junctionCurve, joinPose } from '../src/traffic-routes.js';
+import { connect } from '../src/road-graph.js';
 import { TrafficSpace } from '../src/traffic-space.js';
 import { driver, drive, arrive, curveLimit, vehicleDetails } from '../src/driving.js';
 import { createTraffic } from '../src/traffic.js';
@@ -25,10 +26,10 @@ test('direction and height restrict route choices, and both halves of a turning 
   const p=paths[0];
   for(const q of paths)if(q.cls===1)q.heights=[8,8];
   connect(paths);
-  const route=itinerary(p,123);
+  const route=p.exits;
   assert(route.length);
   assert(route.every(e=>e.path.cls===3 && !e.path.moto));
-  const curve=junctionCurve(p,route[0].path),a={},b={};
+  const curve=junctionCurve(p,route[0]),a={},b={};
   joinPose(curve,-1e-6,1,a);
   joinPose(curve,1e-6,1,b);
   assert(Math.hypot(a.x-b.x,a.n-b.n)<.00001);
@@ -54,7 +55,8 @@ test('a mapped bridge replaces the middle of the route, keeping both approaches 
 test('camera keeps the exact car and motorcycle through a change of road class',()=>{
   for(const moto of [false,true]){
     const world=new THREE.Group(),target=new THREE.Vector3(45,0,0);
-    const view={eco:false,height:120,world:{intersectsBox:()=>true},visible:()=>true};
+    // The road ends out of sight.
+    const view={eco:false,height:120,world:{intersectsBox:()=>true},visible:x=>x<600};
     const traffic=createTraffic(world,[link(0,180),link(180,650,3)],null,[]);
     const follow=traffic.follow={moto,last:null};
     const tick=i=>traffic.update(view,i%7===0,target,1/30,.16,8,'work',1,{update(){}});

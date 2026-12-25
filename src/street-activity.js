@@ -3,6 +3,7 @@ import { streetActors, frame } from './street-actors.js';
 import { parkingActivity } from './parking.js';
 import {cityLife,cityPresets} from './city-life.js';
 import { junctions } from './junctions.js';
+import { footprint } from './traffic-space.js';
 import { respond } from './incidents.js';
 import { restCrowd, fullLot } from './lebaran.js';
 import { restLots } from './infra-regions.js';
@@ -74,6 +75,13 @@ function leisure(a,t){
   }
 }
 
+// The same vehicle for the traffic behind it, which queues or overtakes.
+function body({x,z,c,s},type,u,v,speed){
+  if(Math.abs(u)>83)return [];
+  const [l,w]=footprint(type);
+  return [{x:x+u*c+v*s,n:-(z-u*s+v*c),y:1.22,ux:c,un:s,dir:1,l,w,speed,bus:true}];
+}
+
 function localService(site,actors,t){
   const {x,z,angle,type}=site,bus=type==='busSingle',ojol=type==='motoOjol';
   const a=frame(actors,x,1.22,z,angle);
@@ -88,7 +96,7 @@ function localService(site,actors,t){
       cycle>4&&cycle<11||cycle>16&&cycle<23,cycle<7||cycle>16&&cycle<19?-1:0);
     if(cycle<10)a.person(820,-9.45,0,-7.65+2.27*ease(cycle,7,10),-pi/2,cycle>7?cycle-7:null,UPPER_PHONE);
     if(cycle>=21&&cycle<26)a.person(820,8.55,0,-5.38-3*ease(cycle,21,26),pi/2,cycle-21);
-    return;
+    return body(site,type,u,v,cycle>=7&&cycle<11||cycle>=19&&cycle<23?0:6);
   }
   const u=cycle<10?-84*(1-cycle/10)**2:84*ease(cycle,20,32);
   const v=-4.3-1.94*(1-ease(Math.abs(u),0,24));
@@ -109,6 +117,7 @@ function localService(site,actors,t){
     }
   }
   for(let i=0;i<4;i++)a.person(813+i,doorX-1.5-i*.84,.03,-9.82, -pi/2,null,i%2?UPPER_CHAT:UPPER_PHONE);
+  return body(site,type,u,v,stop?0:6);
 }
 
 function visitors(cast,view,time,hour,level,peds){
@@ -152,12 +161,14 @@ export function streetActivity(world,data,network,jumps){
   jump('leisure','Bangku taman dan olahraga · Monas',[-944,-640,21,35,32,2]);
   jump('zebra','Zebra cross · Polisi dan antrean',[-657.4,11587.9,58,41,40,2]);
   const stops=Object.values(network.stops).filter(s=>s.anchor?.y>=1);
+  // Vehicles of a scene that share the street with ordinary traffic.
+  const bodies=[];
   let cast,areas=[],roads=[],closed=[],time=0;
   // What the regions add near the camera, see infra-regions.js.
   const extras=new Set();
-  function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false){
+  function begin(view,fleet,dt,level,wet,target,sound,events,seconds,peds,day,preview,following=false,vehicles=[]){
     time+=dt;
-    areas=[];roads=[];closed=[];
+    areas=[];roads=[];closed=[];bodies.length=0;
     if(sound)sound.siren=sound.crowd=0;
     for(const s of events?.active??[]){
       if(s.kind==='incident'||s.kind==='demo')areas.push(s);
@@ -177,7 +188,7 @@ export function streetActivity(world,data,network,jumps){
     // Performers, stalls and the small weekend shows leave when an event takes their place.
     city.update(view,cast,time,seconds/3600,day,level,preview,
       (x,z)=>(events?[...events.active]:[]).some(s=>['demo','laga','konser'].includes(s.kind)&&Math.abs((x-s.x)*s.c-(z-s.z)*s.s)<s.w&&Math.abs((x-s.x)*s.s+(z-s.z)*s.c)<s.d));
-    intersections.begin(view,cast,dt,time,seconds,level,peds,wet,day,slowdown,following);
+    intersections.begin(view,cast,time,seconds,level,peds,day,vehicles,following);
     if(view.height>600)return;
     visitors(cast,view,time,seconds/3600,level,peds);
     for(const s of areas)if(s.kind==='incident'&&view.visible(s.x,2,s.z,100,false)){
@@ -199,7 +210,7 @@ export function streetActivity(world,data,network,jumps){
       if(Math.abs(x-target.x)+Math.abs(n+target.z)<view.height*5+160&&view.visible(x,2,-n,44,false))fullLot(frame(cast,x,1.14,-n,a),time,Math.abs(Math.round(x+n)));
     for(const f of localRoutes){
       if(following||!level||!view.visible(f.x,2,f.z,94,false)||areas.some(s=>s.kind==='incident'&&Math.hypot(f.x-s.x,f.z-s.z)<85))continue;
-      roads.push(f);localService(f,cast,time-(f.start??0));
+      bodies.push(...localService(f,cast,time-(f.start??0)));
     }
     if(!peds||view.height>260)return;
     if(view.visible(-944,2,-640,15,false))leisure(frame(cast,-944,1.44*view.scale,-640,0),time);
@@ -228,10 +239,10 @@ export function streetActivity(world,data,network,jumps){
     return false;
   }
   function covers(x,z){
-    if(city.covers(x,z)||intersections.covers(x,z)||shut(x,z))return true;
+    if(city.covers(x,z)||shut(x,z))return true;
     for(const f of roads){
       const u=(x-f.x)*f.c-(z-f.z)*f.s,v=(x-f.x)*f.s+(z-f.z)*f.c;
-      if(Math.abs(u)<83&&v<(f.kind==='incident'?0:f.type==='motoOjol'?-2:-3)&&v> -8.8)return true;
+      if(Math.abs(u)<83&&v<0&&v> -8.8)return true;
     }
     return false;
   }
@@ -244,5 +255,5 @@ export function streetActivity(world,data,network,jumps){
     }
     return factor;
   }
-  return {extras,addJunctions:intersections.add,begin,covers,shut,slowdown,get actors(){return cast;},end(){cast.end();}};
+  return {extras,bodies,addJunctions:intersections.add,begin,covers,shut,slowdown,get actors(){return cast;},end(){cast.end();}};
 }
