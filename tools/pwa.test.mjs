@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { webcrypto } from 'node:crypto';
 import { isApple, loadedFiles } from '../src/pwa.js';
 import { decodeView } from '../src/share.js';
 import { stamps } from './version-app.mjs';
@@ -59,13 +60,13 @@ function worker(fetch,{stores=new Map(),source=read('sw.js')}={}){
   const open=async name=>{
     if(!stores.has(name))stores.set(name,new Map());
     const map=stores.get(name);
-    return {put:async(r,v)=>{map.set(key(r),v);},keys:async()=>[...map.keys()].map(url=>({url})),delete:async r=>map.delete(key(r)),
+    return {match:async r=>map.get(key(r))?.clone(),put:async(r,v)=>{map.set(key(r),v);},keys:async()=>[...map.keys()].map(url=>({url})),delete:async r=>map.delete(key(r)),
       addAll:async list=>{for(const r of list)map.set(key(r),await fetch(key(r)));}};
   };
   const caches={open,keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name),
     match:async r=>{for(const map of stores.values())if(map.has(key(r)))return map.get(key(r)).clone();}};
   const self={location:site+'sw.js',addEventListener:(type,f)=>{listeners[type]=f;},skipWaiting(){},clients:{claim(){}}};
-  vm.runInNewContext(source,{self,caches,fetch:async r=>fetch(key(r)),URL,Error,Promise,Array,clearTimeout,setTimeout:(f,ms)=>{waited.push(ms);return setTimeout(f,20);},Date,Math});
+  vm.runInNewContext(source,{self,caches,crypto:webcrypto,fetch:async r=>fetch(key(r)),URL,Error,Promise,Array,clearTimeout,setTimeout:(f,ms)=>{waited.push(ms);return setTimeout(f,20);},Date,Math});
   const run=async(type,event={})=>{
     const waits=[];let answer;
     listeners[type]({...event,waitUntil:p=>waits.push(p),respondWith:p=>{answer=p;}});
@@ -88,11 +89,11 @@ test('the worker prefers the network and falls back to its copies',async()=>{
   sw.stores.set('dijawa-shell-old',new Map());sw.stores.set('other-app',new Map());
   await sw.run('install');await sw.run('activate');
   assert.ok(!sw.stores.has('dijawa-shell-old')&&sw.stores.has('other-app'));
-  assert.match(await(await sw.get('data/a.bin.gz')).text(),/^online/);
+  assert.match(await(await sw.get('data/live.json')).text(),/^online/);
   net='newer';
-  assert.match(await(await sw.get('data/a.bin.gz')).text(),/^newer/);
+  assert.match(await(await sw.get('data/live.json')).text(),/^newer/);
   for(net of ['offline','slow']){
-    assert.match(await(await sw.get('data/a.bin.gz')).text(),/^newer/);
+    assert.match(await(await sw.get('data/live.json')).text(),/^newer/);
     assert.match(await(await sw.get('?utm=x','navigate')).text(),/app\.js/);
     assert.match(await(await sw.get('lain','navigate')).text(),/app\.js/);
   }
@@ -169,4 +170,23 @@ test('the largest region gives up its oldest copies first',async()=>{
 test('a half published release is not installed',async()=>{
   const sw=worker(()=>new Response('page of another release'));
   await assert.rejects(sw.run('install'));
+});
+
+test('an upgrade keeps identical bytes inside a changed region and downloads the changed tile once',async()=>{
+  const a='data/metro-cirebon.bin.gz',b='assets/metro/metro-cb13134-8501.bin.gz';
+  const old=worker(url=>new Response(url===site+a?readFileSync(new URL(a,root)):'old'));
+  await old.get(a);await old.get(b);
+  const changed={[b]:Buffer.from('new')};
+  const {maps,files}=stamps({read:path=>changed[path]??readFileSync(new URL(path,root))});
+  let requests=0;
+  const next=worker(url=>{
+    if(url.startsWith(site+'assets/versions/'))return Response.json({version:maps.cirebon,entries:files.cirebon});
+    requests++;
+    return new Response('new');
+  },{stores:old.stores,source:release(changed)});
+  await next.run('activate');
+  assert.deepEqual(Buffer.from(await(await next.get(a)).arrayBuffer()),readFileSync(new URL(a,root)));
+  assert.equal(requests,0);
+  for(let i=0;i<2;i++)assert.equal(await(await next.get(b)).text(),'new');
+  assert.equal(requests,1);
 });

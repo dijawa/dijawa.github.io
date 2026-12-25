@@ -213,6 +213,10 @@ vec3 reliefOf(vec2 p){
   return vec3(0.);
 }
 float reliefY;
+// Reuse the normal pass only when the position is unchanged (no morph).
+vec3 reliefSample;
+vec2 reliefPoint;
+bool reliefSampled=false;
 #endif
 #ifdef LAND_COVER
 varying vec2 vRise;
@@ -225,7 +229,10 @@ const NORMAL=/* glsl */`
   // a little more than the true slope, as on a printed relief map.
   float up=dot(transformedNormal,viewMatrix[1].xyz);
   if(up>0.){
-    vec3 r=reliefOf((modelMatrix*vec4(position,1.)).xz);
+    reliefPoint=(modelMatrix*vec4(position,1.)).xz;
+    vec3 r=reliefOf(reliefPoint);
+    reliefSample=r;
+    reliefSampled=true;
     transformedNormal-=(viewMatrix[0].xyz*r.y-viewMatrix[2].xyz*r.z)*up*1.6;
   }
 }
@@ -242,11 +249,15 @@ const LIFT=/* glsl */`
   spot=instanceMatrix*spot;
   #endif
   spot=modelMatrix*spot;
-  reliefY=reliefOf(spot.xz).x;
+  vec3 surface=vec3(0.);
   #ifdef USE_INSTANCING
   // One house or car stays straight. On the lower side its walls reach the ground.
   float middle=reliefOf((modelMatrix*instanceMatrix[3]).xz).x;
-  reliefY=spot.y>.9 ? middle : min(middle,reliefY);
+  reliefY=middle;
+  if(spot.y<=.9)reliefY=min(middle,reliefOf(spot.xz).x);
+  #else
+  surface=reliefSampled && all(equal(reliefPoint,spot.xz)) ? reliefSample : reliefOf(spot.xz);
+  reliefY=surface.x;
   #endif
   #ifdef RELIEF_SKIRT
   // Shores and cuts go down below the sea.
@@ -254,7 +265,7 @@ const LIFT=/* glsl */`
   #endif
   #ifdef LAND_COVER
   // Height above the sea and slope, for the fields on it.
-  vRise=vec2(reliefY+spot.y,length(reliefOf(spot.xz).yz+normal.xz/max(normal.y,.2)*vec2(-1.,1.)));
+  vRise=vec2(reliefY+spot.y,length(surface.yz+normal.xz/max(normal.y,.2)*vec2(-1.,1.)));
   #endif
 #endif
   reliefY-=uReliefBase;

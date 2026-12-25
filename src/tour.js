@@ -5,7 +5,7 @@ import { toast } from './share.js';
 import { view as size } from './view-size.js';
 import { cropFrame } from './photo.js';
 import { maxStops, tempos, timeline, validStops } from './tour-path.js';
-import { canRecord, canRender, createRecorder, createRenderer } from './recorder.js';
+import { canRecord, canRender } from './video-support.js';
 
 const $=id=>document.getElementById(id);
 const shapes={Layar:0,'16:9':16/9,'1:1':1,'9:16':9/16};
@@ -225,8 +225,13 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
   function play(){
     if(!busy)run({wait:.7,stop:'Berhenti',title:(part,label)=>'Tur · '+label});
   }
-  function record(){
+  async function record(){
     if(busy)return;
+    busy=true;
+    let createRecorder;
+    try{({createRecorder}=await import('./recorder.js'));}
+    catch{return toast('Perekam belum tersedia. Periksa koneksi dan coba lagi.');}
+    finally{busy=false;}
     // Give the first place time to load before the video begins.
     run({wait:2.6,stop:'Selesai',begin:()=>createRecorder(canvas,shapes[shape],sound()),
       title:(part,label)=>recorder?'● Merekam '+clock(recorder.seconds)+' · '+label:'Menyiapkan rekaman…'});
@@ -236,7 +241,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
     busy=true;
     let maker=null;
     toast('Menyiapkan render…');
-    try{maker=await createRenderer(canvas,shapes[shape],+fps,phone);}catch(e){console.warn(e);}
+    try{const {createRenderer}=await import('./recorder.js');maker=await createRenderer(canvas,shapes[shape],+fps,phone);}catch(e){console.warn(e);}
     busy=false;
     if(!maker)return toast('Browser ini belum bisa merender. Pilih Rekam langsung.');
     if(!maker.sharp)toast('Pengode video di browser ini kurang tajam. Chrome atau Edge memberi hasil lebih baik.');

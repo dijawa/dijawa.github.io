@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { phoneProfile, renderRatio, nearLandmark, createEase } from '../src/performance.js';
+import { phoneProfile, renderRatio, nearLandmark, createEase, adaptiveQuality } from '../src/performance.js';
 
 test('a phone starts in the light profile in either orientation, a narrow desktop does not',()=>{
   assert.equal(phoneProfile(true,390,844),true);
@@ -42,4 +42,21 @@ test('a slow game draws fewer pixels in steps and returns to full size afterward
   assert.equal(ease(40,false),1);
   // A single hiccup changes nothing.
   for(let i=0;i<50;i++)assert.equal(ease(i%10?16:90,true),1);
+});
+
+test('eco adjusts in small steps, recovers after sustained headroom and resets for photos',()=>{
+  const auto=adaptiveQuality();
+  assert.equal(auto(5000,true),1);
+  let before=1;
+  for(let i=0;i<300;i++){
+    const q=auto(80,true);
+    assert.ok(q<=before&&before-q<.05&&q>=.45);
+    before=q;
+  }
+  assert.ok(before<.5);
+  assert.equal(auto(33,true),before);
+  for(let i=0;i<1100;i++)auto(33,true);
+  assert.equal(auto(33,true),1);
+  assert.ok(auto(800,true)<1);
+  assert.equal(auto(80,false),1);
 });

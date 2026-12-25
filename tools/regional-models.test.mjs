@@ -34,7 +34,8 @@ test('the files of the models are up to date and named after their content',asyn
 
 test('app.js holds the names of regional landmarks, not their models',()=>{
   // esbuild escapes both Latin-1 and Unicode punctuation.
-  const app=readFileSync(new URL('app.js',root),'utf8').replace(/\\(?:x([\da-f]{2})|u([\da-f]{4}))/gi,
+  const app=['app.js',...readdirSync(new URL('assets/modules/',root)).filter(f=>f.startsWith('chunk-')).map(f=>'assets/modules/'+f)]
+    .map(f=>readFileSync(new URL(f,root),'utf8')).join('\n').replace(/\\(?:x([\da-f]{2})|u([\da-f]{4}))/gi,
     (_,latin,unicode)=>String.fromCharCode(parseInt(latin??unicode,16)));
   for(const {id,landmarks} of index){
     const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8');

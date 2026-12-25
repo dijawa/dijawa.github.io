@@ -285,9 +285,9 @@ export function createTraffic(world,roads,glow,routes,flyovers=[],onDeck,control
     people();
     let count=0, detail=0, hk=0;
     const limit=view.eco ? 2600 : capacity;
-    const close=view.height<(view.eco ? 380 : 1050);
+    const close=view.height<(view.eco ? 380*(view.range??1) : 1050);
     const detailLimit=view.eco ? 100 : 620;
-    const lod=Math.max(1,Math.floor(view.height/(view.eco ? 1050 : 1800)));
+    const lod=Math.max(1,Math.floor(view.height/(view.eco ? 1050*(view.range??1) : 1800)));
     frame++;
     const interval=space.previous.length>1200?.22:space.previous.length>500?.14:.09;
     space.entries.clear();

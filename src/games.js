@@ -305,7 +305,7 @@ export function createGames({icons,places,peaks,move,vista,target,props,sound,on
       el.textContent=text;el.hidden=!text;
     }
   }
-  $('explore').addEventListener('click',badges);
+  $('explore').addEventListener('click',()=>{badges();arcade.ready().then(badges,()=>{});});
   addEventListener('keydown',e=>{
     if(e.key!=='Escape'||!mode||e.defaultPrevented||document.body.dataset.ride||'photo' in document.body.dataset)return;
     // The same key press would close the question again.
