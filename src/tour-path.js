@@ -46,8 +46,8 @@ export function leg(a,b){
 }
 
 // Rest at every stop, a little longer at the last one.
-export function timeline(stops,tempo=1,calm=false){
-  const parts=[];
+export function timeline(stops,tempo=1,calm=false,rest=0){
+  const parts=[],leave=[];
   let end=0;
   const add=(seconds,index,view,rest=false)=>{parts.push({from:end,seconds,index,view,rest});end+=seconds;};
   stops.forEach((stop,i)=>{
@@ -55,9 +55,11 @@ export function timeline(stops,tempo=1,calm=false){
       const l=leg(stops[i-1],stop);
       add(l.seconds/tempo,i,l.view);
     }
-    add((i===stops.length-1?2.2:1.5)/tempo,i,()=>stop,true);
+    add((rest||(i===stops.length-1?2.2:1.5))/tempo,i,()=>stop,true);
+    leave[i]=end;
   });
-  return {seconds:end,at(time){
+  // leave: when the camera moves on from each stop.
+  return {seconds:end,leave,at(time){
     const part=parts.findLast(p=>p.from<=time)??parts[0];
     return {index:part.index,rest:part.rest,view:part.view((time-part.from)/part.seconds)};
   }};

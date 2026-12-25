@@ -53,7 +53,7 @@ export function raised([x,z,height,bearing,pitch,y=0],aspect){
   return [x+Math.sin(b)*d,z+Math.cos(b)*d,height,bearing,pitch,y];
 }
 
-export function createGames({icons,places,peaks,move,vista,target,props,sound,onMode,tour,arcade}){
+export function createGames({icons,places,peaks,move,vista,target,props,sound,onMode,tour,themed,arcade}){
   const found=store('jabodetabek.hunt.v1',[]),best=store('jabodetabek.quiz.v1',0);
   if(!Array.isArray(found.value))found.set([]);
   const bar=$('gameBar'),text=$('gameText'),extra=$('gameExtra'),buttons=$('gameButtons');
@@ -72,9 +72,19 @@ export function createGames({icons,places,peaks,move,vista,target,props,sound,on
     buttons.replaceChildren(...actions);
     buttons.hidden=!actions.length;
   }
+  // The themed tours load when they are first opened, also from a link.
+  let themes=null;
+  async function openThemes(id){
+    set('tema');
+    paint('Tur bertema','Menyiapkan tur…',[]);
+    try{themes??=await themed();}
+    catch{if(mode==='tema')paint('Tur bertema','Tur belum bisa dimuat. Periksa koneksi, lalu coba lagi.',[button('Coba lagi',()=>openThemes(id),'main')]);return;}
+    if(mode==='tema')themes.open({paint,button},id);
+  }
   const starts={ojol:'playOjol',masinis:'playMasinis',whoosh:'playWhoosh',busway:'playBusway',pilot:'playPilot',angkot:'playAngkot',heli:'playHeli',rute:'playRute',mudik:'playMudik',harian:'playHarian'};
   function set(next){
     if(mode==='tour'&&next!=='tour')tour.close();
+    if(mode==='tema'&&next!=='tema')themes?.close();
     if(starts[mode]&&next!==mode)arcade.close();
     mode=next;
     document.body.toggleAttribute('data-arcade',!!starts[mode]);
@@ -294,6 +304,7 @@ export function createGames({icons,places,peaks,move,vista,target,props,sound,on
   $('playQuiz').onclick=()=>{set('quiz');choose();};
   $('playKoleksi').onclick=()=>{set('koleksi');city='';drawCollection();};
   $('playTour').onclick=()=>{set('tour');tour.open({paint,button});};
+  $('playTema').onclick=()=>openThemes();
   $('playBuild').onclick=()=>{set('build');build();};
   for(const [id,name] of Object.entries(starts))$(name).onclick=()=>{set(id);arcade.open(id,{paint,button,close:()=>set('')});};
   // Records on the cards, read again whenever the menu opens.
@@ -332,6 +343,7 @@ export function createGames({icons,places,peaks,move,vista,target,props,sound,on
     },
     // A round of a game would give its answers away.
     look(at){if(!mode||mode==='koleksi')collection.look(at);},
+    themes:openThemes,
     spot,exit:()=>mode&&set(''),
     // Tapping an own object outside the mode opens it for editing.
     editProp(){if(mode!=='build')set('build');build();},
