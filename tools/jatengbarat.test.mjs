@@ -17,16 +17,19 @@ function unpack(path){
 const map=unpack('data/metro-jatengbarat'),{routes}=prepareNetwork(json('data/transit.bin.gz'));
 const run=(route,id)=>routes.find(r=>r.id==='kai:'+route).runs.find(r=>r.id===id);
 
-test('Jawa Tengah Barat covers seven districts, two cities and six landmarks',()=>{
+test('Jawa Tengah Barat covers seven districts, two cities and twelve landmarks',()=>{
   const area=regions.find(r=>r.id==='jatengbarat');
   assert.deepEqual(Object.keys(map.areas).sort(),Object.values(area.districts).sort());
   assert.equal(Object.keys(map.areas).length,9);
   assert.ok(map.tiles.length<3000);
   assert.deepEqual(readdirSync(file('assets/metro-jatengbarat/')).sort(),map.tiles.map(t=>'metro-'+t.id+'.bin.gz').sort());
   assert.ok(map.tiles.reduce((n,t)=>n+t.count,0)>2200000);
-  assert.deepEqual(rows.map(r=>r.id).sort(),['birao','cilacapKA','museumBatik','pwtKA','tegalKA','teratai']);
+  assert.deepEqual(rows.map(r=>r.id).sort(),['alunBrebes','alunKajen','alunPemalang','birao','cilacapKA','guciForest','museumBatik','pwtKA','soedirman','tegalKA','teratai','wijck']);
   const places=Object.values(area.places).map(([,lon,lat])=>ll(lon,lat));
-  for(const [x,n] of [...places,...Object.values(plans).map(([x,z])=>[x,-z])]){
+  // The fort of Gombong stands just across the border, on the map of Kedu.
+  const {wijck,...own}=plans;
+  assert.equal(mapOf(wijck[0],wijck[1],1000),'semarang');
+  for(const [x,n] of [...places,...Object.values(own).map(([x,z])=>[x,-z])]){
     assert.equal(mapOf(x,-n,1000),'jatengbarat');
     assert.ok(map.tiles.some(({bounds:[w,s,e,t]})=>x>=w&&x<=e&&n>=s&&n<=t));
   }

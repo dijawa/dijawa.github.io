@@ -59,7 +59,7 @@ import { encodeView, decodeView, shareLink, toast } from './share.js';
 import { decodeChallenge } from './challenge.js';
 import { createGuide } from './guide.js';
 import { runoff } from './runoff.js';
-import { CELL, WIDE, clearance, drape, drawRelief, isFine, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
+import { CELL, WIDE, buried, clearance, drape, drawRelief, isFine, landGeometry, lookFrom, projectOn, squaresOf, streamRelief } from './relief.js';
 import { streamCover } from './cover.js';
 import { G, buildingMaterial, groundMaterial, waterMaterial, roadMaterial, skyDome, landOf, texGroundMaterial, treeMaterial, SURF } from './shaders.js';
 import { dataUrl } from './data-base.js';
@@ -1557,15 +1557,16 @@ function shadowCam(now,riding) {
 }
 // The camera turns about its target on level ground. Where a slope would hide
 // the target the picture is taken by this one, further up.
-const above=new THREE.PerspectiveCamera(),raised={by:0,at:0};
+const above=new THREE.PerspectiveCamera(),raised={by:0,at:0,aim:new THREE.Vector3()};
 function overSlopes(now) {
-  const want=clearance(camera.position,controls.target),pace=1-Math.exp(-Math.min(200,now-raised.at)/120);
+  const sunk=buried(controls.target);
+  const want=sunk+clearance(camera.position,controls.target,sunk),pace=1-Math.exp(-Math.min(200,now-raised.at)/120);
   raised.at=now;
   raised.by=want>raised.by*1.6+40 ? want : raised.by+(want-raised.by)*pace;
   if(raised.by<.05)return camera;
   above.copy(camera,false);
   above.position.y+=raised.by;
-  above.lookAt(controls.target);
+  above.lookAt(raised.aim.copy(controls.target).setY(controls.target.y+Math.min(sunk,raised.by)));
   return above;
 }
 const flashFog = new THREE.Color('#b9c6ea'), lerp = THREE.MathUtils.lerp;

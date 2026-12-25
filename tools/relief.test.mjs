@@ -7,7 +7,9 @@ import { siteCatalog } from '../src/models/sites.js';
 import { destination } from '../src/models/destinations.js';
 import { regional } from './all-models.mjs';
 import { CELL, DETAIL, SQUARE, WIDE, clearance, crossing, decodeHeights, drape, heightAt, inUse, isFine, landGeometry, levelRay, liftAt, lookFrom,
-  overBridges, patchAt, patches, projectOn, relief, spanOf, squaresOf, streamRelief } from '../src/relief.js';
+  overBridges, patchAt, patches, projectOn, relief, spanOf, squaresOf, streamRelief, summits, buried } from '../src/relief.js';
+import { createMountains } from '../src/hills.js';
+import { mountains } from '../src/regions.js';
 
 const KX=110672.82753326274,at=(lon,lat)=>({x:(lon-106.83514670871315)*KX,z:-(lat+6.181184035345233)*110540});
 const read=async path=>new Uint8Array(gunzipSync(readFileSync(path)));
@@ -203,4 +205,29 @@ test('trees stay out of the sea and rails of two regions reach each other',async
   const shore=[-100,-100,100,-100,100,100,-100,100],land=landWithin([shore],[-150,-150,150,150]);
   assert.ok(land(0,0)&&!land(140,0));
   assert.deepEqual([...lengthen([0,0,10,0],2)],[-2,0,12,0]);
+});
+
+test('a landmark on a mountain is not covered by the summit, and cameras stay above it',async()=>{
+  const {sites}=siteCatalog({stops:{}});await regional(sites);
+  const site=sites.find(s=>s.id==='gedongSongo'),patch=patches.find(p=>p.id==='gedongSongo'),m=mountains.find(m=>m.id==='ungaran');
+  const layers=[],bytes=await read('data/mountains.bin.gz');
+  createMountains(null,{add:(parent,bounds,create,{level})=>layers.push({bounds,create,level})},()=>new THREE.MeshBasicMaterial(),async()=>bytes);
+  const ungaran=layers[mountains.indexOf(m)],seen={height:900};
+  await go(site);
+  ungaran.level(seen);await new Promise(r=>setTimeout(r,5));
+  assert.ok(inUse(patch));
+  const mesh=ungaran.create(ungaran.level(seen)),p=mesh.geometry.attributes.position;
+  let below=0;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)+mesh.geometry.userData.home.x,z=p.getZ(i)+mesh.geometry.userData.home.z;
+    if(Math.hypot(x-site.x,z-site.z)<200){assert.ok(p.getY(i)<0);below++;}
+  }
+  assert.ok(below>5);
+  // On the slope beside it the picture is taken from above the mesh.
+  const slope={x:m.x+1500,y:0,z:-m.n};
+  await go(slope);lookFrom(slope);
+  const sunk=buried(slope);
+  assert.ok(sunk>100&&Math.abs(summits.height(slope.x,slope.z)-relief.base-sunk)<1e-6);
+  assert.equal(buried({...slope,y:400}),0,'views of a summit keep their own height');
+  summits.height=()=>0;relief.base=0;
 });

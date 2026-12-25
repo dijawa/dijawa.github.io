@@ -119,7 +119,30 @@ export const hunt=[
   ['kilangBalongan','cirebon','Kilang Balongan','Tangki bundar berjajar di pesisir Indramayu, dan api kecil menyala di pucuk cerobongnya.'],
   ['linggarjati','cirebon','Gedung Perundingan Linggarjati','Di rumah putih kaki Ciremai ini, Indonesia dan Belanda berunding pada November 1946.'],
   ['alunCiamis','priangan','Alun-Alun Ciamis','Air mancur di tengah taman; di seberang jalan, kubah hijau emas diapit dua menara kembar.'],
-  ['banjarKA','priangan','Stasiun Banjar','Namanya mirip kota di Kalimantan, tetapi keretanya berhenti di tepi timur Jawa Barat.']
+  ['banjarKA','priangan','Stasiun Banjar','Namanya mirip kota di Kalimantan, tetapi keretanya berhenti di tepi timur Jawa Barat.'],
+  ['alunBrebes','jatengbarat','Alun-Alun Brebes','Di lapangan ini bawang merah dan telur asin dijadikan tugu, dekat masjid berkubah kembar.'],
+  ['guciForest','jatengbarat','Guci Forest','Berendam air panas di antara pinus, di kaki Gunung Slamet.'],
+  ['alunPemalang','jatengbarat','Alun-Alun Pemalang','Tugu nanas berdiri di dekat air mancur segi delapan, di seberang masjid putih bermenara.'],
+  ['alunKajen','jatengbarat','Alun-Alun Kajen','Kitab terbuka di dalam cincin emas, di tengah lapangan ibu kota Kabupaten Pekalongan.'],
+  ['soedirman','jatengbarat','Patung Jenderal Soedirman','Panglima bermantel panjang berdiri di bundaran, di kabupaten tempat ia lahir pada 24 Januari 1916.'],
+  ['wijck','jatengbarat','Benteng Van der Wijck','Benteng merah bersisi delapan, dengan kereta mini berjalan di atapnya.'],
+  ['alunPati','muria','Alun-Alun Pati','Lapangan berhuruf besar di timur Gunung Muria, di seberangnya masjid berkubah hijau dengan satu menara tinggi.'],
+  ['pltuBatang','semarang','PLTU Batang','Di tepi Laut Jawa, cerobong belang merah putih menjulang di belakang dua boiler raksasa.'],
+  ['alunKendal','semarang','Alun-Alun Kendal','Kubah emas dan menara hijau pucat berdiri di tepi jalan pantura, di utara lapangan kota.'],
+  ['gedongSongo','semarang','Candi Gedong Songo','Namanya menyebut sembilan, tetapi candinya tersebar dalam beberapa kelompok di lereng Ungaran.'],
+  ['museumAmbarawa','semarang','Museum Kereta Api Ambarawa','Stasiun tua yang dibuka pada 21 Mei 1873 ini kini menjadi rumah lokomotif uap.'],
+  ['lapPancasila','semarang','Lapangan Pancasila Salatiga','Tiga pahlawan berdiri bersama di tepi lapangan kota sejuk ini: Adisutjipto, Yos Sudarso, dan Sudiarto.'],
+  ['menaraAir','semarang','Menara Air Magelang','Tiga puluh dua kaki menyangga tubuh bundarnya di tepi alun-alun. Sejak 1920 ia menyimpan air untuk kota.'],
+  ['alunTemanggung','semarang','Alun-Alun Temanggung','Lapangan berpagar pohon rindang di kota tembakau, ditemani masjid agung bermenara kembar.'],
+  ['telagaWarna','semarang','Telaga Warna Dieng','Belerang membuat airnya hijau dan toska, sementara telaga kembarannya di sebelah tetap gelap seperti cermin.'],
+  ['kutoarjoKA','semarang','Stasiun Kutoarjo','Dibuka pada 20 Juli 1887, inilah stasiun besar di barat Purworejo.'],
+  ['adiSoemarmo','jogjasolo','Bandara Adi Soemarmo','Atapnya joglo berderet, tamunya datang dari langit, dan kereta menjemput di sampingnya.'],
+  ['tuguKartasura','jogjasolo','Tugu Kartasura','Garuda bertengger di puncaknya, di pertemuan jalan Solo, Yogya, dan Semarang.'],
+  ['museumSangiran','jogjasolo','Museum Sangiran','Di bawah kerucut emas tersimpan tulang penghuni Jawa dari ratusan ribu tahun lalu.'],
+  ['gajahMungkur','jogjasolo','Waduk Gajah Mungkur','Empat pintu biru menahan Bengawan Solo hingga menjadi danau luas di selatan.'],
+  ['pantaiParangtritis','jogjasolo','Pantai Parangtritis','Pasirnya kelabu, andong lalu-lalang di tepi ombak, dan orang mengaitkannya dengan Ratu Kidul.'],
+  ['makamImogiri','jogjasolo','Makam Imogiri','Naiki ratusan anak tangga ke bukit tempat raja-raja Mataram beristirahat.'],
+  ['pantaiBaron','jogjasolo','Pantai Baron','Sungai bawah tanah bermuara di teluk kecil ini, dan menara putih mengawasi dari tebing timur.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.

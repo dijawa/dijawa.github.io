@@ -769,6 +769,6 @@ export const rows=[
   {group,id:'alunPemalang',name:'Alun-Alun Pemalang',alias:['Masjid Agung Nurul Kalam','Patung Nanas Pemalang'],kind:'landmark',h:43,parts:['pemalangMasjid','pemalangSerambi'],pad:6,draw:pemalang,view:{zoom:150,bearing:118,pitch:26}},
   {group,id:'alunKajen',name:'Alun-Alun Kajen',alias:['Tugu Al-Quran Kajen','Masjid Agung Al-Muhtaram Kajen'],kind:'landmark',h:28,parts:['kajenMasjid'],pad:6,draw:kajen,view:{zoom:205,bearing:48,pitch:26}},
   {group,id:'soedirman',name:'Patung Jenderal Soedirman Purbalingga',kind:'culture',h:11.5,pad:3,draw:soedirman,view:{zoom:19,bearing:-24,pitch:9}},
-  {group,id:'wijck',name:'Benteng Van der Wijck',alias:['Benteng Gombong'],kind:'culture',h:13,pad:5,draw:fort,view:{zoom:96,bearing:-62,pitch:32}}
+  {group:'Semarang dan Kedu',id:'wijck',name:'Benteng Van der Wijck',alias:['Benteng Gombong'],kind:'culture',h:13,pad:5,draw:fort,view:{zoom:96,bearing:-62,pitch:32}}
 ];
 export const stationSites={'ka:TG':'tegalKA','ka:PWT':'pwtKA','ka:CP':'cilacapKA'};

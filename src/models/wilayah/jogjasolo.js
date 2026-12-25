@@ -961,8 +961,8 @@ export const rows=[
   {group,id:'tuguKartasura',name:'Tugu Kartasura',alias:['Bundaran Kartasura'],kind:'landmark',h:11,pad:1,draw:kartasura,view:{zoom:15,bearing:96,pitch:15}},
   {group,id:'museumSangiran',name:'Museum Manusia Purba Sangiran',alias:['Museum Sangiran','Museum Purbakala Sangiran'],kind:'culture',h:24,parts:['gadingSangiran'],pad:1,draw:sangiran,view:{zoom:74,bearing:128,pitch:27}},
   {group,id:'gajahMungkur',base:112,name:'Waduk Gajah Mungkur · Wonogiri',alias:['Waduk Gajah Mungkur','Bendungan Serbaguna Wonogiri','Bendungan Wonogiri'],kind:'landmark',h:46,parts:['tubuhWonogiri','pltaWonogiri','tangkiWonogiri'],pad:60,draw:wonogiri,view:{zoom:210,bearing:60,pitch:24}},
-  {group,id:'makamImogiri',base:130,name:'Makam Raja-Raja Imogiri',alias:['Makam Imogiri','Pajimatan Imogiri','Makam Sultan Agung'],kind:'culture',h:18,parts:['tanggaImogiri','masjidPajimatan'],pad:2,draw:imogiri,view:{zoom:190,bearing:-10,pitch:33}},
+  {group,id:'makamImogiri',base:130,name:'Makam Raja-Raja Imogiri',alias:['Makam Imogiri','Pajimatan Imogiri','Makam Sultan Agung'],kind:'culture',h:14.2,parts:['tanggaImogiri','masjidPajimatan'],pad:2,draw:imogiri,view:{zoom:190,bearing:-10,pitch:33}},
   {group,id:'pantaiParangtritis',name:'Pantai Parangtritis',alias:['Parangtritis'],kind:'park',h:12,pad:4,draw:parangtritis,view:{minY:-6,zoom:150,bearing:32,pitch:24}},
-  {group,id:'pantaiBaron',base:0,name:'Pantai Baron · Gunungkidul',alias:['Pantai Baron','Mercusuar Tanjung Baron','Mercusuar Baron'],kind:'park',h:80,parts:['mercuBaron'],pad:4,draw:baron,view:{minY:-6,zoom:300,bearing:152,pitch:22}}
+  {group,id:'pantaiBaron',base:0,name:'Pantai Baron · Gunungkidul',alias:['Pantai Baron','Mercusuar Tanjung Baron','Mercusuar Baron'],kind:'park',h:43,parts:['mercuBaron'],pad:4,draw:baron,view:{minY:-6,zoom:300,bearing:152,pitch:22}}
 ];
 export const stationSites={'ka:YK':'yogyaKA','ka:SLO':'soloBalapan'};
