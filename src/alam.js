@@ -5,7 +5,7 @@ import { heightAt, relief, summits } from './relief.js';
 // field share a billboard shader. No texture or per-frame particle uploads.
 const sites=[
   [677080,194641,0,440],[673649,212913,0,570],[399623,150281,0,365],
-  [336190,113395,1,1550],[677180,193460,1,2150],
+  [340081,113394,1,1550],[677180,193460,1,2150],
   [820185,207635,2,42],[820185,207635,3,25]
 ];
 
