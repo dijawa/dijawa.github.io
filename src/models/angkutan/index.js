@@ -57,7 +57,8 @@ export function services(){
 
 const clock=t=>[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
 export function mount(view,world,transit,labels,now,follow){
-  const planes=mountAirports(view,world),ships=mountShips(view,world);
+  const planes=mountAirports(view,world,transit.regionalPlanes,row=>
+    follow(null,t=>aircraftPose(row,t),spanOf(row)[1],row)),ships=mountShips(view,world);
   transit.playRute=playRute;
   transit.flights=airports.map(field=>({id:'air:'+field.id,mode:'air',name:field.name,field}));
   transit.board=({field},list,info,summary)=>{
@@ -73,7 +74,7 @@ export function mount(view,world,transit,labels,now,follow){
       button.append(at);
       button.onclick=()=>{
         const [,end]=spanOf(row);
-        follow(arrival?time-1:time,t=>aircraftPose(row,t),arrival?row.land+10:end);
+        follow(arrival?time-1:time,t=>aircraftPose(row,t),arrival?row.land+10:end,row);
       };
       list.append(button);
       if(!first&&time>=now())first=button;

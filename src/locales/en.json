@@ -1338,5 +1338,17 @@
   "maulid_nabi": "Birthday of the Prophet",
   "hari_kemerdekaan": "Independence Day",
   "cuti_bersama_natal": "Collective leave for Christmas",
-  "rumah_doa_di_atas_bukit_dekat_borobudur": "A hilltop house of prayer near Borobudur. It is a crowned dove, though people see a chicken."
+  "rumah_doa_di_atas_bukit_dekat_borobudur": "A hilltop house of prayer near Borobudur. It is a crowned dove, though people see a chicken.",
+  "flight_parkir": "Parked",
+  "flight_di_darat": "On ground",
+  "flight_di_udara": "Airborne",
+  "flight_menuju_apron": "Taxi to apron",
+  "flight_menuju_landasan": "Taxi to runway",
+  "flight_mendarat": "Landing",
+  "flight_masuk_parkir": "At the stand",
+  "flight_bersiap_jalan": "Preparing to taxi",
+  "flight_antre_landasan": "Holding short",
+  "flight_lepas_landas": "Takeoff",
+  "flight_mengudara": "Climbing",
+  "flight_pendekatan": "Approach"
 }

@@ -45,3 +45,23 @@ test('Jatim Park covers the plaza and rides but keeps the approach road and park
     assert.equal(model.userData.ticks?.length??0,detail?1:0);
   }
 });
+
+test('Jatim Park 3 keeps the car park clear and animates the train only up close',()=>{
+  const {sites,jumps}=siteCatalog({stops:{}});
+  const park=sites.find(s=>s.id==='jatimPark3');
+  assert.ok(park.alias.includes('Dino Park'));
+  assert.ok(park.alias.includes('The Legend Star'));
+  assert.notDeepEqual(jumps.get(park.id).view,jumps.get('jatimPark2').view);
+  assert.ok(jumps.get(park.id).portrait);
+  attach(rows,sites);
+  for(const [x,z] of [[-138,-206],[-12,-107],[52,-50],[39,10],[-93,158],[164,-10]])
+    assert.ok(park.contains(park.x+x,park.z+z),[x,z].join());
+  for(const [x,z] of [[57,-173],[-150,-62],[-91,0],[0,-265]])
+    assert.ok(!park.contains(park.x+x,park.z+z),[x,z].join());
+  assert.equal(destination(park,false).userData.ticks?.length??0,0);
+  const model=destination(park,true),ticks=model.userData.ticks;
+  assert.equal(ticks.length,3);
+  const before=model.children.map(o=>o.position.clone());
+  for(const tick of ticks)tick(2);
+  assert.equal(model.children.filter((o,i)=>o.position.distanceTo(before[i])>1).length,3);
+});

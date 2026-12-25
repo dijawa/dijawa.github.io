@@ -1338,5 +1338,17 @@
   "maulid_nabi": "Maulid Nabi",
   "hari_kemerdekaan": "Hari Kemerdekaan",
   "cuti_bersama_natal": "Cuti bersama Natal",
-  "rumah_doa_di_atas_bukit_dekat_borobudur": "Rumah doa di atas bukit dekat Borobudur. Bentuknya merpati bermahkota, tetapi orang mengira ayam."
+  "rumah_doa_di_atas_bukit_dekat_borobudur": "Rumah doa di atas bukit dekat Borobudur. Bentuknya merpati bermahkota, tetapi orang mengira ayam.",
+  "flight_parkir": "Parkir",
+  "flight_di_darat": "Di darat",
+  "flight_di_udara": "Di udara",
+  "flight_menuju_apron": "Menuju apron",
+  "flight_menuju_landasan": "Menuju landasan",
+  "flight_mendarat": "Mendarat",
+  "flight_masuk_parkir": "Masuk parkir",
+  "flight_bersiap_jalan": "Bersiap jalan",
+  "flight_antre_landasan": "Antre landasan",
+  "flight_lepas_landas": "Lepas landas",
+  "flight_mengudara": "Mengudara",
+  "flight_pendekatan": "Pendekatan"
 }

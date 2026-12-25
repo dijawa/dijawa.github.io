@@ -828,6 +828,10 @@ async function build() {
   // The timetables know the holidays of a few months only.
   network.holidays=[...new Set([...network.holidays,...nationalDays.filter(d=>!d[2]).map(d=>d[0].replaceAll('-',''))])].sort();
   transit = createTransit(world,viewport,network);
+  transit.cgkPlanes=[];
+  transit.regionalPlanes=[];
+  transit.trackedFlight=()=>fly?.aircraft?fly.flight:null;
+  transit.releaseFlight=()=>{if(fly?.aircraft){fly=null;cgk.release();}};
   // JIS has a higher label supplied by its stadium tile.
   updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
     if (r.stop) return transit.selectStop(r.stop);
@@ -1274,18 +1278,23 @@ function ui() {
   loadTransport=()=>pending??=import(new URL(transportUrl+(retry?'&r='+retry:''),document.baseURI).href)
     .then(({default:start})=>{
       const api=start(name=>modelShared[name]);
-      updateTransport=api.mount(viewport,world,transit,updateLabels,()=>minutes,(time,pose,end)=>{
+      updateTransport=api.mount(viewport,world,transit,updateLabels,()=>minutes,(time,pose,end,row)=>{
         if(!$('transitSheet').hidden)$('network').click();
-        minutes=time;
-        document.querySelector('#speeds [data-speed="30"]').click();
+        // Clicking a map label keeps the current clock and simulation speed.
+        if(time!=null){
+          minutes=time;
+          document.querySelector('#speeds [data-speed="30"]').click();
+        }
         const target=()=>{
           const p=pose(minutes);
           if(!p||minutes>end){fly.aircraft=false;fly.elapsed=16;return fly.t1.clone();}
           return new THREE.Vector3(p.x,p.y+3,p.z);
         };
-        const p=target();
+        const initial=pose(minutes);
+        if(!initial)return;
+        const p=new THREE.Vector3(initial.x,initial.y+3,initial.z);
         move(vista(p.x,p.z,160,-26,28,p.y));
-        Object.assign(fly,{follow:target,elapsed:0,aircraft:true});
+        Object.assign(fly,{follow:target,elapsed:0,aircraft:true,flight:{id:row.key,number:row.number}});
       });
     }).catch(error=>{
       console.warn('Transportasi Jawa belum tersedia',error);
@@ -1338,12 +1347,12 @@ function ui() {
     transit.track(null);
     fly = { t: matchMedia('(prefers-reduced-motion: reduce)').matches?1:0, p0: camera.position.clone(), t0: controls.target.clone(), t1: tgt, p1: pos };
   }
-  cgk=airport(world,canvas,state,follow=>{
+  cgk=airport(world,canvas,state,(follow,flight)=>{
     if(!follow){if(fly?.aircraft)fly=null;return;}
     const p=follow();
     move(vista(p.x,p.z,132,-26,26,p.y));
-    Object.assign(fly,{follow,elapsed:0,aircraft:true});
-  });
+    Object.assign(fly,{follow,elapsed:0,aircraft:true,flight});
+  },transit.cgkPlanes);
   helicopter=createHelicopter(world,tall,glowTex);
   function watchHelicopter(){
     const p=helicopter.position;
@@ -1858,7 +1867,7 @@ function loop(now, first=false) {
   helicopter.update(dt);
   if(!updateTransport && !retryTransport && loadTransport && (controls.target.x>45000||controls.target.x< -85000))loadTransport();
   updateTransport?.(minutes);
-  if(!fly?.aircraft)cgk.release();
+  if(fly?.flight?.routeId!=='air:cgk')cgk.release();
   cgk.update(controls.target,minutes,time,fly?.strip||games?.mode==='pilot');
   if(transit.state.tracked) {
     const p=transit.locate(transit.state.tracked);
