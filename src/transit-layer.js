@@ -59,9 +59,25 @@ function structure(parts,p,cutaway) {
 }
 
 // Cross-section of the high-speed viaduct: [across, up] from the rail bed.
-const section=[[-5.5,.82],[-5.7,.82],[-5.7,-.75],[-2.9,-1.2],[-2.4,-2.9],[2.4,-2.9],[2.9,-1.2],[5.7,-.75],[5.7,.82],[5.5,.82],[5.5,-.5],[-5.5,-.5],[-5.5,.82]];
+const viaduct=[[-5.5,.82],[-5.7,.82],[-5.7,-.75],[-2.9,-1.2],[-2.4,-2.9],[2.4,-2.9],[2.9,-1.2],[5.7,-.75],[5.7,.82],[5.5,.82],[5.5,-.5],[-5.5,-.5],[-5.5,.82]];
+// Trough of the city lines: low walls beside the rails, a tapered underside.
+const trough=[[-4.5,1.02],[-4.78,1.02],[-4.78,-.3],[-3.3,-1],[3.3,-1],[4.78,-.3],[4.78,1.02],[4.5,1.02],[4.5,-.12]];
+const HIGH=6;
+// The parts of a line that stand on piers.
+export function raised(rows,elevation) {
+  const out=[];
+  for(const {pts,w} of rows){
+    let run=null;
+    for(let i=0;i<pts.length;i+=2){
+      if(elevation(pts[i],pts[i+1])<HIGH){run=null;continue;}
+      if(!run)out.push(run={pts:[],w});
+      run.pts.push(pts[i],pts[i+1]);
+    }
+  }
+  return out.filter(r=>r.pts.length>3);
+}
 const barrier=new THREE.Color(0xc5cbcd),soffit=new THREE.Color(0xa9b1b4);
-function girder(rows,elevation) {
+function girder(rows,elevation,section=viaduct) {
   const position=[],color=[],index=[];
   for(const {pts} of rows)for(let i=0;i<pts.length;i+=2) {
     const a=Math.max(0,i-2),b=Math.min(pts.length-2,i+2);
@@ -70,7 +86,7 @@ function girder(rows,elevation) {
     for(let k=0;k<section.length;k++) {
       const [u,h]=section[k];
       position.push(pts[i]-dn/len*u,y+h,-pts[i+1]-dx/len*u);
-      const c=h<-1?soffit:barrier;
+      const c=h<-.9?soffit:barrier;
       color.push(c.r,c.g,c.b);
       if(i&&k){const q=first+k;index.push(q-1,q,q-section.length,q-1,q-section.length,q-section.length-1);}
     }
@@ -180,6 +196,11 @@ export function buildTransitLayer(world,view,data,active,state,elevation) {
         mesh.castShadow=mesh.receiveShadow=true;
         return mesh;
       },{level:v=>v.height<5200?1:0});
+      if(route.mode==='lrt'||route.mode==='mrt')view.batch(world,raised(sectionsOfTrack,y),bounds,rows=>{
+        const mesh=new THREE.Mesh(drape(girder(rows,y,trough)),finishDouble);
+        mesh.castShadow=mesh.receiveShadow=true;
+        return mesh;
+      },{level:v=>!v.eco&&!v.phone&&v.height<3200?v.scale:0});
       // Highlight is a map overlay. It also traces the underground MRT section.
       const sections=splitLines([{pts:route.mode==='kai'?overBridges(points):points,w:6}]);
       view.batch(world,sections,bounds,(rows,mode)=>{
