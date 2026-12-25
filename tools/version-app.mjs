@@ -3,7 +3,7 @@
 // and one version per region, so its copies of a region only go when the files
 // of that region change. The address of the map files comes from data-base.js.
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DATA_BASE } from '../src/data-base.js';
 import { writeMenu } from '../src/regions.js';
@@ -22,15 +22,25 @@ export function stamps({read=fromDisk,base=DATA_BASE}={}){
   const app='./app.js?v='+digest([read('app.js')]);
   const html=writeMenu(read('index.html').toString()).replace(/\.\/app\.js(\?v=\w+)?(?=["'])/g,app)
     .replace(/(<link rel="preload" href=")[^"]*(?=data\/)/g,(_,tag)=>tag+base);
-  const table=prefixes(),parts={umum:[]};
-  for(const [path] of siteFiles())if(/^(data|assets)\/.*\.(gz|webp|json|js)$/.test(path))(parts[regionOf(path,table)]??=[]).push(path,read(path));
+  const table=prefixes(),parts={umum:[]},files={};
+  // Numeric filenames are not stable identifiers. Hash the actual bytes,
+  // and only fetch a manifest when replacing an existing regional cache.
+  for(const [path] of siteFiles())if(/^(data|assets)\/.*\.(gz|webp|json|js)$/.test(path)&&!path.startsWith('assets/versions/')){
+    const name=regionOf(path,table),bytes=read(path);
+    (parts[name]??=[]).push(path,bytes);
+    (files[name]??={})[path]=digest([bytes]);
+  }
   const maps=Object.fromEntries(Object.entries(parts).map(([name,list])=>[name,digest(list)]));
   const version=digest([html,read('assets/icons/site.webmanifest'),read('assets/icons/favicon.svg'),read('assets/icons/icon-192.png'),read('sw.js').toString().replace(stamped,'')]);
-  return {app,html,maps,lines:`const VERSION='${version}',APP='${app}';\nconst MAPS=${JSON.stringify(maps)},PREFIXES=${JSON.stringify(table)};\nconst DATA=${JSON.stringify(base)};`};
+  return {app,html,maps,files,lines:`const VERSION='${version}',APP='${app}';\nconst MAPS=${JSON.stringify(maps)},PREFIXES=${JSON.stringify(table)};\nconst DATA=${JSON.stringify(base)};`};
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const page=fromDisk('index.html').toString(),worker=fromDisk('sw.js').toString(),{app,html,lines}=stamps();
+  const page=fromDisk('index.html').toString(),worker=fromDisk('sw.js').toString(),{app,html,lines,files,maps}=stamps();
+  mkdirSync(new URL('assets/versions/',root),{recursive:true});
+  for(const [name,entries] of Object.entries(files)){
+    writeFileSync(new URL('assets/versions/'+name+'.json',root),JSON.stringify({version:maps[name],entries})+'\n');
+  }
   if(html.split(app).length!==3)throw Error('Alamat app.js di index.html tidak sesuai');
   if(!stamped.test(worker))throw Error('Baris versi di sw.js tidak ditemukan');
   if(html!==page)writeFileSync(new URL('index.html',root),html);

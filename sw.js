@@ -2,8 +2,8 @@
 // once; the copies here are used when it is gone or slower than five seconds.
 // tools/version-app.mjs fills in the next three lines on every build. Every region
 // of the map has a version and copies of its own, 'umum' is all that they share.
-const VERSION='a90d4619c6',APP='./app.js?v=a261e2854b';
-const MAPS={"umum":"3a3005cf91","jabodetabek":"7268ef793a","banten":"385cd7fb67","bawean":"d587e13f1f","jatengbarat":"7ef78ab300","jember":"f36a95f001","jogjasolo":"2ad36d225e","kangean":"cda7a6d98f","karimunjawa":"388fec5ca9","madiun":"a76960ebaa","madura":"1eeb85f66e","malang":"6ab8f13729","masalembu":"c828174940","muria":"40165113fd","priangan":"b9fba02021","semarang":"6d5bb78ebc","sukabumi":"3cb7ff8117","surabaya":"163850acb2","ujungtimur":"671114ad0a","bandung":"deea2448b0","cirebon":"0ce74a38e5","acara":"25aa676e83","java":"e3358e93f1"},PREFIXES=[["assets/metro-banten/","banten"],["data/metro-banten.","banten"],["assets/metro-bawean/","bawean"],["data/metro-bawean.","bawean"],["assets/metro-jatengbarat/","jatengbarat"],["data/metro-jatengbarat.","jatengbarat"],["assets/metro-jember/","jember"],["data/metro-jember.","jember"],["assets/metro-jogjasolo/","jogjasolo"],["data/metro-jogjasolo.","jogjasolo"],["assets/metro-kangean/","kangean"],["data/metro-kangean.","kangean"],["assets/metro-karimunjawa/","karimunjawa"],["data/metro-karimunjawa.","karimunjawa"],["assets/metro-madiun/","madiun"],["data/metro-madiun.","madiun"],["assets/metro-madura/","madura"],["data/metro-madura.","madura"],["assets/metro-malang/","malang"],["data/metro-malang.","malang"],["assets/metro-masalembu/","masalembu"],["data/metro-masalembu.","masalembu"],["assets/metro-muria/","muria"],["data/metro-muria.","muria"],["assets/metro-priangan/","priangan"],["data/metro-priangan.","priangan"],["assets/metro-semarang/","semarang"],["data/metro-semarang.","semarang"],["assets/metro-sukabumi/","sukabumi"],["data/metro-sukabumi.","sukabumi"],["assets/metro-surabaya/","surabaya"],["data/metro-surabaya.","surabaya"],["assets/metro-ujungtimur/","ujungtimur"],["data/metro-ujungtimur.","ujungtimur"],["assets/model/acara-","acara"],["data/java.","java"],["assets/metro/metro-bd","bandung"],["assets/metro/metro-cb","cirebon"],["data/metro-cirebon.","cirebon"],["data/infra-all.","all"],["data/infra-jawa.","jawa"],["data/infra-java.","java"],["data/infra-metro.","metro"],["data/infra-city.","city"],["data/infra-bandung.","bandung"],["data/infra-cirebon.","cirebon"],["data/infra-banten.","banten"],["data/infra-sukabumi.","sukabumi"],["data/infra-priangan.","priangan"],["data/infra-jatengbarat.","jatengbarat"],["data/infra-semarang.","semarang"],["data/infra-jogjasolo.","jogjasolo"],["data/infra-muria.","muria"],["data/infra-madiun.","madiun"],["data/infra-surabaya.","surabaya"],["data/infra-madura.","madura"],["data/infra-malang.","malang"],["data/infra-jember.","jember"],["data/infra-ujungtimur.","ujungtimur"],["data/infra-karimunjawa.","karimunjawa"],["data/infra-bawean.","bawean"],["data/infra-kangean.","kangean"],["data/infra-masalembu.","masalembu"],["assets/model/bandung.","bandung"],["assets/model/cirebon.","cirebon"],["assets/model/banten.","banten"],["assets/model/sukabumi.","sukabumi"],["assets/model/priangan.","priangan"],["assets/model/jatengbarat.","jatengbarat"],["assets/model/semarang.","semarang"],["assets/model/jogjasolo.","jogjasolo"],["assets/model/muria.","muria"],["assets/model/madiun.","madiun"],["assets/model/surabaya.","surabaya"],["assets/model/madura.","madura"],["assets/model/malang.","malang"],["assets/model/jember.","jember"],["assets/model/ujungtimur.","ujungtimur"],["assets/model/karimunjawa.","karimunjawa"],["assets/model/bawean.","bawean"],["assets/model/kangean.","kangean"],["assets/model/masalembu.","masalembu"],["data/kota-jabodetabek.","jabodetabek"],["data/kota-bandung.","bandung"],["data/kota-cirebon.","cirebon"],["data/kota-banten.","banten"],["data/kota-sukabumi.","sukabumi"],["data/kota-priangan.","priangan"],["data/kota-jatengbarat.","jatengbarat"],["data/kota-semarang.","semarang"],["data/kota-jogjasolo.","jogjasolo"],["data/kota-muria.","muria"],["data/kota-madiun.","madiun"],["data/kota-surabaya.","surabaya"],["data/kota-madura.","madura"],["data/kota-malang.","malang"],["data/kota-jember.","jember"],["data/kota-ujungtimur.","ujungtimur"],["data/kota-karimunjawa.","karimunjawa"],["data/kota-bawean.","bawean"],["data/kota-kangean.","kangean"],["data/kota-masalembu.","masalembu"],["assets/metro/","jabodetabek"],["assets/landmarks/","jabodetabek"]];
+const VERSION='9ac637cb2d',APP='./app.js?v=08272c0930';
+const MAPS={"umum":"02cd3348a3","jabodetabek":"7268ef793a","banten":"385cd7fb67","bawean":"d587e13f1f","jatengbarat":"7ef78ab300","jember":"f36a95f001","jogjasolo":"2ad36d225e","kangean":"cda7a6d98f","karimunjawa":"388fec5ca9","madiun":"a76960ebaa","madura":"1eeb85f66e","malang":"6ab8f13729","masalembu":"c828174940","muria":"40165113fd","priangan":"b9fba02021","semarang":"6d5bb78ebc","sukabumi":"3cb7ff8117","surabaya":"163850acb2","ujungtimur":"671114ad0a","bandung":"deea2448b0","cirebon":"0ce74a38e5","acara":"25aa676e83","java":"e3358e93f1"},PREFIXES=[["assets/metro-banten/","banten"],["data/metro-banten.","banten"],["assets/metro-bawean/","bawean"],["data/metro-bawean.","bawean"],["assets/metro-jatengbarat/","jatengbarat"],["data/metro-jatengbarat.","jatengbarat"],["assets/metro-jember/","jember"],["data/metro-jember.","jember"],["assets/metro-jogjasolo/","jogjasolo"],["data/metro-jogjasolo.","jogjasolo"],["assets/metro-kangean/","kangean"],["data/metro-kangean.","kangean"],["assets/metro-karimunjawa/","karimunjawa"],["data/metro-karimunjawa.","karimunjawa"],["assets/metro-madiun/","madiun"],["data/metro-madiun.","madiun"],["assets/metro-madura/","madura"],["data/metro-madura.","madura"],["assets/metro-malang/","malang"],["data/metro-malang.","malang"],["assets/metro-masalembu/","masalembu"],["data/metro-masalembu.","masalembu"],["assets/metro-muria/","muria"],["data/metro-muria.","muria"],["assets/metro-priangan/","priangan"],["data/metro-priangan.","priangan"],["assets/metro-semarang/","semarang"],["data/metro-semarang.","semarang"],["assets/metro-sukabumi/","sukabumi"],["data/metro-sukabumi.","sukabumi"],["assets/metro-surabaya/","surabaya"],["data/metro-surabaya.","surabaya"],["assets/metro-ujungtimur/","ujungtimur"],["data/metro-ujungtimur.","ujungtimur"],["assets/model/acara-","acara"],["data/java.","java"],["assets/metro/metro-bd","bandung"],["assets/metro/metro-cb","cirebon"],["data/metro-cirebon.","cirebon"],["data/infra-all.","all"],["data/infra-jawa.","jawa"],["data/infra-java.","java"],["data/infra-metro.","metro"],["data/infra-city.","city"],["data/infra-bandung.","bandung"],["data/infra-cirebon.","cirebon"],["data/infra-banten.","banten"],["data/infra-sukabumi.","sukabumi"],["data/infra-priangan.","priangan"],["data/infra-jatengbarat.","jatengbarat"],["data/infra-semarang.","semarang"],["data/infra-jogjasolo.","jogjasolo"],["data/infra-muria.","muria"],["data/infra-madiun.","madiun"],["data/infra-surabaya.","surabaya"],["data/infra-madura.","madura"],["data/infra-malang.","malang"],["data/infra-jember.","jember"],["data/infra-ujungtimur.","ujungtimur"],["data/infra-karimunjawa.","karimunjawa"],["data/infra-bawean.","bawean"],["data/infra-kangean.","kangean"],["data/infra-masalembu.","masalembu"],["assets/model/bandung.","bandung"],["assets/model/cirebon.","cirebon"],["assets/model/banten.","banten"],["assets/model/sukabumi.","sukabumi"],["assets/model/priangan.","priangan"],["assets/model/jatengbarat.","jatengbarat"],["assets/model/semarang.","semarang"],["assets/model/jogjasolo.","jogjasolo"],["assets/model/muria.","muria"],["assets/model/madiun.","madiun"],["assets/model/surabaya.","surabaya"],["assets/model/madura.","madura"],["assets/model/malang.","malang"],["assets/model/jember.","jember"],["assets/model/ujungtimur.","ujungtimur"],["assets/model/karimunjawa.","karimunjawa"],["assets/model/bawean.","bawean"],["assets/model/kangean.","kangean"],["assets/model/masalembu.","masalembu"],["data/kota-jabodetabek.","jabodetabek"],["data/kota-bandung.","bandung"],["data/kota-cirebon.","cirebon"],["data/kota-banten.","banten"],["data/kota-sukabumi.","sukabumi"],["data/kota-priangan.","priangan"],["data/kota-jatengbarat.","jatengbarat"],["data/kota-semarang.","semarang"],["data/kota-jogjasolo.","jogjasolo"],["data/kota-muria.","muria"],["data/kota-madiun.","madiun"],["data/kota-surabaya.","surabaya"],["data/kota-madura.","madura"],["data/kota-malang.","malang"],["data/kota-jember.","jember"],["data/kota-ujungtimur.","ujungtimur"],["data/kota-karimunjawa.","karimunjawa"],["data/kota-bawean.","bawean"],["data/kota-kangean.","kangean"],["data/kota-masalembu.","masalembu"],["assets/metro/","jabodetabek"],["assets/landmarks/","jabodetabek"]];
 const DATA="./";
 const SHELL='dijawa-shell-'+VERSION,FILES='dijawa-files-'+MAPS.umum;
 const tilesOf=region=>'dijawa-peta-'+region+'-'+MAPS[region];
@@ -18,14 +18,42 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(SHELL),page=await fetch(home,{cache:'reload'});
   // Halfway through a release the page may still belong to the previous app.js.
   if(!page.ok||!(await page.clone().text()).includes(APP))throw Error('Halaman belum sesuai dengan versi ini');
-  await cache.addAll([APP,'assets/icons/site.webmanifest','assets/icons/favicon.svg','assets/icons/icon-192.png']);
+  const previous=await caches.match(app,{ignoreVary:true});
+  if(previous)await cache.put(app,previous);
+  await cache.addAll([...(previous?[]:[APP]),'assets/icons/site.webmanifest','assets/icons/favicon.svg','assets/icons/icon-192.png']);
   await cache.put(home,page);
   await self.skipWaiting();
 })()));
 
+// On upgrade, carry intact files across a changed region. A missing
+// manifest or failed digest only loses the offline copy, never serves stale data.
+async function carry(name){
+  const region=name.startsWith('dijawa-files-')?'umum':
+    Object.keys(MAPS).find(id=>name.startsWith('dijawa-peta-'+id+'-'));
+  if(!region)return;
+  const source=await caches.open(name),keys=await source.keys();
+  if(!keys.length)return;
+  const response=await fetch(home+'assets/versions/'+region+'.json?v='+MAPS[region],{cache:'reload'});
+  const {version,entries}=await response.json();
+  if(version!==MAPS[region])return;
+  const target=await caches.open(region==='umum'?FILES:tilesOf(region));
+  for(const request of keys){
+    const url=request.url,path=url.split('?')[0].slice(url.startsWith(home)?home.length:base.length);
+    if(!entries[path])continue;
+    const old=await source.match(request);
+    if(!old)continue;
+    const hash=await crypto.subtle.digest('SHA-256',await old.clone().arrayBuffer());
+    const id=Array.from(new Uint8Array(hash,0,5),v=>v.toString(16).padStart(2,'0')).join('');
+    if(entries[path]===id)await target.put(request,old);
+  }
+}
+
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())
-    if(name.startsWith('dijawa-')&&![SHELL,FILES,...REGIONS].includes(name))await caches.delete(name);
+    if(name.startsWith('dijawa-')&&![SHELL,FILES,...REGIONS].includes(name)){
+      try{await carry(name);}catch{/* Refill on demand. */}
+      await caches.delete(name);
+    }
   await self.clients.claim();
 })()));
 
@@ -62,13 +90,17 @@ self.addEventListener('fetch',event=>{
   const {request}=event,url=new URL(request.url);
   url.hash='';
   if(request.method!=='GET'||request.headers.has('range')||!wanted(url))return;
-  const asked=Date.now();
-  const network=fetch(request).then(response=>{
-    if(Date.now()-asked<PATIENCE)slowUntil=0;
-    if(response.status===200&&!isShell(url))event.waitUntil(store(url.href,response.clone()));
-    return response;
-  });
   event.respondWith((async()=>{
+    if(url.href===app||/\/(assets|data)\/.*\.(gz|js|webp)$/.test(url.pathname)){
+      const hit=await saved(url,false);
+      if(hit)return hit;
+    }
+    const asked=Date.now();
+    const network=fetch(request).then(response=>{
+      if(Date.now()-asked<PATIENCE)slowUntil=0;
+      if(response.status===200&&!isShell(url))event.waitUntil(store(url.href,response.clone()));
+      return response;
+    });
     let timer;
     const patience=new Promise(resolve=>{timer=setTimeout(()=>{slowUntil=Math.max(slowUntil,Date.now()+30000);resolve();},asked<slowUntil?150:PATIENCE);});
     try{

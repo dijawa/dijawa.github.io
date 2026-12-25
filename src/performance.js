@@ -56,3 +56,23 @@ export function frameQueue(next=f=>requestAnimationFrame(f),clock=()=>performanc
     if(jobs.length===1){last=clock();next(run);}
   });
 }
+
+// Eco mode is capped at 30 fps. Use separate thresholds so the buffer
+// doesn't resize back and forth at the boundary. Ignore background pauses.
+export function adaptiveQuality(){
+  let step=0,elapsed=0,frames=0,fast=0;
+  return (ms,enabled)=>{
+    if(!enabled){step=elapsed=frames=fast=0;return 1;}
+    if(ms>0&&ms<1500){
+      elapsed+=ms;frames++;
+      if(elapsed>=650&&(frames>=3||ms>200)){
+        const mean=elapsed/frames;
+        if(mean>42)step=Math.min(12,step+1);
+        fast=mean<35?fast+1:0;
+        if(fast>=4){step=Math.max(0,step-1);fast=0;}
+        elapsed=frames=0;
+      }
+    }
+    return 1-step*.045;
+  };
+}

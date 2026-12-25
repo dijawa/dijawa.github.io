@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { view as size } from './view-size.js';
 import { label } from './icons.js';
-import { eventScene } from './models/event-scenes.js';
+
 import * as laga from './models/laga.js';
 import * as banjir from './models/banjir.js';
 import * as kebakaran from './models/kebakaran.js';
@@ -116,7 +116,8 @@ export function setupEvents(scene, focusSite) {
       const enabled=toggle.classList.toggle('on');
       toggle.setAttribute('aria-pressed',String(enabled));
       if (enabled) {
-        if (!site.region) site.model ??= kind==='incident'?incidentScene(site):eventScene(site);
+        if(kind==='incident')site.model??=incidentScene(site);
+        else if(!site.region&&!site.model)bring(site);
         if (site.model) start(site);
         active.add(site);
         marker.hidden = true;
@@ -136,11 +137,16 @@ export function setupEvents(scene, focusSite) {
   // The scene of a far region is a file of its own. It comes when the camera
   // goes there, not when a holiday switches the event on.
   function bring(site) {
-    site.coming ??= bringScene(site.id).then(module=>{
+    if(site.retryAt>performance.now())return;
+    site.coming ??= Promise.all([import('./models/event-scenes.js'),site.region?bringScene(site.id):undefined]).then(([{eventScene},module])=>{
       site.coming=null;
-      if (!module||!active.has(site)||site.model) return;
+      if ((site.region&&!module)||!active.has(site)||site.model) return;
       site.model=eventScene(site,module);
       start(site);
+    }).catch(error=>{
+      site.coming=null;
+      site.retryAt=performance.now()+5000;
+      console.warn('Gagal memuat acara',error);
     });
   }
   // Turn seasonal events on and off when their days begin and end. In between
@@ -184,7 +190,7 @@ export function setupEvents(scene, focusSite) {
         if(site.kind==='padam'){
           dark=site;
           // The bang and the cheers carry further than the generator.
-          const cue=model.cue();
+          const cue=model?.cue();
           if(cue)power?.(cue,Math.max(0,1-view.height/(cue==='run'?500:3000)));
         }
         if(model){
@@ -207,7 +213,7 @@ export function setupEvents(scene, focusSite) {
           if(cue&&model.sounds[cue])play?.(model.sounds[cue],Math.max(0,1-view.height/(model.hear??1100)));
         }
         if(site.kind==='port'){
-          const cue=model.cue();
+          const cue=model?.cue();
           if(cue)port?.(cue,Math.max(0,1-view.height/1100));
         }
         }

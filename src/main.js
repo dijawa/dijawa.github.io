@@ -9,7 +9,7 @@ import { drawNearby, home, originMoved, place, settle } from './origin.js';
 import { Viewport, mapBounds, commitInstances } from './viewport.js';
 import { airport } from './airport.js';
 import { createHelicopter, pad } from './models/helicopter.js';
-import { phoneProfile, renderRatio, frameShare, ridingShare, createEase } from './performance.js';
+import { phoneProfile, renderRatio, frameShare, ridingShare, adaptiveQuality, createEase } from './performance.js';
 import { createTraffic } from './traffic.js';
 import { addFlyovers, cutGround, cutRoad, deckIndex, loadFlyovers } from './flyovers.js';
 import { createTransit, loadTransit, prepareNetwork } from './transit.js';
@@ -50,7 +50,7 @@ import { createInteraction } from './interact.js';
 import { createTour } from './tour.js';
 import { browserName, createSpeedTest, deviceName } from './kelancaran.js';
 import { createGames, store } from './games.js';
-import { createArcade } from './arcade/index.js';
+import { lazyArcade } from './lazy-arcade.js';
 import { fuelLots } from './models/fuel.js';
 import { createProps } from './props.js';
 import { onGrid } from './outage.js';
@@ -466,10 +466,11 @@ const ortho = new THREE.OrthographicCamera();
 let finish = null, tiltOn = true, photo = null, interact = null, props = null, games = null;
 // A video is drawn at its own size, whatever the screen and power saving say.
 let fineScale = 0, resolution = 1;
+const automatic=adaptiveQuality();
 const easeDesktop = createEase(), easeSaving = createEase(45);
 const sizeAll = () => {
   const full = renderRatio(phone,eco,devicePixelRatio/size.zoom,size.w,size.h);
-  renderer.setPixelRatio(fineScale || Math.max(Math.min(1,full),full*resolution));
+  renderer.setPixelRatio(fineScale || Math.max(Math.min(phone&&eco ? .75 : 1,full),full*resolution));
   renderer.setSize(size.w, size.h, false);
   // Release the offscreen target when neither the lens effect nor bloom needs it.
   const wanted = !phone || tiltOn || !eco || photo?.active;
@@ -646,7 +647,8 @@ function landBase(rings,material) {
     }
   };
   layer(LAND,(view,x,n)=>view.height>FAR_LAND?0:isFine(x,n,LAND)?CELL:WIDE);
-  layer(FAR_LAND,view=>view.height>FAR_LAND?WIDE:0);
+  // At island scale, one wide cell covers less than a phone pixel.
+  layer(FAR_LAND,view=>view.height<=FAR_LAND?0:view.height>400000&&view.range<.85?WIDE*2:WIDE);
 }
 
 // Show the fine grid of a region on its land until the function it returns puts
@@ -1346,10 +1348,14 @@ function ui() {
   const landmarkView=id=>()=>destinations.jumps.get(id).view;
   speedTest=createSpeedTest({
     places:[['Monas',()=>{const {center:[x,n],height,bearing,elevation}=monasView;return [x,-n,height,bearing,elevation];}],
-      ['Bandung',landmarkView('gedungSate')],['Borobudur',landmarkView('candiBorobudur')],['Prambanan',landmarkView('prambanan')],['Surabaya',landmarkView('tuguPahlawan')],
-      ['Suramadu',landmarkView('suramadu')],['Bromo',()=>[bromoX,bromoZ,1500,150,24]]].map(([name,view])=>({name,view})),
+      ['Bandung',landmarkView('gedungSate')],['Borobudur',landmarkView('candiBorobudur')],['Prambanan',landmarkView('prambanan')],['Yogyakarta',()=>[391000,178600,3000,0,52]],['Surabaya',landmarkView('tuguPahlawan')],
+      ['Suramadu',landmarkView('suramadu')],['Bromo',()=>[bromoX,bromoZ,1500,150,24]],
+      ['Jawa',()=>{
+        const {x,z,height,width,bearing=0,elevation}=regionView('jawa',camera.aspect<1);
+        return [x,z,Math.max(height,width/camera.aspect),bearing,elevation,0,false];
+      }]].map(([name,view])=>({name,view})),
     look(view,turn){
-      const [x,z,height,bearing,elevation,y]=view(),{pos,tgt}=vista(x,z,height,bearing+turn,elevation,y);
+      const [x,z,height,bearing,elevation,y,fit]=view(),{pos,tgt}=vista(x,z,height,bearing+turn,elevation,y,fit);
       camera.position.copy(pos);controls.target.copy(tgt);
     },
     loading:()=>viewport.waiting||loading(),
@@ -1416,7 +1422,7 @@ function ui() {
     // On a phone the panel covers the lower half.
     return vista((west+east)/2,(north+south)/2+(camera.aspect<1?height*.24:0),height,0,62,0,false);
   };
-  const arcade=createArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
+  const arcade=lazyArcade({world,roads:D.roads,covered:gameData.onDeck,glow:glowTex,buildings:D.buildings,towers:modelled,water:{polys:D.waterPolys,lines:D.waterLines},voice:cityAudio.play,
     dining:gameData.dining,places:gameData.places,tiles:()=>region.tiles,
     move,vista,overview:partView,picture,landmarks:()=>spots,
     explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,sound:cityAudio.effect,aspect:()=>camera.aspect,
@@ -1683,7 +1689,13 @@ function drawMap(now) {
   if (!building) return;
   requestAnimationFrame(drawMap);
   // The next frame only comes when the last picture is finished.
-  if (drawing.open) { drawing.cost = Math.min(1500, performance.now() - drawing.from); drawing.open = false; }
+  if (drawing.open) {
+    drawing.cost=Math.min(1500,performance.now()-drawing.from);
+    drawing.open=false;
+    // Include the frames already drawn before the controls become available.
+    const quality=automatic(drawing.cost,phone&&eco&&!document.hidden);
+    if(quality!==resolution){resolution=quality;sizeAll();}
+  }
   const {active,height,changed}=prepareView(now);
   const refresh = changed || viewport.waiting || drawnLayers !== viewport.layers.length;
   drawnLayers = viewport.layers.length;
@@ -1798,7 +1810,10 @@ function loop(now, first=false) {
   if(fly||lens||clip)glide.stop();
   else if(glide.step(dt,arm.subVectors(camera.position,controls.target),YA,controls.minDistance,controls.maxDistance))
     camera.position.addVectors(controls.target,arm);
-  const share=(eco ? easeSaving : easeDesktop)(ms,!!lens && !clip && !document.hidden);
+  const quality=automatic(ms,phone&&eco&&!clip&&!fineScale&&!photo?.active&&!document.hidden);
+  const rangeChanged=viewport.range!==quality;
+  viewport.range=quality;
+  const share=quality*(eco ? easeSaving : easeDesktop)(ms,!!lens && !clip && !document.hidden);
   if(share!==resolution){resolution=share;sizeAll();}
   const flash=lightning.update(dt,storm,{camera:lens??camera,target:controls.target,street:!!lens,
     height:lens?0:lastView.height},cityAudio.thunder);
@@ -1807,7 +1822,7 @@ function loop(now, first=false) {
   updateNature?.(dt,controls.target,height,minutes/60,G.uNight.value,eco);
   cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
-  const changed=first || cameraChanged;
+  const changed=first || cameraChanged || rangeChanged;
   // A video waits for everything, live views spread new objects over frames.
   const due=clip ? Infinity : performance.now()+(lens ? ridingShare : frameShare(ms));
   if((changed || transit.state.dirty || viewport.waiting) && viewport.update(viewport,due))lastShadow=null;

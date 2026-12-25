@@ -2,16 +2,16 @@
 // in memory, and what a visitor downloads again after a release.
 //
 //     npm run ukur
-//     npm run ukur -- hp     (only the first visit on a phone, about a minute)
+//     npm run ukur -- hp     (first visit and one release on a phone)
 //
 // Needs Playwright with Chromium for the browser part: npm i -g playwright.
-// Everything runs on this machine, on a copy of the site in a temporary folder.
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// BROWSER_BIN can point to a local Chrome installation with playwright-core.
+// Only the files changed by the simulated release are kept in memory.
 import { createServer } from 'node:http';
+import { stamps } from './version-app.mjs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { dirname, extname, join } from 'node:path';
+import { extname, join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { prefixes, regionOf, root, siteFiles, summary } from './regions.mjs';
 
@@ -21,30 +21,29 @@ console.log(`Situs: ${mb(bytes)}, ${count} berkas`);
 for(const [name,r] of Object.entries(regions).sort((a,b)=>b[1].bytes-a[1].bytes))console.log(`  ${name}: ${mb(r.bytes)}, ${r.files} berkas`);
 
 let playwright;
-try{playwright=createRequire(import.meta.url)('playwright');}
+try{playwright=createRequire(import.meta.url)(process.env.BROWSER_BIN?'playwright-core':'playwright');}
 catch{console.log('Playwright tidak ada, jadi buka pertama tidak diukur. Pasang dengan: npm i -g playwright');process.exit();}
 
 // GitHub Pages gives every file a new ETag on each release, also when its
 // contents are the same. A copy here is only fresh for a second, not ten minutes.
 const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json','.txt':'text/plain'};
 async function publish(){
-  const site=mkdtempSync(join(tmpdir(),'diorama-'));
-  for(const [path] of files){mkdirSync(dirname(join(site,path)),{recursive:true});cpSync(join(root,path),join(site,path));}
+  const site=new Map(),published=new Set(files.map(([path])=>path));
   const state={site,release:1,log:[],last:0};
   const server=createServer((req,res)=>{
-    const path=decodeURIComponent(req.url.split('?')[0]).slice(1)||'index.html',file=join(site,path),etag=`"${state.release}"`;
+    const path=decodeURIComponent(req.url.split('?')[0]).slice(1)||'index.html',file=join(root,path),etag=`"${state.release}"`;
     state.last=performance.now();
-    if(path.includes('..')||!existsSync(file))return res.writeHead(404).end();
+    if(path.includes('..')||!published.has(path))return res.writeHead(404).end();
     const head={'Content-Type':types[extname(path)]??'application/gzip','Cache-Control':'max-age=1',ETag:etag};
     if(req.headers['if-none-match']===etag){state.log.push([path,0]);return res.writeHead(304,head).end();}
-    let body=readFileSync(file);
+    let body=site.get(path)??readFileSync(file);
     if(/\.(html|js|json|svg|webmanifest|txt)$/.test(path)){body=gzipSync(body);head['Content-Encoding']='gzip';}
     state.log.push([path,body.length]);
     res.writeHead(200,{...head,'Content-Length':body.length}).end(body);
   });
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   state.address='http://127.0.0.1:'+server.address().port+'/';
-  state.close=()=>{server.close();server.closeAllConnections();rmSync(site,{recursive:true,force:true});};
+  state.close=()=>{server.close();server.closeAllConnections();site.clear();};
   return state;
 }
 
@@ -92,7 +91,7 @@ const saved=page=>page.evaluate(async()=>{
 });
 const perRegion=list=>Object.entries(list.reduce((s,p)=>{const r=regionOf(p,table);s[r]=(s[r]??0)+1;return s;},{})).map(([k,v])=>k+' '+v).join(', ');
 
-const browser=await playwright.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',
+const browser=await playwright.chromium.launch({executablePath:process.env.BROWSER_BIN,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',
   // Nothing leaves this machine. A Playwright route would switch off the browser cache.
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
 async function visit(name,options,more){
@@ -114,7 +113,9 @@ async function travel({page,state,say}){
   for(const [id,region] of [['bandung','bandung'],['cirebon','cirebon'],['monas','jabodetabek']]){
     await page.evaluate(id=>{const r=document.getElementById('region');r.value=id;r.onchange({target:r});},id);
     const from=performance.now();
-    while(!state.log.some(([path])=>/^assets\/metro/.test(path)&&regionOf(path,table)===region)&&performance.now()-from<120000)await wait(300);
+    // Returning to Monas can be entirely offline, with no server requests.
+    if(id==='monas')await wait(2200);
+    else while(!state.log.some(([path])=>/^assets\/metro/.test(path)&&regionOf(path,table)===region)&&performance.now()-from<120000)await wait(300);
     await settled(page,state);
     say(`Lalu ke ${id}: unduh ${downloads(state)}`);
     say('  memori: '+await memory(page));
@@ -124,13 +125,14 @@ async function travel({page,state,say}){
 async function update({page,context,state,say}){
   await travel({page,state,say:()=>{}});
   say('Salinan offline sebelum rilis: '+perRegion(await saved(page)));
-  const {site}=state,tile=join(site,files.find(([path])=>path.startsWith('assets/metro/metro-cb'))[0]);
-  writeFileSync(tile,gzipSync(gunzipSync(readFileSync(tile)),{level:1}));
-  writeFileSync(join(site,'app.js'),readFileSync(join(site,'app.js'))+'\n');
-  // The stamps are made in the copy.
-  for(const dir of ['tools','src'])cpSync(join(root,dir),join(site,dir),{recursive:true,filter:p=>!p.includes('__pycache__')});
-  const made=spawnSync(process.execPath,[join(site,'tools/version-app.mjs')],{encoding:'utf8'});
-  if(made.status)throw Error(made.stderr);
+  const {site}=state,tile=files.find(([path])=>path.startsWith('assets/metro/metro-cb'))[0];
+  const read=path=>site.get(path)??readFileSync(join(root,path));
+  site.set(tile,gzipSync(gunzipSync(read(tile)),{level:1}));
+  site.set('app.js',Buffer.from(read('app.js')+'\n'));
+  const {html,lines,maps,files:entries}=stamps({read});
+  site.set('index.html',Buffer.from(html));
+  site.set('sw.js',Buffer.from(read('sw.js').toString().replace(/^const VERSION=.*\n.*\n.*$/m,()=>lines)));
+  site.set('assets/versions/cirebon.json',Buffer.from(JSON.stringify({version:maps.cirebon,entries:entries.cirebon})));
   state.release++;
   await page.close();
   const again=await context.newPage();
@@ -143,7 +145,7 @@ async function update({page,context,state,say}){
 }
 const screen={viewport:{width:640,height:400}};
 try{
-  const all=await Promise.allSettled([visit('HP',{...playwright.devices['Pixel 7']}),...process.argv[2]==='hp'?[]:[visit('Komputer',screen,travel),visit('Komputer kedua',screen,update)]]);
+  const all=await Promise.allSettled([visit('HP',{...playwright.devices['Pixel 7']},update),...process.argv[2]==='hp'?[]:[visit('Komputer',screen,travel),visit('Komputer kedua',screen,update)]]);
   for(const {value,reason} of all)console.log(value??'galat: '+reason.stack);
   if(all.some(r=>r.reason))process.exitCode=1;
 }finally{await browser.close();}

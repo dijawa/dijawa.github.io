@@ -23,7 +23,7 @@ function element() {
   };
 }
 
-test('simulated events have independent meshes, pins and camera targets', t => {
+test('simulated events have independent meshes, pins and camera targets', async t => {
   const containers = { demoSites: element(), otherSites: element(), eventMenu: { click() {} }, eventLabels: element() };
   globalThis.document = { body: element(), getElementById: id => containers[id], createElement: element };
   globalThis.innerWidth = 375;
@@ -45,6 +45,7 @@ test('simulated events have independent meshes, pins and camera targets', t => {
     // Lihat also enables an inactive event and never turns one off.
     focus.onclick();
     focus.onclick();
+    await Promise.all([...events.active].map(site=>site.coming));
     const mesh = scene.children.at(-1);
     assert.ok(mesh.position.equals(target));
     const crowd=mesh.getObjectByName('Pejalan kaki');

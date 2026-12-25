@@ -150,7 +150,7 @@ export function createPedestrians(world, routes) {
   function update(view,changed,dt,hour,day,weather,density,events) {
     time += dt;
     seen.length=0;
-    const active = density>0 && view.height < (view.eco ? 420 : 1150);
+    const active = density>0 && view.height < (view.eco ? 420*(view.range??1) : 1150);
     if (!active && !wasActive) return;
     if (changed || active!==wasActive || day!==lastDay) {
       for (const r of visible) r.visible=false;
