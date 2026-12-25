@@ -6,7 +6,6 @@ const silver=0xd7dddf,white=0xf2f0e6,glass=0x315468,red=0xa34d30,steps=0x9da3a3;
 const roof=new THREE.ConeGeometry(.7071,1,4).rotateY(Math.PI/4);
 const barrel=new THREE.CylinderGeometry(.5,.5,1,24,1,false,0,Math.PI).rotateZ(Math.PI/2);
 const round=new THREE.CylinderGeometry(.5,.5,1,16);
-const body=new THREE.SphereGeometry(.5,16,8);
 
 // The orientation comes from the timetable trace. Leave the central pair of
 // through tracks clear of supports and put the ticket hall on the land side.
@@ -344,32 +343,6 @@ export function depot({box,beam,building,text,detail}){
     box(0x598496,-95,10,z,79,.7,11);
     box(silver,-95,10.45,z,71,.3,1.8);
   }
-}
-
-function airfoil(points,depth){
-  const outline=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
-  return new THREE.ExtrudeGeometry(outline,{depth,bevelEnabled:false}).translate(0,0,-depth/2);
-}
-const wings=airfoil([[-19,7],[-19,5],[-2,-4],[2,-4],[19,5],[19,7],[0,4]],.55).rotateX(Math.PI/2);
-const tail=airfoil([[9,5],[16,13],[18,13],[18,5]],.53).rotateY(-Math.PI/2);
-const intake=new THREE.CylinderGeometry(1,1,.25,12).rotateX(Math.PI/2);
-
-export function jet({box,shape,detail},x,z,i){
-  const paint=[0x1c7697,0xac4136,0x2a4e87][i%3];
-  shape(body,white,x,4.4,z,5.6,5.8,41);
-  shape(wings,silver,x,4,z,1,1,1);
-  shape(wings,silver,x,6,z+14,.42,.62,.51);
-  shape(tail,paint,x,0,z,1,1,1);
-  for(const s of [-1,1]){
-    box(paint,x+s*19,4.64,z+6,.24,1.8,2);
-    shape(body,paint,x+s*7,2.94,z-2,2.9,2.9,5.5);
-    shape(intake,glass,x+s*7,2.94,z-4,1,1,1);
-    if(detail)for(let j=-10;j<=9;j++){
-      const offset=2.8*Math.sqrt(.95-(j/20.5)**2);
-      box(glass,x+s*offset,5,z+j,.24,.54,.49);
-    }
-  }
-  box(glass,x,5.6,z-17,3,.8,1.3);
 }
 
 export function terminal(k,id){

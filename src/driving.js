@@ -83,7 +83,7 @@ export function drive(v,p,space,cruise,dt,level,interval){
   const left=remaining(p,v.s),previous=v.speed;
   v.turn=0;
   if(left<48 && p.exits && !v.exit){
-    if(!v.route?.length || !p.exits.includes(v.route[0]))v.route=itinerary(p,v.id);
+    if(!v.route?.length || !p.exits.includes(v.route[0]))v.route=itinerary(p,v.id,v.type==='semi');
     v.exit=v.route.shift();
     if(v.exit)v.exit.curve??=junctionCurve(p,v.exit.path);
   }

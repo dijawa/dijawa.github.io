@@ -10,7 +10,7 @@ import { junctions } from '../src/junctions.js';
 import { decodeJakpus } from '../src/jakpus.js';
 import { decodeFlyovers, deckIndex } from '../src/flyovers.js';
 import { Viewport } from '../src/viewport.js';
-import { roadModel } from '../src/models/fleet.js';
+import { createFleet, familyCars, roadModel } from '../src/models/fleet.js';
 import { carriageMotion } from '../src/models/carriages.js';
 
 test('one-way links stay directed at forks, two-way traffic keeps left and closed roads stay empty',()=>{
@@ -87,7 +87,7 @@ test('DPR interchange uses mapped directions and distinct vehicle footprints whi
     const count=traffic.update(view,frame===0,target,frame<2?0:1/30,.15,8,'work',1,{update(){}});
     assert(count>60);
     const vehicles=[];
-    for(const mesh of world.children)if(mesh.isInstancedMesh && mesh.name && mesh.count){
+    for(const mesh of world.children)if(mesh.isInstancedMesh && mesh.name && mesh.name!=='trailer' && mesh.count){
       const m=mesh.instanceMatrix.array,[l,w]=footprint(mesh.name);
       for(let k=0;k<mesh.count*16;k+=16){
         const h=Math.hypot(m[k],m[k+2]);
@@ -111,7 +111,7 @@ test('commuter cars and scooters dominate and BBG is the common bajaj',()=>{
     tally.set(type,(tally.get(type)||0)+1);
   }
   const total=(...names)=>names.reduce((n,key)=>n+tally.get(key),0);
-  assert(total('mpv','car','hatch','suv')>7000);
+  assert(total(...familyCars)>7000);
   assert(total('moto','motoOjol','motoMaxi','motoPillion')>7500);
   assert(tally.get('bebek')>0);
   assert(tally.get('bajaj')>tally.get('bajajOrg'));
@@ -180,4 +180,40 @@ test('cars seen from far above move in small steps, not on every frame',()=>{
   assert.equal(transits,60);
   assert.equal(loud,60);
   assert.ok(moves>=8&&moves<=16,String(moves));
+});
+
+test('every vehicle on the road has a model, and lorries stay on the main roads',()=>{
+  const names=new Set(createFleet(new THREE.Group()).names),types=new Set();
+  for(let cls=0;cls<=5;cls++)for(let id=0;id<20000;id++)for(const moto of [true,false]){
+    const type=roadModel(id,cls,moto,false);
+    if(cls>1)assert.notEqual(type,'semi');
+    types.add(type);
+  }
+  for(const type of ['semi','truckBak','pikap',...familyCars])assert(types.has(type),type);
+  for(const type of [...types,'trailer'])assert(names.has(type),type);
+});
+
+test('the container of an articulated truck turns behind its tractor',()=>{
+  const world=new THREE.Group(),target=new THREE.Vector3(),pts=[-400,0];
+  for(let a=0;a<=90;a+=6)pts.push(60*Math.sin(a*Math.PI/180),60-60*Math.cos(a*Math.PI/180));
+  pts.push(60,460);
+  const traffic=createTraffic(world,[{cls:0,oneWay:true,lanes:3,pts}],null,[]);
+  const view={height:160,world:{intersectsBox:()=>true},visible:()=>true};
+  let swing=0,seen=0;
+  for(let frame=0;frame<900;frame++){
+    traffic.update(view,frame===0,target,frame<2?0:1/20,.3,8,'work',1,{update(){}});
+    const [semi,trailer]=['semi','trailer'].map(n=>world.children.find(m=>m.name===n));
+    if(!semi)continue;
+    assert.equal(semi.count,trailer.count);
+    for(let k=0;k<semi.count*16;k+=16){
+      const a=semi.instanceMatrix.array,b=trailer.instanceMatrix.array;
+      // The kingpin sits on the fifth wheel.
+      assert(Math.hypot(a[k+12]+a[k]*3.7-b[k+12],a[k+14]+a[k+2]*3.7-b[k+14])<.05);
+      const angle=Math.acos(Math.min(1,a[k]*b[k]+a[k+2]*b[k+2]));
+      assert(angle<1.2,''+angle);
+      swing=Math.max(swing,angle);seen++;
+    }
+  }
+  assert(seen>50,'seen '+seen);
+  assert(swing>.05,'swing '+swing);
 });
