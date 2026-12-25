@@ -22,6 +22,8 @@ const first=[
   ...regions.map(r=>r.id==='metro'?'jabodetabek':r.id).map(id=>['data/kota-'+id+'.',id]).filter(([path])=>existsSync(join(root,path+'bin.gz'))),
   // Village mosques, schools and mills, see build_desa.py.
   ...regions.map(r=>r.id==='metro'?'jabodetabek':r.id).map(id=>['data/desa-'+id+'.',id]).filter(([path])=>existsSync(join(root,path+'bin.gz'))),
+  // Small houses of the countryside, see build_kecil.py.
+  ...regions.map(r=>r.id==='metro'?'jabodetabek':r.id).map(id=>['assets/kecil/'+id+'-',id]),
   ['assets/metro/','jabodetabek'],['assets/landmarks/','jabodetabek']
 ];
 
