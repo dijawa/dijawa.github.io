@@ -434,7 +434,7 @@ function torches(group,bearers){
   group.add(stick,flame);
   return t=>{
     for(const [i,p] of bearers.entries()){
-      const k=p.size,x=p.x+.16*k,z=p.z+.3*k,y=p.scale*k;
+      const k=p.hidden?.001:p.size,x=p.x+.16*k,z=p.z+.3*k,y=p.scale*k;
       stick.setMatrixAt(i,m.makeScale(k,k,k).setPosition(x,1.95*y,z));
       const flicker=1+.22*Math.sin(t*11+i*2.1);
       flame.setMatrixAt(i,m.makeScale(.2*k,.42*k*flicker,.2*k).setPosition(x,1.95*y+.72*k,z));
@@ -455,7 +455,8 @@ function gateRails(){
   return m.finish();
 }
 
-export function eventScene(site){
+// The scenes of far regions come as `module`, with the same parts as in `shows`.
+export function eventScene(site,module=shows[site.kind]){
   const people=[];
   function add(x,z,heading,gesture,move,uniform=false,profile=PROFILE_RESIDENT){
     const seed=site.seed+people.length;
@@ -465,7 +466,7 @@ export function eventScene(site){
     people.push(p);
     return p;
   }
-  const group=destination({...site,x:0,z:0,draw:k=>(draw[site.kind]??shows[site.kind].draw)(k,add,site)},typeof window!=='undefined');
+  const group=destination({...site,x:0,z:0,draw:k=>(draw[site.kind]??module.draw)(k,add,site)},typeof window!=='undefined');
   const rails=site.id==='dpr'?gateRails():null;
   if(rails)group.add(rails);
   const wave=site.kind==='ceremony'?flag(group):null;
@@ -497,12 +498,13 @@ export function eventScene(site){
     mesh.setColorAt(i,p.uniform?color.setHex(0xffffff):p.tint?color.setHex(p.tint):color.fromArray(a.rgb));
     meta.setXYZW(i,a.seed24,packAgeBuildRain(a.ageNorm,a.buildNorm,0),p.uniform?PROFILE_EXECUTIVE:a.traitWord,.82+.37*p.phase);
   }
-  const module=shows[site.kind],own=module?.live(site,group,people);
+  const own=module?.live(site,group,people);
   if(own?.group)group.add(own.group);
-  let bright=1;
+  let bright=1,thin=false;
   function update(t,eco=false){
     if(rails)rails.visible=eco;
-    if(chaos)batch.shadows.count=mesh.count=eco?Math.ceil(people.length*.6):people.length;
+    if(chaos||site.region)batch.shadows.count=mesh.count=eco?Math.ceil(people.length*.6):people.length;
+    if(site.region&&thin!==eco){thin=eco;people.forEach((p,i)=>{p.hidden=i>=mesh.count;});}
     for(let i=0;i<people.length;i++){
       const p=people[i];
       p.move?.(p,t);

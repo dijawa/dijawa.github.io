@@ -43,11 +43,25 @@ export async function loadRegion() {
   return meta;
 }
 
+function unpackRing(text){
+  const ring=[];
+  let value=0,bits=0;
+  for(let i=0;i<text.length;i++){
+    const code=text.charCodeAt(i);
+    if(code>=93){value|=(code-93)<<bits;bits+=5;continue;}
+    value|=(code-60)<<bits;
+    ring.push((value>>>1)^-(value&1));
+    value=bits=0;
+  }
+  return ring;
+}
+
 export function restoreOutlines(meta) {
-  for(const part of meta.regions??[])if(part.landDeltas){
-    part.land=part.landDeltas;
+  for(const part of meta.regions??[])if(part.landPacked||part.landDeltas){
+    part.land=part.landPacked?.map(unpackRing)??part.landDeltas;
     for(const ring of part.land)for(let i=2;i<ring.length;i++)ring[i]+=ring[i-2];
     delete part.landDeltas;
+    delete part.landPacked;
   }
 }
 

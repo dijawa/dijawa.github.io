@@ -23,6 +23,7 @@ import { loadInfrastructure, infrastructure, lotIndex, diningLots, diningPlaces,
 import { loadOverview, loadRegion, streamOverviews } from './metro.js';
 import { restLots, streamInfra } from './infra-regions.js';
 import { createHills, createMountains, slopeOf } from './hills.js';
+import { createNature } from './alam.js';
 import { addDistricts } from './dki.js';
 import { createLabels, loadPlaces, singles } from './places.js';
 import { createPedestrians } from './pedestrians.js';
@@ -525,7 +526,7 @@ let gameData, modelled=[];
 let D, region, districts, overviews, updateRelief, updateCover, updateInfra, moreRoads = 0, updateDetails, traffic, transit, destinations, controlsRoad, B_COUNT = 0, groundTex;
 const labels = [];
 let updateLabels, updatePedestrians, updateSites, updateFerry, pedestrianDensity = $('pedestrians').valueAsNumber / 100;
-let rain, sea;
+let rain, sea, updateNature;
 
 async function buildStreets() {
   $('stage').textContent = 'Memuat jalan dan sungai…';
@@ -730,6 +731,7 @@ async function buildLand(texture) {
   sea.material.defines = {...sea.material.defines, RELIEF_SEA:''};
   sea.rotation.x = -Math.PI / 2; sea.position.y = -5; sea.receiveShadow = true;
   world.add(sea);
+  updateNature=createNature(world);
   await show();
 }
 
@@ -1315,11 +1317,11 @@ function ui() {
       camera.position.copy(pos);controls.target.copy(tgt);
     },
     film:explore.film,sound:cityAudio.record});
-  const at=id=>()=>destinations.jumps.get(id).view;
+  const landmarkView=id=>()=>destinations.jumps.get(id).view;
   speedTest=createSpeedTest({
     places:[['Monas',()=>{const {center:[x,n],height,bearing,elevation}=monasView;return [x,-n,height,bearing,elevation];}],
-      ['Bandung',at('gedungSate')],['Borobudur',at('candiBorobudur')],['Prambanan',at('prambanan')],['Surabaya',at('tuguPahlawan')],
-      ['Suramadu',at('suramadu')],['Bromo',()=>[bromoX,bromoZ,1500,150,24]]].map(([name,view])=>({name,view})),
+      ['Bandung',landmarkView('gedungSate')],['Borobudur',landmarkView('candiBorobudur')],['Prambanan',landmarkView('prambanan')],['Surabaya',landmarkView('tuguPahlawan')],
+      ['Suramadu',landmarkView('suramadu')],['Bromo',()=>[bromoX,bromoZ,1500,150,24]]].map(([name,view])=>({name,view})),
     look(view,turn){
       const [x,z,height,bearing,elevation,y]=view(),{pos,tgt}=vista(x,z,height,bearing+turn,elevation,y);
       camera.position.copy(pos);controls.target.copy(tgt);
@@ -1774,6 +1776,7 @@ function loop(now, first=false) {
     height:lens?0:lastView.height},cityAudio.thunder);
   const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud,haze,flash);
   clouds.update(active,height,cloud,storm,dt);
+  updateNature?.(dt,controls.target,height,minutes/60,G.uNight.value,eco);
   cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.
   const changed=first || cameraChanged;

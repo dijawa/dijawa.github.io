@@ -31,6 +31,19 @@ def read(path):
     return meta, mask.reshape(2,h,w).transpose(1,2,0) if meta.get('planes') else mask.reshape(h,w,2)
 
 
+def packed_ring(ring):
+    """Signed metre offsets in five-bit chunks. Skip the JSON backslash."""
+    chars = []
+    for i,x in enumerate(ring):
+        delta = x-(ring[i-2] if i>=2 else 0)
+        value = 2*delta if delta>=0 else -2*delta-1
+        while value>=32:
+            chars.append(chr(93+(value&31)))
+            value >>= 5
+        chars.append(chr(60+value))
+    return ''.join(chars)
+
+
 def main():
     width, height, west, south, cell = GRID
     total, cells = np.zeros((height*width,2)), np.zeros(height*width)
@@ -50,8 +63,8 @@ def main():
         if path.stem!='metro.bin':
             name = path.name[:-7]
             # Store metre offsets from the previous vertex, keeping the exact seam.
-            rings = [[v-(ring[i-2] if i>=2 else 0) for i,v in enumerate(ring)] for ring in meta['land']]
-            regions.append(dict(id=name[6:],landDeltas=rings,count=sum(t['count'] for t in meta['tiles']),
+            rings = [packed_ring(ring) for ring in meta['land']]
+            regions.append(dict(id=name[6:],landPacked=rings,count=sum(t['count'] for t in meta['tiles']),
                                 roads=sum(t['roads'] for t in meta['tiles'])))
             if Path('assets',name).is_dir():
                 regions[-1]['folder'] = name

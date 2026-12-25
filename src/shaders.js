@@ -263,6 +263,15 @@ export function waterMaterial(layer, color = '#2a5d6e', reflK = 1, biome = 1) {
     float fres;
     vec3 refl = skyReflect(N, fres);
     totalEmissiveRadiance += refl * (0.018 + 0.25 * fres) * (1.0 - 0.6 * uNight) * ${reflK.toFixed(2)};
+    ${layer===0?`
+    // Swells travelling north from the Indian Ocean. Fade subpixel crests.
+    vec2 sea=p+vHome.xy;
+    float south=smoothstep(0.,16000.,sea.y-clamp(85000.+sea.x*.22,82000.,210000.));
+    float swell=sin(sea.y*.155+t*1.31+2.*sin(sea.x*.023)+.7*sin(sea.x*.081+t*.4));
+    float foam=smoothstep(.85,1.,swell)*south*(1.-smoothstep(2.,15.,fwidth(p.y)));
+    foam*=smoothstep(.25,.85,vnoise(sea*vec2(.011,.038)+t*.12));
+    totalEmissiveRadiance+=vec3(.23,.38,.4)*foam*(.55+.45*g.x)*(1.-.88*uNight);
+    `:''}
     totalEmissiveRadiance += vec3(.001, .003, .008) * (1.0 - uNight);
   }
 `,

@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
+import {regionEvents} from '../src/daerah.js';
+import events from '../src/models/acara.json' with {type:'json'};
+import {eventScene} from '../src/models/event-scenes.js';
+import {cityPresets} from '../src/city-life.js';
 import index from '../src/models/wilayah.json' with { type: 'json' };
 import { shared } from '../src/models/wilayah-shared.js';
 import { attach, bringLandmark, landmarksOf, regionalStops } from '../src/models/regional-models.js';
@@ -18,7 +22,7 @@ const count=index.flatMap(r=>r.landmarks).length;
 
 test('the files of the models are up to date and named after their content',async()=>{
   assert.deepEqual(index.map(r=>r.id+'.js').sort(),regionFiles);
-  assert.deepEqual(readdirSync(new URL('assets/model/',root)).sort(),regionFiles);
+  assert.deepEqual(readdirSync(new URL('assets/model/',root)).sort(),regionFiles.concat(regionEvents.map(e=>'acara-'+e.id+'.js')).sort());
   for(const {id,file} of index){
     const code=readFileSync(new URL('assets/model/'+id+'.js',root),'utf8').replaceAll('\r\n','\n');
     assert.equal(code,await bundle(fileURLToPath(new URL('src/models/wilayah/'+id+'.js',root))),'jalankan npm run build');
@@ -106,4 +110,40 @@ test('stops with a hall of their own point to a landmark',()=>{
   assert.equal(regionalStops['ka:MER'],'stasiunMerak');
   assert.equal(regionalStops['ka:CN'],'stasiunCrb');
   assert.equal(regionalStops['ka:SI'],'stasiunSmi');
+});
+
+test('regional events have searchable, versioned scenes and run in both detail modes',async()=>{
+  const jumps=new Map();
+  cityPresets(jumps);
+  assert.equal(regionEvents.length,6);
+  for(const site of regionEvents){
+    const {id}=site;
+    assert.equal(jumps.get('event-'+id).event,id);
+    const file=new URL(events[id],root);
+    const code=readFileSync(file,'utf8').replaceAll('\r\n','\n');
+    assert.equal(code,await bundle(fileURLToPath(new URL('src/models/acara/'+id+'.js',root))));
+    assert.equal(file.searchParams.get('v'),createHash('sha256').update(code).digest('hex').slice(0,10));
+    const module=(await import(file)).default(name=>shared[name]);
+    const live={...site},model=eventScene(live,module);
+    const period=module.ROUND??(module.path??module.TRAIL).length/module.PACE;
+    assert(Number.isFinite(period)&&period>0,id);
+    for(const eco of [false,true,false]){
+      for(const t of [1,period*.55,period+1]){
+        live.elapsed=t;
+        model.update(t,eco);
+        model.stage(.1,{height:100,minutes:site.start*60,night:.5,scale:1,eco});
+        model.group.updateMatrixWorld();
+        model.group.traverse(o=>{
+          assert(o.matrixWorld.elements.every(Number.isFinite),id);
+          if(o.isInstancedMesh)assert(o.instanceMatrix.array.every(Number.isFinite),id);
+        });
+      }
+    }
+  }
+});
+test('only confirmed holiday evenings start automatically',()=>{
+  const active=(year,date,h)=>regionEvents.filter(e=>e.season?.({year,date},h)).map(e=>e.id);
+  assert.deepEqual(active(2027,'05-20',19),['waisak']);
+  assert.deepEqual(active(2027,'05-20',10),[]);
+  assert.deepEqual(active(2028,'05-20',19),[]);
 });

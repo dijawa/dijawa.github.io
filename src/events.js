@@ -11,6 +11,7 @@ import * as konser from './models/konser.js';
 import { incidents, incidentScene } from './incidents.js';
 import { cutPower } from './outage.js';
 import { calendarDay, exodus, seasons } from './lebaran.js';
+import { bringScene, regionEvents } from './daerah.js';
 
 // Scene metres, local +Z faces the street. Ground heights are measured on
 // the landmark tiles, independently of the unscaled height of each person.
@@ -72,8 +73,8 @@ export function setupEvents(scene, focusSite) {
   };
   const screen = new THREE.Vector3();
   const placed = [], sites = [];
-  const incidentList=document.getElementById('incidentSites');
-  for (const config of [...eventSites,...(incidentList?incidents:[])]) {
+  const incidentList=document.getElementById('incidentSites'),regionList=document.getElementById('regionSites');
+  for (const config of [...eventSites,...(regionList?regionEvents:[]),...(incidentList?incidents:[])]) {
     const {kind,name,x,z,base,angle,color,location}=config;
     const point=new THREE.Vector3(x,base+.025,z);
     const row = document.createElement('div');
@@ -93,10 +94,11 @@ export function setupEvents(scene, focusSite) {
     focus.onclick = direct => {
       if (direct!==true) document.getElementById('eventMenu').click();
       if (!active.has(site)) toggle.onclick();
+      if (site.region) bring(site);
       focusSite(site);
     };
     row.append(toggle, focus);
-    const container=kind==='incident'?incidentList:document.getElementById(kind === 'demo' ? 'demoSites' : 'otherSites');
+    const container=kind==='incident'?incidentList:config.region?regionList:document.getElementById(kind === 'demo' ? 'demoSites' : 'otherSites');
     container.append(row);
 
     const marker = document.createElement('span');
@@ -114,19 +116,32 @@ export function setupEvents(scene, focusSite) {
       const enabled=toggle.classList.toggle('on');
       toggle.setAttribute('aria-pressed',String(enabled));
       if (enabled) {
-        site.model ??= kind==='incident'?incidentScene(site):eventScene(site);
-        site.elapsed=0;
-        site.model.group.position.copy(point);
-        scene.add(site.model.group);
+        if (!site.region) site.model ??= kind==='incident'?incidentScene(site):eventScene(site);
+        if (site.model) start(site);
         active.add(site);
         marker.hidden = true;
         document.body.append(marker);
       } else {
-        scene.remove(site.model.group);
+        if (site.model) scene.remove(site.model.group);
         active.delete(site);
         marker.remove();
       }
     };
+  }
+  function start(site) {
+    site.elapsed=0;
+    site.model.group.position.copy(site.point);
+    scene.add(site.model.group);
+  }
+  // The scene of a far region is a file of its own. It comes when the camera
+  // goes there, not when a holiday switches the event on.
+  function bring(site) {
+    site.coming ??= bringScene(site.id).then(module=>{
+      site.coming=null;
+      if (!module||!active.has(site)||site.model) return;
+      site.model=eventScene(site,module);
+      start(site);
+    });
   }
   // Turn seasonal events on and off when their days begin and end. In between
   // the switches belong to the user.
@@ -135,7 +150,7 @@ export function setupEvents(scene, focusSite) {
     const now=Date.now(),key=Math.floor((now+25200000)/86400000);
     if (key!==stamp) { stamp=key; day=calendarDay(now); }
     for (const site of sites) {
-      const wanted=!!seasons[site.id]?.(day,minutes/60);
+      const wanted=!!(site.season??seasons[site.id])?.(day,minutes/60);
       if (wanted===!!site.wanted) continue;
       site.wanted=wanted;
       if (wanted ? !active.has(site) : active.has(site)&&site.started) {
@@ -164,13 +179,15 @@ export function setupEvents(scene, focusSite) {
       let dark;
       for (const site of active) {
         const {point,marker,model}=site;
-        site.elapsed+=dt;
+        if(!model&&view.height<3000&&view.visible(point.x,point.y+5,point.z,1500,false))bring(site);
+        site.elapsed=(site.elapsed??0)+dt;
         if(site.kind==='padam'){
           dark=site;
           // The bang and the cheers carry further than the generator.
           const cue=model.cue();
           if(cue)power?.(cue,Math.max(0,1-view.height/(cue==='run'?500:3000)));
         }
+        if(model){
         point.y=site.kind==='incident'||site.road?site.base:site.base*view.scale+.025;
         model.group.position.y=point.y;
         model.group.visible=view.height<(site.far??900) && view.visible(point.x,point.y+5,point.z,site.reach??(site.kind==='demo'?62:18),false);
@@ -193,6 +210,7 @@ export function setupEvents(scene, focusSite) {
           const cue=model.cue();
           if(cue)port?.(cue,Math.max(0,1-view.height/1100));
         }
+        }
         marker.hidden = !labels;
         if (!labels) continue;
         const close=view.height<45;
@@ -204,7 +222,7 @@ export function setupEvents(scene, focusSite) {
         // Geser label yang berimpit, tetapi pertahankan garis ke titik asal.
         site.half ??= marker.offsetWidth / 2;
         // Keep the flag and stage in view at close range.
-        const shift=(site.id==='fire'||close && ['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam','port','laga','banjir','kebakaran','lomba','konser'].includes(site.kind)) ? -.22*size.w : 0;
+        const shift=(site.id==='fire'||close && (site.region||['ceremony','birthday','newyear','takbiran','natal','imlek','capgomeh','padam','port','laga','banjir','kebakaran','lomba','konser'].includes(site.kind))) ? -.22*size.w : 0;
         site.screenX = THREE.MathUtils.clamp(x+shift, site.half + 4, size.w - site.half - 4);
         site.screenY = y < 50 ? y + 14 : y - 14;
         const direction = y < 240 ? 1 : -1;

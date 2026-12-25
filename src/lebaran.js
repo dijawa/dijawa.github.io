@@ -20,7 +20,7 @@ export function daysOfImlek(now){
   return lunarYears.map(d=>today-Date.parse(d)/DAY).find(k=>k>=0&&k<15)??null;
 }
 export function calendarDay(now){
-  return {imlek:daysOfImlek(now),date:new Date(now+7*3600000).toISOString().slice(5,10),lebaran:daysToLebaran(now)};
+  return {imlek:daysOfImlek(now),date:new Date(now+7*3600000).toISOString().slice(5,10),year:new Date(now+7*3600000).getUTCFullYear(),lebaran:daysToLebaran(now)};
 }
 // Events that start by themselves. `h` is the hour on the clock of the diorama.
 export const seasons={
