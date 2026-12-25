@@ -27,7 +27,7 @@ export function sceneWeather(selection,minutes,reading){
 }
 
 // Open-Meteo WMO codes. Cloud cover changes the light without wetting the roads.
-function condition(code) {
+export function condition(code) {
   if (code===0 || code===1) return {name:'Cerah',mode:'sun',cloud:0};
   if (code===2) return {name:'Cerah berawan',mode:'sun',cloud:.32};
   if (code===3) return {name:'Berawan',mode:'sun',cloud:.78};

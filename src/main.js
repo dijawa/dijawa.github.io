@@ -1,7 +1,7 @@
 /*! Model dan material © 2026 0xNihilist (MIT). Lihat THIRD_PARTY_NOTICES.txt. */
 // Diorama Jabodetabek — versi ringan
 // Data: © OpenStreetMap contributors, Overture Maps Foundation (lihat tools/)
-import { addBeaches } from './pantai.js';
+import { addBeaches, seaLevel } from './pantai.js';
 import { view as size } from './view-size.js';
 import { decodeJakpus, ll, LON0, LAT0, KX, KY, roadWidths as RW, riverWidths as WW, monasView } from './jakpus.js';
 import { ribbonGeometry, stitchLines, markJunctions, splitLines, streetLampPositions } from './ribbons.js';
@@ -36,6 +36,8 @@ import { calendarDays } from './timetable.js';
 import { navigation, setupPanel, reportWeather, updateDay } from './hud.js';
 import { createLocalWeather, sceneWeather } from './weather.js';
 import { cloudLayer } from './clouds.js';
+import { midnightOf, moonAt, skyHour, sunAt, sunTimes } from './langit.js';
+import nationalDays from './hari-libur.json' with { type: 'json' };
 import { createLightning } from './lightning.js';
 import { airBoards, airQuality } from './air-quality.js';
 import { createBotany } from './materials/botany.js';
@@ -823,6 +825,8 @@ async function build() {
   controlsRoad=infrastructure(props,world,viewport,network,destinations.jumps);
   places.push(...diningPlaces(props.dining),...fuelPlaces(props.fuel));
   updateSites=mountSites(destinations,viewport,tall,world,places,$('region'),(...args)=>traffic.addRoads(...args));
+  // The timetables know the holidays of a few months only.
+  network.holidays=[...new Set([...network.holidays,...nationalDays.filter(d=>!d[2]).map(d=>d[0].replaceAll('-',''))])].sort();
   transit = createTransit(world,viewport,network);
   // JIS has a higher label supplied by its stadium tile.
   updateLabels = createLabels(labels, places.filter(p=>p[0]!==icons.jis.name), $('labels-layer'), $('labelCategory'), r => {
@@ -1149,16 +1153,27 @@ const phaseAt = h => PHASES.find(([e]) => h < e)[1];
 
 let minutes = shared?.minutes ?? 7 * 60 + 41, raining = false, showLabels = true, shadows = true, lastSky = -99, lastShadow = null;
 let lastCloud = -1, lastHaze = 0;
+// Sun and moon of today above the middle of the view, each minute of the clock.
+const heaven = {stamp:'',day:'',times:[360,1080],sun:null,moon:null};
+function lookUp() {
+  const lon=Math.round((LON0+controls.target.x/KX)*4)/4, lat=Math.round((LAT0-controls.target.z/KY)*2)/2;
+  const start=midnightOf(Date.now()), day=start+','+lat+','+lon, stamp=day+','+Math.round(minutes*2);
+  if(stamp===heaven.stamp)return heaven;
+  if(day!==heaven.day)heaven.times=sunTimes(start,lat,lon);
+  const now=start+minutes*60000;
+  return Object.assign(heaven,{stamp,day,sun:sunAt(now,lat,lon),moon:moonAt(now,lat,lon)});
+}
 function applyTime(cloud,haze=0) {
-  const h = minutes / 60, night = nightAt(h), day = 1 - night;
+  const {times,sun:sunny,moon} = lookUp();
+  const h = minutes / 60, painted = skyHour(minutes,times), night = nightAt(painted), day = 1 - night;
   // Keep the darker end of the phone's filmic curve legible after sunset.
   if(phone)renderer.toneMappingExposure=1.18+night*1.55;
   U.uNight.value = night;
   U.uHour.value = h; U.uWet.value = raining ? 1 : 0;
-  if (Math.abs(minutes - lastSky) > .5 || cloud!==lastCloud || haze!==lastHaze) {
-    lastSky = minutes;
+  if (Math.abs(painted*60 - lastSky) > .5 || cloud!==lastCloud || haze!==lastHaze) {
+    lastSky = painted*60;
     lastCloud = cloud; lastHaze = haze;
-    const [top, bot] = skyAt(h);
+    const [top, bot] = skyAt(painted);
     G.uZenith.value.set('#' + top); G.uHorizon.value.copy(bot);
     G.uZenith.value.lerp(new THREE.Color('#7d8b99'),cloud*.6*day);
     G.uHorizon.value.lerp(new THREE.Color('#a6b0ba'),cloud*.5*day);
@@ -1168,15 +1183,18 @@ function applyTime(cloud,haze=0) {
     G.uHaze.value = haze;
     scene.fog.color.copy(G.uHorizon.value);
   }
-  // matahari: terbit di timur (06:00) terbenam di barat (18:00); bulan di malam hari
-  const a = (h - 6) / 12 * Math.PI, el = Math.sin(a);
-  const sunUp = el > -.05;
-  const dir = sunUp ? new THREE.Vector3(Math.cos(a), Math.max(.12, el * 1.25), -.26) : new THREE.Vector3(-.4, .8, .5);
+  // By night the moon gives the light, or the glow of the sky where there is none.
+  const el = sunny.y, sunUp = el > -.05, moonlit = !sunUp && moon.y > .1;
+  const from = sunUp ? sunny : moon, flat = Math.hypot(from.x,from.z);
+  // Straight above, all walls would be in the shade.
+  const lean = Math.max(0,1-flat/.35)*.2*(from.z<0?-1:1);
+  const dir = sunUp || moonlit ? new THREE.Vector3(from.x, Math.max(sunUp?.12:.4, from.y), from.z+lean) : new THREE.Vector3(-.4, .8, .5);
   sun.position.copy(controls.target).addScaledVector(dir.normalize(), 6000);
   sun.target.position.copy(controls.target);
   const warm = clamp(1 - el * 1.45, 0, 1);
   sun.color.setRGB(1, .965 - warm * .22, .89 - warm * .40);
-  sun.intensity = sunUp ? 0.8 + 4.1 * clamp(el * 2.4, 0, 1) : .22;
+  sun.intensity = sunUp ? 0.8 + 4.1 * clamp(el * 2.4, 0, 1) : moonlit ? .22+.1*moon.lit : .22;
+  G.uMoonDir.value.copy(moon); G.uMoonSun.value.copy(sunny);
   if (!sunUp) sun.color.setRGB(.6, .7, 1);
   // Studio light by day: warm key, soft neutral fill. Nights stay blue.
   hemi.intensity = .12 + .98 * day;
@@ -1195,6 +1213,8 @@ function applyTime(cloud,haze=0) {
 }
 
 const glide = createGlide({calm:matchMedia('(prefers-reduced-motion: reduce)').matches}), arm = new THREE.Vector3();
+// The panel "Jawa hari ini" and its data, see hari-ini.js.
+let today = null, wantToday;
 let fly = null, interacting = false, tour, explore, cgk, helicopter, speedTest;
 const viewOf = (tgt, dist) => ({tgt, pos: tgt.clone().addScaledVector(camera.position.clone().sub(controls.target).normalize(), dist * reach)});
 function flyTo(tgt, dist) {
@@ -1471,6 +1491,24 @@ function ui() {
   },500);
   $('shareView').onclick=()=>shareLink(viewLink({pos:camera.position,tgt:controls.target}),'Diorama Jawa');
   const guide=createGuide();
+  let asking=null,askAgain=0;
+  wantToday=()=>{
+    if(asking)return asking;
+    if(performance.now()<askAgain)return Promise.reject();
+    return asking=import('./hari-ini.js').then(({createToday})=>today=createToday({world,uniforms:clouds.uniforms,events:()=>state.events,
+      onOpen(){explore.close();guide.end();},
+      realtime(){document.querySelector('#weather [data-mode="realtime"]').click();$('live').click();},
+      // Without a place: the whole island.
+      go(v){
+        explore.exit();
+        if(v){move(vista(...v));return;}
+        const {x,z,height,width,bearing=0,elevation}=regionView('jawa',camera.aspect<1);
+        move(vista(x,z,Math.max(height,width/camera.aspect),bearing,elevation,0,false));
+      }})).catch(error=>{asking=null;askAgain=performance.now()+15000;console.warn('Panel hari ini belum tersedia',error);throw error;});
+  };
+  for(const button of document.querySelectorAll('[data-daily]'))button.onclick=()=>{
+    wantToday().then(panel=>panel.open(),()=>toast('Panel belum bisa dimuat. Periksa koneksi, lalu coba lagi.'));
+  };
   createAbout({onOpen:()=>{explore.close();guide.end();},guide:guide.open,go(v){explore.exit();move(vista(...v));}});
   function accept(challenge){
     guide.end();
@@ -1804,7 +1842,9 @@ function loop(now, first=false) {
   if (state.clock === 'play') minutes = (minutes + state.speed * ms / 60000) % 1440;
   const reading = localWeather(state.weather==='realtime' && state.weatherSource,
     LAT0-controls.target.z/KY,LON0+controls.target.x/KX,minutes,state.clock==='live',time);
-  const {mode:weather,wet,cloud,haze=0}=sceneWeather(state.weather,minutes,reading);
+  // From high up the island has its own clouds everywhere, not those of one place.
+  const wide=today?.far>.5&&state.weather==='realtime';
+  const {mode:weather,wet,cloud,haze=0}=wide?{mode:'sun',wet:false,cloud:.12}:sceneWeather(state.weather,minutes,reading);
   const storm = weather === 'storm';
   G.uFlood.value=runoff(G.uFlood.value,storm||reading?.drops>1,dt);
   raining = rain.visible = wet;
@@ -1851,6 +1891,12 @@ function loop(now, first=false) {
     height:lens?0:lastView.height},cityAudio.thunder);
   const {active,height,changed:cameraChanged}=prepareView(now,lens,reading,storm,cloud,haze,flash);
   clouds.update(active,height,cloud,storm,dt);
+  if(state.weather==='realtime'&&!today)wantToday?.().catch(()=>{});
+  if(today){
+    const at=midnightOf(time)+minutes*60000;
+    today.update(dt,{height,pixels:size.h,ratio:renderer.getPixelRatio(),time:at,live:state.weather==='realtime'});
+    seaLevel(today.tide(LAT0-controls.target.z/KY,LON0+controls.target.x/KX,at));
+  }
   updateNature?.(dt,controls.target,height,minutes/60,G.uNight.value,eco);
   cgk.camera(active);
   // Lapisan simulasi yang baru ditambahkan juga perlu sinkronisasi awal.

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { KIND, covers, kindAt } from './cover.js';
 
+// How far up the sand the water stands, in the heights of the slope below. At
+// the lowest water of the day, and without data, the sea is where it was built.
+const LOW=-4.72,water={uLevel:{value:LOW}};
+export const seaLevel=metres=>{water.uLevel.value=LOW+Math.min(2.8,Math.max(0,metres));};
+
 // Beaches: the land ends in a wall down to the sea bed. This lays a slope of
 // sand over it that runs out below the water, wider here and narrower there, or
 // mud where mangroves and fish ponds reach the sea. Ports keep their quays, and
@@ -133,6 +138,18 @@ export function addBeaches(rings,viewport,world,changed) {
   look=changed;
   const coast=coastSquares(rings),material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   material.defines={RELIEF_SKIRT:''};
+  material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,water);
+    s.vertexShader='varying float vSlope;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSlope=position.y;');
+    s.fragmentShader='uniform float uLevel;varying float vSlope;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      if(uLevel>-4.7){
+        float deep=uLevel-vSlope,px=fwidth(vSlope)+.02;
+        diffuseColor.rgb*=1.-.28*(1.-smoothstep(0.,.7,-deep));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.05,.21,.23),vec3(.003,.063,.114),smoothstep(0.,2.6,deep)),smoothstep(-px,px,deep)*step(vSlope,-.9));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.8,.8),(1.-smoothstep(.05,.09+px,abs(deep)))*.6);
+      }`);
+  };
+  material.customProgramCacheKey=()=>'pantai';
   for(const key of coast.squares.keys()){
     const [x,n]=key.split(',').map(v=>v*SQUARE),bounds=[x,n,x+SQUARE,n+SQUARE];
     const box=new THREE.Box3(new THREE.Vector3(x-60,-6,-n-SQUARE-60),new THREE.Vector3(x+SQUARE+60,2,-n+60));
