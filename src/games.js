@@ -80,7 +80,10 @@ export function createGames({icons,places,peaks,move,vista,target,props,sound,on
     document.body.toggleAttribute('data-arcade',!!starts[mode]);
     if(mode)document.body.dataset.game=mode;
     else delete document.body.dataset.game;
+    const hadFocus=bar.contains(document.activeElement);
     bar.hidden=!mode;
+    if(mode)$('gameClose').focus({preventScroll:true});
+    else if(hadFocus)$('explore').focus({preventScroll:true});
     props.edit(mode==='build');
     onMode(mode);
   }

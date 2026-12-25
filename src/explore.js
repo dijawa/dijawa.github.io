@@ -38,8 +38,9 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     $('exploreNote').textContent=message;
     form.elements[0].placeholder='Favorit · '+$('area').textContent;
   }
-  $('explore').onclick=()=>open(panel.hidden);
-  $('closeExplore').onclick=()=>open(false);
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  $('explore').onclick=e=>{open(panel.hidden);if(!panel.hidden&&!e.detail)$('closeExplore').focus();};
+  $('closeExplore').onclick=()=>{open(false);$('explore').focus();};
   document.addEventListener('pointerdown',e=>{
     if(!panel.hidden && !panel.contains(e.target)&&!$('explore').contains(e.target))open(false);
   });
@@ -117,7 +118,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
           if(score<best){best=score;run=s;}
         }
       }
-      if(!run)return open(true,'Tidak ada kereta di atas tanah. Pilih jam operasional atau ubah filter Transit.');
+      if(!run)return open(true,'Tidak ada kereta di atas tanah. Pilih jam operasional atau ubah filter Transport.');
     }
     transit.track(null);cancel();open(false);
     mode=type;elapsed=step=index=0;
@@ -143,7 +144,10 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
       if(mode==='arcade'&&reel.escape){e.preventDefault();reel.escape();return;}
       // Leave the panel behind a tour open.
       if(mode==='film'||mode==='arcade')e.preventDefault();
-      exit();open(false);return;}
+      const restore=!panel.hidden||!!mode;
+      exit();open(false);
+      if(restore)$('explore').focus({preventScroll:true});
+      return;}
     if(!mode||mode==='arcade'||e.ctrlKey||e.metaKey||e.altKey||!/^Key[WASDQE]$/.test(e.code))return;
     keys.add(e.code);e.preventDefault();
   });
@@ -175,7 +179,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
     }
     if(mode==='tour'){
       if(elapsed>=7){elapsed=0;visit();}
-      else if(elapsed>1.65)camera.position.sub(controls.target).applyAxisAngle(camera.up,dt*.14).add(controls.target);
+      else if(!motion.matches&&elapsed>1.65)camera.position.sub(controls.target).applyAxisAngle(camera.up,dt*.14).add(controls.target);
       return;
     }
     let far=0;

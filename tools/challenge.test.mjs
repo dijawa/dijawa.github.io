@@ -45,7 +45,7 @@ test('the guide starts hidden and its cards point at controls on the page',()=>{
   assert.match(html,/<section id="guide"[^>]*\bhidden\b/);
   for(const touch of [true,false]){
     const list=steps(touch);
-    assert.equal(list.length,4);
+    assert.equal(list.length,3);
     for(const s of list)if(s.at)assert.ok(html.includes('id="'+s.at+'"'));
   }
   for(const id of ['guide','guideTitle','guideText','guideNext','guideSkip','guideDots','guideOpen'])assert.ok(html.includes('id="'+id+'"'),id);
