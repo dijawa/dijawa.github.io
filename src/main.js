@@ -1444,7 +1444,8 @@ function ui() {
     move,vista,overview:partView,picture,landmarks:()=>spots,
     explore,traffic,transit,scale:()=>tall.scale.y,store,conditions,loading:()=>viewport.waiting||loading(),sound:cityAudio.effect,aspect:()=>camera.aspect,
     start:()=>({x:controls.target.x,n:-controls.target.z})});
-  games=createGames({arcade,tour,icons:known(hunt),places:spots,peaks,props,sound:cityAudio.effect,
+  const themed=()=>import('./tur-tema.js').then(m=>m.createThemes({places:[...spots,...peaks],tour,stopOf:v=>measure(vista(...v))}));
+  games=createGames({arcade,tour,themed,icons:known(hunt),places:spots,peaks,props,sound:cityAudio.effect,
     move,vista,target:()=>controls.target,
     onMode(mode){
       explore.close();
@@ -1453,7 +1454,7 @@ function ui() {
       explore.exit();
       if(transit.state.mode||transit.state.route)$('exitTransit').click();
     }});
-  interact=createInteraction({canvas,world,tall,viewport,mats,transit,traffic,photo,games,props,
+  interact=createInteraction({canvas,world,tall,viewport,mats,transit,traffic,photo,games,props,places:spots,
     pedestrians:updatePedestrians,labels:updateLabels,buildings:()=>D.buildings,
     sound:cityAudio.effect,view:()=>lastView,blocked:()=>!!explore.mode||games.mode==='quiz',
     go:t=>move(placeView(t)),
@@ -1475,6 +1476,16 @@ function ui() {
     history.replaceState(null,'',location.pathname+location.search);
   }
   if(invited)ready.then(()=>{toast('Tantangan siap',1200);accept(invited);});
+  // #tur=candi opens a themed tour. The panel sorts out unknown names.
+  function openTheme(){
+    const id=/^#tur=([a-z-]{2,20})$/.exec(location.hash)?.[1];
+    if(!id)return false;
+    guide.end();
+    games.themes(id);
+    history.replaceState(null,'',location.pathname+location.search);
+    return true;
+  }
+  ready.then(openTheme);
   function openShared(v){
     if(v.minutes!==undefined)minutes=v.minutes;
     if(v.weather)document.querySelector('#weather [data-mode="'+v.weather+'"]').click();
@@ -1483,6 +1494,7 @@ function ui() {
   addEventListener('hashchange',()=>{
     const challenge=decodeChallenge(location.hash);
     if(challenge){explore.exit();accept(challenge);return;}
+    if(/^#tur=/.test(location.hash)){explore.exit();openTheme();return;}
     const v=decodeView(location.hash);
     if(!v)return;
     explore.exit();

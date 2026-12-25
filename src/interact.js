@@ -24,6 +24,20 @@ export function reaction(name){
   return {reach:2.8,lift:2.6,text:['Tin tin!'],sound:'car'};
 }
 
+// The registered place that a card is about: by its name, or because the place
+// lies inside the outline that was tapped.
+const plain=name=>name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+export function landmarkAt(places,{ring,x,z,span,name}){
+  const wanted=plain(name),short=plain(name.split(' · ')[0]);
+  let best=null,near=2500;
+  for(const p of places){
+    const d=Math.hypot(p.x-x,p.z-z),same=[wanted,short].includes(plain(p.name));
+    if(d<near&&(same||span<700&&inRing(ring,p.x,p.z))){best=p;near=same?-1:d;}
+    if(same&&d<2500)return p;
+  }
+  return best;
+}
+
 // The nearest moving object under the finger. Small ones get a wider target.
 export function pickMover(meshes,project,px,py,scale,minimum,limit){
   const matrix=new THREE.Matrix4(),p=new THREE.Vector3();
@@ -45,7 +59,7 @@ export function pickMover(meshes,project,px,py,scale,minimum,limit){
 }
 
 export function createInteraction({canvas,world,tall,viewport,mats,buildings,transit,traffic,pedestrians,labels,sound,view,
-  blocked,photo,games,props,go,save,share}){
+  blocked,photo,games,props,places,go,save,share}){
   const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),point=new THREE.Vector3();
   const birds=createBirds(world);
   const card=$('placeCard'),bubble=$('bubble');
@@ -55,7 +69,7 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
   glow.visible=glow.frustumCulled=false;
   glow.renderOrder=5;
   tall.add(glow);
-  let coreAt,current=null,talk=null,down=null,pointers=0,hitAt=-Infinity,elapsed=0;
+  let stories=null,coreAt,current=null,talk=null,down=null,pointers=0,hitAt=-Infinity,elapsed=0;
 
   const picks=()=>viewport.layers.filter(l=>l.object&&l.pick);
   function outline(pick){
@@ -85,11 +99,25 @@ export function createInteraction({canvas,world,tall,viewport,mats,buildings,tra
   }
   function close(){
     current=null;
+    stories?.clear();
     card.hidden=true;
     glow.visible=false;
   }
+  // The story comes a moment after the card, with the file of its region.
+  async function tell(t){
+    stories?.clear();
+    const place=landmarkAt(places,t);
+    if(!place)return;
+    let module;
+    try{module=await import('./cerita.js');}catch{return;}
+    module.setupCard();
+    stories=module;
+    const row=await module.story(place);
+    if(row&&current===t)module.show(row);
+  }
   function open(t){
     current=t;
+    tell(t);
     glow.geometry.dispose();
     glow.geometry=outlineGeometry(t.ring,t.h);
     place(glow,glow.geometry.userData.home);

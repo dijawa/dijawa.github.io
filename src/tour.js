@@ -183,26 +183,30 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
 
   // Fly along the stops. begin() makes the recorder when the first place is
   // ready, and title() names the progress.
-  function run({wait,stop,begin,title,done}){
-    const line=timeline(stops,tempos[tempo],matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // A themed tour brings its own stops, a longer rest and a reason to hold still.
+  function run({rows=stops,rest,hold,control,wait,stop,begin,title,done}){
+    const own=rows===stops;
+    const line=timeline(rows,own?tempos[tempo]:1,matchMedia('(prefers-reduced-motion: reduce)').matches,rest);
     let time=-wait,failed=false,awake=null;
     busy=true;
     // A phone that turns its screen off would stop the video.
-    if(begin)navigator.wakeLock?.request('screen').then(lock=>{if(busy)awake=lock;else lock.release();}).catch(()=>{});
-    place(stops[0]);
+    if(begin||!own)navigator.wakeLock?.request('screen').then(lock=>{if(busy)awake=lock;else lock.release();}).catch(()=>{});
+    if(control)control.skip=()=>{time=line.leave[line.at(Math.max(0,time)).index];};
+    place(rows[0]);
     film({
       stop,
       step(dt){
-        time+=dt;
+        const still=line.at(Math.max(0,time)).rest;
+        if(!hold?.(still))time+=dt;
         if(failed||recorder?.failed||time>=line.seconds)return '';
         const {index,view,rest}=line.at(Math.max(0,time));
         place(view);
-        resting=rest&&time>0?index:-1;
+        resting=own&&rest&&time>0?index:-1;
         if(begin&&time>=0&&!recorder){
           try{recorder=begin();}
           catch(e){console.warn(e);failed=true;return '';}
         }
-        return title(Math.max(0,time)/line.seconds,index+1+'/'+stops.length+' '+stops[index].name);
+        return title(Math.max(0,time)/line.seconds,index+1+'/'+rows.length+' '+rows[index].name,index,rest);
       },
       async end(){
         const r=recorder;
@@ -218,7 +222,7 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
         }catch(e){
           console.warn(e);
           toast('Video gagal dibuat. Coba lagi.');
-        }finally{busy=false;awake?.release().catch(()=>{});done?.();save();draw();}
+        }finally{busy=false;awake?.release().catch(()=>{});done?.();if(own){save();draw();}}
       }
     });
   }
@@ -254,7 +258,11 @@ export function createTour({canvas,phone,current,area,go,place,film,sound,resolu
         return 'Merender '+Math.floor(part*100)+'%'+(part>.04?' · sisa '+(left<60?Math.ceil(left/5)*5+' detik':Math.ceil(left/60)+' menit'):'');
       }});
   }
+  function follow(rows,{rest,control,wait,title,done}){
+    if(!busy)run({rows,rest,control,hold:still=>wait(still),wait:.7,stop:'Keluar',done,title:(part,label,index,resting)=>title(index,resting)});
+  }
   const api={
+    follow,
     // Set while frames are made one by one. The main loop then follows its pace.
     clip:null,
     open(tools){panel=tools;selected=-1;page='';draw();},

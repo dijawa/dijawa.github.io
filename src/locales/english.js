@@ -36,6 +36,8 @@ export function english(){
     else node.data=rendered;
   }
   function visit(node,enabled){
+    // A new text inside a part that brings its own translation.
+    if((node.nodeType===1?node:node.parentElement)?.closest('[translate=no]'))return;
     if(node.nodeType===3){
       if(node.parentElement?.closest('#favorites button:first-child,.stops .stop:not(.add),#placeName'))return;
       if(node.parentElement&&/[a-z]/i.test(node.data))
