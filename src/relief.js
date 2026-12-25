@@ -52,6 +52,17 @@ export function usePatch(p) {
 }
 // How far the picture lifts a place.
 export const liftAt=(x,z)=>heightAt(x,z)-relief.base;
+// The 256 m grid is the graded formation. A finer valley can open below
+// it without changing the elevation of the deck or of a passing train.
+export function deckLift(x,n){
+  if(!patch?.bridge)return 0;
+  const h=plane(patch,x,n);
+  return h==null?0:(plane(fine,x,n)??h)-h;
+}
+export function gradient(x,z,dx,dz,rail=false){
+  const y=(u,v)=>heightAt(u,v)+(rail?deckLift(u,-v)+crossing(u,-v):0);
+  return (y(x+dx*6,z+dz*6)-y(x-dx*6,z-dz*6))/12;
+}
 export const lookFrom=({x,z})=>{relief.base=heightAt(x,z);};
 export const isFine=(x0,n0,size)=>fine.width>0 && x0>=fine.x && n0>=fine.n &&
   x0+size<=fine.x+(NODES-1)*CELL && n0+size<=fine.n+(NODES-1)*CELL;
@@ -92,7 +103,7 @@ async function download(url) {
 }
 
 const blank=()=>{const t=new THREE.DataTexture(new Int16Array(4),1,1,THREE.RGBAIntegerFormat,THREE.ShortType);t.internalFormat='RGBA16I';t.needsUpdate=true;return t;};
-const uniforms={uReliefFine:{value:blank()},uReliefWide:{value:blank()},uReliefSite:{value:blank()},uSiteAt:{value:new THREE.Vector4()},uFineAt:{value:new THREE.Vector4()},uWideAt:{value:new THREE.Vector4()},uReliefBase:{value:0}};
+const uniforms={uBridge:{value:false},uReliefFine:{value:blank()},uReliefWide:{value:blank()},uReliefSite:{value:blank()},uSiteAt:{value:new THREE.Vector4()},uFineAt:{value:new THREE.Vector4()},uWideAt:{value:new THREE.Vector4()},uReliefBase:{value:0}};
 // Height in eighths of a metre and the slope to the east and the north.
 function picture(g,old) {
   const {width:w,height:h,heights:a,cell}=g,data=new Int16Array(w*h*4),k=8192/(2*cell);
@@ -110,6 +121,7 @@ function picture(g,old) {
 }
 // Before each picture: the grids seen from the origin it is drawn from.
 export function drawRelief() {
+  uniforms.uBridge.value=!!patch?.bridge;
   for(const [u,g] of [[uniforms.uFineAt,fine],[uniforms.uWideAt,wide],[uniforms.uSiteAt,patch]])
     if(g)u.value.set(g.x-shift.value.x,g.n+shift.value.y,relief.ready?g.width:0,g.height);
     else u.value.set(0,0,0,0);
@@ -195,6 +207,7 @@ const HEAD=/* glsl */`
 uniform highp isampler2D uReliefFine,uReliefWide,uReliefSite;
 uniform vec4 uFineAt,uWideAt,uSiteAt;
 uniform float uReliefBase;
+uniform bool uBridge;
 vec3 reliefIn(highp isampler2D grid,vec2 q){
   ivec2 c=ivec2(floor(q));vec2 f=q-vec2(c);
   vec3 o=vec3(texelFetch(grid,c,0).xyz),far=vec3(texelFetch(grid,c+1,0).xyz);
@@ -205,6 +218,9 @@ vec3 reliefIn(highp isampler2D grid,vec2 q){
 // Height, slope to the east and slope to the north.
 vec3 reliefOf(vec2 p){
   vec2 at=vec2(p.x,-p.y),q=(at-uSiteAt.xy)/${DETAIL}.;
+  #ifdef RELIEF_RAIL
+  if(!uBridge)
+  #endif
   if(q.x>=0.&&q.y>=0.&&q.x<uSiteAt.z-1.&&q.y<uSiteAt.w-1.)return reliefIn(uReliefSite,q);
   q=(at-uFineAt.xy)/${CELL}.;
   if(q.x>=0.&&q.y>=0.&&q.x<uFineAt.z-1.&&q.y<uFineAt.w-1.)return reliefIn(uReliefFine,q);

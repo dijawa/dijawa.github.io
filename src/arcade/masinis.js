@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { samplePath, elevation } from '../transit.js';
+import { gradient } from '../relief.js';
 import { cabPosition } from '../explore.js';
 import { bareLeaves } from '../shaders.js';
 import { metres } from './stage.js';
@@ -259,7 +260,7 @@ export function createMasinis({stage,graph,transit,sound,scale,aspect,traffic,di
           view.fov=52;
         }else{
           view.eye.set(cab.x,cab.y,cab.z);
-          view.forward.set(cab.dx,-.053,cab.dz);
+          view.forward.set(cab.dx,gradient(cab.x,cab.z,cab.dx,cab.dz)-.053,cab.dz);
           view.fov=aspect()<.8?78:66;
         }
         view.far=kind.far;

@@ -1,3 +1,4 @@
+import { gradient } from './relief.js';
 import { view } from './view-size.js';
 import { label } from './icons.js';
 import * as THREE from 'three';
@@ -187,7 +188,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
       const p=cabPosition(run,scale());
       if(p.y<3)return exit('Kereta memasuki jalur bawah tanah.');
       eye.set(p.x,p.y,p.z);
-      forward.set(p.dx,-.053,p.dz);
+      forward.set(p.dx,gradient(p.x,p.z,p.dx,p.dz,run.route.mode==='kai')-.053,p.dz);
       const speed=Math.round(run.speed??0);
       const dash=run.route.mode.toUpperCase()+'  •  '+(run.stopped?'Berhenti':speed?speed+' km/jam':'Dalam perjalanan');
       if($('cabDash').textContent!==dash)$('cabDash').textContent=dash;
@@ -200,7 +201,7 @@ export function explorer(camera,controls,canvas,transit,traffic,vista,move,cance
       if(v.missed>30)return exit('Kendaraan sudah keluar dari ruas jalan.');
       const gap=mode==='moto'?5.7:8.2;
       eye.set(v.x-gap*v.dx,v.y+gap*.57,v.z-gap*v.dz);
-      forward.set(v.dx,-.32,v.dz);
+      forward.set(v.dx,gradient(v.x,v.z,v.dx,v.dz)-.32,v.dz);
     }else{
       const axis=(a,b)=>Number(keys.has('Key'+a))-Number(keys.has('Key'+b));
       const speed=mode==='walk'?2.3:42, d=dt*speed;
