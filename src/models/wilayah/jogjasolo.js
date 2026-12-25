@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { at, sign } from '../bsd-landmarks.js';
 import { footprints } from '../district-plans.js';
+import { rows as kotaYogya } from './kota/yogya.js';
 import { embankment, facet, hipped, pitched, raised, round, row, spot, steps, wall } from '../kawasan/bogor.js';
 
 // Landmarks of Yogyakarta and Surakarta. Outlines from OpenStreetMap and satellite
@@ -963,6 +964,7 @@ export const rows=[
   {group,id:'gajahMungkur',base:112,name:'Waduk Gajah Mungkur · Wonogiri',alias:['Waduk Gajah Mungkur','Bendungan Serbaguna Wonogiri','Bendungan Wonogiri'],kind:'landmark',h:46,parts:['tubuhWonogiri','pltaWonogiri','tangkiWonogiri'],pad:60,draw:wonogiri,view:{zoom:210,bearing:60,pitch:24}},
   {group,id:'makamImogiri',base:130,name:'Makam Raja-Raja Imogiri',alias:['Makam Imogiri','Pajimatan Imogiri','Makam Sultan Agung'],kind:'culture',h:14.2,parts:['tanggaImogiri','masjidPajimatan'],pad:2,draw:imogiri,view:{zoom:190,bearing:-10,pitch:33}},
   {group,id:'pantaiParangtritis',name:'Pantai Parangtritis',alias:['Parangtritis'],kind:'park',h:12,pad:4,draw:parangtritis,view:{minY:-6,zoom:150,bearing:32,pitch:24}},
-  {group,id:'pantaiBaron',base:0,name:'Pantai Baron · Gunungkidul',alias:['Pantai Baron','Mercusuar Tanjung Baron','Mercusuar Baron'],kind:'park',h:43,parts:['mercuBaron'],pad:4,draw:baron,view:{minY:-6,zoom:300,bearing:152,pitch:22}}
+  {group,id:'pantaiBaron',base:0,name:'Pantai Baron · Gunungkidul',alias:['Pantai Baron','Mercusuar Tanjung Baron','Mercusuar Baron'],kind:'park',h:43,parts:['mercuBaron'],pad:4,draw:baron,view:{minY:-6,zoom:300,bearing:152,pitch:22}},
+  ...kotaYogya
 ];
 export const stationSites={'ka:YK':'yogyaKA','ka:SLO':'soloBalapan'};

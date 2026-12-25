@@ -176,7 +176,15 @@ export const hunt=[
   ['tayKakSie','semarang','Klenteng Tay Kak Sie','Naga merayap di atap hijau, dan seorang laksamana berdiri di halamannya.'],
   ['poncol','semarang','Stasiun Semarang Poncol','Bangunan putih panjang dengan satu atap merah tua, tempat kereta singgah di kota pelabuhan.'],
   ['ranggawarsita','semarang','Museum Ranggawarsita','Atap joglo merah menjaga benda lama, memakai nama seorang pujangga.'],
-  ['jatidiri','semarang','Stadion Jatidiri','Cincin atap pucat di perbukitan selatan kota, riuh saat bola bergulir.']
+  ['jatidiri','semarang','Stadion Jatidiri','Cincin atap pucat di perbukitan selatan kota, riuh saat bola bergulir.'],
+  ['bentengVre','jogjasolo','Benteng Vredeburg','Museum di balik tembok pertahanan, berhadapan dengan istana kepresidenan di ujung Malioboro.'],
+  ['gedungAgung','jogjasolo','Gedung Agung','Istana kepresidenan dengan halaman luas di seberang Benteng Vredeburg.'],
+  ['titikNolYk','jogjasolo','Titik Nol Kilometer Yogyakarta','Kantor pos dan gedung bank tua mengapit simpang di utara alun-alun keraton.'],
+  ['alunKidul','jogjasolo','Alun-Alun Kidul','Coba berjalan dengan mata tertutup melewati dua beringin di selatan Keraton Yogyakarta.'],
+  ['monjali','jogjasolo','Monumen Jogja Kembali','Museum berbentuk kerucut di tepi jalan lingkar utara Yogyakarta.'],
+  ['balairungUgm','jogjasolo','Balairung UGM','Gedung pusat kampus di Bulaksumur menghadap lapangan Grha Sabha Pramana.'],
+  ['papanMalioboro','jogjasolo','Papan Nama Jalan Malioboro','Papan hijau yang sering jadi latar swafoto di dekat Stasiun Tugu.'],
+  ['menaraYia','jogjasolo','Menara Pengawas YIA','Dari atas menara ini petugas memantau landasan di pesisir Kulon Progo.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
