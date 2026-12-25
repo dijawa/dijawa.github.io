@@ -58,7 +58,7 @@ export async function bundle(file) {
 
 async function main() {
   const files=readdirSync(folder).filter(f=>f.endsWith('.js')).sort().map(f=>join(folder,f)),out=join(root,'assets/model');
-  write(join(models,'wilayah-shared.js'),sharedCode(borrowed(files)));
+  write(join(models,'wilayah-shared.js'),sharedCode(borrowed([...files,...readdirSync(join(folder,'kota')).sort().map(f=>join(folder,'kota',f))])));
   if(!existsSync(index))writeFileSync(index,'[]\n');
   mkdirSync(out,{recursive:true});
   const {regions}=await import('../src/regions.js');

@@ -161,7 +161,22 @@ export const hunt=[
   ['alunMojokerto','surabaya','Alun-Alun Kota Mojokerto','Pilar emas berpilin 45 meter berdiri di atas kaki bata.'],
   ['gerbongMaut','jember','Monumen Gerbong Maut','Gerbong hitam di atas sekelompok pejuang, mengenang 46 tahanan yang gugur pada November 1947.'],
   ['ketapangKA','ujungtimur','Stasiun Ketapang','Dulu bernama Banyuwangi Baru; dari sini penumpang kereta tinggal selangkah ke kapal menuju Bali.'],
-  ['pelabuhanMasalembu','masalembu','Pelabuhan Masalembu','Dermaga panjang berujung huruf T di pulau kecil Laut Jawa, jauh di utara Madura.']
+  ['pelabuhanMasalembu','masalembu','Pelabuhan Masalembu','Dermaga panjang berujung huruf T di pulau kecil Laut Jawa, jauh di utara Madura.'],
+  ['monkasel','surabaya','Monumen Kapal Selam','Dulu menyelam di laut, kini tubuh hijau-hitamnya beristirahat di tepi Kalimas.'],
+  ['tunjungan','surabaya','Tunjungan Plaza','Mal besar yang tumbuh bertahap dengan nomor satu sampai enam, dikelilingi menara kaca di pusat kota.'],
+  ['suraBaya','surabaya','Patung Sura dan Baya','Dua hewan air bergulat di depan kebun binatang; nama keduanya menjadi nama kota.'],
+  ['balaiSby','surabaya','Balai Kota Surabaya','Atap cokelatnya sangat panjang, dan wali kota berkantor di sini.'],
+  ['kotaLama','surabaya','Kota Lama Surabaya','Gedung putih berderet tiang bertetangga dengan menara berujung merah yang mirip cerutu.'],
+  ['jembatanMerahSby','surabaya','Jembatan Merah','Kalimas mengalir di bawahnya, dan sebuah lagu perjuangan memakai namanya.'],
+  ['hosSby','surabaya','House of Sampoerna','Empat tiang putih menjaga pabrik tua yang kini menjadi museum kretek.'],
+  ['chengHoo','surabaya','Masjid Cheng Hoo','Atapnya bersusun segi delapan seperti pagoda, tetapi dari sini terdengar azan.'],
+  ['pakuwonMall','surabaya','Pakuwon Mall','Mal di barat kota dengan dinding putih bergelombang dan menara tinggi di atasnya.'],
+  ['simpangLimaSmg','semarang','Simpang Lima Semarang','Lapangan hijau yang dikepung pohon, tempat lima jalan besar bertemu.'],
+  ['marba','semarang','Gedung Marba dan Kota Lama Semarang','Bata merah bergaris putih di sudut jalan, dekat gereja berkubah.'],
+  ['tayKakSie','semarang','Klenteng Tay Kak Sie','Naga merayap di atap hijau, dan seorang laksamana berdiri di halamannya.'],
+  ['poncol','semarang','Stasiun Semarang Poncol','Bangunan putih panjang dengan satu atap merah tua, tempat kereta singgah di kota pelabuhan.'],
+  ['ranggawarsita','semarang','Museum Ranggawarsita','Atap joglo merah menjaga benda lama, memakai nama seorang pujangga.'],
+  ['jatidiri','semarang','Stadion Jatidiri','Cincin atap pucat di perbukitan selatan kota, riuh saat bola bergulir.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.
