@@ -101,6 +101,12 @@ Semua wilayah ada di satu daftar, `src/regions.json`. Aplikasi, `index.html`, pe
 2. Jalankan `python3 -u tools/build_wilayah.py tegal`. Skrip mengunduh petak, lalu membuat petak rinci di `assets/metro-tegal/`, jembatan dan arah jalan, ikhtisar `data/metro-tegal.bin.gz`, ikhtisar seluruh Jawa, dan aplikasinya. Kamera, peta kecil, dan batas yang belum ditulis di daftar diisi dari bentuk daratannya; ubah bila perlu, lalu `npm run build`.
 3. Simpan semua data satu wilayah dalam satu commit, terpisah dari kode. Data yang dibuat ulang menambah riwayat Git selamanya, jadi commit setelah hasilnya final.
 
+Desa dibuat terpisah dari petaknya:
+
+- `python3 tools/build_desa.py fetch`, lalu `python3 tools/build_desa.py`, membuat `data/desa-<wilayah>.bin.gz`: masjid, musala, sekolah dasar, balai desa, makam, lapangan, pos ronda, pabrik gula, pabrik di Karawang dan Gresik, pangkalan perahu nelayan, serta rute anak sekolah, petani dan pengunjung pasar. Lokasinya dari Overture Places dan tata guna lahan OpenStreetMap di `raw/tutupan/ov/`. Musala dan pos ronda yang belum dipetakan adalah perkiraan. Jalankan lagi setelah petak wilayah, `build_kota.py` atau landmark berubah. Tampilannya ada di `src/desa.js` dan `src/models/desa.js`.
+- Pantai landai di seluruh pesisir dibuat `src/pantai.js` dari garis pantai peta: pasir, atau lumpur di dekat bakau dan tambak. Lebar dan warnanya perkiraan. Dermaga pelabuhan dan pesisir Jakarta dari PIK sampai Tanjung Priok tidak ikut.
+- Bentuk dan warna rumah di luar kota diatur per daerah di `src/rumah.js`: joglo dan limasan di Jawa Tengah dan DIY, julang ngapak dan panggung di Priangan, rumah Baduy di Kanekes, tanean lanjhang di Madura, rumah Tengger, dan rumah Osing. Tapak rumahnya dari peta. Rumah mana yang memakai bentuk itu, dan warnanya, adalah perkiraan. Bagian atap dan badannya ada di `src/models/rumah.js`.
+
 Aturannya:
 
 - Wilayah yang lebih dulu di daftar menyimpan tanahnya. Wilayah berikutnya mengisi sisanya, jadi buat sesuai urutan daftar.

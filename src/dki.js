@@ -1,11 +1,16 @@
 import { crossing, overBridges } from './relief.js';
 import { railLines } from './ribbons.js';
-import { covers, kindAt } from './cover.js';
+import { covers, kindAt, monthOf } from './cover.js';
 import { loadTile, loadVenues, streamDistricts } from './metro.js';
 import { addFlyovers, joinDecks, regionalDeck } from './flyovers.js';
 import { addIcons } from './models/regional-icons.js';
 import { fitSites } from './models/sites.js';
 import { kotaOf, kotaTile, mountKota } from './kota.js';
+import { desaOf, desaTile, mountDesa } from './desa.js';
+import { chance, codeAt, lookOf, looks, plotFinder, typicalHouses } from './rumah.js';
+import { houseLayer, houseRows } from './models/rumah.js';
+import { annexes, gardenPlan, saltWorks } from './models/desa.js';
+import { addMouths } from './pantai.js';
 import { landmarksOf } from './models/regional-models.js';
 import { addShore } from './models/ancol.js';
 import { addVenues } from './models/venues.js';
@@ -219,7 +224,8 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     addVenues(tile,slot,viewport,tall,sites);
     const inIcon=addIcons(tile,slot,viewport,tall);
     const city=kotaTile(tile.kota,{id:slot.entry.id,bounds:tile.bounds},sites);
-    const inSite=fitSites(tile,sites,inside,city?(...lot)=>inLot(...lot)||city.lots(...lot):inLot);
+    const desa=desaTile(tile.desa,{id:slot.entry.id,bounds:tile.bounds},sites),look=a?null:lookOf({id:slot.entry.id,bounds:tile.bounds});
+    const inSite=fitSites(tile,sites,inside,city||desa?(...lot)=>inLot(...lot)||city?.lots(...lot)||desa?.lots(...lot):inLot);
     replacePgnBlocks(tile);
     const roads=[], lines=[[],[],[],[]], decks=[];
     const hasYard=yard && yard.bounds.intersectsBox(new THREE.Box3(
@@ -257,7 +263,9 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     const removePlaces=tile.places && addPlaces(tile.places);
     const removeKota=mountKota(city,viewport,world,addPlaces);
     const removeWalks=tile.walks && addWalks(tile.walks);
-    const detach=()=>{removeRoads();removePlaces?.();removeKota();removeWalks?.();};
+    const removeMouths=addMouths(slot.entry.id,tile.bounds,tile.water);
+    const removeDesa=mountDesa(desa,look??undefined,viewport,world,addWalks);
+    const detach=()=>{removeRoads();removePlaces?.();removeKota();removeWalks?.();removeDesa();removeMouths();};
     const [x0,y0,x1,y1]=tile.bounds;
     const forestBox=new THREE.Box3(new THREE.Vector3(x0,0,-y1),new THREE.Vector3(x1,32,-y0)).expandByScalar(40);
     const treeGeo=mats.variants[Math.abs(Math.floor(x/1000)+Math.floor(y/1000))%4];
@@ -312,18 +320,41 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       });
     }
 
+    if(look){
+      const free=(e,z)=>!land(e,-z)||inSite(e,z);
+      viewport.add(world,forestBox,()=>{
+        const month=monthOf(),plan=saltWorks(tile,kindAt,free,month>=5&&month<11,look==='madura'&&y<-90000);
+        return yardLayer(x,y,plan);
+      },{level:view=>slot.tier===1&&view.height<(view.eco?700:1700)&&covers(tile.bounds)?1:0,update:(group,view)=>group.userData.update(view)});
+    }
     if (!count)return detach;
+    // The form of the houses in this region, see src/rumah.js.
+    const typical=look?typicalHouses(tile,look):[],special=new Set(typical.map(([j])=>j));
+    let homes;
+    const settle=()=>homes??=(()=>{
+      const plots=plotFinder(tile,widths,(e,z)=>!land(e,-z)||onDeck(e,-z)||inSite(e,z)),rows=houseRows(tile,typical,look,plots.side);
+      const {out,yards}=annexes(rows,look,plots.open,chance);
+      return {rows:[...rows,...out],yards,annex:out};
+    })();
     // Central Jakarta has mapped parcels with their own grounds.
     if(!a && !tile.island && Math.hypot(x,y)>9000){
       let plan;
-      const taken=(e,z)=>!land(e,-z)||onDeck(e,-z)||inIcon(e,z)||inSite(e,z);
-      viewport.add(world,forestBox,()=>yardLayer(x,y,plan??=planYards(tile,widths,inside,taken)),{
+      const near=(e,z)=>settle().annex.some(([,p,n,,w,d])=>Math.abs(p-e)<w&&Math.abs(n+z)<d);
+      const taken=(e,z)=>!land(e,-z)||onDeck(e,-z)||inIcon(e,z)||inSite(e,z)||look&&near(e,z);
+      const garden=(place,free,rand)=>{
+        const more=gardenPlan(place,look,free,rand,monthOf());
+        more.boxes.push(...settle().yards);
+        return more;
+      };
+      viewport.add(world,forestBox,()=>yardLayer(x,y,plan??=planYards(tile,widths,inside,taken,look&&garden,look==='baduy')),{
         level:view=>slot.tier===1 && view.height<(view.eco?430:950) ? 1 : 0,
         update:(group,view)=>group.userData.update(view)
       });
     }
     // Batas mencakup sudut bangunan yang menjorok melewati petak dan puncak atap.
-    const box=new THREE.Box3();
+    const box=new THREE.Box3(),roofs=look&&looks[look].roofs;
+    // Halls and offices keep the plain colour of their roof.
+    const colorOf=j=>roofs&&blocks[j+5]<110&&blocks[j+2]*blocks[j+3]<9600&&roofs[codeAt(blocks[j+4])]||roofOf(blocks[j+4]);
     const farBlock=j=>blocks[j+5]>140 || blocks[j+2]*blocks[j+3]>7680 || j%24===0;
     const large=j=>blocks[j+5]>190 || blocks[j+2]*blocks[j+3]>18000;
     let farCount=0,largeCount=0,painted=false;
@@ -336,6 +367,10 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       if(large(j))largeCount++;
       painted||=!!roofOf(blocks[j+4]);
     }
+    // Before the plain blocks, which leave out these houses while they stand.
+    const houses=typical.length?viewport.add(tall,box.clone().expandByScalar(6),()=>houseLayer(x,y,settle().rows),{
+      scaled:true,level:view=>slot.tier===1&&view.height<(view.eco?850:1700)?1:0,update:(group,view)=>group.userData.update(view)
+    }):null;
     viewport.add(tall,box,mode=>{
       const mesh=new THREE.InstancedMesh(geo,material,mode===3 ? largeCount : mode===2 ? farCount : count);
       mesh.position.set(x,0,-y);
@@ -348,18 +383,20 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
       scaled:true, level:()=>slot.tier,
       update(mesh,view){
         mesh.castShadow=view.height<6000;
-        const full=view.contains(box);
-        if(mesh.userData.full && full)return;
+        const full=view.contains(box),drawn=!!houses?.object;
+        if(mesh.userData.full && full && mesh.userData.drawn===drawn)return;
+        mesh.userData.drawn=drawn;
         mesh.userData.full=full;
         mesh.count=0;
         for(let j=0;j<blocks.length;j+=6){
           if(mesh.userData.mode===3 ? !large(j) : mesh.userData.mode===2 && !farBlock(j))continue;
+          if(drawn && special.has(j))continue;
           const e=blocks[j]/2,z=-blocks[j+1]/2,h=blocks[j+5]/10;
           let w=blocks[j+2]/4, d=blocks[j+3]/4, angle=blocks[j+4]/1000;
           if(!full&&!view.visible(x+e,h/2,z-y,.5*Math.sqrt(w*w+d*d+h*h)+4))continue;
           if(d>w){[w,d]=[d,w];angle+=Math.PI/2;}
           matrix.makeRotationY(angle).scale(size.set(w,h,d)).setPosition(e,0,z);
-          mesh.instanceColor?.set(roofOf(blocks[j+4]) ?? PLAIN,mesh.count*3);
+          mesh.instanceColor?.set(colorOf(j) ?? PLAIN,mesh.count*3);
           mesh.setMatrixAt(mesh.count++,matrix);
         }
         commitInstances(mesh);
@@ -368,8 +405,9 @@ export function addDistricts(region, root, world, tall, mats, {surfaces,rail,ins
     return detach;
   },async(entry,signal)=>{
     // The landmarks come first: they decide which buildings of the tile stay.
-    const [tile,kota]=await Promise.all([loadTile(entry,signal),kotaOf(entry),loadVenues(entry),landmarksOf(entry,sites)]);
+    const [tile,kota,desa]=await Promise.all([loadTile(entry,signal),kotaOf(entry),desaOf(entry),loadVenues(entry),landmarksOf(entry,sites)]);
     tile.kota=kota;
+    tile.desa=desa;
     return tile;
   });
 }

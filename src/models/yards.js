@@ -7,7 +7,9 @@ const bush=[0x38592a,0x476b30,0x5a7438,0x2f4f2a,0xa04c5e,0xc08a38];
 
 // Fences, hedges, driveways and shrubs for low houses. Mapped data has none,
 // so everything here is an estimate that stays off roads, water and buildings.
-export function planYards(tile,widths,inside,blocked){
+// `village` adds what src/models/desa.js puts in the gardens of a region.
+// An `open` village has no fences.
+export function planYards(tile,widths,inside,blocked,village,open=false){
   const [west,south,east,north]=tile.bounds;
   const cols=Math.ceil((east-west)/cell)+1,rows=Math.ceil((north-south)/cell)+1;
   const grid=new Uint8Array(cols*rows);
@@ -41,9 +43,9 @@ export function planYards(tile,widths,inside,blocked){
   let seed=(tile.x*7+tile.y)>>>0;
   const rand=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   const pick=list=>list[Math.floor(rand()*list.length)];
-  const boxes=[],shrubs=[];                    // x, n, angle, length, height, depth, colour
+  const boxes=[],shrubs=[];                    // x, n, angle, length, height, depth, colour, foot
   const shrub=(x,n,r)=>shrubs.push([x,n,rand()*6.28,r,r*(.7+.4*rand()),r,rand()<.88?pick(bush.slice(0,4)):pick(bush)]);
-  for(let j=0;j<blocks.length;j+=6){
+  for(let j=0;j<blocks.length&&!open;j+=6){
     const [x,n,w,d,a,h]=row(j);
     if(h>12||w<2.4||d<2.4||w>32||d>32||rand()<.12)continue;
     const gap=2.3+rand()*2.6,c=Math.cos(a),s=Math.sin(a),W=w+gap,D=d+gap;
@@ -89,6 +91,11 @@ export function planYards(tile,widths,inside,blocked){
       const [e,f]=at(u,v);
       if(free(e,f))shrub(e,f,.55+rand()*.55);
     }
+  }
+  if(village){
+    const more=village(tile,(x,n)=>free(x,n),rand);
+    for(const b of more.boxes){boxes.push(b);mark(b[0],b[1],BUILT);}
+    for(const s of more.shrubs){shrubs.push(s);mark(s[0],s[1],BUILT);}
   }
   // Loose scrub on verges and open ground, in small groups.
   const tries=Math.min(1300,(east-west)*(north-south)/1500);
@@ -144,9 +151,9 @@ export function yardLayer(x,y,plan){
   group.userData.update=view=>{
     for(const mesh of group.children){
       mesh.count=0;
-      for(const {box,rows} of mesh.userData.cells)if(view.world.intersectsBox(box))for(const [e,n,a,w,h,d,tone] of rows){
+      for(const {box,rows} of mesh.userData.cells)if(view.world.intersectsBox(box))for(const [e,n,a,w,h,d,tone,base=0] of rows){
         mesh.setColorAt(mesh.count,color.setHex(tone));
-        mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(a).scale(size.set(w,h,d)).setPosition(e-x,0,y-n));
+        mesh.setMatrixAt(mesh.count++,matrix.makeRotationY(a).scale(size.set(w,h,d)).setPosition(e-x,base,y-n));
       }
       commitInstances(mesh);
     }

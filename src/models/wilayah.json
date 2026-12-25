@@ -135,7 +135,7 @@
 {"group":"Semarang dan Kedu","id":"ranggawarsita","name":"Museum Ranggawarsita","kind":"culture","x":392777,"z":88946,"angle":-2.306,"w":97.40000000002595,"d":48.300000000008644,"h":27,"alias":["Museum Jawa Tengah Ranggawarsita","Museum Ronggowarsito"],"zoom":82,"bearing":-125,"pitch":26},
 {"group":"Semarang dan Kedu","id":"jatidiri","name":"Stadion Jatidiri","kind":"landmark","x":395597.5,"z":93393,"angle":0.02,"w":91,"d":126,"h":44,"alias":["Jatidiri Stadium"],"zoom":205,"bearing":62,"pitch":33}
 ]},
-{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=4d799fa899","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
+{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=c369a175c4","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
 {"group":"Yogyakarta dan Solo","id":"tuguJogja","name":"Tugu Yogyakarta","kind":"landmark","x":390888,"z":177055,"angle":-0.1,"w":25,"d":25,"h":23.5,"alias":["Tugu Pal Putih Yogyakarta","Tugu Jogja","Tugu Pal Putih"],"zoom":24,"bearing":24,"pitch":32},
 {"group":"Yogyakarta dan Solo","id":"terasMalioboro","name":"Teras Malioboro 1","kind":"market","x":390585.1,"z":178799.8,"angle":1.4876,"w":13.7,"d":29.4,"h":24.5,"alias":["Malioboro"],"zoom":52,"bearing":66,"pitch":18},
 {"group":"Yogyakarta dan Solo","id":"beringharjo","name":"Pasar Beringharjo","kind":"market","x":390714.1,"z":178805.2,"angle":-1.7001,"w":38.7,"d":32.4,"h":21,"zoom":70,"bearing":-76,"pitch":20},
