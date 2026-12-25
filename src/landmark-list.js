@@ -142,7 +142,26 @@ export const hunt=[
   ['gajahMungkur','jogjasolo','Waduk Gajah Mungkur','Empat pintu biru menahan Bengawan Solo hingga menjadi danau luas di selatan.'],
   ['pantaiParangtritis','jogjasolo','Pantai Parangtritis','Pasirnya kelabu, andong lalu-lalang di tepi ombak, dan orang mengaitkannya dengan Ratu Kidul.'],
   ['makamImogiri','jogjasolo','Makam Imogiri','Naiki ratusan anak tangga ke bukit tempat raja-raja Mataram beristirahat.'],
-  ['pantaiBaron','jogjasolo','Pantai Baron','Sungai bawah tanah bermuara di teluk kecil ini, dan menara putih mengawasi dari tebing timur.']
+  ['pantaiBaron','jogjasolo','Pantai Baron','Sungai bawah tanah bermuara di teluk kecil ini, dan menara putih mengawasi dari tebing timur.'],
+  ['alunMejayan','madiun','Alun-Alun Mejayan','Lapangan di Caruban dengan pendopo beratap gelap dan nama Reksogati berhuruf jingga.'],
+  ['alunNganjuk','madiun','Alun-Alun Nganjuk','Di Kota Angin, seorang kapten berdiri menghadap plaza melengkung, tak jauh dari prajurit emas di air mancur.'],
+  ['wonorejo','madiun','Waduk Wonorejo','Timbunan batu setinggi sekitar 100 meter di Tulungagung, menahan danau di antara bukit.'],
+  ['klayar','madiun','Pantai Klayar','Di pantai Pacitan ini ombak meniup celah karang sampai bersiul seperti alat musik.'],
+  ['jembatanLama','malang','Jembatan Lama Kediri','Sejak 1869 kaki-kaki besinya berdiri di Brantas, di kota tahu.'],
+  ['candiJawi','malang','Candi Jawi','Ramping, dikelilingi parit teratai, memadukan Siwa dan Buddha, dan terkait Raja Kertanegara.'],
+  ['safariPrigen','malang','Taman Safari Prigen','Dua gading raksasa bersilang di tepi jalan raya; ikuti jalannya untuk bertemu satwa di kaki Arjuno.'],
+  ['alunPasuruan','malang','Alun-Alun Kota Pasuruan','Dua belas payung raksasa mekar di antara masjid dan lapangan berjalur delapan.'],
+  ['tumpakSewu','jember','Air Terjun Tumpak Sewu','Airnya turun seperti tirai setengah lingkaran di selatan Semeru.'],
+  ['masjidTuban','surabaya','Masjid Agung Tuban','Kubah biru berjaring kuning dijaga enam menara, di kota pesisir utara.'],
+  ['kwanSingBio','surabaya','Klenteng Kwan Sing Bio','Menghadap laut, dan di atas gerbangnya bertengger kepiting raksasa, bukan naga.'],
+  ['alunBojonegoro','surabaya','Alun-Alun Bojonegoro','Hutan kecil di tengah kota dengan air mancur segi delapan, di seberang masjid berkubah hijau putih.'],
+  ['baharilamongan','surabaya','Wisata Bahari Lamongan','Dulu pantai bernama Tanjung Kodok; kini seekor kepiting jingga menyambut tamu di pintunya.'],
+  ['ringinContong','surabaya','Ringin Contong','Menara air dari zaman Belanda dan pohon beringin berbagi satu pulau di tengah simpang.'],
+  ['museumTebuireng','surabaya','Museum Islam Indonesia di Tebuireng','Piramida terbelah, separuh putih dan separuh gelap berjaring, di dekat pesantren besar Jombang.'],
+  ['alunMojokerto','surabaya','Alun-Alun Kota Mojokerto','Pilar emas berpilin 45 meter berdiri di atas kaki bata.'],
+  ['gerbongMaut','jember','Monumen Gerbong Maut','Gerbong hitam di atas sekelompok pejuang, mengenang 46 tahanan yang gugur pada November 1947.'],
+  ['ketapangKA','ujungtimur','Stasiun Ketapang','Dulu bernama Banyuwangi Baru; dari sini penumpang kereta tinggal selangkah ke kapal menuju Bali.'],
+  ['pelabuhanMasalembu','masalembu','Pelabuhan Masalembu','Dermaga panjang berujung huruf T di pulau kecil Laut Jawa, jauh di utara Madura.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.

@@ -469,7 +469,7 @@ export const rows=[
   {group,id:'pantaiBoom',name:'Pantai Boom · Marina Boom',alias:['Pantai Boom Banyuwangi','Banyuwangi International Yacht Club'],kind:'park',h:22,pad:320,keep:(u,v)=>Math.abs(u+5)<11&&Math.abs(v+15.7)<4,
     draw:marina,view:{zoom:135,bearing:-28,pitch:26,scaled:false}},
   {group,id:'alunSitubondo',name:'Alun-Alun Situbondo',alias:['Alun-alun Situbondo Kota Santri'],kind:'park',h:17.4,draw:square,view:{zoom:120,bearing:190,pitch:24,scaled:false}},
-  {group,id:'gerbongMaut',name:'Monumen Gerbong Maut',alias:['Gerbong Maut Bondowoso','Tugu Gerbong Maut'],kind:'landmark',h:9,draw:deathWagon,view:{zoom:27,bearing:150,pitch:13,scaled:false}},
+  {group,id:'gerbongMaut',name:'Monumen Gerbong Maut',alias:['Gerbong Maut Bondowoso','Tugu Gerbong Maut'],kind:'landmark',h:9,draw:deathWagon,view:{zoom:52,bearing:160,pitch:38,scaled:false}},
   {group,id:'ketapangKA',name:'Stasiun Ketapang',alias:['Stasiun Banyuwangi Baru','Stasiun Ketapang Banyuwangi'],kind:'transit',h:12,parts:['atapKetapang','peronKetapang'],pad:8,draw:railwayEnd,view:{zoom:92,bearing:72,pitch:18,scaled:false}}
 ];
 export const stationSites={'ka:KTG':'ketapangKA'};

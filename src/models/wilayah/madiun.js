@@ -529,6 +529,6 @@ export const rows=[
   {group,id:'alunMejayan',name:'Alun-Alun Mejayan',alias:['Alun-Alun Reksogati','Alun-Alun Caruban','Pendopo Ronggo Djoemeno'],kind:'park',h:22,pad:4,draw:k=>mejayan(raised(k,.5)),view:{zoom:125,bearing:14,pitch:30}},
   {group,id:'alunNganjuk',name:'Alun-Alun Nganjuk',alias:['Monumen PETA Nganjuk','Patung Kapten Kasihin'],kind:'park',h:16,pad:3,draw:k=>nganjuk(raised(k,.5)),view:{zoom:112,bearing:12,pitch:38}},
   {group,id:'wonorejo',base:118,name:'Waduk Wonorejo',alias:['Bendungan Wonorejo'],kind:'landmark',h:85,parts:['pelimpahWnr'],pad:60,draw:wonorejoDam,view:{zoom:430,bearing:62,pitch:26,scaled:false}},
-  {group,id:'klayar',base:0,name:'Pantai Klayar',alias:['Seruling Samudra Klayar','Seruling Laut'],kind:'park',h:24,pad:12,draw:klayar,view:{zoom:215,bearing:158,pitch:24,scaled:false,minY:-6}}
+  {group,id:'klayar',base:0,name:'Pantai Klayar',alias:['Seruling Samudra Klayar','Seruling Laut'],kind:'park',h:24,pad:12,draw:klayar,view:{zoom:215,bearing:158,pitch:40,scaled:false,minY:-6}}
 ];
 export const stationSites={'ka:MN':'madiunKA'};

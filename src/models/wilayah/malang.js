@@ -609,5 +609,5 @@ export const rows=[
   {group,id:'candiJawi',name:'Candi Jawi',alias:['Candi Jajawa'],kind:'culture',h:27,pad:1,draw:jawi,view:{zoom:54,bearing:78,pitch:24,scaled:false}},
   {group,id:'safariPrigen',name:'Taman Safari Prigen',alias:['Taman Safari Indonesia II','Gerbang Gading Taman Safari Prigen'],kind:'park',h:18.5,pad:3,draw:tusks,view:{zoom:50,bearing:92,pitch:13,scaled:false}},
   {group,id:'alunPasuruan',name:'Alun-Alun Kota Pasuruan',alias:["Masjid Agung Al-Anwar Pasuruan","Masjid Jami' Al-Anwar",'Payung Madinah Pasuruan'],kind:'culture',h:34,parts:['anwarPas','payungPas'],pad:3,draw:k=>pasuruan(raised(k,.55)),view:{zoom:150,bearing:62,pitch:30,scaled:false}},
-  {group,id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}}
+  {group:'Bromo dan Jember',id:'tumpakSewu',base:436,name:'Air Terjun Tumpak Sewu',alias:['Coban Sewu','Tumpak Sewu Semeru'],kind:'landmark',h:125,pad:30,draw:curtain,view:{zoom:190,bearing:18,pitch:30,scaled:false}}
 ];

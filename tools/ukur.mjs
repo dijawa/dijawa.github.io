@@ -2,6 +2,7 @@
 // in memory, and what a visitor downloads again after a release.
 //
 //     npm run ukur
+//     npm run ukur -- hp     (only the first visit on a phone, about a minute)
 //
 // Needs Playwright with Chromium for the browser part: npm i -g playwright.
 // Everything runs on this machine, on a copy of the site in a temporary folder.
@@ -142,7 +143,7 @@ async function update({page,context,state,say}){
 }
 const screen={viewport:{width:640,height:400}};
 try{
-  const all=await Promise.allSettled([visit('HP',{...playwright.devices['Pixel 7']}),visit('Komputer',screen,travel),visit('Komputer kedua',screen,update)]);
+  const all=await Promise.allSettled([visit('HP',{...playwright.devices['Pixel 7']}),...process.argv[2]==='hp'?[]:[visit('Komputer',screen,travel),visit('Komputer kedua',screen,update)]]);
   for(const {value,reason} of all)console.log(value??'galat: '+reason.stack);
   if(all.some(r=>r.reason))process.exitCode=1;
 }finally{await browser.close();}
