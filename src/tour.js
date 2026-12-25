@@ -266,10 +266,13 @@ export function videoPreview(result,button,back){
   const video=document.createElement('video');
   Object.assign(video,{src:url,controls:true,loop:true,muted:true,autoplay:true,playsInline:true});
   video.setAttribute('aria-label','Pratinjau video');
+  const attribution='© OpenStreetMap contributors · openstreetmap.org/copyright · Overture Maps · OpenFreeMap';
+  const credit=document.createElement('small');
+  credit.textContent=attribution;
   const actions=[back];
   let share=false;
   try{share=!!navigator.canShare?.({files:[file]});}catch{}
-  if(share)actions.push(button('share','Bagikan',()=>navigator.share({files:[file]}).catch(e=>{
+  if(share)actions.push(button('share','Bagikan',()=>navigator.share({files:[file],text:attribution}).catch(e=>{
     if(e.name!=='AbortError')toast('Video belum bisa dibagikan. Simpan dulu.');
   })));
   actions.push(button('install','Simpan video',()=>{
@@ -279,5 +282,5 @@ export function videoPreview(result,button,back){
     toast('Video disimpan');
   },'main'));
   const name=file.name.split('.').pop().toUpperCase();
-  return [clock(seconds)+' · '+width+' × '+height+' · '+(file.size/1e6).toFixed(1).replace('.',',')+' MB · '+name,actions,[video]];
+  return [clock(seconds)+' · '+width+' × '+height+' · '+(file.size/1e6).toFixed(1).replace('.',',')+' MB · '+name,actions,[video,credit]];
 }

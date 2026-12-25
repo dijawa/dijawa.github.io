@@ -20,23 +20,89 @@ export function frameSize(ratio,quality){
   return [height*ratio,height].map(n=>Math.max(2,Math.round(n/2)*2));
 }
 
-// Reuse the label positions computed by places.js without reading layout
-// during a WebGL frame. Only the text goes into the film, never the buttons.
-function labels(ctx,options){
-  ctx.textAlign='center';
+// Mirror .tag and .vehicle-label using the inline positions from places.js.
+// Do not force a DOM layout while the recorder is sampling frames.
+export function labels(ctx,options){
+  const scale=({small:.92,large:1.2})[document.documentElement.dataset.textSize]??1;
+  const font=11*scale+'px system-ui',lime='#d6ef57',white='#f8f9f4';
+  const width=text=>ctx.measureText(text).width;
+  function fit(text,max){
+    if(max<=0)return '';
+    if(width(text)<=max)return text;
+    let lo=0,hi=text.length;
+    while(lo<hi){
+      const mid=Math.ceil((lo+hi)/2);
+      if(width(text.slice(0,mid)+'…')<=max)lo=mid;
+      else hi=mid-1;
+    }
+    return lo?text.slice(0,lo)+'…':'';
+  }
+  function box(x,y,w,h,r,color){
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+  }
+  function dot(x,y,r,color){
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.textAlign='left';
   ctx.textBaseline='middle';
-  ctx.font='600 12px system-ui';
   for(const el of $('labels-layer').children){
     const vehicle=el.classList.contains('vehicle-label');
     if(el.hidden||!(vehicle?options.vehicles:options.places))continue;
     const pos=el.style.transform.match(/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/);
     if(!pos)continue;
-    const x=+pos[1]+(vehicle?parseFloat(el.style.getPropertyValue('--pin')):0);
-    const y=+pos[2]+(vehicle?24:-14);
-    const text=vehicle?[...el.firstElementChild.children].map(n=>n.textContent).join('  '):el.textContent;
-    const w=Math.min(250,ctx.measureText(text).width+24);
-    ctx.fillStyle='#102322ee';ctx.beginPath();ctx.roundRect(x-w/2,y-12,w,24,8);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(text,x,y,w-14);
+    ctx.save();
+    ctx.translate(+pos[1],+pos[2]);
+    ctx.font='600 '+font;
+    ctx.shadowColor='#0005';
+    ctx.shadowBlur=vehicle?8:4;
+    ctx.shadowOffsetY=vehicle?2:1;
+    if(!vehicle){
+      const text=el.textContent,w=Math.min(202,width(text)+30);
+      box(-w/2,-23,w,23,12,'#102322de');
+      ctx.shadowColor='transparent';
+      dot(12-w/2,-11.5,3,el.style.getPropertyValue('--dot'));
+      ctx.fillStyle=white;
+      ctx.fillText(fit(text,w-30),21-w/2,-11.5);
+    }else{
+      const [top,info,button]=el.children;
+      const route=el.style.getPropertyValue('--route'),pin=parseFloat(el.style.getPropertyValue('--pin'))+1;
+      const w=parseFloat(el.style.width),caption=button.lastChild.textContent;
+      const bw=Math.max(48,width(caption)+8),bx=w-5-bw,right=bx-8;
+      box(.5,.5,w-1,47,10,'#102322f2');
+      ctx.shadowColor='transparent';
+      ctx.strokeStyle=el.following?lime:'#ffffff38';ctx.stroke();
+      box(pin-1,47,2,18,0,route);
+      dot(pin,66,3,route);ctx.strokeStyle='white';ctx.stroke();
+      box(10,7,4,17,0,route);
+      ctx.font='900 '+font;
+      const name=top.firstChild.textContent,from=25+width(name);
+      ctx.fillStyle=white;
+      ctx.fillText(name,19,15.5);
+      const speed=info.lastChild.textContent,end=right-width(speed);
+      ctx.fillStyle='white';ctx.fillText(speed,end,32.5);
+      ctx.font='600 '+font;
+      ctx.fillStyle=white;
+      ctx.fillText(fit(top.lastChild.textContent,right-from),from,15.5);
+      ctx.font='500 '+font;
+      const time=info.firstChild.textContent,start=16+width(time);
+      ctx.fillStyle=lime;ctx.fillText(time,10,32.5);
+      ctx.fillStyle='#c4d9d5';
+      ctx.fillText(fit(info.children[1].textContent,end-start-6),start,32.5);
+      box(bx,4,bw,40,7,el.following?lime:'#d6ef571c');
+      ctx.translate(bx+bw/2,16);
+      ctx.strokeStyle=ctx.fillStyle=el.following?'#0d2523':lime;
+      ctx.font='600 '+font;ctx.textAlign='center';
+      ctx.fillText(caption,0,16);
+      ctx.lineWidth=1.2;ctx.lineCap='round';
+      ctx.beginPath();ctx.arc(0,0,4.67,0,Math.PI*2);
+      for(let i=0;i<4;i++){
+        ctx.moveTo(0,3.33);ctx.lineTo(0,6.67);ctx.rotate(Math.PI/2);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 
@@ -45,10 +111,17 @@ export function setupRecording(canvas,sound,closeMenu){
   const options={quality:'1080',shape:'auto',panels:false,places:false,vehicles:false,audio:true,count:true};
   const screen=!!navigator.mediaDevices?.getDisplayMedia;
   let session=null,result=null;
-  function paint(title,note,rows,actions){
-    const heading=node('strong',title),buttons=node('div');
+  function paint(title,note,rows,actions,onClose){
+    const header=node('div'),heading=node('strong',title),buttons=node('div');
+    header.className='recordHeader';
+    header.append(heading);
+    if(onClose){
+      const close=action('close','',onClose);
+      close.setAttribute('aria-label','Tutup');
+      header.append(close);
+    }
     heading.id='recordTitle';buttons.className='recordActions';buttons.append(...actions);
-    dialog.replaceChildren(heading,node('p',note),...rows,buttons);
+    dialog.replaceChildren(header,node('p',note),...rows,buttons);
     if(!dialog.open)dialog.showModal();
   }
   function settings(){
@@ -86,10 +159,24 @@ export function setupRecording(canvas,sound,closeMenu){
   function preview(){
     const [info,buttons,media]=videoPreview(result,action,action('redo','Rekam ulang',()=>confirmDiscard(true)));
     buttons.unshift(action('trash','Hapus',()=>confirmDiscard(false)));
-    paint('Video siap',info,media,buttons);
+    paint('Video siap',info,media,buttons,closePreview);
   }
-  dialog.oncancel=e=>{if(result){e.preventDefault();confirmDiscard(false);}};
-  $('playRecord').onclick=()=>{closeMenu();if(!session)settings();};
+  function closePreview(){
+    dialog.querySelector('video')?.pause();
+    dialog.close();
+  }
+  dialog.oncancel=e=>{
+    if(!result)return;
+    e.preventDefault();
+    if(dialog.querySelector('video'))closePreview();
+    else preview();
+  };
+  $('playRecord').onclick=()=>{
+    closeMenu();
+    if(session)return;
+    if(result)preview();
+    else settings();
+  };
 
   function release(s){
     clearInterval(s.timer);
