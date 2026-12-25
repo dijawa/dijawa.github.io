@@ -458,10 +458,8 @@ export function apronMaterial() {
       float line=(1.-smoothstep(.05,.05+aa,1.25-bay))*step(.8,edge.y)*step(edge.y,5.4)*step(3.,edge.x);
       asphalt=mix(asphalt,vec3(.62),line*.7*close);
       vec3 ground=mix(concrete,asphalt,tar);
-      // A kerb and a narrow bed of grass close the yard.
-      vec3 turf=vec3(.055,.105,.03)*(.8+.5*vnoise(p*.6));
-      ground=mix(vec3(.42,.41,.39),ground,smoothstep(.75,.75+px,rim));
-      ground=mix(turf,ground,smoothstep(.55,.55+px,rim));
+      // A kerb closes the yard.
+      ground=mix(vec3(.42,.41,.39),ground,smoothstep(.22,.22+px,rim));
       diffuseColor.rgb=ground*(1.-.3*uWet);
     `
   });
@@ -726,6 +724,9 @@ export function landmarkMaterial() {
       blank = role==0. && all(lessThan(abs(diffuseColor.rgb-vec3(232.,230.,220.)/255.),vec3(.003)))
         && city.y>600. && city.x>-2300. ? 1. : 0.;
       blankPane = 0.;
+      // The arched roofs of the LRT stations above Rasuna Said came in white.
+      bool arch = role==0. && all(lessThan(abs(diffuseColor.rgb-vec3(238.,240.,243.)/255.),vec3(.003)))
+        && abs(city.x+300.)<500. && city.y>2900. && city.y<5500. && abs(vWPos.y/uHScale-20.3)<2.2;
       diffuseColor.rgb = srgb(diffuseColor.rgb);
       vec2 uv = vec2(vWPos.x+vWPos.z, vWPos.y/uHScale);
       if (role == 2.) { diffuseColor.rgb=vec3(.016,.063,.087); }
@@ -736,6 +737,11 @@ export function landmarkMaterial() {
         diffuseColor.rgb = mix(role == 5. ? vec3(.67) : vec3(.21,.28,.33),glass,paneCoverage);
       } else {
         diffuseColor.rgb *= (.92 + .13*vnoise(uv*.65)) * paint(vWPos);
+        if (arch) {
+          // Orange sheets with seams across, and a strip of glass on the ridge.
+          float seam = vnoise(vWPos.xz*.21)*.12;
+          diffuseColor.rgb = mix(vec3(.60,.165,.045)*(.92+seam),vec3(.36,.43,.46),smoothstep(.9945,.9955,abs(face.y)));
+        }
         if (blank>.5) {
           // Slow noise, so that neighbours differ and one tower stays whole.
           float kind = smoothstep(.2,.8,vnoise(city*.008)), y = uv.y-1.;

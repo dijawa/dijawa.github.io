@@ -99,7 +99,7 @@ function shared(){
   if(shapes)return shapes;
   const plate=new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2);
   // A clipped hedge: a low box with a rounded top.
-  const hedge=new THREE.CylinderGeometry(1,1,1,7,1,false,Math.PI/2,Math.PI).rotateX(-Math.PI/2).rotateY(Math.PI/2);
+  const hedge=new THREE.CylinderGeometry(1,1,1,7,1,false,Math.PI/2,Math.PI).rotateX(Math.PI/2).rotateY(Math.PI/2);
   hedge.computeVertexNormals();
   return shapes={plate,hedge,apron:apronMaterial(),leaves:hedgeMaterial(),walk:roadMaterial('#8d8c88','walk',2)};
 }
