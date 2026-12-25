@@ -32,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dijawa.github.io/#situs","url":"https://dijawa.github.io/","name":"DIJAWA","alternateName":["Diorama Jawa","dijawa.github.io"],"inLanguage":"id"},{"@type":"WebApplication","@id":"https://dijawa.github.io/#aplikasi","url":"https://dijawa.github.io/","name":"DIJAWA — Diorama Interaktif Pulau Jawa","description":"Jelajahi Jakarta, Bogor, Depok, Tangerang, Bekasi, Bandung, dan Cirebon dalam peta 3D interaktif bergaya miniatur. Gratis di browser, dengan KRL, Whoosh, dan cuaca.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Membutuhkan JavaScript dan WebGL 2","inLanguage":"id","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"image":"https://dijawa.github.io/assets/preview.jpg","screenshot":"https://dijawa.github.io/assets/screens/bundaran-hi.jpg","isPartOf":{"@id":"https://dijawa.github.io/#situs"},"spatialCoverage":{"@type":"Place","name":"Jabodetabek, Indonesia"}}]}</script>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e;dispatchEvent(new Event('installready'));});</script>
-<link rel="modulepreload" href="./app.js?v=1e8f61fd07">
+<link rel="modulepreload" href="./app.js?v=1aca48476f">
 <link rel="preload" href="./data/jakpus.bin.gz" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="./data/metro.bin.gz" as="fetch" crossorigin>
 <!-- In a frame the page around it shows through until the map draws its first picture. -->
@@ -729,6 +729,8 @@
   body[data-speed] :is(header,#compass,#ui,#mapbox,#cameraTools,#placeCard,#attr,#heliWatch,#labels-layer){visibility:hidden}
   #install{width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:var(--lime);color:var(--deep);font-weight:650}
   #noScript{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,calc(90*var(--vw)));margin:0;padding:20px;border-radius:16px;background:#102e2b;font-size:calc(15px * var(--type,1));line-height:1.5;text-align:center}
+  .dailyOpen{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;min-height:54px;margin-top:10px;padding:7px 14px;border-radius:14px;background:var(--well);color:var(--text);text-align:left;font-weight:650}
+  .dailyOpen svg{flex:none;width:22px;height:22px;color:var(--accent)}.dailyOpen small{display:block;font-size:calc(12px * var(--type,1));font-weight:500;color:var(--muted)}
   #aboutOpen{width:100%;min-height:44px;margin-top:6px;color:var(--muted)}
   /* A round icon under the compass, in the same style. */
   #aboutLink{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;color:#fff}
@@ -1262,6 +1264,7 @@
 </aside>
 <section id="explorePanel" hidden aria-label="Jelajah">
   <button id="closeExplore" data-icon="close" title="Tutup jelajah"></button><strong>Jelajah</strong>
+  <button class="dailyOpen" data-daily data-icon="calendar"><span>Jawa hari ini<small>Cuaca 12 kota, gempa, pasang surut</small></span></button>
   <h3>Cara melihat</h3>
   <div id="modesCamera">
     <button data-view="walk" data-icon="walk">Jalan kaki</button><button data-view="drone" data-icon="drone">Drone bebas</button>
@@ -1405,6 +1408,7 @@
       <span id="weatherArea"></span>
     </div>
     <button id="wind" data-icon="wind" class="switch on">Angin</button>
+    <button class="dailyOpen" data-daily data-icon="calendar"><span>Jawa hari ini<small>Cuaca 12 kota, gempa, pasang surut</small></span></button>
   </section>
   <section class="sheet" id="daySheet" aria-labelledby="dayTitle" hidden>
     <h2 id="dayTitle">Hari dan lalu lintas</h2>
@@ -1563,7 +1567,7 @@
       <li>Denah bangunan melalui <a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener">Overture Maps Foundation</a>, termasuk Microsoft Global ML Building Footprints (ODbL) dan Google Open Buildings (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), disederhanakan menjadi model 3D.</li>
       <li>Batas wilayah: <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> (CC BY 3.0 IGO)</li>
       <li>Jadwal: <a href="https://github.com/kangfarih/sobat-krl-master-data" target="_blank" rel="noopener">Sobat KRL</a>, <a href="https://gtfs.transjakarta.co.id/files/file_gtfs.zip" target="_blank" rel="noopener">GTFS TransJakarta</a>, <a href="https://www.lrtjakarta.co.id/schedule" target="_blank" rel="noopener">LRT Jakarta</a></li>
-      <li>Cuaca: <a href="https://www.bmkg.go.id" target="_blank" rel="noopener">BMKG</a> dan <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
+      <li>Cuaca: <a href="https://www.bmkg.go.id" target="_blank" rel="noopener">BMKG</a> dan <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), pasang surut: Open-Meteo, gempa: BMKG</li>
       <li>Tekstur tanah: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0)</li>
     </ul>
     <p>Merek dan logo milik pemiliknya masing-masing. Lihat <a href="assets/CREDITS.txt" target="_blank" rel="noopener">kredit lengkap</a> dan <a href="THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">lisensi komponen</a>.</p>
@@ -1587,7 +1591,7 @@
   const retry = document.getElementById('retry');
   retry.addEventListener('click', () => location.reload());
   try {
-    const app = await import('./app.js?v=1e8f61fd07');
+    const app = await import('./app.js?v=1aca48476f');
     await app.ready;
     document.body.dataset.enter = '';
     document.body.removeAttribute('data-start');

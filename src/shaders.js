@@ -23,6 +23,8 @@ export const G = {
   uSunCol: { value: new THREE.Color(1, 1, 1) },
   uSunAmt: { value: 1 },
   uFlash: { value: 0 },
+  // Where the moon stands, and the sun that lights it, also below the horizon.
+  uMoonDir: { value: new THREE.Vector3(0,-1,0) }, uMoonSun: { value: new THREE.Vector3(0,1,0) },
   uHaze: { value: 0 },
 };
 
@@ -383,6 +385,7 @@ export function skyDome(uniforms) {
     fragmentShader: UNI + cloudShader + /* glsl */`
 varying vec3 vDir;
 uniform float uHaze;
+uniform vec3 uMoonDir, uMoonSun;
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 void main(){
   vec3 d = normalize(vDir);
@@ -394,6 +397,16 @@ void main(){
   col += vec3(.42,.47,.62) * uFlash;
   vec3 q = floor(d * 420.0);
   col += vec3(step(.9978, h31(q))) * uNight * smoothstep(.0, .25, d.y) * (.5 + .5 * sin(uTime * 2.0 + h31(q + 1.0) * 30.0));
+  // The moon with its phase, four times its size as in a photograph.
+  if(uMoonDir.y>-.05 && dot(d,uMoonDir)>.9995){
+    vec3 across = normalize(cross(vec3(0.,1.,0.), uMoonDir)), over = cross(uMoonDir, across);
+    vec2 p = vec2(dot(d, across), dot(d, over)) / .02;
+    float r = length(p);
+    vec3 n = p.x * across + p.y * over - uMoonDir * sqrt(max(0., 1. - r * r));
+    float bright = smoothstep(-.04, .16, dot(n, uMoonSun)), disc = 1. - smoothstep(.93, 1.03, r);
+    float seas = .82 + .18 * smoothstep(.35, .65, h31(floor(vec3(p * 2.2 + 9., 1.))) * .5 + .25 + .5 * p.x * p.y);
+    col = mix(col, mix(uZenith, vec3(1.,.96,.86) * seas, bright * mix(.45, 1., uNight)), disc * mix(bright * .7, 1., uNight));
+  }
   if(uCover>0. && d.y>0.){
     vec2 uv=(cameraPosition.xz+uShift)/2400.+d.xz*.28/(d.y+.08);
     vec4 cloud=cloudAt(uv,0.);
