@@ -184,7 +184,12 @@ export const hunt=[
   ['monjali','jogjasolo','Monumen Jogja Kembali','Museum berbentuk kerucut di tepi jalan lingkar utara Yogyakarta.'],
   ['balairungUgm','jogjasolo','Balairung UGM','Gedung pusat kampus di Bulaksumur menghadap lapangan Grha Sabha Pramana.'],
   ['papanMalioboro','jogjasolo','Papan Nama Jalan Malioboro','Papan hijau yang sering jadi latar swafoto di dekat Stasiun Tugu.'],
-  ['menaraYia','jogjasolo','Menara Pengawas YIA','Dari atas menara ini petugas memantau landasan di pesisir Kulon Progo.']
+  ['menaraYia','jogjasolo','Menara Pengawas YIA','Dari atas menara ini petugas memantau landasan di pesisir Kulon Progo.'],
+  ['vastenburg','jogjasolo','Benteng Vastenburg','Benteng di dekat Balai Kota Solo dengan gerbang putih dan sudut pertahanan menonjol.'],
+  ['pasarGede','jogjasolo','Pasar Gede Solo','Pasar dua lantai di dekat Kali Pepe, terkenal dengan es dawet telasih.'],
+  ['manahan','jogjasolo','Stadion Manahan','Atap berbentuk cincin menaungi tribun tempat Persis Solo berlaga.'],
+  ['tjolomadoe','jogjasolo','De Tjolomadoe','Cerobong tinggi berdiri di bekas pabrik gula di Karanganyar.'],
+  ['pagelaranSolo','jogjasolo','Pagelaran dan Siti Hinggil Surakarta','Bangsal terbuka beratap lebar di antara Alun-Alun Utara dan Keraton Surakarta.']
 ];
 
 // The quiz also uses places with a recognisable shape or setting.

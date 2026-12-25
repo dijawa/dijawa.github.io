@@ -135,7 +135,7 @@
 {"group":"Semarang dan Kedu","id":"ranggawarsita","name":"Museum Ranggawarsita","kind":"culture","x":392777,"z":88946,"angle":-2.306,"w":97.40000000002595,"d":48.300000000008644,"h":27,"alias":["Museum Jawa Tengah Ranggawarsita","Museum Ronggowarsito"],"zoom":82,"bearing":-125,"pitch":26},
 {"group":"Semarang dan Kedu","id":"jatidiri","name":"Stadion Jatidiri","kind":"landmark","x":395597.5,"z":93393,"angle":0.02,"w":91,"d":126,"h":44,"alias":["Jatidiri Stadium"],"zoom":205,"bearing":62,"pitch":33}
 ]},
-{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=9165517cb4","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
+{"id":"jogjasolo","file":"./assets/model/jogjasolo.js?v=7311f57eda","stops":{"ka:YK":"yogyaKA","ka:SLO":"soloBalapan"},"landmarks":[
 {"group":"Yogyakarta dan Solo","id":"tuguJogja","name":"Tugu Yogyakarta","kind":"landmark","x":390888,"z":177055,"angle":-0.1,"w":25,"d":25,"h":23.5,"alias":["Tugu Pal Putih Yogyakarta","Tugu Jogja","Tugu Pal Putih"],"zoom":24,"bearing":24,"pitch":32},
 {"group":"Yogyakarta dan Solo","id":"terasMalioboro","name":"Teras Malioboro 1","kind":"market","x":390585.1,"z":178799.8,"angle":1.4876,"w":13.7,"d":29.4,"h":24.5,"alias":["Malioboro"],"zoom":52,"bearing":66,"pitch":18},
 {"group":"Yogyakarta dan Solo","id":"beringharjo","name":"Pasar Beringharjo","kind":"market","x":390714.1,"z":178805.2,"angle":-1.7001,"w":38.7,"d":32.4,"h":21,"zoom":70,"bearing":-76,"pitch":20},
@@ -166,7 +166,12 @@
 {"group":"Yogyakarta dan Solo","id":"monjali","name":"Monumen Jogja Kembali","kind":"culture","x":391171.9,"z":173374.7,"angle":-0.1758,"w":47.70000000002179,"d":58.70000000002371,"h":42,"alias":["Monjali","Monumen Yogya Kembali"],"zoom":86,"bearing":18,"pitch":22},
 {"group":"Yogyakarta dan Solo","id":"balairungUgm","name":"Balairung UGM","kind":"campus","x":392157.1,"z":175401.3,"angle":2.853,"w":66.8,"d":74.49999999997924,"h":32,"alias":["Balairung","Gedung Pusat UGM","Universitas Gadjah Mada"],"zoom":120,"bearing":142,"pitch":24},
 {"group":"Yogyakarta dan Solo","id":"papanMalioboro","name":"Papan Nama Jalan Malioboro","kind":"landmark","x":390781.2,"z":177846.4,"angle":-0.13,"w":2.2,"d":2.2,"h":9.7,"alias":["Plang Jalan Malioboro","Jalan Malioboro"],"zoom":6,"bearing":159,"pitch":10},
-{"group":"Yogyakarta dan Solo","id":"menaraYia","name":"Menara Pengawas YIA","kind":"transit","x":357558,"z":190282,"angle":1.9234,"w":48.2,"d":43.6,"h":57.5,"alias":["Menara ATC YIA","AirNav Yogyakarta"],"zoom":92,"bearing":96,"pitch":16}
+{"group":"Yogyakarta dan Solo","id":"menaraYia","name":"Menara Pengawas YIA","kind":"transit","x":357558,"z":190282,"angle":1.9234,"w":48.2,"d":43.6,"h":57.5,"alias":["Menara ATC YIA","AirNav Yogyakarta"],"zoom":92,"bearing":96,"pitch":16},
+{"group":"Yogyakarta dan Solo","id":"vastenburg","name":"Benteng Vastenburg","kind":"culture","x":442244,"z":153749,"angle":-0.235,"w":137,"d":106,"h":21.1,"alias":["Fort Vastenburg"],"zoom":258,"bearing":-69,"pitch":32},
+{"group":"Yogyakarta dan Solo","id":"pasarGede","name":"Pasar Gede Solo","kind":"culture","x":442322.3,"z":153425.1,"angle":-1.99,"w":58.2,"d":48.1,"h":26.2,"alias":["Pasar Gede Hardjonagoro"],"zoom":108,"bearing":-91,"pitch":17},
+{"group":"Yogyakarta dan Solo","id":"manahan","name":"Stadion Manahan","kind":"landmark","x":439514.4,"z":151927,"angle":-1.51,"w":134.6,"d":110,"h":41,"zoom":274,"bearing":46,"pitch":38},
+{"group":"Yogyakarta dan Solo","id":"tjolomadoe","name":"De Tjolomadoe","kind":"culture","x":433246.2,"z":149593.2,"angle":-0.2,"w":75.8,"d":84.9,"h":48,"alias":["Pabrik Gula Colomadu"],"zoom":179,"bearing":16,"pitch":30},
+{"group":"Yogyakarta dan Solo","id":"pagelaranSolo","name":"Pagelaran dan Siti Hinggil Surakarta","kind":"culture","x":441943.2,"z":154193.5,"angle":2.92,"w":50.4,"d":80.6559329649751,"h":24,"alias":["Siti Hinggil Solo"],"zoom":92,"bearing":172,"pitch":25}
 ]},
 {"id":"muria","file":"./assets/model/muria.js?v=1aad4a03f5","stops":{"ka:CU":"cepuKA"},"landmarks":[
 {"group":"Muria dan Blora","id":"alunPati","name":"Alun-Alun Pati","kind":"landmark","x":465364.9,"z":63257.4,"angle":1.3999,"w":72.5,"d":119.25602367886795,"h":48,"alias":["Simpang Lima Pati","Masjid Agung Baitunnur Pati"],"zoom":135,"bearing":84,"pitch":23},
