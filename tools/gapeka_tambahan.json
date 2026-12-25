@@ -1,0 +1,35 @@
+{
+  "source": "Gapeka 2026 (SK KP-DJKA 116/2026) as listed on https://www.168railway.com/gapeka-2026/krl/jenggala, /krl/blorasura and /krl/arjonegoro. Stations passed without a stop are left out.",
+  "stops": {
+    "TES": ["Tandes", 647644, 119130], "KDA": ["Kandangan", 644470, 118266], "BNW": ["Benowo", 639702, 116368], "CME": ["Cerme", 634780, 115301],
+    "DD": ["Duduk", 629206, 107615], "PC": ["Pucuk", 601469, 101304], "BWO": ["Bowerno", 582665, 105013], "SRJ": ["Sumberrejo", 571783, 110161],
+    "KPS": ["Kapas", 564238, 112545], "IDO": ["Indro", 645145, 110050]
+  },
+  "trips": [
+    ["497", "indro", "SBI 06:43,TES 06:53,KDA 07:02,IDO 07:18"],
+    ["487", "indro", "SBI 10:40,TES 10:50,KDA 10:58,IDO 11:14"],
+    ["501", "indro", "SBI 13:52,TES 14:02,KDA 14:10,IDO 14:26"],
+    ["491", "indro", "SBI 16:50,TES 17:00,KDA 17:08,IDO 17:24"],
+    ["498", "indro", "IDO 08:00,KDA 08:19,TES 08:28,SBI 08:36"],
+    ["488", "indro", "IDO 11:50,KDA 12:09,TES 12:17,SBI 12:25"],
+    ["502", "indro", "IDO 14:55,KDA 15:16,TES 15:25,SBI 15:33"],
+    ["492", "indro", "IDO 17:40,KDA 17:58,TES 18:05,SBI 18:13"],
+    ["483", "babat", "SBI 03:25,TES 03:34,KDA 03:41,BNW 03:50,CME 04:00,DD 04:13,LMG 04:28,PC 04:47,BBT 05:00"],
+    ["505", "babat", "SBI 19:22,TES 19:32,KDA 19:39,BNW 20:01,CME 20:11,DD 20:24,LMG 20:39,PC 21:12,BBT 21:25"],
+    ["484", "babat", "BBT 05:15,PC 05:31,LMG 05:49,DD 06:04,CME 06:17,BNW 06:26,KDA 06:35,TES 06:43,SBI 06:51"],
+    ["506", "babat", "BBT 21:45,PC 22:00,LMG 22:21,DD 22:36,CME 22:49,BNW 22:58,KDA 23:07,TES 23:15,SBI 23:23"],
+    ["462", "blorasura", "CU 04:30,BJ 05:03,KPS 05:13,SRJ 05:24,BWO 05:38,BBT 05:50,PC 06:04,LMG 06:21,DD 06:35,CME 06:47,BNW 06:55,KDA 07:13,TES 07:21,SBI 07:29"],
+    ["464", "blorasura", "CU 12:05,BJ 12:38,KPS 12:48,SRJ 13:03,BWO 13:17,BBT 13:29,PC 13:43,LMG 14:01,DD 14:15,CME 14:27,BNW 14:35,KDA 14:44,TES 14:51,SBI 14:58"],
+    ["463", "blorasura", "SBI 08:32,TES 08:41,KDA 08:48,BNW 08:57,CME 09:06,DD 09:18,LMG 09:32,PC 09:50,BBT 10:04,BWO 10:16,SRJ 10:30,KPS 10:41,BJ 10:50,CU 11:20"],
+    ["465", "blorasura", "SBI 19:00,TES 19:11,KDA 19:20,BNW 19:29,CME 19:39,DD 19:51,LMG 20:24,PC 20:42,BBT 20:56,BWO 21:29,SRJ 21:43,KPS 21:54,BJ 22:03,CU 22:33"],
+    ["466", "arjonegoro", "BBT 04:40,PC 04:54,LMG 05:12,DD 05:43,CME 05:56,BNW 06:05,KDA 06:14,TES 06:22,SBI 06:30"],
+    ["474", "arjonegoro", "BBT 21:05,PC 21:38,LMG 21:57,DD 22:12,CME 22:25,BNW 22:35,KDA 22:43,TES 22:50,SBI 22:58"],
+    ["469", "arjonegoro", "SBI 09:06,TES 09:16,KDA 09:23,BNW 09:32,CME 09:42,DD 09:55,LMG 10:10,PC 10:42,BBT 10:56,BWO 11:09,SRJ 11:24,KPS 11:36,BJ 11:45"],
+    ["470", "arjonegoro", "BJ 12:10,KPS 12:21,SRJ 12:33,BWO 12:48,BBT 13:01,PC 13:17,LMG 13:36,DD 13:51,CME 14:04,BNW 14:14,KDA 14:23,TES 14:30,SBI 14:38"],
+    ["473", "arjonegoro", "SBI 18:43,TES 18:54,KDA 19:02,BNW 19:11,CME 19:21,DD 19:34,LMG 19:48,PC 20:08,BBT 20:22"],
+    ["467", "sidoarjo", "SBI 06:38,SGU 06:55,WO 07:05,WR 07:19,GDG 07:28,SDA 07:38"],
+    ["471", "sidoarjo", "SBI 15:17,SGU 15:35,WO 15:45,WR 16:01,GDG 16:18,SDA 16:28"],
+    ["468", "sidoarjo", "SDA 07:58,GDG 08:10,WR 08:23,WO 08:33,SGU 08:47,SBI 09:01"],
+    ["472", "sidoarjo", "SDA 17:25,GDG 17:37,WR 17:52,WO 18:07,SGU 18:24,SBI 18:38"]
+  ]
+}

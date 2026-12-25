@@ -62,7 +62,7 @@
 {"group":"Cirebon","id":"kilangBalongan","name":"Kilang Balongan","kind":"landmark","x":172502.7,"z":21748.1,"angle":0.5603,"w":770.4,"d":969.4,"h":100,"alias":["Pertamina RU VI Balongan"],"zoom":680,"bearing":28,"pitch":30,"scaled":false},
 {"group":"Cirebon","id":"linggarjati","name":"Gedung Perundingan Linggarjati","kind":"culture","x":181473.5,"z":77387.2,"angle":1.4994,"w":27.344056768353727,"d":34,"h":19,"alias":["Museum Linggarjati"],"zoom":52,"bearing":62,"pitch":24}
 ]},
-{"id":"banten","file":"./assets/model/banten.js?v=fc9b565575","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
+{"id":"banten","file":"./assets/model/banten.js?v=5865c4f153","stops":{"ka:MER":"stasiunMerak"},"landmarks":[
 {"group":"Banten","id":"pelabuhanMerak","name":"Pelabuhan Merak · Terminal Sosoro","kind":"transit","x":-92455.3,"z":-27144.3,"angle":1.0786,"w":588.8,"d":509.3,"h":31,"minY":-9,"alias":["Dermaga Eksekutif Merak","Feri Merak"],"scaled":false,"zoom":325,"bearing":268,"pitch":42},
 {"group":"Banten","id":"stasiunMerak","name":"Stasiun Merak","kind":"transit","x":-92777.5,"z":-27750,"angle":-0.4032,"w":37.5,"d":21.3,"h":29,"zoom":61,"bearing":160,"pitch":24},
 {"group":"Banten","id":"masjidBanten","name":"Masjid Agung Banten","kind":"culture","x":-75373.2,"z":-16051.3,"angle":-0.1523,"w":53.12282047846324,"d":26.3,"h":33,"alias":["Menara Masjid Agung Banten"],"zoom":113,"bearing":64,"pitch":24},

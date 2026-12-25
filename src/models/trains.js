@@ -915,7 +915,16 @@ export function buildTrains() {
     gangGap: 0.54,
   };
 
+  function container(color){
+    const b=MK();
+    b.box(14.9,.38,2.7,0,1,0,DK);
+    for(const x of [-5,5])b.box(3,.8,2.45,x,.45,0,RUB);
+    b.box(12.2,2.6,2.44,0,2.5,0,color);
+    for(const z of [-1.23,1.23])for(let x=-6;x<=6;x+=.55)b.box(.12,2.5,.07,x,2.5,z,color);
+    return b.build();
+  }
   const G = {
+    cargoRed:container([.55,.1,.04]),cargoBlue:container([.04,.21,.43]),
     /* Dynamic Articulated Coupling Bridge Units (ZERO inter-car gaps!) */
     gangway:     buildGangwayUnit(),
     locoCoupler: buildLocoCouplerUnit(),

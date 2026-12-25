@@ -21,7 +21,7 @@ const write=(path,text)=>{if(!existsSync(path)||readFileSync(path,'utf8')!==text
 
 // 'three', or the path of a module as seen from src/models.
 const nameOf=(path,from)=>path.startsWith('.')?relative(models,join(dirname(from),path)).replaceAll('\\','/'):path;
-const outside=name=>!/^(wilayah|acara)\//.test(name);
+const outside=name=>name!=='../arcade/rute.js'&&!/^(wilayah|acara|angkutan)\//.test(name);
 
 export function borrowed(files) {
   const used=new Map();
@@ -61,7 +61,12 @@ export async function bundle(file) {
 async function main() {
   const files=readdirSync(folder).filter(f=>f.endsWith('.js')).sort().map(f=>join(folder,f)),out=join(root,'assets/model');
   const scenes=readdirSync(events).filter(f=>f.endsWith('.js')).sort();
-  write(join(models,'wilayah-shared.js'),sharedCode(borrowed([...files,...readdirSync(join(folder,'kota')).sort().map(f=>join(folder,'kota',f)),...scenes.map(f=>join(events,f))])));
+  const transport=join(models,'angkutan');
+  const extra=readdirSync(transport).filter(f=>f.endsWith('.js')).map(f=>join(transport,f));
+  const code=await bundle(join(transport,'index.js'));
+  write(join(root,'assets/angkutan.js'),code);
+  write(join(transport,'url.json'),JSON.stringify('./assets/angkutan.js?v='+createHash('sha256').update(code).digest('hex').slice(0,10))+'\n');
+  write(join(models,'wilayah-shared.js'),sharedCode(borrowed([...files,...extra,join(models,'../arcade/rute.js'),...readdirSync(join(folder,'kota')).sort().map(f=>join(folder,'kota',f)),...scenes.map(f=>join(events,f))])));
   if(!existsSync(index))writeFileSync(index,'[]\n');
   mkdirSync(out,{recursive:true});
   // What starts with an underscore is only a part of the others.

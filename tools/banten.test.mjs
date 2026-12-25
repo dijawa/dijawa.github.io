@@ -6,7 +6,7 @@ import { Box3,Frustum,Matrix4,PerspectiveCamera,Vector3 } from 'three';
 import { mapOf } from '../src/regions.js';
 import { monasView } from '../src/jakpus.js';
 import { selectTiles,streamOverviews } from '../src/metro.js';
-import { destination } from '../src/models/destinations.js';
+import { mountShips } from '../src/models/angkutan/laut.js';
 import { siteCatalog } from '../src/models/sites.js';
 import { attach } from '../src/models/regional-models.js';
 import { rows } from '../src/models/wilayah/banten.js';
@@ -17,7 +17,7 @@ function unpack(path){
   return [JSON.parse(bytes.toString('utf8',4,end)),bytes.length-end];
 }
 const [west]=unpack('data/metro-banten.bin.gz'),[east]=unpack('data/metro.bin.gz');
-const onLand=(x,n)=>west.land.some(r=>{
+const onLand=(x,n,region=west)=>region.land.some(r=>{
   let hit=false;
   for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)
     if((r[i+1]>n)!==(r[j+1]>n)&&x<(r[j]-r[i])*(n-r[i+1])/(r[j+1]-r[i+1])+r[i])hit=!hit;
@@ -110,16 +110,27 @@ test('one museum, six new landmarks and a moving ferry that stays in the water',
     assert.equal(sites.filter(s=>s.id===id&&s.draw).length,1,id);
   const port=sites.find(s=>s.id==='pelabuhanMerak');
   assert.ok(port.fixed);
-  const group=destination(port,true),ship=group.children[0],start=ship.position.clone();
-  let far=0;
-  for(let time=0;time<=190;time++){
-    group.userData.ticks[0](time);
-    far=Math.max(far,ship.position.distanceTo(start));
-    for(const x of [-52,-44,0,44,52])for(const z of [-10,10]){
-      const p=ship.localToWorld(new Vector3(x,0,z));
-      assert.ok(port.bounds.containsPoint(p));
-      assert.ok(!onLand(p.x,-p.z),[time,p.x,p.z].join());
+  const layers=[];
+  const update=mountShips({add(_,bounds,create){
+    const layer={object:create(),bounds};
+    layers.push(layer);
+    return layer;
+  }});
+  for(const [i,{object:ship,bounds}] of layers.entries()){
+    const region=i?unpack('data/metro-'+(i===1?'semarang':'surabaya')+'.bin.gz')[0]:west;
+    update(0);
+    const start=ship.position.clone();
+    let far=0;
+    for(let step=0;step<=1800;step++){
+      update(step/20);
+      far=Math.max(far,ship.position.distanceTo(start));
+      const edge=i?75:52;
+      for(const x of [-edge,-44,0,44,edge])for(const z of [-13,13]){
+        const p=ship.localToWorld(new Vector3(x,0,z));
+        assert.ok(bounds.containsPoint(p));
+        assert.ok(!onLand(p.x,-p.z,region),[i,step,p.x,p.z].join());
+      }
     }
+    assert.ok(far>(i?3000:25000));
   }
-  assert.ok(far>450);
 });

@@ -202,7 +202,7 @@ export function streetActivity(world,data,network,jumps){
       if(view.visible(x,3,z,kind==='jpo'?38:10,false))pedestrians(frame(cast,x,0,z,a),kind,w,time);
     }
     for(const stop of stops){
-      const {x,n,y,dx,dn}=stop.anchor,bus=stop.routes[0].mode==='tj';
+      const {x,n,y,dx,dn}=stop.anchor,bus=(stop.routes[0].mode==='tj'||stop.routes[0].mode==='bus');
       if(!view.visible(x,y,-n,35,false))continue;
       const a=frame(cast,x,y+(stop.customStation ? .97:bus ? .54:.49),-n,Math.atan2(dn,dx));
       for(const side of bus?[platformSide(stop,dx,dn)]:[-1,1]){

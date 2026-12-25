@@ -50,7 +50,7 @@ export function compileTrips(route,path,stops) {
     });
     const first=calls[0], last=calls.at(-1);
     const dir=last.at>first.at?1:-1;
-    const direction=route.mode==='tj'?route.paths.indexOf(path):Number(dir<0);
+    const direction=(route.mode==='tj'||route.mode==='bus')?route.paths.indexOf(path):Number(dir<0);
     function add(shift) {
       const run={route,path,id,day,calls,dir,direction,shift,service,
         start:first.arrive+shift,end:last.depart+shift,from:first.name,to:last.name};
@@ -125,6 +125,7 @@ export function tripPosition(run,time,out={}) {
 
 export function serviceName(run) {
   switch(run.route.mode) {
+    case 'bus': return run.route.name;
     case 'tj': return 'TJ '+run.route.routeId;
     case 'krl': return 'KRL '+run.id.slice(4);
     case 'mrt': return 'MRT';

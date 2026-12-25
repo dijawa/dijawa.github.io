@@ -7,15 +7,15 @@ const names={'krl:bogor':'KRL Bogor','krl:nambo':'KRL Nambo','krl:cikarang-s':'K
   'krl:tangerang':'KRL Tangerang','krl:rangkas':'KRL Rangkasbitung','krl:priok':'KRL Tanjung Priuk','mrt:ns':'MRT Jakarta','lrt:jakarta':'LRT Jakarta','lrt:cibubur':'LRT Cibubur','lrt:bekasi':'LRT Bekasi'};
 // Lines that share nearly all their tracks count as the same choice of change.
 const twin={'krl:nambo':'krl:bogor'};
-const pace={krl:38,mrt:32,lrt:34,tj:19};
+const pace={krl:38,mrt:32,lrt:34,tj:19,bus:19};
 const plain=name=>name.replace(/ Arah .*$/,'');
 
-export function buildNetwork(data){
+export function buildNetwork(data,city){
   const stations=[],of=new Map(),lines=[];
   // Platforms of one name that lie close together form one station.
   const station=(id,mode)=>{
     if(of.has(id))return of.get(id);
-    const s=data.stops[id],name=plain(s.name),kind=mode==='tj'?'Halte':'Stasiun '+mode.toUpperCase();
+    const s=data.stops[id],name=plain(s.name),kind=mode==='tj'||mode==='bus'?'Halte':'Stasiun '+mode.toUpperCase();
     let found=stations.find(t=>t.kind===kind&&t.name===name&&Math.hypot(t.x-s.x,t.n-s.n)<400);
     if(!found){
       found={id:stations.length,name,kind,label:kind+' '+name,x:s.x,n:s.n,lines:new Set(),near:[]};
@@ -25,7 +25,18 @@ export function buildNetwork(data){
     return found;
   };
   for(const r of data.routes){
-    if(!pace[r.mode])continue;
+    if(!pace[r.mode]||r.city!==city)continue;
+    if(r.mode==='bus'){
+      // Each direction has its own stops. Never allow riding backwards.
+      for(const [i,p] of r.paths.entries()){
+        const path=p.calls.map(([id])=>station(id,r.mode));
+        const line={id:r.id+'-'+i,mode:r.mode,color:r.color,name:r.name,ref:r.routeId,
+          note:'Ke '+path.at(-1).name,stops:path,path,directed:true};
+        path.slice(0,-1).forEach(s=>s.lines.add(line));
+        lines.push(line);
+      }
+      continue;
+    }
     const line={id:r.id,mode:r.mode,color:r.color,name:r.mode==='tj'?'Transjakarta '+r.id.slice(3):names[r.id]??r.name,note:r.name.replace(/ - /g,' – '),stops:[],path:[]};
     for(const p of r.paths)for(const [id] of p.calls){
       const s=station(id,r.mode);
@@ -51,6 +62,7 @@ export const reached=(at,goal)=>at===goal||at.near.some(({s})=>s===goal);
 export const minutes=leg=>Math.hypot(leg.to.x-leg.from.x,leg.to.n-leg.from.n)*1.25/(pace[leg.line.mode]/3.6)/60+5+leg.d/75;
 
 // Fewest rides first, then the quickest of those.
+const onward=(line,from)=>line.directed?line.stops.slice(line.stops.indexOf(from)+1):line.stops;
 export function plan(from,goal){
   let layer=new Map([[from,{legs:[],time:0}]]);
   const seen=new Map(layer);
@@ -59,7 +71,7 @@ export function plan(from,goal){
     for(const [s,v] of layer)if(reached(s,goal)&&(!best||v.time<best.time))best=v;
     if(best)return best;
     const next=new Map();
-    for(const [at,v] of layer)for(const b of boardable(at))for(const to of b.line.stops){
+    for(const [at,v] of layer)for(const b of boardable(at))for(const to of onward(b.line,b.from)){
       if(to===b.from||seen.has(to))continue;
       const leg={...b,to},time=v.time+minutes(leg);
       if(!next.has(to)||time<next.get(to).time)next.set(to,{legs:[...v.legs,leg],time});
@@ -73,7 +85,7 @@ export function plan(from,goal){
 // Stops worth leaving at: a change to another line, or the goal.
 export function exits(line,from,goal){
   const own=twin[line.id]??line.id;
-  return line.stops.flatMap(s=>{
+  return onward(line,from).flatMap(s=>{
     if(s===from)return [];
     const change=[...new Set(boardable(s).map(b=>twin[b.line.id]??b.line.id))].filter(id=>id!==own);
     const last=reached(s,goal);
@@ -125,11 +137,11 @@ export function drawMap(net,{from,goal,at,legs,line}){
 // The sign of a line: its colour with a short name in a colour one can read.
 export function sign(line){
   const [r,g,b]=[1,3,5].map(i=>parseInt(line.color.slice(i,i+2),16));
-  return {text:line.mode==='tj'?line.id.slice(3):line.mode.toUpperCase(),color:line.color,ink:r*.299+g*.587+b*.114>150?'#132e2d':'#fff'};
+  return {text:line.ref??(line.mode==='tj'?line.id.slice(3):line.mode.toUpperCase()),color:line.color,ink:r*.299+g*.587+b*.114>150?'#132e2d':'#fff'};
 }
 
-export function createRute({transit,move,vista,sound,dice}){
-  let level='2',net=null;
+const cities=['Bandung','Semarang','Yogyakarta','Solo','Surabaya'];
+export function playRute({transit,move,vista,sound,dice},level,finish,panel){
   const make=(tag,name,...inside)=>{
     const e=document.createElement(tag);
     e.className=name;e.append(...inside);
@@ -141,7 +153,8 @@ export function createRute({transit,move,vista,sound,dice}){
     return e;
   };
   function play(finish,{paint,button}){
-    net??=buildNetwork(transit.data);
+    const city=cities.find(c=>c===level);
+    const net=buildNetwork(transit.data,city);
     const results=[],byId=new Map(net.lines.map(l=>[l.id,l]));
     let task=null,at=null,legs=[],line=null,round=0;
     const option=(name,note,action,signs,change=false,last=false)=>{
@@ -162,7 +175,7 @@ export function createRute({transit,move,vista,sound,dice}){
       return [dots,trail];
     };
     function next(){
-      task=pick(net.stations,+level,dice);
+      task=city?(pick(net.stations,2,dice)??pick(net.stations,1,dice)):pick(net.stations,+level,dice);
       if(!task)return finish({score:0,lines:['Rute tidak ditemukan']});
       round++;at=task.from;legs=[];line=null;
       visit(at);draw();
@@ -202,14 +215,23 @@ export function createRute({transit,move,vista,sound,dice}){
     next();
     return true;
   }
+  return play(finish,panel);
+}
+
+export function createRute(tools){
+  let level='2';
+  const {transit}=tools;
   return {
     title:'Susun Rute',
-    text:'Lima perjalanan dari A ke B dengan KRL, MRT, LRT, dan Transjakarta.',
+    text:'Lima perjalanan dari A ke B dengan KRL, MRT, LRT, Transjakarta, atau bus kota.',
     how:[['train','Pilih jalur yang mau dinaiki'],['pin','Pilih tempat turun untuk pindah'],['rute','Makin sedikit naik, makin besar nilainya']],
-    goal:'465 poin untuk 3 bintang',pick:'Tingkat',
+    goal:'465 poin untuk 3 bintang',pick:'Jabodetabek atau bus kota',
     format:n=>n+' poin',
-    options:()=>[['2','Santai','Cukup 2 kali naik'],['3','Menantang','Perlu 3 kali naik']].map(([id,name,note])=>({id,name,note,on:id===level})),
+    options:()=>[['2','Santai','Cukup 2 kali naik'],['3','Menantang','Perlu 3 kali naik'],...cities.map(c=>[c,c,'Bus kota'])].map(([id,name,note])=>({id,name,note,on:id===level})),
     choose(id){level=id;},
-    play
+    prepare(){
+      if(!transit.playRute)return {text:'Memuat jalur transit...',done:transit.loadCities()};
+    },
+    play:(finish,panel)=>transit.playRute(tools,level,finish,panel)
   };
 }

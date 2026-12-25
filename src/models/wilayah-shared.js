@@ -1,24 +1,32 @@
 // Written by tools/build-models.mjs: what the landmarks of the regions borrow.
-import { heightAt as heightAt0, summits as summits0 } from './../relief.js';
-import { G as G1 } from './../shaders.js';
-import { at as at2, glaze as glaze2, local as local2, shrub as shrub2, sign as sign2, soft as soft2, trees as trees2 } from './bsd-landmarks.js';
-import { grow as grow3, mass as mass3, rect as rect3, vec as vec3, walls as walls3, within as within3, wordmark as wordmark3 } from './bumn/kit.js';
-import { footprints as footprints4 } from './district-plans.js';
-import { PROFILE_CHILD as PROFILE_CHILD5, PROFILE_ELDER as PROFILE_ELDER5, PROFILE_MUSICIAN as PROFILE_MUSICIAN5, PROFILE_PKL as PROFILE_PKL5, UPPER_CARRY_TRAY as UPPER_CARRY_TRAY5, UPPER_CHAT as UPPER_CHAT5, UPPER_HAIL_WAVE as UPPER_HAIL_WAVE5, UPPER_PHONE as UPPER_PHONE5, UPPER_WORK_GUARD as UPPER_WORK_GUARD5, deterministicSeedHash as deterministicSeedHash5 } from './human-rig-bat.js';
-import { circle as circle6, columns as columns6, embankment as embankment6, facet as facet6, hipped as hipped6, pitched as pitched6, raised as raised6, round as round6, row as row6, slab as slab6, spot as spot6, steps as steps6, wall as wall6 } from './kawasan/bogor.js';
-import { gable as gable7 } from './roofs.js';
-import { portals as portals8 } from './suramadu.js';
-import { BoxGeometry as BoxGeometry9, BufferGeometry as BufferGeometry9, CatmullRomCurve3 as CatmullRomCurve39, Color as Color9, ConeGeometry as ConeGeometry9, CylinderGeometry as CylinderGeometry9, DodecahedronGeometry as DodecahedronGeometry9, DoubleSide as DoubleSide9, DynamicDrawUsage as DynamicDrawUsage9, Euler as Euler9, ExtrudeGeometry as ExtrudeGeometry9, Float32BufferAttribute as Float32BufferAttribute9, IcosahedronGeometry as IcosahedronGeometry9, InstancedMesh as InstancedMesh9, LatheGeometry as LatheGeometry9, MathUtils as MathUtils9, Matrix4 as Matrix49, MeshBasicMaterial as MeshBasicMaterial9, MeshLambertMaterial as MeshLambertMaterial9, OctahedronGeometry as OctahedronGeometry9, Path as Path9, Quaternion as Quaternion9, Shape as Shape9, ShapeGeometry as ShapeGeometry9, ShapeUtils as ShapeUtils9, SphereGeometry as SphereGeometry9, TorusGeometry as TorusGeometry9, Vector2 as Vector29, Vector3 as Vector39 } from 'three';
+import { metres as metres0 } from './../arcade/stage.js';
+import { heightAt as heightAt1, summits as summits1 } from './../relief.js';
+import { G as G2 } from './../shaders.js';
+import { airliner as airliner3 } from './airliners.js';
+import { at as at4, glaze as glaze4, local as local4, shrub as shrub4, sign as sign4, soft as soft4, trees as trees4 } from './bsd-landmarks.js';
+import { grow as grow5, mass as mass5, rect as rect5, vec as vec5, walls as walls5, within as within5, wordmark as wordmark5 } from './bumn/kit.js';
+import { kit as kit6 } from './destinations.js';
+import { footprints as footprints7 } from './district-plans.js';
+import { PROFILE_CHILD as PROFILE_CHILD8, PROFILE_ELDER as PROFILE_ELDER8, PROFILE_MUSICIAN as PROFILE_MUSICIAN8, PROFILE_PKL as PROFILE_PKL8, UPPER_CARRY_TRAY as UPPER_CARRY_TRAY8, UPPER_CHAT as UPPER_CHAT8, UPPER_HAIL_WAVE as UPPER_HAIL_WAVE8, UPPER_PHONE as UPPER_PHONE8, UPPER_WORK_GUARD as UPPER_WORK_GUARD8, deterministicSeedHash as deterministicSeedHash8 } from './human-rig-bat.js';
+import { circle as circle9, columns as columns9, embankment as embankment9, facet as facet9, hipped as hipped9, pitched as pitched9, raised as raised9, round as round9, row as row9, slab as slab9, spot as spot9, steps as steps9, wall as wall9 } from './kawasan/bogor.js';
+import { gable as gable10 } from './roofs.js';
+import { portals as portals11 } from './suramadu.js';
+import { Box3 as Box312, BoxGeometry as BoxGeometry12, BufferGeometry as BufferGeometry12, CatmullRomCurve3 as CatmullRomCurve312, Color as Color12, ConeGeometry as ConeGeometry12, CylinderGeometry as CylinderGeometry12, DodecahedronGeometry as DodecahedronGeometry12, DoubleSide as DoubleSide12, DynamicDrawUsage as DynamicDrawUsage12, Euler as Euler12, ExtrudeGeometry as ExtrudeGeometry12, Float32BufferAttribute as Float32BufferAttribute12, Group as Group12, IcosahedronGeometry as IcosahedronGeometry12, InstancedMesh as InstancedMesh12, LatheGeometry as LatheGeometry12, MathUtils as MathUtils12, Matrix4 as Matrix412, MeshBasicMaterial as MeshBasicMaterial12, MeshLambertMaterial as MeshLambertMaterial12, OctahedronGeometry as OctahedronGeometry12, Path as Path12, Quaternion as Quaternion12, Shape as Shape12, ShapeGeometry as ShapeGeometry12, ShapeUtils as ShapeUtils12, SphereGeometry as SphereGeometry12, TorusGeometry as TorusGeometry12, Vector2 as Vector212, Vector3 as Vector312 } from 'three';
+import { builder as builder13 } from './venues.js';
 
 export const shared={
-  '../relief.js':{heightAt:heightAt0,summits:summits0},
-  '../shaders.js':{G:G1},
-  'bsd-landmarks.js':{at:at2,glaze:glaze2,local:local2,shrub:shrub2,sign:sign2,soft:soft2,trees:trees2},
-  'bumn/kit.js':{grow:grow3,mass:mass3,rect:rect3,vec:vec3,walls:walls3,within:within3,wordmark:wordmark3},
-  'district-plans.js':{footprints:footprints4},
-  'human-rig-bat.js':{PROFILE_CHILD:PROFILE_CHILD5,PROFILE_ELDER:PROFILE_ELDER5,PROFILE_MUSICIAN:PROFILE_MUSICIAN5,PROFILE_PKL:PROFILE_PKL5,UPPER_CARRY_TRAY:UPPER_CARRY_TRAY5,UPPER_CHAT:UPPER_CHAT5,UPPER_HAIL_WAVE:UPPER_HAIL_WAVE5,UPPER_PHONE:UPPER_PHONE5,UPPER_WORK_GUARD:UPPER_WORK_GUARD5,deterministicSeedHash:deterministicSeedHash5},
-  'kawasan/bogor.js':{circle:circle6,columns:columns6,embankment:embankment6,facet:facet6,hipped:hipped6,pitched:pitched6,raised:raised6,round:round6,row:row6,slab:slab6,spot:spot6,steps:steps6,wall:wall6},
-  'roofs.js':{gable:gable7},
-  'suramadu.js':{portals:portals8},
-  'three':{BoxGeometry:BoxGeometry9,BufferGeometry:BufferGeometry9,CatmullRomCurve3:CatmullRomCurve39,Color:Color9,ConeGeometry:ConeGeometry9,CylinderGeometry:CylinderGeometry9,DodecahedronGeometry:DodecahedronGeometry9,DoubleSide:DoubleSide9,DynamicDrawUsage:DynamicDrawUsage9,Euler:Euler9,ExtrudeGeometry:ExtrudeGeometry9,Float32BufferAttribute:Float32BufferAttribute9,IcosahedronGeometry:IcosahedronGeometry9,InstancedMesh:InstancedMesh9,LatheGeometry:LatheGeometry9,MathUtils:MathUtils9,Matrix4:Matrix49,MeshBasicMaterial:MeshBasicMaterial9,MeshLambertMaterial:MeshLambertMaterial9,OctahedronGeometry:OctahedronGeometry9,Path:Path9,Quaternion:Quaternion9,Shape:Shape9,ShapeGeometry:ShapeGeometry9,ShapeUtils:ShapeUtils9,SphereGeometry:SphereGeometry9,TorusGeometry:TorusGeometry9,Vector2:Vector29,Vector3:Vector39}
+  '../arcade/stage.js':{metres:metres0},
+  '../relief.js':{heightAt:heightAt1,summits:summits1},
+  '../shaders.js':{G:G2},
+  'airliners.js':{airliner:airliner3},
+  'bsd-landmarks.js':{at:at4,glaze:glaze4,local:local4,shrub:shrub4,sign:sign4,soft:soft4,trees:trees4},
+  'bumn/kit.js':{grow:grow5,mass:mass5,rect:rect5,vec:vec5,walls:walls5,within:within5,wordmark:wordmark5},
+  'destinations.js':{kit:kit6},
+  'district-plans.js':{footprints:footprints7},
+  'human-rig-bat.js':{PROFILE_CHILD:PROFILE_CHILD8,PROFILE_ELDER:PROFILE_ELDER8,PROFILE_MUSICIAN:PROFILE_MUSICIAN8,PROFILE_PKL:PROFILE_PKL8,UPPER_CARRY_TRAY:UPPER_CARRY_TRAY8,UPPER_CHAT:UPPER_CHAT8,UPPER_HAIL_WAVE:UPPER_HAIL_WAVE8,UPPER_PHONE:UPPER_PHONE8,UPPER_WORK_GUARD:UPPER_WORK_GUARD8,deterministicSeedHash:deterministicSeedHash8},
+  'kawasan/bogor.js':{circle:circle9,columns:columns9,embankment:embankment9,facet:facet9,hipped:hipped9,pitched:pitched9,raised:raised9,round:round9,row:row9,slab:slab9,spot:spot9,steps:steps9,wall:wall9},
+  'roofs.js':{gable:gable10},
+  'suramadu.js':{portals:portals11},
+  'three':{Box3:Box312,BoxGeometry:BoxGeometry12,BufferGeometry:BufferGeometry12,CatmullRomCurve3:CatmullRomCurve312,Color:Color12,ConeGeometry:ConeGeometry12,CylinderGeometry:CylinderGeometry12,DodecahedronGeometry:DodecahedronGeometry12,DoubleSide:DoubleSide12,DynamicDrawUsage:DynamicDrawUsage12,Euler:Euler12,ExtrudeGeometry:ExtrudeGeometry12,Float32BufferAttribute:Float32BufferAttribute12,Group:Group12,IcosahedronGeometry:IcosahedronGeometry12,InstancedMesh:InstancedMesh12,LatheGeometry:LatheGeometry12,MathUtils:MathUtils12,Matrix4:Matrix412,MeshBasicMaterial:MeshBasicMaterial12,MeshLambertMaterial:MeshLambertMaterial12,OctahedronGeometry:OctahedronGeometry12,Path:Path12,Quaternion:Quaternion12,Shape:Shape12,ShapeGeometry:ShapeGeometry12,ShapeUtils:ShapeUtils12,SphereGeometry:SphereGeometry12,TorusGeometry:TorusGeometry12,Vector2:Vector212,Vector3:Vector312},
+  'venues.js':{builder:builder13}
 };

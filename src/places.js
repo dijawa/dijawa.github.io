@@ -6,7 +6,7 @@ import { dataUrl } from './data-base.js';
 
 export const categories = {
   office: ['Perkantoran', '#8dd8ff'], station: ['Stasiun', '#ffd478'],
-  busway: ['Halte TransJakarta', '#76def5'],
+  busway: ['Halte bus', '#76def5'],
   mall: ['Mal', '#ffadcb'], food: ['Restoran dan kafe', '#ff9f6b'], fuel: ['SPBU dan SPBG', '#ff6b6b'], apartments: ['Apartemen dan rusun', '#cfb7ff'],
   market: ['Pasar', '#ffbc83'], hotel: ['Hotel', '#a3eeee'],
   park: ['Taman', '#a3ed98'], culture: ['Wisata dan budaya', '#f8e6a1'],
@@ -135,6 +135,7 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
     return ()=>{for(const cell of extra)cells.delete(cell);};
   }
   addPlaces(places);
+  const addStops=rows=>{for(const cell of spatialIndex(rows))cells.add(cell);};
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = '600 11px system-ui';
   const shown = new Map();
@@ -225,5 +226,5 @@ export function createLabels(landmarks, places, wrap, filter, go, transit) {
     }
     return best;
   }
-  return Object.assign(update,{addPlaces,at});
+  return Object.assign(update,{addPlaces,addStops,at});
 }
