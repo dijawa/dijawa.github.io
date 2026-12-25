@@ -73,7 +73,10 @@ export class RoadGraph{
       if(!row)continue;
       this.axes.delete(p.axis);
       for(const [,k] of row.marks){
-        const rest=this.nodes.get(k).filter(([r])=>r!==row);
+        // A closed road visits the same node twice. The first pass removes both marks.
+        const rows=this.nodes.get(k);
+        if(!rows)continue;
+        const rest=rows.filter(([r])=>r!==row);
         if(rest.length)this.nodes.set(k,rest);else this.nodes.delete(k);
       }
     }
